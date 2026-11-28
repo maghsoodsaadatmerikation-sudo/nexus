@@ -71,6 +71,7 @@ def test_local_guide_restart_lock_and_shutdown(tmp_path):
                 NEXUS_CORE_URL="https://private.invalid", NEXUS_STUDIO_TOKEN="ambient-not-used") as (info, token):
         assert info["url"].startswith("http://127.0.0.1:")
         assert info["model_configured"] is False
+        assert info["model_readiness"] == "NOT_CONFIGURED"
         assert info["model_availability"] == "not-probed"
         assert len(token) == 64 and token != "ambient-not-used"
         assert stat.S_IMODE(state.stat().st_mode) == 0o700
@@ -142,6 +143,43 @@ def test_invalid_configuration_fails_before_creating_state(tmp_path, changes):
     assert not state.exists() and "private" not in result.stdout + result.stderr
 
 
+def test_invalid_budget_limit_fails_before_creating_state(tmp_path):
+    state = tmp_path / "studio"
+    result = subprocess.run(
+        command(state),
+        env=environment(NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS="synthetic-private-value"),
+        capture_output=True, text=True, timeout=5,
+    )
+    assert result.returncode == 1 and not state.exists()
+    assert "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS" in result.stderr
+    assert "synthetic-private-value" not in result.stderr
+
+
+@pytest.mark.parametrize(("counter", "limit", "expected"), [
+    ("invalid counter\n", "2", "LOCAL_BUDGET_UNAVAILABLE"),
+    (None, "0", "LOCAL_BUDGET_EXHAUSTED"),
+])
+def test_model_budget_problem_keeps_studio_usable(tmp_path, counter, limit, expected):
+    state = tmp_path / "studio"
+    budget_dir = state / "provider-model-budget"
+    if counter is not None:
+        state.mkdir(mode=0o700)
+        budget_dir.mkdir(mode=0o700)
+        counter_path = budget_dir / "model-attempts.counter"
+        counter_path.write_text(counter)
+        counter_path.chmod(0o600)
+    with launch(state, NEXUS_MODEL_URL="http://127.0.0.1:9999/v1/chat/completions",
+                NEXUS_MODEL_ID="synthetic", NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS=limit) as (info, _):
+        assert info["model_configured"] is True
+        assert info["model_readiness"] == expected
+        assert info["model_availability"] == "not-probed"
+        assert get(info["url"])[0] == 200
+        if counter is not None:
+            assert counter_path.read_text() == counter
+        else:
+            assert not (budget_dir / "model-attempts.counter").exists()
+
+
 def test_multi_model_streaming_and_durable_budget_roundtrip(tmp_path):
     calls = []
 
@@ -193,6 +231,7 @@ def test_multi_model_streaming_and_durable_budget_roundtrip(tmp_path):
     }
     try:
         with launch(state, **settings) as (info, token):
+            assert info["model_readiness"] == "READY_TO_TEST"
             base = info["url"].removesuffix("/studio")
             code, raw = get(base + "/studio-api/status")
             assert code == 200 and calls == []
@@ -228,6 +267,7 @@ def test_multi_model_streaming_and_durable_budget_roundtrip(tmp_path):
             ]
             assert token not in json.dumps(calls)
         with launch(state, **settings) as (info, token):
+            assert info["model_readiness"] == "LOCAL_BUDGET_EXHAUSTED"
             base = info["url"].removesuffix("/studio")
             _, diagnostic = get(base + "/studio-api/operator-readiness", token=token)
             readiness = json.loads(diagnostic)
@@ -249,6 +289,7 @@ def test_occupied_port_cannot_be_mistaken_for_our_service(tmp_path):
         result = subprocess.run(command(tmp_path / "studio", listener.getsockname()[1]),
                                 env=environment(), capture_output=True, text=True, timeout=5)
     assert result.returncode == 1 and "BLOCKED" in result.stderr and result.stdout == ""
+    assert "already in use" in result.stderr and "--port" in result.stderr
 
 
 def test_insecure_and_symlinked_token_is_not_replaced(tmp_path):

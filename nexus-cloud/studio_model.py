@@ -25,6 +25,17 @@ MAX_OUTPUT = 128000
 MODEL_TIMEOUT = 45
 DEFAULT_MODEL_REQUEST_LIMIT = 32
 MAX_MODEL_REQUEST_LIMIT = 4096
+MODEL_REQUEST_LIMIT_ENV = "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS"
+
+
+def parse_model_request_limit(raw: str | None) -> int:
+    if raw is None:
+        return DEFAULT_MODEL_REQUEST_LIMIT
+    if raw.isascii() and raw.isdecimal() and len(raw) <= 4:
+        limit = int(raw)
+        if limit <= MAX_MODEL_REQUEST_LIMIT:
+            return limit
+    raise ValueError(f"{MODEL_REQUEST_LIMIT_ENV} must be an integer from 0 to {MAX_MODEL_REQUEST_LIMIT}")
 
 
 class ModelRequestBudget:
@@ -36,14 +47,11 @@ class ModelRequestBudget:
     """
 
     def __init__(self, raw_limit: str | None = None) -> None:
-        raw = os.getenv("NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS") if raw_limit is None else raw_limit
-        if raw is None:
-            limit = DEFAULT_MODEL_REQUEST_LIMIT
-        elif raw.isascii() and raw.isdecimal() and len(raw) <= 4 and 0 <= int(raw) <= MAX_MODEL_REQUEST_LIMIT:
-            limit = int(raw)
-        else:
-            limit = 0  # Invalid operator configuration fails closed.
-        self.limit = limit
+        raw = os.getenv(MODEL_REQUEST_LIMIT_ENV) if raw_limit is None else raw_limit
+        try:
+            self.limit = parse_model_request_limit(raw)
+        except ValueError:
+            self.limit = 0  # Invalid operator configuration fails closed.
         self._attempted = 0
         self._lock = Lock()
 

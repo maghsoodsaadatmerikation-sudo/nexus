@@ -52,7 +52,7 @@ Supply these variables through your shell or private secret configuration:
 | `NEXUS_MODEL_STREAMING` | Optional `1` for supported SSE providers; native Anthropic streaming is rejected |
 | `NEXUS_MODEL_WORKSPACE_ID` | Optional validated Anthropic workspace identifier; never displayed publicly |
 | `NEXUS_MODEL_SECONDARY_*`, `NEXUS_MODEL_TERTIARY_*` | Optional independent `URL`, `ID`, `API_KEY`, `ADAPTER`, `STREAMING`, `WORKSPACE_ID` fields; a valid primary is required |
-| `NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS` | Optional attempt allowance, enforced against this launcher's durable counter across restarts |
+| `NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS` | Attempt allowance from 0 to 4096, default 32. The durable counter survives restarts. An invalid value blocks startup before state creation. |
 
 Alternative slots do not inherit the primary key, workspace or streaming flag.
 An incomplete or invalid nonempty slot prevents startup before creating state.
@@ -64,9 +64,13 @@ A separately installed local model server may provide a loopback completion
 endpoint without a paid provider, if the host has sufficient compute. This
 launcher does not install models, download weights, provision compute, or
 establish model quality. Partial or invalid provider settings fail before state
-creation. Startup validates configuration only: it never contacts the provider,
-sends a prompt, or reports a model as available. In Studio, check the connection,
-review the exact context, and explicitly approve each real model request.
+creation. Startup checks the configuration and durable allowance locally.
+Its `model_readiness` field reports `NOT_CONFIGURED`, `READY_TO_TEST`,
+`LOCAL_BUDGET_EXHAUSTED` or `LOCAL_BUDGET_UNAVAILABLE`. An exhausted or
+unreadable counter blocks model requests while the Studio workspace stays
+available. The startup check leaves `model_availability` at `not-probed`.
+In Studio, check the connection, review the exact context, and explicitly
+approve each real model request.
 
 The generated private token replaces an ambient `NEXUS_STUDIO_TOKEN`. The child
 receives only model configuration and minimal process settings. It does not

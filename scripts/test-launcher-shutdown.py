@@ -38,6 +38,8 @@ urllib.request.build_opener=lambda *args:Opener()
 sys.modules['uvicorn']=types.ModuleType('uvicorn')
 model=types.ModuleType('studio_model')
 model.MODEL_ENV_FIELDS=('URL','ID','ADAPTER','API_KEY','WORKSPACE_ID','STREAMING')
+model.MODEL_REQUEST_LIMIT_ENV='NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS'
+model.parse_model_request_limit=lambda raw:32
 model.read_model_catalog=lambda snapshot=None:{}
 sys.modules['studio_model']=model
 sys.argv=[script,'--state-dir',state]+(['--binary',sys.executable,'--port','0'] if script.endswith('run-local-pilot.py') else ['--port','0'])

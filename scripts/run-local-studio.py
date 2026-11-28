@@ -5,6 +5,7 @@ Run with: uv run --project nexus-cloud --frozen python scripts/run-local-studio.
 This launches the optional Studio adapter, not the Rust constitutional gateway.
 """
 import argparse
+import errno
 import fcntl
 import importlib.util
 import json
@@ -66,8 +67,9 @@ def main():
         provider_env = {name: os.environ[name] for name in provider_names if name in os.environ}
         # Forward the separate local attempt guard without treating it as a
         # provider credential or silently discarding the operator's limit.
-        budget_name = "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS"
+        budget_name = studio_model.MODEL_REQUEST_LIMIT_ENV
         budget_env = {budget_name: os.environ[budget_name]} if budget_name in os.environ else {}
+        studio_model.parse_model_request_limit(budget_env.get(budget_name))
         connector_names = ("NEXUS_CONNECTOR_GITHUB_REPO", "NEXUS_CONNECTOR_GITHUB_TOKEN",
                            "NEXUS_CONNECTOR_RENDER_SERVICE", "NEXUS_CONNECTOR_RENDER_TOKEN",
                            "NEXUS_CONNECTOR_GITHUB_BRANCH_TOKEN", "NEXUS_CONNECTOR_GITHUB_FILE_TOKEN")
@@ -104,7 +106,12 @@ def main():
         # Reserve the exact socket before spawning: no port-selection/probe race.
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        listener.bind(("127.0.0.1", args.port))
+        try:
+            listener.bind(("127.0.0.1", args.port))
+        except OSError as error:
+            if error.errno == errno.EADDRINUSE:
+                raise ValueError(f"port {args.port} is already in use; choose another with --port") from None
+            raise
         listener.listen(128)
         port = listener.getsockname()[1]
         base = "http://127.0.0.1:" + str(port)
@@ -125,6 +132,9 @@ def main():
         # child exit cannot redirect probes to a replacement listener. The child
         # independently retains the socket and operator lock if this process dies.
         opener = helpers.local_opener()
+        readiness_probe = urllib.request.Request(
+            base + "/studio-api/operator-readiness", headers={"Authorization": "Bearer " + token}
+        )
         deadline = time.monotonic() + 10
         while not stopped and time.monotonic() < deadline:
             if process.poll() is not None:
@@ -137,10 +147,21 @@ def main():
                 if (health != {"status": "ok", "scope": "transport-liveness-only"}
                         or model.get("configured") is not configured or model.get("authority") != "none"):
                     raise ValueError("Studio startup probe returned unexpected metadata")
+                model_readiness = "NOT_CONFIGURED"
+                if configured:
+                    with opener.open(readiness_probe, timeout=.5) as response:
+                        diagnostic = json.loads(response.read(4096))
+                    model_readiness = diagnostic.get("readiness")
+                    if (model_readiness not in {"READY_TO_TEST", "LOCAL_BUDGET_EXHAUSTED",
+                                                "LOCAL_BUDGET_UNAVAILABLE"}
+                            or diagnostic.get("provider_contact_attempted") is not False
+                            or diagnostic.get("authority") != "none"):
+                        raise ValueError("Studio model readiness probe returned unexpected metadata")
                 if process.poll() is not None:
                     raise ValueError("Studio exited during startup")
                 print(json.dumps({"url": base + "/studio", "gateway_pid": process.pid,
                     "state": "ready", "model_configured": configured,
+                    "model_readiness": model_readiness,
                     "model_availability": "not-probed", "token_file": str(token_path),
                     "authority": "none"}), flush=True)
                 # Poll so a stop request reaches bounded cleanup even if the
