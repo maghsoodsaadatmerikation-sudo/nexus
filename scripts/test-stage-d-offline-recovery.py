@@ -128,6 +128,23 @@ class OfflineRecoveryTests(unittest.TestCase):
         self.f.key.chmod(0o644)
         self.refused()
 
+    def test_encrypted_pem_unlocks_over_a_descriptor_without_using_cms_stdin(self):
+        key = self.f.base / "synthetic-protected.pem"
+        password = "synthetic-escrow-fixture"
+        subprocess.run(["openssl", "pkey", "-in", str(self.f.key), "-aes-256-cbc",
+                        "-passout", "stdin", "-out", str(key)],
+                       input=password + "\n", text=True, capture_output=True, timeout=15, check=True)
+        key.chmod(0o600)
+        self.refused(key=key)
+        with patch.object(recovery.escrow, "CERT", self.f.cert), \
+             patch.object(recovery.escrow, "CERT_SHA256", self.f.cert_sha), \
+             patch("stage_d_passphrase.read_passphrase", return_value=password), \
+             contextlib.redirect_stdout(io.StringIO()) as console:
+            recovery.recover(self.ciphertext, self.meta, key, None, prompt_passphrase=True)
+            self.assertNotIn(password, console.getvalue())
+            recovery.recover(self.ciphertext, self.meta, key, self.target, prompt_passphrase=True)
+        self.assertTrue((self.target / ".nexus-recovery-required").is_file())
+
     def test_key_symlink_is_not_followed(self):
         alias = self.f.base / "linked-key.pem"
         alias.symlink_to(self.f.key)
@@ -210,9 +227,9 @@ class OfflineRecoveryTests(unittest.TestCase):
         # Even authenticated decryption of *originally validated bytes*
         # must not certify an owner-held file that drifted mid-operation.
         original = recovery.decrypt_authenticated
-        def change_after_hash(verified_bytes, key, private_home):
+        def change_after_hash(verified_bytes, key, private_home, **options):
             self.ciphertext.write_bytes(b"POST_HASH_PATH_SWAP_SENTINEL")
-            return original(verified_bytes, key, private_home)
+            return original(verified_bytes, key, private_home, **options)
         with patch.object(recovery.escrow, "CERT", self.f.cert), \
              patch.object(recovery.escrow, "CERT_SHA256", self.f.cert_sha), \
              patch.object(recovery, "decrypt_authenticated", side_effect=change_after_hash):
@@ -222,11 +239,11 @@ class OfflineRecoveryTests(unittest.TestCase):
 
     def test_receipt_swapped_during_decryption_blocks_publication(self):
         original = recovery.decrypt_authenticated
-        def change_after_hash(verified_bytes, key, private_home):
+        def change_after_hash(verified_bytes, key, private_home, **options):
             data = json.loads(self.meta.read_text())
             data["authority"] = "forged-after-check"
             self.meta.write_text(json.dumps(data))
-            return original(verified_bytes, key, private_home)
+            return original(verified_bytes, key, private_home, **options)
         with patch.object(recovery.escrow, "CERT", self.f.cert), \
              patch.object(recovery.escrow, "CERT_SHA256", self.f.cert_sha), \
              patch.object(recovery, "decrypt_authenticated", side_effect=change_after_hash):

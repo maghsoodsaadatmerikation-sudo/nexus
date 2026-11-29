@@ -22,6 +22,7 @@ import tarfile
 import tempfile
 
 from private_subprocess_env import child_env
+from stage_d_passphrase import passphrase_input
 
 REPO = Path(__file__).resolve().parent.parent
 MAX_CIPHER = 65 * 1024 * 1024
@@ -94,21 +95,22 @@ def require_receipt(raw, ciphertext_bytes):
     for k, v in fixed.items():
         require(type(data[k]) is type(v) and data[k] == v)
 
-def decrypt_authenticated(verified_ciphertext, key, private_home):
+def decrypt_authenticated(verified_ciphertext, key, private_home, *, prompt_passphrase=False):
     """Authenticate the EXACT ciphertext bytes already hashed and checked.
 
     Pass immutable bytes on stdin: reopening a pathname after its SHA check
     would permit a file-swap race between receipt validation and AES-GCM.
     """
-    process = subprocess.run(
-        ["openssl", "cms", "-decrypt", "-inform", "DER",
-         "-recip", str(escrow.CERT), "-inkey", str(key)],
-        input=verified_ciphertext,
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        timeout=90, check=False,
-        env=child_env(railway_download=False, private_home=private_home,
-                      allow_termux_openssl=True),
-    )
+    with passphrase_input(prompt_passphrase) as (options, descriptors):
+        process = subprocess.run(
+            ["openssl", "cms", "-decrypt", "-inform", "DER",
+             "-recip", str(escrow.CERT), "-inkey", str(key), *options],
+            input=verified_ciphertext, pass_fds=descriptors,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=90, check=False,
+            env=child_env(railway_download=False, private_home=private_home,
+                          allow_termux_openssl=True),
+        )
     require(process.returncode == 0 and
             0 < len(process.stdout) <= MAX_PLAINTEXT_TAR)
     return process.stdout
@@ -215,7 +217,8 @@ def validate_quarantined_tree(root, records):
     require(snapshot.read_regular(root / snapshot.RECOVERY_MARKER,
                                   len(snapshot.RECOVERY_BYTES)) == snapshot.RECOVERY_BYTES)
 
-def recover(ciphertext, receipt, key, destination, *, expected_deployment=None, expected_runtime=None):
+def recover(ciphertext, receipt, key, destination, *, expected_deployment=None, expected_runtime=None,
+            prompt_passphrase=False):
     if expected_deployment is None and expected_runtime is None:
         expected_deployment, expected_runtime = capture.DEPLOYMENT, capture.RUNTIME
     require(isinstance(expected_deployment, str) and
@@ -229,7 +232,8 @@ def recover(ciphertext, receipt, key, destination, *, expected_deployment=None, 
             == escrow.CERT_SHA256)
     # Never write partial or unauthenticated decryption output to disk.
     private_home = destination.parent if destination is not None else key.parent
-    plaintext = decrypt_authenticated(encrypted, key, private_home)
+    plaintext = decrypt_authenticated(encrypted, key, private_home,
+                                      prompt_passphrase=prompt_passphrase)
     files = parse_three_files(plaintext)
     archive_bytes = files["nexus-private-data-snapshot.json"]
     require(len(archive_bytes) <= snapshot.MAX_BYTES)
@@ -299,12 +303,15 @@ def main():
                            help="authenticate and validate the backup in memory without writing a restore")
     parser.add_argument("--expected-deployment", help="deployment UUID from the archived capture")
     parser.add_argument("--expected-runtime", help="40-character Git SHA from the archived capture")
+    parser.add_argument("--prompt-passphrase", action="store_true",
+                        help="read the passphrase without echo from the local terminal")
     args = parser.parse_args()
     try:
         return recover(args.ciphertext, args.receipt,
                        args.private_key, args.destination,
                        expected_deployment=args.expected_deployment,
-                       expected_runtime=args.expected_runtime)
+                       expected_runtime=args.expected_runtime,
+                       prompt_passphrase=args.prompt_passphrase)
     except (OSError, ValueError, TypeError, RecursionError,
             subprocess.SubprocessError, tarfile.TarError):
         # No secret content, identifiers, file paths or OpenSSL errors in logs.
