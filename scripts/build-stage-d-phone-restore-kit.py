@@ -39,6 +39,10 @@ Extract this package into Termux private HOME, never shared Downloads.
 Use a NEW destination under an existing private owner-only directory.
 
 ./restore-local.sh /ABS/COPY.cms /ABS/receipt.json /ABS/private-key.pem /ABS/NEW-QUARANTINE
+./restore-local.sh /ABS/COPY.cms /ABS/receipt.json /ABS/private-key.pem --verify-only
+
+Verification authenticates and checks backup contents in memory and writes
+no plaintext files. It does not exercise directory restore.
 
 For a backup from an older deployment, add both the deployment UUID and
 the 40-character Git SHA from the original capture record after the destination.
@@ -62,18 +66,26 @@ LAUNCHER = r"""#!/bin/sh
 set -eu
 umask 077
 if [ "$#" -ne 4 ] && [ "$#" -ne 6 ]; then
-  printf '%s\n' 'Usage: ./restore-local.sh /ABS/cipher.cms /ABS/receipt.json /ABS/key.pem /ABS/NEW-QUARANTINE [ARCHIVED_DEPLOYMENT_UUID ARCHIVED_GIT_SHA]' >&2
+  printf '%s\n' 'Usage: ./restore-local.sh /ABS/cipher.cms /ABS/receipt.json /ABS/key.pem /ABS/NEW-QUARANTINE|--verify-only [ARCHIVED_DEPLOYMENT_UUID ARCHIVED_GIT_SHA]' >&2
   exit 2
 fi
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 export PYTHONDONTWRITEBYTECODE=1
-if [ "$#" -eq 6 ]; then
-  set -- --ciphertext "$1" --receipt "$2" --private-key "$3" --destination "$4" \
-    --expected-deployment "$5" --expected-runtime "$6"
-else
-  set -- --ciphertext "$1" --receipt "$2" --private-key "$3" --destination "$4"
+ciphertext="$1"
+receipt="$2"
+key="$3"
+destination="$4"
+shift 4
+if [ "$#" -eq 2 ]; then
+  set -- --expected-deployment "$1" --expected-runtime "$2"
 fi
-exec python3 "$HERE/scripts/restore-stage-d-encrypted-escrow.py" "$@"
+if [ "$destination" = --verify-only ]; then
+  set -- --verify-only "$@"
+else
+  set -- --destination "$destination" "$@"
+fi
+exec python3 "$HERE/scripts/restore-stage-d-encrypted-escrow.py" \
+  --ciphertext "$ciphertext" --receipt "$receipt" --private-key "$key" "$@"
 """
 
 

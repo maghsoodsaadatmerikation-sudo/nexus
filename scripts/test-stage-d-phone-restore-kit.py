@@ -161,6 +161,26 @@ class PhoneRestoreKitTests(unittest.TestCase):
         self.assertIn("BLOCKED", response.stderr)
         self.assertNotIn(specimen.sentinel, response.stderr)
 
+    def test_verify_only_checks_backup_without_writing_plaintext_files(self):
+        self.package()
+        specimen = self.fixture()
+        cipher, _ = specimen.encrypt()
+        installed = self.extract_for_synthetic_cms(specimen)
+        paths_before = {path.relative_to(self.base) for path in self.base.rglob("*")}
+        proc = self.run_restore(installed, specimen, "--verify-only")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("OFFLINE BACKUP VERIFICATION: PASS", proc.stdout)
+        self.assertNotIn("RESTORE: PASS", proc.stdout)
+        self.assertNotIn(specimen.sentinel, proc.stdout + proc.stderr)
+        self.assertEqual(paths_before, {path.relative_to(self.base) for path in self.base.rglob("*")})
+        corrupted = bytearray(cipher.read_bytes())
+        corrupted[-20] ^= 1
+        cipher.write_bytes(corrupted)
+        result = self.run_restore(installed, specimen, "--verify-only")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("PASS", result.stdout)
+        self.assertEqual(paths_before, {path.relative_to(self.base) for path in self.base.rglob("*")})
+
     def test_archived_source_restores_after_default_deployment_changes(self):
         self.package()
         specimen = self.fixture()

@@ -32,6 +32,11 @@ For an older backup, append the original capture's deployment UUID and
 retained capture record. The launcher checks both against the decrypted
 intake receipt before it creates the quarantine directory.
 
+To check the ciphertext, receipt and key before restoring, pass
+`--verify-only` in place of the destination path. Keep the pair of archived
+identifiers when checking an older backup. This checks the decrypted snapshot
+in memory and writes no files. A verification pass does not exercise restore.
+
 Paths must be absolute and canonical. The destination must **not** exist and its parent must belong to the current owner with 0700-like private permissions. The private RSA key must be an owner-only 0600 regular single-link file; sharing it with ChatGPT, GitHub Actions, issues or Railway is forbidden. The tool will not create a new private key. The local script refuses a mutated ciphertext, mismatched receipt, untrusted certificate, wrong key, unsafe paths, existing destination, invalid snapshot records, or a platform without the required atomic no-overwrite directory publication. Any failure must stay BLOCKED; never drop those checks to force success.
 
 **Privacy implications:** Although the tool has no network client and explicitly removes provider credentials from OpenSSL subprocesses, successful recovery creates *plaintext private workspace files* on the owner's local filesystem, quarantined under `.nexus-recovery-required`. A private encrypted phone backup and a private restored plaintext directory are different custody risks. Sensitive NEXUS workspaces should only be recovered onto a personally trusted and suitably secured machine. Deletion of temporary files is best effort, not secure erasure from snapshots, swap or compromised devices.
