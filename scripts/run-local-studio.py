@@ -85,25 +85,7 @@ def main():
         }
         if requested_slots - catalog.keys():
             raise ValueError("incomplete or invalid model configuration; review NEXUS_MODEL settings")
-        helpers = pilot_helpers()
-        state = args.state_dir.absolute()
-        helpers.private_directory(state)
-        # The local pilot has a private state directory already, so use a
-        # host-durable counter by default instead of resetting model allowance
-        # whenever uvicorn is restarted. Never inherit an arbitrary budget
-        # directory override from the ambient shell.
-        model_budget_dir = state / "provider-model-budget"
-        helpers.private_directory(model_budget_dir)
-        lock_fd = os.open(state / "operator.lock",
-                          os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
-        helpers.check_private_file(lock_fd)
-        try:
-            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise ValueError("this Studio state is already in use") from None
-        token_path = state / "api-token"
-        token = helpers.stored_token(token_path)
-        # Reserve the exact socket before spawning: no port-selection/probe race.
+        # Reserve the exact socket before touching state or spawning the child.
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
@@ -115,6 +97,26 @@ def main():
         listener.listen(128)
         port = listener.getsockname()[1]
         base = "http://127.0.0.1:" + str(port)
+        helpers = pilot_helpers()
+        state = args.state_dir.absolute()
+        helpers.private_directory(state)
+        lock_fd = os.open(state / "operator.lock",
+                          os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+        helpers.check_private_file(lock_fd)
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError("this Studio state is already in use") from None
+        token_path = state / "api-token"
+        token = helpers.stored_token(token_path)
+        model_budget_dir = state / "provider-model-budget"
+        try:
+            model_budget_dir.mkdir(mode=0o700)
+        except OSError:
+            # The gateway validates this exact path without following links.
+            # Keep it explicitly configured so an unusable store denies model
+            # calls while the rest of Studio can start.
+            pass
         # Do not inherit core authority tokens, proxy settings, Python injection,
         # external CORS origins or unrelated service credentials into this child.
         env = {"PATH": os.defpath, "LANG": "C.UTF-8", "PYTHONNOUSERSITE": "1",
