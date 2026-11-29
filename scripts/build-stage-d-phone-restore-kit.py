@@ -40,6 +40,9 @@ Use a NEW destination under an existing private owner-only directory.
 
 ./restore-local.sh /ABS/COPY.cms /ABS/receipt.json /ABS/private-key.pem /ABS/NEW-QUARANTINE
 
+For a backup from an older deployment, add both the deployment UUID and
+the 40-character Git SHA from the original capture record after the destination.
+
 Existing output is never overwritten. The RSA key must already exist
 outside this package as a regular single-link file with owner-only 0600
 permissions. Never upload it or plaintext backups to GitHub/ChatGPT.
@@ -58,14 +61,19 @@ Missing Linux renameat2 support must BLOCK, never downgrade safety.
 LAUNCHER = r"""#!/bin/sh
 set -eu
 umask 077
-if [ "$#" -ne 4 ]; then
-  printf '%s\n' 'Usage: ./restore-local.sh /ABS/cipher.cms /ABS/receipt.json /ABS/key.pem /ABS/NEW-QUARANTINE' >&2
+if [ "$#" -ne 4 ] && [ "$#" -ne 6 ]; then
+  printf '%s\n' 'Usage: ./restore-local.sh /ABS/cipher.cms /ABS/receipt.json /ABS/key.pem /ABS/NEW-QUARANTINE [ARCHIVED_DEPLOYMENT_UUID ARCHIVED_GIT_SHA]' >&2
   exit 2
 fi
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 export PYTHONDONTWRITEBYTECODE=1
-exec python3 "$HERE/scripts/restore-stage-d-encrypted-escrow.py" \
-  --ciphertext "$1" --receipt "$2" --private-key "$3" --destination "$4"
+if [ "$#" -eq 6 ]; then
+  set -- --ciphertext "$1" --receipt "$2" --private-key "$3" --destination "$4" \
+    --expected-deployment "$5" --expected-runtime "$6"
+else
+  set -- --ciphertext "$1" --receipt "$2" --private-key "$3" --destination "$4"
+fi
+exec python3 "$HERE/scripts/restore-stage-d-encrypted-escrow.py" "$@"
 """
 
 

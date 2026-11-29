@@ -13,6 +13,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -130,14 +131,14 @@ def parse_three_files(plaintext):
     require(sum(map(len, files.values())) <= escrow.MAX_EVIDENCE)
     return files
 
-def validate_inner_reports(files, archive_digest, file_count):
+def validate_inner_reports(files, archive_digest, file_count, *, deployment, runtime):
     intake = strict_json(files["intake-report.json"])
     expected = {
         "schema": "nexus.offhost-volume-intake.v1",
         "status": "STRUCTURAL_REHEARSAL_PASS",
         "volume_id": capture.VOLUME,
-        "deployment_id": capture.DEPLOYMENT,
-        "runtime_commit": capture.RUNTIME,
+        "deployment_id": deployment,
+        "runtime_commit": runtime,
         "provider_identity": "operator_supplied_unverified",
         "copy_provenance": "unverified",
         "production_volume_contents": "not_directly_observed",
@@ -213,7 +214,12 @@ def validate_quarantined_tree(root, records):
     require(snapshot.read_regular(root / snapshot.RECOVERY_MARKER,
                                   len(snapshot.RECOVERY_BYTES)) == snapshot.RECOVERY_BYTES)
 
-def recover(ciphertext, receipt, key, destination):
+def recover(ciphertext, receipt, key, destination, *, expected_deployment=None, expected_runtime=None):
+    if expected_deployment is None and expected_runtime is None:
+        expected_deployment, expected_runtime = capture.DEPLOYMENT, capture.RUNTIME
+    require(isinstance(expected_deployment, str) and
+            re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", expected_deployment) and
+            isinstance(expected_runtime, str) and re.fullmatch(r"[0-9a-f]{40}", expected_runtime))
     validate_paths(ciphertext, receipt, key, destination)
     encrypted = private_regular(ciphertext, MAX_CIPHER)
     receipt_bytes = private_regular(receipt, MAX_RECEIPT)
@@ -232,7 +238,8 @@ def recover(ciphertext, receipt, key, destination):
             inner.get("consistency") == "offline-caller-asserted" and
             type(inner.get("files")) is list and
             len(inner["files"]) <= snapshot.MAX_FILES)
-    validate_inner_reports(files, digest, len(inner["files"]))
+    validate_inner_reports(files, digest, len(inner["files"]),
+                           deployment=expected_deployment, runtime=expected_runtime)
 
     old_umask = os.umask(0o077)
     staging = None
@@ -274,10 +281,14 @@ def main():
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--private-key", type=Path, required=True)
     parser.add_argument("--destination", type=Path, required=True)
+    parser.add_argument("--expected-deployment", help="deployment UUID from the archived capture")
+    parser.add_argument("--expected-runtime", help="40-character Git SHA from the archived capture")
     args = parser.parse_args()
     try:
         return recover(args.ciphertext, args.receipt,
-                       args.private_key, args.destination)
+                       args.private_key, args.destination,
+                       expected_deployment=args.expected_deployment,
+                       expected_runtime=args.expected_runtime)
     except (OSError, ValueError, TypeError, UnicodeError,
             subprocess.SubprocessError, tarfile.TarError):
         # No secret content, identifiers, file paths or OpenSSL errors in logs.
