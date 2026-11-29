@@ -109,6 +109,17 @@ class StudioDecisionTests(unittest.TestCase):
         self.assertEqual(len(obj["assets"]), 17)
         self.assert_blocked(obj)
 
+    def test_simultaneous_missing_and_stale_assets_report_both_blockers(self):
+        observation = copy.deepcopy(self.baseline)
+        observation["status"] = "INCOMPLETE_PUBLIC_OBSERVATION"
+        observation["assets"][0]["status"] = "DRIFT"
+        observation["assets"][1]["status"] = "UNREACHABLE"
+        record = self.evaluate(observation)
+        self.assertEqual(record["status"], "HOLD_PUBLIC_OBSERVATION_INCOMPLETE")
+        self.assertEqual(record["blockers"][:2], [
+            "PUBLIC_ASSET_UNREACHABLE", "PUBLIC_ASSETS_DIFFER_FROM_CANDIDATE",
+        ])
+
     def test_icon_pixel_match_is_allowed_but_cannot_release(self):
         obs = copy.deepcopy(self.baseline)
         obs["assets"][3]["status"] = "PIXEL_MATCH"  # Indexed by reviewed FILES inventory.
