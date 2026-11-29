@@ -180,6 +180,41 @@ def test_model_budget_problem_keeps_studio_usable(tmp_path, counter, limit, expe
             assert not (budget_dir / "model-attempts.counter").exists()
 
 
+def test_model_budget_directory_becomes_unavailable_then_recovers(tmp_path):
+    state = tmp_path / "studio"
+    state.mkdir(mode=0o700)
+    target = tmp_path / "other-budget"
+    target.mkdir(mode=0o700)
+    counter = target / "model-attempts.counter"
+    counter.write_text("2\n")
+    counter.chmod(0o600)
+    budget_dir = state / "provider-model-budget"
+    budget_dir.symlink_to(target, target_is_directory=True)
+    settings = {
+        "NEXUS_MODEL_URL": "http://127.0.0.1:9999/v1/chat/completions",
+        "NEXUS_MODEL_ID": "synthetic",
+        "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS": "2",
+    }
+    with launch(state, **settings) as (info, token):
+        assert info["model_readiness"] == "LOCAL_BUDGET_UNAVAILABLE"
+        assert get(info["url"])[0] == 200
+        base = info["url"].removesuffix("/studio")
+        _, status = get(base + "/studio-api/status")
+        code, _ = get(base + "/studio-api/respond", token=token, data={
+            "configuration_id": json.loads(status)["configuration_id"],
+            "consent": True,
+            "messages": [{"role": "user", "content": "Synthetic budget check"}],
+        })
+        assert code == 429
+        assert budget_dir.is_symlink() and counter.read_text() == "2\n"
+    budget_dir.unlink()
+    target.rename(budget_dir)
+    with launch(state, **settings) as (info, reused):
+        assert reused == token
+        assert info["model_readiness"] == "LOCAL_BUDGET_EXHAUSTED"
+        assert (budget_dir / counter.name).read_text() == "2\n"
+
+
 def test_multi_model_streaming_and_durable_budget_roundtrip(tmp_path):
     calls = []
 
@@ -283,13 +318,15 @@ def test_multi_model_streaming_and_durable_budget_roundtrip(tmp_path):
 
 
 def test_occupied_port_cannot_be_mistaken_for_our_service(tmp_path):
+    state = tmp_path / "studio"
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()
-        result = subprocess.run(command(tmp_path / "studio", listener.getsockname()[1]),
+        result = subprocess.run(command(state, listener.getsockname()[1]),
                                 env=environment(), capture_output=True, text=True, timeout=5)
     assert result.returncode == 1 and "BLOCKED" in result.stderr and result.stdout == ""
     assert "already in use" in result.stderr and "--port" in result.stderr
+    assert not state.exists()
 
 
 def test_insecure_and_symlinked_token_is_not_replaced(tmp_path):

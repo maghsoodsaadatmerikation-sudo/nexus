@@ -8,9 +8,10 @@ uv run --project nexus-cloud --frozen python scripts/run-local-studio.py
 
 Open the printed `http://127.0.0.1:8000/studio` URL. Stop with Ctrl+C. Use
 `--port 0` for an automatically allocated port or `--port 8001` for another
-fixed port. The launcher reserves the listening socket before spawning the
-server, then checks liveness and model configuration. An occupied port cannot
-be mistaken for a healthy Studio. No remote listening address is accepted.
+fixed port. The launcher reserves the listening socket before creating state
+or spawning the server, then checks liveness and model configuration. An
+occupied port is reported with the `--port` override. No remote listening
+address is accepted.
 
 ## Credentials and restart
 
@@ -66,9 +67,11 @@ launcher does not install models, download weights, provision compute, or
 establish model quality. Partial or invalid provider settings fail before state
 creation. Startup checks the configuration and durable allowance locally.
 Its `model_readiness` field reports `NOT_CONFIGURED`, `READY_TO_TEST`,
-`LOCAL_BUDGET_EXHAUSTED` or `LOCAL_BUDGET_UNAVAILABLE`. An exhausted or
-unreadable counter blocks model requests while the Studio workspace stays
-available. The startup check leaves `model_availability` at `not-probed`.
+`LOCAL_BUDGET_EXHAUSTED` or `LOCAL_BUDGET_UNAVAILABLE`. An exhausted counter
+or unusable budget directory blocks model requests while the Studio workspace
+stays available. To recover the model route, stop Studio, restore the original
+owner-private budget directory and its counter, then restart. The startup
+check leaves `model_availability` at `not-probed`.
 In Studio, check the connection, review the exact context, and explicitly
 approve each real model request.
 
