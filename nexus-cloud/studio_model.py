@@ -441,35 +441,79 @@ def accepted_anthropic_answer(raw: bytes) -> tuple[str, bool]:
         raise ValueError("Invalid text-only Anthropic response") from None
 
 
-async def sse_data(chunks, deadline):
-    size = 0
-    buffer = bytearray()
-    event = []
-    while True:
-        try:
-            with anyio.fail_after(max(0, deadline - anyio.current_time())):
-                chunk = await anext(chunks)
-        except StopAsyncIteration:
-            return
-        size += len(chunk)
-        if size > MAX_OUTPUT:
+class ModelAnswerStream:
+    """Decode text-only SSE for the gateway and the operator's model probes."""
+
+    def __init__(self):
+        self._size = 0
+        self._buffer = bytearray()
+        self._event = []
+        self._units = 0
+        self._visible_text = False
+        self._finish_reason = None
+        self.finished = False
+
+    @property
+    def truncated(self):
+        return self._finish_reason == "length"
+
+    def feed(self, chunk):
+        self._size += len(chunk)
+        if self._size > MAX_OUTPUT:
             raise ValueError("stream budget exceeded")
         # Split only on LF. CRLF and fragmented UTF-8 are supported.
         lines = chunk.split(b"\n")
         tail = lines.pop()
         for segment in lines:
-            buffer.extend(segment)
-            line = buffer.removesuffix(b"\r")
-            buffer.clear()
+            self._buffer.extend(segment)
+            line = self._buffer.removesuffix(b"\r")
+            self._buffer.clear()
             if not line:
-                if event:
-                    yield b"\n".join(event)
-                    event.clear()
+                if self._event:
+                    raw = b"\n".join(self._event)
+                    self._event.clear()
+                    if raw == b"[DONE]":
+                        if not self._visible_text or self._finish_reason is None:
+                            raise ValueError("incomplete stream")
+                        self.finished = True
+                        return
+                    content = self._read_delta(raw)
+                    if content:
+                        yield content
             elif line == b"data":
-                event.append(b"")
+                self._event.append(b"")
             elif line.startswith(b"data:"):
-                event.append(line[5:].removeprefix(b" "))
-        buffer.extend(tail)
+                self._event.append(line[5:].removeprefix(b" "))
+        self._buffer.extend(tail)
+
+    def _read_delta(self, raw):
+        choices = json.loads(raw.decode("utf-8"))["choices"]
+        if choices == []:
+            return None
+        if not isinstance(choices, list) or len(choices) != 1 or self._finish_reason is not None:
+            raise ValueError("invalid stream choice")
+        choice = choices[0]
+        delta = choice["delta"]
+        if (choice.get("index") != 0 or not isinstance(delta, dict)
+            or delta.get("tool_calls") or delta.get("function_call")
+            or delta.get("role") not in {None, "assistant"}):
+            raise ValueError("non-text stream delta")
+        finish = choice.get("finish_reason")
+        content = delta.get("content")
+        if finish not in {None, "stop", "length"} or (content is not None and not isinstance(content, str)):
+            raise ValueError("invalid stream content")
+        self._finish_reason = finish
+        if content:
+            self._units += answer_utf16_units(content)
+            if self._units > 24000:
+                raise ValueError("answer exceeded limit")
+            self._visible_text |= bool(content.strip())
+        return content
+
+
+def is_model_event_stream(headers):
+    return (headers.get("content-encoding", "identity").lower() == "identity"
+            and headers.get("content-type", "").split(";", 1)[0].strip().lower() == "text/event-stream")
 
 
 async def response_frames(request, endpoint, headers, payload, *, receipt=None):
@@ -487,43 +531,21 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
                 "POST", endpoint, headers={**headers, "accept": "text/event-stream"},
                 follow_redirects=False, json=payload,
             ))
-        if (upstream.status_code != 200
-            or upstream.headers.get("content-encoding", "identity").lower() != "identity"
-            or upstream.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "text/event-stream"):
+        if upstream.status_code != 200 or not is_model_event_stream(upstream.headers):
             raise ValueError("invalid upstream stream")
-        units = 0
-        visible_text = False
-        finish = None
-        async for raw in sse_data(upstream.aiter_bytes(), deadline):
-            if raw == b"[DONE]":
-                if not visible_text or finish is None:
-                    break
-                yield stream_frame("done", origin="model", model=payload["model"],
-                                   truncated=finish == "length", authority="none",
-                                   **(receipt or {}))
-                return
-            choices = json.loads(raw.decode("utf-8"))["choices"]
-            if choices == []:
-                continue
-            if not isinstance(choices, list) or len(choices) != 1 or finish is not None:
-                raise ValueError("invalid stream choice")
-            choice = choices[0]
-            delta = choice["delta"]
-            if (choice.get("index") != 0 or not isinstance(delta, dict)
-                or delta.get("tool_calls") or delta.get("function_call")
-                or delta.get("role") not in {None, "assistant"}):
-                raise ValueError("non-text stream delta")
-            finish = choice.get("finish_reason")
-            content = delta.get("content")
-            if finish not in {None, "stop", "length"} or (content is not None and not isinstance(content, str)):
-                raise ValueError("invalid stream content")
-            if content:
-                units += answer_utf16_units(content)
-                if units > 24000:
-                    raise ValueError("answer exceeded limit")
-                visible_text |= bool(content.strip())
+        answer = ModelAnswerStream()
+        chunks = upstream.aiter_bytes()
+        while not answer.finished:
+            try:
+                with anyio.fail_after(max(0, deadline - anyio.current_time())):
+                    chunk = await anext(chunks)
+            except StopAsyncIteration:
+                raise ValueError("incomplete stream") from None
+            for content in answer.feed(chunk):
                 yield stream_frame("delta", text=content)
-        raise ValueError("incomplete stream")
+        yield stream_frame("done", origin="model", model=payload["model"],
+                           truncated=answer.truncated, authority="none",
+                           **(receipt or {}))
     except (TimeoutError, httpx.RequestError, KeyError, TypeError, ValueError, RecursionError):
         yield stream_frame("error", reason="incomplete")
     finally:

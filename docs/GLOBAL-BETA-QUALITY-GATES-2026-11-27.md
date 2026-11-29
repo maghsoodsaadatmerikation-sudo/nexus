@@ -12,6 +12,13 @@ Skipped probes never inflate that rate. This breakdown is diagnostic; it does
 not introduce an additional threshold for other dimensions. Comparison receipts
 retain their existing bounded schema and critical-failure list.
 
+Live probes now honor each selected slot's response delivery setting. Streaming
+probes use the same text-only event parser as the Studio gateway and require a
+completed, untruncated answer before grading. A malformed or incomplete stream
+ends the run without a buffered retry. The fixed Persian probe requires the
+correct color in the requested Persian format, and a failure vetoes the gate.
+This tests one grounded Persian answer.
+
 Run from the repository root:
 
 ```sh
