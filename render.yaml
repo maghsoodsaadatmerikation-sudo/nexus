@@ -6,7 +6,7 @@ services:
     region: frankfurt
     dockerfilePath: ./Dockerfile
     autoDeployTrigger: checksPass
-    healthCheckPath: /
+    healthCheckPath: /readyz
     numInstances: 1
     maxShutdownDelaySeconds: 30
     envVars:
