@@ -308,6 +308,27 @@ try{
  await js("document.querySelector('#nexus-zen-history button').click();document.getElementById('archive-thread').click();document.getElementById('search').value='';document.getElementById('search').dispatchEvent(new Event('input',{bubbles:true}));true");
  assert(await js("!NexusStudioUI.snapshot().projects[0].threads[0].archived&&document.getElementById('nexus-zen-drawer').hidden"),'archive-restore-not-preserved');
  checks.push('full-session-search-and-archived-toggle-independent-of-legacy-pane');
+ assert(await js(`(()=>{
+  const message=document.getElementById('message'),useCurrent=document.getElementById('use-current-branch');
+  const head=NexusStudioUI.selection().head;
+  const draft='SYNTHETIC FOLLOW-UP IN CURRENT BRANCH';
+  if(!useCurrent.hidden)return false;
+  document.querySelector('#messages .message.user button').click();
+  if(useCurrent.hidden||document.activeElement!==message||NexusStudioUI.selection().branchBase!==null)return false;
+  message.value=draft;message.dispatchEvent(new Event('input',{bubbles:true}));
+  const language=document.getElementById('language');
+  language.value='fa';language.dispatchEvent(new Event('change'));
+  if(!useCurrent.textContent.includes('شاخهٔ فعلی'))return false;
+  language.value='en';language.dispatchEvent(new Event('change'));
+  useCurrent.click();
+  if(!useCurrent.hidden||document.activeElement!==message||message.value!==draft||
+     NexusStudioUI.selection().head!==head||NexusStudioUI.selection().branchBase!==undefined)return false;
+  document.getElementById('studio-compose-send').click();
+  const thread=NexusStudioUI.snapshot().projects[0].threads.find(t=>t.id===window.__zenOriginal);
+  const followUp=thread.nodes.find(n=>n.role==='user'&&n.text===draft);
+  return followUp?.parent===head&&thread.nodes.length===4;
+ })()`),'returning-draft-to-current-branch-must-preserve-text-and-parent');
+ checks.push('branch-edit-draft-can-continue-on-current-branch');
  await js("document.getElementById('studio-focus-toggle').click();true");
  assert(await js("!NexusStudioFocus.isFocused()&&document.querySelectorAll('section.card[hidden]').length===0&&document.getElementById('studio-focus-nav').hidden"),'full-view-not-restored');
  await js("document.getElementById('studio-tools-toggle').click();true");
