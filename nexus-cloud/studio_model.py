@@ -1,5 +1,6 @@
 """Opt-in, non-authoritative model bridge. Provider keys never reach the browser."""
 from __future__ import annotations
+from codecs import BOM_UTF8
 from contextlib import AsyncExitStack, aclosing
 import hmac
 import hashlib
@@ -421,6 +422,8 @@ async def sse_data(chunks, deadline):
     size = 0
     buffer = bytearray()
     event = []
+    first_line = True
+    previous_cr = False
     while True:
         try:
             with anyio.fail_after(max(0, deadline - anyio.current_time())):
@@ -430,13 +433,22 @@ async def sse_data(chunks, deadline):
         size += len(chunk)
         if size > MAX_OUTPUT:
             raise ValueError("stream budget exceeded")
-        # Split only on LF. CRLF and fragmented UTF-8 are supported.
-        lines = chunk.split(b"\n")
+        if not chunk:
+            continue
+        # A CR can terminate a line immediately. Ignore the LF if that same
+        # delimiter spans chunks, and keep fragmented UTF-8 intact.
+        if previous_cr:
+            chunk = chunk.removeprefix(b"\n")
+        previous_cr = chunk.endswith(b"\r")
+        lines = chunk.replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n")
         tail = lines.pop()
         for segment in lines:
             buffer.extend(segment)
-            line = buffer.removesuffix(b"\r")
+            line = bytes(buffer)
             buffer.clear()
+            if first_line:
+                line = line.removeprefix(BOM_UTF8)
+                first_line = False
             if not line:
                 if event:
                     yield b"\n".join(event)
