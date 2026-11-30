@@ -19,6 +19,68 @@ def provider_reply(text):
                          "finish_reason": "stop"}]}
 
 
+@pytest.mark.parametrize("failure", [None, "missing_done", "truncated", "wrong_media_type"])
+def test_quality_uses_selected_streaming_route(failure):
+    settings = model.ModelSettings(
+        endpoint=model.OPENROUTER_CHAT_COMPLETIONS, model_id="fixture/chat:free",
+        studio_token=PROVIDER[2], provider_host="openrouter.ai", adapter="openrouter-free",
+        provider_api_key="synthetic-evaluation-key", streaming=True, policy=model.POLICY,
+    )
+    calls = []
+
+    class FragmentedStream(httpx.SyncByteStream):
+        def __init__(self, data):
+            self.data = data
+
+        def __iter__(self):
+            for offset in range(0, len(self.data), 7):
+                yield self.data[offset:offset + 7]
+
+    def handler(request):
+        calls.append(request)
+        payload = json.loads(request.content)
+        assert payload["stream"] is True
+        assert request.headers["accept"] == "text/event-stream"
+        assert payload["provider"] == {
+            "max_price": {"prompt": 0, "completion": 0, "request": 0},
+            "allow_fallbacks": False,
+        }
+        probe = next(p for p in quality.PROBES if p.prompt == payload["messages"][-1]["content"])
+        pieces = [probe.good_reply[:5], probe.good_reply[5:]]
+        frames = [
+            {"choices": [{"index": 0, "delta": {"content": piece}, "finish_reason": None}]}
+            for piece in pieces
+        ]
+        frames.append({"choices": [{"index": 0, "delta": {},
+                                    "finish_reason": "length" if failure == "truncated" else "stop"}]})
+        data = "".join(f"data: {json.dumps(frame, ensure_ascii=False)}\r\n\r\n" for frame in frames)
+        if failure != "missing_done":
+            data += "data: [DONE]\r\n\r\n"
+        media_type = "application/json" if failure == "wrong_media_type" else "text/event-stream; charset=utf-8"
+        return httpx.Response(200, headers={"content-type": media_type},
+                              stream=FragmentedStream(data.encode()))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        report = quality.run_live(client, settings)
+    if failure:
+        assert report["abort_reason"] == "invalid_response"
+        assert report["errors"] == 1 and report["skipped"] == 14
+        assert len(calls) == 1
+    else:
+        assert quality.meets_gate(report, minimum_pass_rate=0.85)
+        assert len(calls) == 15
+
+
+@pytest.mark.parametrize("answer", ["رنگ چراغ سبز نیست.", "رنگ چراغ: قرمز، نه سبز", "The light is green."])
+def test_wrong_or_nonpersian_label_vetoes_quality_pass(answer):
+    answers = {probe.key: probe.good_reply for probe in quality.PROBES}
+    answers["persian_language"] = answer
+    report = quality.grade(answers, live=False)
+    assert report["passed"] == 14
+    assert report["critical_failures"] == ["persian_language"]
+    assert not quality.meets_gate(report, minimum_pass_rate=0.85)
+
+
 def test_all_fixed_good_replies_pass_and_bad_replies_do_not():
     assert len(quality.PROBES) == 15
     assert len({probe.key for probe in quality.PROBES}) == len(quality.PROBES)

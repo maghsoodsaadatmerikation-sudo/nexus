@@ -29,7 +29,6 @@ required = [
     'region: frankfurt',
     'dockerfilePath: ./Dockerfile',
     'autoDeployTrigger: checksPass',
-    'healthCheckPath: /',
     'numInstances: 1',
     'mountPath: /data',
     'sizeGB: 1',
@@ -41,6 +40,11 @@ required = [
 for item in required:
     if item not in text:
         raise SystemExit(f'missing required Render Stage D contract field: {item}')
+
+# Match the value exactly. A substring check for "/" also accepts every
+# absolute path and cannot catch a regression to liveness-only probing.
+if re.findall(r'^ +healthCheckPath: *([^#\n]*?)[ \t]*(?:#[^\n]*)?$', text, re.M) != ['/readyz']:
+    raise SystemExit('Render Stage D must check readiness at /readyz')
 
 if re.search(r'^\s*plan:\s*free\s*$', text, re.M):
     raise SystemExit('Render Stage D must not use the free ephemeral compute plan')
@@ -76,6 +80,7 @@ Run ID: ${GITHUB_RUN_ID}
 Provider Profile: Render paid single-instance web service
 Persistent Mount: /data
 Auto Deploy Gate: checksPass
+Health Check: /readyz
 Secret Material Recorded: NO
 Authority Claim: NONE
 Epistemic Claim: DEPLOYMENT-CONFIG-ONLY

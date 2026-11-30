@@ -491,6 +491,7 @@ def test_durable_budget_prevents_model_calls_after_gateway_restart(monkeypatch, 
         assert status["budget_scope"] == "one_private_host_directory_until_explicit_reset"
         assert status["readiness"] == "LOCAL_BUDGET_EXHAUSTED"
         assert status["local_request_budget"] == {"limit": 1, "attempted": 1, "remaining": 0}
+        assert status["operator_next_step"] == "review_persistent_attempt_limit_and_provider_quota"
         assert client.post("/studio-api/respond", json=BODY, headers=AUTH).status_code == 429
         assert client.app.state.model_budget.snapshot()["attempted"] == 1
     assert calls == [1]
@@ -764,8 +765,39 @@ def test_stream_is_opt_in_and_preserves_buffered_requests(monkeypatch):
         assert client.post("/studio-api/respond", json=BODY, headers=AUTH).json()["text"] == "Model draft"
 
 
+@pytest.mark.parametrize(("ending", "prefix"), [
+    (b"\n", b"\xef\xbb\xbf"),
+    (b"\r\n", b"\xef\xbb\xbf"),
+    (b"\r", b""),
+    (b"\r", b"\xef\xbb\xbf"),
+], ids=["lf-bom", "crlf-bom", "cr", "cr-bom"])
+def test_stream_accepts_valid_sse_line_endings_and_leading_bom(monkeypatch, ending, prefix):
+    monkeypatch.setenv("NEXUS_MODEL_STREAMING", "1")
+    answer = "درود 🌙"
+    events = sse({"content": answer}) + sse({}, "stop") + DONE
+    wire = prefix + events.replace(b"\r\n", ending)
+
+    class Fragmented(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            for offset in range(len(wire)):
+                yield wire[offset:offset + 1]
+
+    with configured(monkeypatch, lambda _: httpx.Response(
+        200, headers={"content-type": "text/event-stream"}, stream=Fragmented(),
+    )) as client:
+        configuration = client.get("/studio-api/status").json()["configuration_id"]
+        response = client.post("/studio-api/respond-stream",
+                               json={**BODY, "configuration_id": configuration}, headers=AUTH)
+        assert response.status_code == 200
+        delta, done = map(json.loads, response.text.splitlines())
+        assert delta == {"type": "delta", "text": answer}
+        assert done["type"] == "done"
+        assert done["configuration_id"] == configuration
+
+
 @pytest.mark.parametrize("tail", [
     b"", DONE, sse({}, "stop"), sse({"tool_calls": [{}]}) + DONE,
+    sse({}, "stop") + b"data: [DONE]\r",
     sse({"content": "🌙" * 12000}) + DONE, sse({"content": "x" * 128001}) + DONE,
 ])
 def test_stream_without_valid_bounded_completion_has_no_done_frame(monkeypatch, tail):

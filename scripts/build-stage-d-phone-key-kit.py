@@ -2,7 +2,7 @@
 """Deterministic minimal offline owner keycheck ZIP, no owner key or volume data.
 
 The ZIP is a distribution convenience, not a signature, recovery proof or
-permission to run in CI. Exactly two reviewed public repo files are copied.
+permission to run in CI. Only reviewed public repo files are copied.
 """
 import argparse
 import hashlib
@@ -17,12 +17,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 CERT = "docs/keys/stage-d-recovery-public-cert.pem"
 VERIFIER = "scripts/verify-stage-d-recovery-key.py"
-ALLOWED = (CERT, VERIFIER)
+PASSPHRASE = "scripts/stage_d_passphrase.py"
+ALLOWED = (CERT, VERIFIER, PASSPHRASE)
 CERT_SHA256 = "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091"
 BUNDLE_ROOT = "nexus-stage-d-owner-keycheck"
 SCHEMA = "nexus.stage-d-owner-keycheck-kit.v1"
 FIXED_TIME = (2020, 1, 1, 0, 0, 0)
-LIMITS = {CERT: 16384, VERIFIER: 32768}
+LIMITS = {CERT: 16384, VERIFIER: 32768, PASSPHRASE: 4096}
 README = """NEXUS | Stage D owner-local key check (Termux / Linux)
 =====================================================
 
@@ -38,6 +39,9 @@ Android / Termux (only after extracting this ZIP privately):
   chmod 700 "$HOME"
   cd "$HOME/nexus-stage-d-owner-keycheck"
   ./run-keycheck.sh "$HOME/PRIVATE_DIRECTORY/my-existing-recovery-key.pem"
+
+For an encrypted PEM key, append --prompt-passphrase. Enter the passphrase
+only at the hidden prompt in the local terminal.
 
 Use a PRIVATE key already held by the owner. Place it ONLY in a controlled
 private device location outside this package; permissions must be 0600,
@@ -72,13 +76,13 @@ LAUNCHER = """#!/bin/sh
 # Offline private-key possession check; no download and no data copied.
 set -eu
 umask 077
-if [ "$#" -ne 1 ]; then
-  printf '%s\n' 'Usage: ./run-keycheck.sh /ABSOLUTE/PRIVATE/RECOVERY-KEY.pem' >&2
+if [ "$#" -ne 1 ] && { [ "$#" -ne 2 ] || [ "$2" != --prompt-passphrase ]; }; then
+  printf '%s\n' 'Usage: ./run-keycheck.sh /ABSOLUTE/PRIVATE/RECOVERY-KEY.pem [--prompt-passphrase]' >&2
   exit 2
 fi
 # Resolve package directory, not the private key; verifier enforces key rules.
 SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-exec python3 "$SELF_DIR/scripts/verify-stage-d-recovery-key.py" --private-key "$1"
+exec python3 "$SELF_DIR/scripts/verify-stage-d-recovery-key.py" --private-key "$@"
 """
 
 
@@ -158,7 +162,7 @@ def verify(destination, expected_commit=None):
     files = {}
     with zipfile.ZipFile(destination, "r", allowZip64=False) as archive:
         infos = archive.infolist()
-        if len(infos) != 5:
+        if len(infos) != len(ALLOWED) + 3:
             raise ValueError("unexpected file count")
         for info in infos:
             if info.flag_bits & 1 or info.is_dir() or info.file_size > 32768:
@@ -173,7 +177,7 @@ def verify(destination, expected_commit=None):
                 raise ValueError("unsafe archive path")
             if path in files:
                 raise ValueError("duplicate archive member")
-            permitted = {CERT, VERIFIER, "README.txt", "run-keycheck.sh", "manifest.json"}
+            permitted = {*ALLOWED, "README.txt", "run-keycheck.sh", "manifest.json"}
             if path not in permitted:
                 raise ValueError("unexpected archive entry")
             mode = info.external_attr >> 16

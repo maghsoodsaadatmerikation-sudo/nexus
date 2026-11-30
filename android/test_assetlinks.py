@@ -2,6 +2,10 @@
 from email.message import Message
 from io import BytesIO
 import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 import assetlinks
@@ -72,6 +76,29 @@ class AssociationTests(unittest.TestCase):
         existing["relation"] = assetlinks.RELATION
         with self.assertRaises(ValueError):
             self.check([existing])
+
+    def test_rejects_unexpected_delegation_to_the_studio_app(self):
+        existing = statement([APP_CERT])
+        existing["relation"].append("delegate_permission/common.get_login_creds")
+        with self.assertRaises(ValueError):
+            self.check([existing])
+
+    def test_rejects_ambiguous_duplicate_json_keys(self):
+        document = json.dumps([statement([APP_CERT])])
+        raw = document.replace('"package_name":', '"package_name": "other.app", "package_name":').encode()
+        with self.assertRaises(ValueError):
+            assetlinks.check_public([APP_CERT], Opener(Response(raw)))
+
+    def test_local_cli_checks_the_same_document_before_upload(self):
+        command = [sys.executable, str(Path(assetlinks.__file__))]
+        generated = subprocess.check_output([*command, APP_CERT, OTHER_CERT], timeout=5)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "assetlinks.json"
+            path.write_bytes(generated)
+            for expected, exit_code in (([APP_CERT, OTHER_CERT], 0), ([APP_CERT], 1)):
+                result = subprocess.run([*command, "--check-local", str(path), *expected],
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, exit_code, result.stderr)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ Run with: uv run --project nexus-cloud --frozen python scripts/run-local-studio.
 This launches the optional Studio adapter, not the Rust constitutional gateway.
 """
 import argparse
+import errno
 import fcntl
 import importlib.util
 import json
@@ -55,37 +56,50 @@ def main():
         import studio_model
         if not (ROOT / "web/studio.html").is_file():
             raise ValueError("Studio HTML is missing; use a complete repository checkout")
-        provider_names = ("NEXUS_MODEL_URL", "NEXUS_MODEL_ID", "NEXUS_MODEL_API_KEY", "NEXUS_MODEL_ADAPTER")
+        # Use the gateway's exact slot field allowlist. Prefix forwarding would
+        # inherit unrelated settings; the old four-field list silently lost
+        # streaming, workspace routing and every alternative model.
+        provider_names = tuple(
+            "NEXUS_MODEL_" + prefix + field
+            for prefix in ("", "SECONDARY_", "TERTIARY_")
+            for field in studio_model.MODEL_ENV_FIELDS
+        )
         provider_env = {name: os.environ[name] for name in provider_names if name in os.environ}
         # Forward the separate local attempt guard without treating it as a
         # provider credential or silently discarding the operator's limit.
-        budget_name = "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS"
+        budget_name = studio_model.MODEL_REQUEST_LIMIT_ENV
         budget_env = {budget_name: os.environ[budget_name]} if budget_name in os.environ else {}
+        studio_model.parse_model_request_limit(budget_env.get(budget_name))
         connector_names = ("NEXUS_CONNECTOR_GITHUB_REPO", "NEXUS_CONNECTOR_GITHUB_TOKEN",
                            "NEXUS_CONNECTOR_RENDER_SERVICE", "NEXUS_CONNECTOR_RENDER_TOKEN",
                            "NEXUS_CONNECTOR_GITHUB_BRANCH_TOKEN", "NEXUS_CONNECTOR_GITHUB_FILE_TOKEN")
         connector_env = {name: os.environ[name] for name in connector_names if name in os.environ}
         # A saved operator credential, not an ambient Studio token, is used below.
-        previous = os.environ.get("NEXUS_STUDIO_TOKEN")
-        try:
-            os.environ["NEXUS_STUDIO_TOKEN"] = "x" * 64
-            configured = studio_model.config() is not None
-        finally:
-            if previous is None:
-                os.environ.pop("NEXUS_STUDIO_TOKEN", None)
-            else:
-                os.environ["NEXUS_STUDIO_TOKEN"] = previous
-        if any(provider_env.values()) and not configured:
+        catalog = studio_model.read_model_catalog({**provider_env, "NEXUS_STUDIO_TOKEN": "x" * 64})
+        configured = "primary" in catalog
+        requested_slots = {
+            slot for slot, prefix in (("primary", "NEXUS_MODEL_"),
+                                      ("secondary", "NEXUS_MODEL_SECONDARY_"),
+                                      ("tertiary", "NEXUS_MODEL_TERTIARY_"))
+            if any(provider_env.get(prefix + field, "") for field in studio_model.MODEL_ENV_FIELDS)
+        }
+        if requested_slots - catalog.keys():
             raise ValueError("incomplete or invalid model configuration; review NEXUS_MODEL settings")
+        # Reserve the exact socket before touching state or spawning the child.
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            listener.bind(("127.0.0.1", args.port))
+        except OSError as error:
+            if error.errno == errno.EADDRINUSE:
+                raise ValueError(f"port {args.port} is already in use; choose another with --port") from None
+            raise
+        listener.listen(128)
+        port = listener.getsockname()[1]
+        base = "http://127.0.0.1:" + str(port)
         helpers = pilot_helpers()
         state = args.state_dir.absolute()
         helpers.private_directory(state)
-        # The local pilot has a private state directory already, so use a
-        # host-durable counter by default instead of resetting model allowance
-        # whenever uvicorn is restarted. Never inherit an arbitrary budget
-        # directory override from the ambient shell.
-        model_budget_dir = state / "provider-model-budget"
-        helpers.private_directory(model_budget_dir)
         lock_fd = os.open(state / "operator.lock",
                           os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
         helpers.check_private_file(lock_fd)
@@ -95,13 +109,14 @@ def main():
             raise ValueError("this Studio state is already in use") from None
         token_path = state / "api-token"
         token = helpers.stored_token(token_path)
-        # Reserve the exact socket before spawning: no port-selection/probe race.
-        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        listener.bind(("127.0.0.1", args.port))
-        listener.listen(128)
-        port = listener.getsockname()[1]
-        base = "http://127.0.0.1:" + str(port)
+        model_budget_dir = state / "provider-model-budget"
+        try:
+            model_budget_dir.mkdir(mode=0o700)
+        except OSError:
+            # The gateway validates this exact path without following links.
+            # Keep it explicitly configured so an unusable store denies model
+            # calls while the rest of Studio can start.
+            pass
         # Do not inherit core authority tokens, proxy settings, Python injection,
         # external CORS origins or unrelated service credentials into this child.
         env = {"PATH": os.defpath, "LANG": "C.UTF-8", "PYTHONNOUSERSITE": "1",
@@ -119,6 +134,9 @@ def main():
         # child exit cannot redirect probes to a replacement listener. The child
         # independently retains the socket and operator lock if this process dies.
         opener = helpers.local_opener()
+        readiness_probe = urllib.request.Request(
+            base + "/studio-api/operator-readiness", headers={"Authorization": "Bearer " + token}
+        )
         deadline = time.monotonic() + 10
         while not stopped and time.monotonic() < deadline:
             if process.poll() is not None:
@@ -131,10 +149,21 @@ def main():
                 if (health != {"status": "ok", "scope": "transport-liveness-only"}
                         or model.get("configured") is not configured or model.get("authority") != "none"):
                     raise ValueError("Studio startup probe returned unexpected metadata")
+                model_readiness = "NOT_CONFIGURED"
+                if configured:
+                    with opener.open(readiness_probe, timeout=.5) as response:
+                        diagnostic = json.loads(response.read(4096))
+                    model_readiness = diagnostic.get("readiness")
+                    if (model_readiness not in {"READY_TO_TEST", "LOCAL_BUDGET_EXHAUSTED",
+                                                "LOCAL_BUDGET_UNAVAILABLE"}
+                            or diagnostic.get("provider_contact_attempted") is not False
+                            or diagnostic.get("authority") != "none"):
+                        raise ValueError("Studio model readiness probe returned unexpected metadata")
                 if process.poll() is not None:
                     raise ValueError("Studio exited during startup")
                 print(json.dumps({"url": base + "/studio", "gateway_pid": process.pid,
                     "state": "ready", "model_configured": configured,
+                    "model_readiness": model_readiness,
                     "model_availability": "not-probed", "token_file": str(token_path),
                     "authority": "none"}), flush=True)
                 # Poll so a stop request reaches bounded cleanup even if the

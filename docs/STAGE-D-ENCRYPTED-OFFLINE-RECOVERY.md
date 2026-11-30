@@ -60,6 +60,12 @@ python3 scripts/restore-stage-d-encrypted-escrow.py \
   --destination "$HOME/nexus-recovery-private/quarantined-restored-data"
 ```
 
+For a backup from an older Stage D deployment, pass both
+`--expected-deployment <archived-deployment-uuid>` and
+`--expected-runtime <archived-git-sha>` from the original capture record.
+Recovery compares them with the authenticated intake receipt. New capture
+continues to require the current reviewed deployment and commit.
+
 **Only a successful, fully verified invocation creates the destination.**
 The directory is published with Linux atomic `renameat2(RENAME_NOREPLACE)`;
 an existing target must never be overwritten or merged. It contains supported
