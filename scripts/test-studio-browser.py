@@ -37,6 +37,9 @@ window.addEventListener('load',async()=>{
    $('language').value==='en'&&$('language').options[0].defaultSelected,'english-first');
   assert(!snapshot().projects.length&&!$('use-memory').checked,'empty-temporary-session-memory-off');
   assert($('export-thread-word').disabled,'empty-conversation-cannot-download-word');
+  change('language','fa');
+  assert($('export-thread-word').textContent==='دریافت شاخهٔ فعال به‌صورت Word','conversation-word-control-is-localized');
+  change('language','en');
   const offer=$('nexus-zen-offer'),compose=$('studio-compose-send');
   $('nexus-zen-suggestions').querySelector('button').click();
   assert(NexusStudioFocus.active()==='music-card'&&!$('message').value&&snapshot().projects.length===0,
@@ -338,9 +341,6 @@ window.addEventListener('load',async()=>{
    $('export-document-word').click();
    assert(wordName==='nexus-document.docx'&&canvasWord,'canvas-downloads-as-editable-word');
    const branchWordButton=$('export-thread-word');
-   change('language','fa');
-   assert(branchWordButton.textContent==='دریافت شاخهٔ فعال به‌صورت Word','conversation-word-control-is-localized');
-   change('language','en');
    URL.createObjectURL=blob=>{conversationWord=blob;return previousCreate.call(URL,blob)};
    window.confirm=()=>false;branchWordButton.click();
    assert(!conversationWord,'declining-conversation-word-download-produces-no-file');
