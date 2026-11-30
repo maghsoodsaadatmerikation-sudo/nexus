@@ -10,6 +10,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from studio_public_assets import ASTRONOMY_MODULE
+
 ROOT = Path(__file__).resolve().parents[1]
 BUILDERS = ("build-studio.py", "build-device-model.py", "build-studio-static.py")
 GENERATED = {
@@ -19,6 +21,7 @@ GENERATED = {
     "public/studio/service-worker.js",
     "public/studio/icons/nexus-192.png",
     "public/studio/icons/nexus-512.png",
+    f"public/studio/{ASTRONOMY_MODULE}",
     *{
         f"public/studio/device/{name}" for name in (
             "device-engine.js", "device-ui.js", "device-worker.js", "model-manifest.json",

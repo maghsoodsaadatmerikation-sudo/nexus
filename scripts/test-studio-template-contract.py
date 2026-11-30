@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 from png_pixels import pixel_digest
+from studio_public_assets import ASTRONOMY_MODULE
 from studio_template_contract import replace_exact
 
 MODULE = importlib.util.spec_from_file_location("nexus_studio_static_builder", HERE / "build-studio-static.py")
@@ -143,7 +144,7 @@ class StudioMaintenanceTests(unittest.TestCase):
                      "user.email=fixture@example.invalid", "commit", "-qm", message)
 
     def audit(self, *args, expected=0):
-        return json.loads(self.command(sys.executable, "scripts/studio-maintenance.py",
+        return json.loads(self.command(sys.executable, "-B", "scripts/studio-maintenance.py",
                                        *args, expected=expected))
 
     def test_audit_and_repair_stale_and_missing_assets(self):
@@ -175,6 +176,25 @@ class StudioMaintenanceTests(unittest.TestCase):
         self.assertEqual(worker.read_bytes(), original_worker)
         self.assertEqual(self.unrelated.read_text(), "original notes\n")
         self.assertEqual(self.command("git", "rev-parse", "HEAD"), drift["base_commit"])
+
+    def test_repair_restores_missing_or_stale_astronomy_asset(self):
+        relative = f"public/studio/{ASTRONOMY_MODULE}"
+        target = self.repo / relative
+        expected = (self.repo / "web" / ASTRONOMY_MODULE).read_bytes()
+        for missing in (True, False):
+            with self.subTest(missing=missing):
+                if missing:
+                    target.unlink()
+                else:
+                    target.write_bytes(b"stale asset\n")
+                self.commit("Introduce generated astronomy asset drift")
+
+                repaired = self.audit("--repair")
+                self.assertEqual(repaired["status"], "repaired")
+                self.assertEqual(repaired["reproducibility"], "matched")
+                self.assertEqual(repaired["changed_files"], [relative])
+                self.assertEqual(target.read_bytes(), expected)
+                self.command(sys.executable, "-B", "scripts/build-studio-static.py", "--check")
 
     def test_render_build_check_blocks_unreviewed_files_and_links(self):
         published = self.repo / "public/studio"
