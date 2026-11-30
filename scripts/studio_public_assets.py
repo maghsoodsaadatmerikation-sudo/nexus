@@ -39,6 +39,22 @@ ASTRONOMY_MODULE = "vendor/astronomy-2.1.19.min.js"
 HISTORICAL_LIVE_FILES = LEGACY_FILES + PDF_FILES
 FILES = HISTORICAL_LIVE_FILES + (ASTRONOMY_MODULE,)
 
+# Public-browser witness paths and MIME contracts. The full source observer
+# uses FILES and independently checks every packaged asset.
+PUBLIC_WITNESS_ASSETS = {
+    "/": ("public/studio/index.html", "text/html"),
+    "/manifest.json": ("public/studio/manifest.json", "manifest"),
+    "/service-worker.js": ("public/studio/service-worker.js", "javascript"),
+    "/icons/nexus-192.png": ("public/studio/icons/nexus-192.png", "image/png"),
+    "/icons/nexus-512.png": ("public/studio/icons/nexus-512.png", "image/png"),
+    "/device/device-engine.js": ("public/studio/device/device-engine.js", "javascript"),
+    "/device/device-worker.js": ("public/studio/device/device-worker.js", "javascript"),
+    "/device/device-ui.js": ("public/studio/device/device-ui.js", "javascript"),
+    "/device/model-manifest.json": ("public/studio/device/model-manifest.json", "application/json"),
+    "/" + ASTRONOMY_MODULE: ("public/studio/" + ASTRONOMY_MODULE, "javascript"),
+}
+
+
 def asset_limit(name):
     if name == 'pdf/pdf.worker.min.mjs':
         return WORKER_LIMIT

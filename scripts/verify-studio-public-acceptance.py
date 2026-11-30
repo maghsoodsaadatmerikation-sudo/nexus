@@ -13,6 +13,8 @@ import re
 import subprocess
 import sys
 
+from studio_public_assets import PUBLIC_WITNESS_ASSETS
+
 ROOT = Path(__file__).resolve().parent.parent
 ORIGIN = "https://nexus-studio-merikation.onrender.com/"
 SCHEMA = "nexus.studio.public-post-promotion-witness.v1"
@@ -26,12 +28,7 @@ REQUIRED_CHECKS = frozenset({
     "corrupted-offline-shell-rejected",
     "remove-code-retains-open-and-encrypted-work",
 })
-ASSET_KEYS = (
-    "/", "/manifest.json", "/service-worker.js",
-    "/icons/nexus-192.png", "/icons/nexus-512.png",
-    "/device/device-engine.js", "/device/device-worker.js",
-    "/device/device-ui.js", "/device/model-manifest.json",
-)
+ASSET_KEYS = frozenset(PUBLIC_WITNESS_ASSETS)
 
 
 class WitnessError(ValueError):

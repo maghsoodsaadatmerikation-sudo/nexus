@@ -7,6 +7,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from studio_public_assets import ASTRONOMY_MODULE
+
 SOURCE = Path(__file__).with_name("verify-studio-public-acceptance.py")
 spec = importlib.util.spec_from_file_location("studio_public_acceptance", SOURCE)
 target = importlib.util.module_from_spec(spec)
@@ -34,7 +36,7 @@ class PublicAcceptanceTests(unittest.TestCase):
             "production_mutation": False,
             "user_data_seen": False,
             "server_credentials_used": False,
-            "verified_resources": 9,
+            "verified_resources": len(target.ASSET_KEYS),
             "resources": {},
         }
         for k in target.ASSET_KEYS:
@@ -83,7 +85,7 @@ class PublicAcceptanceTests(unittest.TestCase):
         self.assertEqual(result["status"], "PUBLIC_CHROMIUM_ACCEPTED")
         self.assertEqual(result["independent_fresh_chromium_runs"], 2)
         self.assertEqual(result["source_commit"], SHA)
-        self.assertEqual(result["checked_public_paths"], 9)
+        self.assertEqual(result["checked_public_paths"], len(self.assets["resources"]))
         self.assertEqual(result["source_sha256"], HASH)
         self.assertEqual(result["pinned_model_revision"], self.model_manifest["revision"])
         for flag in ("actual_render_deploy_id_verified", "render_deploy_performed",
@@ -101,7 +103,7 @@ class PublicAcceptanceTests(unittest.TestCase):
             ("authority", "verified"),
             ("production_mutation", True),
             ("server_credentials_used", True),
-            ("verified_resources", 8),
+            ("verified_resources", len(target.ASSET_KEYS) - 1),
         ):
             altered = copy.deepcopy(self.assets)
             altered[key] = value
@@ -119,6 +121,19 @@ class PublicAcceptanceTests(unittest.TestCase):
         altered["resources"].pop("/device/model-manifest.json")
         with self.assertRaises(target.WitnessError):
             self.attempt(assets=altered)
+
+    def test_requires_the_public_astronomy_module_in_the_witness(self):
+        path = "/" + ASTRONOMY_MODULE
+        self.assertIn(path, self.assets["resources"])
+        missing = copy.deepcopy(self.assets)
+        missing["resources"].pop(path)
+        missing["verified_resources"] -= 1
+        with self.assertRaises(target.WitnessError):
+            self.attempt(assets=missing)
+        drifted = copy.deepcopy(self.assets)
+        drifted["resources"][path]["exact_byte_match"] = False
+        with self.assertRaises(target.WitnessError):
+            self.attempt(assets=drifted)
 
     def test_rejects_incomplete_or_forged_real_browser_sessions(self):
         for key, value in (
