@@ -312,6 +312,8 @@ try{
  await js("window.__beforeOfflineReload=true;true");
  stage='true-offline';await setOffline(true);await rpc('Page.reload',{ignoreCache:true});
  await poll(()=>retryJs("!window.__beforeOfflineReload&&navigator.onLine===false&&document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'offline-reload');
+ await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.includes('code is ready')"),12000,'offline-readiness-restored');
+ checks.push('readiness-verified-after-offline-reload');
  assert(await js("NexusStudioUI.snapshot().projects.length===0"),'automatic-private-reopen');checks.push('true-offline-reload-still-locked');
  await js("document.getElementById('passphrase').value='synthetic secret phrase 123';document.getElementById('unlock').click();true");
  await poll(()=>retryJs("NexusStudioUI.snapshot().projects[0]?.title==='My conversations'"),12000,'offline-unlock');checks.push('offline-encrypted-reopen');
@@ -329,8 +331,18 @@ try{
  stage='remove';await setOffline(false);
  await js("document.getElementById('studio-remove-offline').click();true");await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.includes('حذف شد')"),12000,'remove-offline');
  assert(await js("(async()=>!(await navigator.serviceWorker.getRegistration(location.href))&&(await caches.keys()).length===0&&NexusStudioUI.snapshot().projects.length===1&&Boolean(await new NexusStudio.IndexedStore().read()))()"),'remove-destroyed-private-state');checks.push('remove-code-retains-open-and-encrypted-work');
- // Reinstall, corrupt only the cached public bytes, then verify true-offline fail-closed.
+ // Reinstall, remove a required cached dependency, then verify online recovery.
  await js("document.getElementById('studio-offline').click();true");await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.includes('آماده است')"),25000,'reinstall');
+ stage='repair-incomplete-cache';
+ assert(await js(`(async()=>{const cache=await caches.open((await caches.keys())[0]);return cache.delete(${JSON.stringify(ORIGIN+astronomyModule)})})()`),'required-cached-dependency-missing-before-test');
+ await rpc('Page.reload',{ignoreCache:true});
+ await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.match(/needs repair|نیاز به تعمیر/)?.[0]"),15000,'incomplete-cache-reported-ready');
+ await js("document.getElementById('studio-offline').click();true");
+ await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.match(/code is ready|آماده است/)?.[0]"),25000,'incomplete-cache-not-repaired');
+ assert(await js(`(async()=>Boolean(await caches.match(${JSON.stringify(ORIGIN+astronomyModule)})))()`),'required-cached-dependency-not-restored');
+ checks.push('incomplete-cached-dependency-detected-and-repaired');
+ // Corrupt only the cached public bytes, then verify true-offline fail-closed.
+ stage='corrupted-cache';
  await js("(async()=>{const cache=await caches.open((await caches.keys())[0]);await cache.put(location.origin+'/',new Response('CORRUPTED PUBLIC SHELL',{headers:{'content-type':'text/html'}}));return true})()");
  lastDocumentStatus=null;await setOffline(true);await rpc('Page.reload',{ignoreCache:true});
  await poll(async()=>lastDocumentStatus===503,15000,'corrupted-cache-accepted');checks.push('corrupted-offline-shell-rejected');
