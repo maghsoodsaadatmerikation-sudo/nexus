@@ -73,23 +73,39 @@ install.onclick=async()=>{
 };
 const modelClick=$('check-model').onclick;
 $('check-model').onclick=function(event){if($('model-engine')?.value!=='device'&&!$('gateway').value.trim()){$('model-status').textContent=text('No model hosted here. Local guide is available.','اینجا مدلی میزبانی نمی‌شود؛ راهنمای محلی در دسترس است.');return}return modelClick.call(this,event)};
-let changing=false;
-async function change(fn){if(changing)return;changing=true;$('studio-offline').disabled=$('studio-remove-offline').disabled=true;try{if(!isSecureContext||!('serviceWorker'in navigator))throw Error('unsupported');await fn()}catch{$('studio-offline-state').textContent=text('Offline setup failed. Reconnect and try again in a supported browser.','آماده‌سازی آفلاین انجام نشد؛ با اتصال اینترنت و مرورگر پشتیبانی‌شده دوباره تلاش کن.')}finally{changing=false;$('studio-offline').disabled=$('studio-remove-offline').disabled=false}}
+const offlineState=$('studio-offline-state');
+const showReady=()=>{offlineState.textContent=text('Offline app code is ready. Save your session separately.','کد برنامه برای حالت آفلاین آماده است؛ نشست را جدا ذخیره کن.')};
+function askWorker(worker,type){
+ return new Promise((resolve,reject)=>{
+  const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('offline-worker-timeout'))},10000);
+  channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.ok===true)};
+  try{worker.postMessage({type},[channel.port2])}catch(error){clearTimeout(timer);channel.port1.close();channel.port2.close();reject(error)}
+ });
+}
+let changing=false,manuallyChanged=false;
+async function change(fn){if(changing)return;changing=true;manuallyChanged=true;$('studio-offline').disabled=$('studio-remove-offline').disabled=true;try{if(!isSecureContext||!('serviceWorker'in navigator))throw Error('unsupported');await fn()}catch{offlineState.textContent=text('Offline setup failed. Reconnect and try again in a supported browser.','آماده‌سازی آفلاین انجام نشد؛ با اتصال اینترنت و مرورگر پشتیبانی‌شده دوباره تلاش کن.')}finally{changing=false;$('studio-offline').disabled=$('studio-remove-offline').disabled=false}}
+async function showExistingOfflineState(){
+ if(!isSecureContext||!('serviceWorker'in navigator))return;
+ const registration=await navigator.serviceWorker.getRegistration(base.href);
+ if(registration?.scope!==base.href||registration.active?.state!=='activated')return;
+ const ready=await askWorker(registration.active,'inspect-public-shell');
+ if(manuallyChanged)return;
+ if(ready)showReady();
+ else offlineState.textContent=text('Offline copy needs repair. Reconnect and choose Prepare offline use.','نسخهٔ آفلاین نیاز به تعمیر دارد. به اینترنت وصل شو و «آماده‌سازی آفلاین» را بزن.');
+}
 $('studio-offline').onclick=()=>change(async()=>{
  const registration=await navigator.serviceWorker.register(new URL('service-worker.js',base),{scope:base.href,updateViaCache:'none'});
  const limit=Date.now()+15000;while(registration.installing||registration.waiting||!registration.active||registration.active.state!=='activated'){if(Date.now()>limit)throw Error('activation-timeout');await new Promise(r=>setTimeout(r,100))}
- await new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('cache-refresh-timeout'))},10000);channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data?.ok?resolve():reject(Error('cache-refresh-failed'))};registration.active.postMessage({type:'refresh-public-shell'},[channel.port2])});
- const names=(await caches.keys()).filter(n=>n.startsWith(prefix));let present=false;
- for(const name of names){const cache=await caches.open(name);if(await cache.match(base.href))present=true}
- if(!present)throw Error('missing-shell');
- $('studio-offline-state').textContent=text('Offline app code is ready. Save your session separately.','کد برنامه برای حالت آفلاین آماده است؛ نشست را جدا ذخیره کن.');
+ if(!await askWorker(registration.active,'refresh-public-shell'))throw Error('cache-refresh-failed');
+ showReady();
 });
 $('studio-remove-offline').onclick=()=>change(async()=>{
  const registration=await navigator.serviceWorker.getRegistration(base.href);
  if(registration&&registration.scope===base.href)await registration.unregister();
  await Promise.all((await caches.keys()).filter(n=>n.startsWith(prefix)).map(n=>caches.delete(n)));
- $('studio-offline-state').textContent=text('Offline copy removed. Your open session and encrypted archives were retained.','نسخهٔ آفلاین حذف شد؛ نشست باز و آرشیوهای رمزگذاری‌شده حفظ شدند.');
+ offlineState.textContent=text('Offline copy removed. Your open session and encrypted archives were retained.','نسخهٔ آفلاین حذف شد؛ نشست باز و آرشیوهای رمزگذاری‌شده حفظ شدند.');
 });
+showExistingOfflineState().catch(()=>{});
 })();
 '''
 WORKER = r'''/* Reviewed public Studio application code only; model bytes use a separate opt-in cache. */
@@ -110,8 +126,17 @@ async function cacheShell(){
  const cache=await caches.open(CACHE);
  for(const asset of [HTML,...CODE]){const response=await fetch(asset.url,{cache:'no-store',credentials:'omit',redirect:'error'});if(!await verified(response,asset))throw Error('studio-integrity-mismatch');await cache.put(asset.url,response)}
 }
+async function inspectShell(){
+ for(const asset of [HTML,...CODE])if(!await verified(await caches.match(asset.url,{cacheName:CACHE}),asset))return false;
+ return true;
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{await cacheShell();await self.skipWaiting()})()));
-self.addEventListener('message',event=>{if(event.data?.type!=='refresh-public-shell'||!event.ports[0])return;event.waitUntil(cacheShell().then(()=>event.ports[0].postMessage({ok:true}),()=>event.ports[0].postMessage({ok:false})))});
+self.addEventListener('message',event=>{
+ const [port]=event.ports;if(!port)return;
+ const type=event.data?.type;
+ if(type==='refresh-public-shell')event.waitUntil(cacheShell().then(()=>port.postMessage({ok:true}),()=>port.postMessage({ok:false})));
+ if(type==='inspect-public-shell')event.waitUntil(inspectShell().then(ok=>port.postMessage({ok}),()=>port.postMessage({ok:false})));
+});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(n=>n.startsWith(PREFIX)&&n!==CACHE).map(n=>caches.delete(n)));await self.clients.claim()})()));
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url),entry=new URL(ENTRY);
