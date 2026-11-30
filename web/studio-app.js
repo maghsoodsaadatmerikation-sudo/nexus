@@ -118,6 +118,7 @@ Object.assign(FA,{
 });
 const CHAT_CONTEXT_EN={
  temporaryAttachments:'Remove staged attachments before starting a temporary chat.',
+ useDraftOnCurrentBranch:'Keep draft in current branch',
  chatFilesReading:'Reading attachments on this device…',
  canvasChat:'Use this draft in chat',canvasDraft:'Canvas draft',
  autoSpeak:'Read completed replies aloud with a local voice',
@@ -127,6 +128,7 @@ const CHAT_CONTEXT_EN={
 Object.assign(EN,CHAT_CONTEXT_EN);
 Object.assign(FA,{
  temporaryAttachments:'برای شروع گفتگوی موقت، پیوست‌های آماده‌شده را بردار.',
+ useDraftOnCurrentBranch:'نگه‌داشتن پیش‌نویس در شاخهٔ فعلی',
  chatFilesReading:'در حال خواندن پیوست‌ها روی همین دستگاه…',
  canvasChat:'استفاده از این پیش‌نویس در گفتگو',canvasDraft:'پیش‌نویس بوم',
  autoSpeak:'خواندن خودکار پاسخ‌های کامل با صدای محلی',
@@ -286,6 +288,11 @@ function clearTrainingReview(){
  $('training-preview').textContent='';$('training-preview').hidden=true;$('training-download').hidden=true;
 }
 function controls(){
+ const editingBranch=branchBase!==undefined;
+ const branchNotice=editingBranch?t('branching'):'';
+ if($('branch-notice').textContent!==branchNotice)$('branch-notice').textContent=branchNotice;
+ $('use-current-branch').hidden=!editingBranch;
+ $('use-current-branch').disabled=busy;
  $('history-days').value=String(data.history_days??'');
  $('history-days').disabled=busy;
  $('training-opt-in').disabled=busy;
@@ -362,7 +369,11 @@ function renderMessage(n){
   if(n.attached_files?.length)item.append(el('small',t('chatAttachedUsed')+' '+n.attached_files.join(', ')+' · '+t('chatFilesNotSaved')));
   const edit=el('button',t('edit'));
   edit.disabled=busy;
-  edit.onclick=()=>{if(!mayReplaceChat())return;clearChatDraft();branchBase=n.parent;$('message').value=n.text;$('branch-notice').textContent=t('branching');stop()};
+  edit.onclick=()=>{
+   if(!mayReplaceChat())return;
+   clearChatDraft();branchBase=n.parent;$('message').value=n.text;
+   stop();$('message').focus();
+  };
   item.append(edit);
  }else{
   const copy=el('button',t('chatCopy'));
@@ -462,7 +473,7 @@ function openConversation(project,thread){
  openHistoryThread({project,thread});
  return projectId===project&&threadId===thread;
 }
-function applyLanguage(){document.documentElement.lang=language;document.documentElement.dir=localePacks.get(language)?.dir||(language==='fa'?'rtl':'ltr');document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));document.querySelectorAll('[data-placeholder]').forEach(n=>n.placeholder=t(n.dataset.placeholder));refreshPrivacyWarning();render();if(branchBase!==undefined)$('branch-notice').textContent=t('branching')}
+function applyLanguage(){document.documentElement.lang=language;document.documentElement.dir=localePacks.get(language)?.dir||(language==='fa'?'rtl':'ltr');document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));document.querySelectorAll('[data-placeholder]').forEach(n=>n.placeholder=t(n.dataset.placeholder));refreshPrivacyWarning();render()}
 function download(text,name,type='text/plain'){const u=URL.createObjectURL(text instanceof Blob?text:new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function downloadWord(title,text,filename){
  if(!text.trim())return status('chatExportWordFailed');
@@ -628,6 +639,11 @@ $('delete-thread').onclick=()=>{
   {undoable:true,afterCommit:()=>resetConversation(null)});
 };
 $('search').oninput=render;$('archived').onchange=render;
+$('use-current-branch').onclick=()=>{
+ if(busy||branchBase===undefined)return;
+ branchBase=undefined;
+ stop();$('message').focus();
+};
 $('branch').onchange=()=>{
  const current=chat();
  if(!current)return;
