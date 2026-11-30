@@ -7,6 +7,7 @@ readiness. Public origin comparison is a bounded read-only observation.
 """
 import argparse
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -14,7 +15,6 @@ import re
 import stat
 import subprocess
 import sys
-import urllib.error
 import urllib.request
 import zipfile
 
@@ -168,6 +168,23 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def read_public_body(response, limit):
+    """Reject oversized, empty or truncated transfers in both public witnesses."""
+    if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+        raise ValueError("content encoding not source-equivalent")
+    declared = response.headers.get("Content-Length")
+    if declared is not None:
+        if not re.fullmatch(r"[0-9]{1,20}", declared.strip()):
+            raise ValueError("invalid public Content-Length")
+        declared = int(declared)
+        if not 0 < declared <= limit:
+            raise ValueError("public Content-Length out of bounds")
+    data = response.read(limit + 1)
+    if not 0 < len(data) <= limit or (declared is not None and declared != len(data)):
+        raise ValueError("public asset missing, oversized or truncated")
+    return data
+
+
 def live_fetch(name):
     if name not in OBSERVE:
         raise ValueError("public observation can only GET allowed fixed assets")
@@ -175,16 +192,13 @@ def live_fetch(name):
     request = urllib.request.Request(
         ORIGIN + ("" if name == "index.html" else name),
         headers={"User-Agent": "NEXUS-Static-Source-Witness/1.0",
-                 "Accept": "*/*"},
+                 "Accept": "*/*", "Accept-Encoding": "identity"},
         method="GET")
     response = NoRedirect()
     opener = urllib.request.build_opener(response)
     with opener.open(request, timeout=12) as res:
         if res.status != 200 or res.geturl() != request.full_url:
             raise ValueError("unexpected public origin response or redirect")
-        data = res.read(MAX_FILE + 1)
-        if len(data) > MAX_FILE:
-            raise ValueError("public response too large")
         kind = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         expected_kind = (
             {"index.html": ("text/html",),
@@ -195,7 +209,7 @@ def live_fetch(name):
                  ("text/javascript", "application/javascript")))
         if kind not in expected_kind:
             raise ValueError("unexpected public MIME")
-        return data
+        return read_public_body(res, asset_limit(name))
 
 
 def observe_public(manifest, fetch=live_fetch):
@@ -226,7 +240,7 @@ def observe_public(manifest, fetch=live_fetch):
             actual = fetch(name)
             status = "MATCH" if len(actual) == expected["bytes"] and \
                     sha(actual) == expected["sha256"] else "DRIFT"
-        except (OSError, ValueError, urllib.error.URLError, TimeoutError):
+        except (HTTPException, OSError, ValueError):
             status = "UNREACHABLE"
         records.append({"name": name, "status": status})
     if all(x["status"] == "MATCH" for x in records):

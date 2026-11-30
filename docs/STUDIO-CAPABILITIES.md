@@ -189,7 +189,11 @@ formatting.
 **Download Word (.docx)** saves the selected answer as editable text, including
 line breaks and the original Markdown markers. The writing canvas can export
 its current text and document title in the same format, including unsaved edits.
-Both Word exports run locally and require confirmation.
+**Download active branch as Word** saves the conversation title and selected
+branch as editable text with speaker labels. It excludes alternate branches,
+project memory, source files and credentials. The existing 100,000-character
+Word body limit applies. Word exports run locally and require confirmation for
+the unencrypted file.
 
 **Download active branch as HTML** exports the selected conversation path,
 with speaker labels, supported Markdown and citations. The file opens offline
