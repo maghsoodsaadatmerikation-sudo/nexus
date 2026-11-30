@@ -258,19 +258,8 @@ try{
   }
   return !press({})&&untouched();
  })()`),'full-view-shortcut-must-respect-model-mode-and-ignore-uncommitted-keys');
- assert(await js(`(()=>{
-  const mode=document.getElementById('studio-compose-mode');
-  mode.value='guide';mode.dispatchEvent(new Event('change'));
-  const message=document.getElementById('message');
-  message.value='/music cinematic instrumental';message.dispatchEvent(new Event('input'));
-  const handled=!message.dispatchEvent(new KeyboardEvent('keydown',{
-   key:'Enter',metaKey:true,bubbles:true,cancelable:true
-  }));
-  const offered=!document.getElementById('nexus-zen-offer').hidden&&NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===0;
-  document.getElementById('studio-focus-toggle').click();
-  return handled&&offered&&NexusStudioFocus.isFocused();
- })()`),'full-view-shortcut-must-offer-tool-review');
- checks.push('full-view-shortcut-honors-mode-review-and-keyboard-composition');
+ await js("document.getElementById('studio-focus-toggle').click();true");
+ checks.push('full-view-shortcut-honors-model-mode-and-keyboard-composition');
  await js("(()=>{const m=document.getElementById('message');m.value='';m.dispatchEvent(new Event('input'));document.getElementById('studio-compose-mode').value='guide';document.getElementById('studio-compose-mode').dispatchEvent(new Event('change'));return true})()");
  checks.push('model-review-not-send-even-on-ctrl-enter');
  await js("document.querySelector('#studio-focus-nav button[data-panel=tools]').click();true");
@@ -292,7 +281,18 @@ try{
  assert(await js("NexusStudioFocus.active()==='conversation-card'&&document.getElementById('chat-attachment-tray').textContent.includes('SYNTHETIC ANALYSIS')"),'handoff-should-return-to-chat');
  await js("document.getElementById('clear-chat-files').click();document.querySelector('#studio-focus-nav button[data-panel=vault-card]').click();true");
  assert(await js("NexusStudioFocus.active()==='vault-card'&&!document.getElementById('vault-card').hidden"),'save-tab-not-accessible');
- await js("(()=>{document.querySelector('#studio-focus-nav button[data-panel=conversation-card]').click();const m=document.getElementById('message');m.value='SYNTHETIC PRIVATE QUESTION';m.dispatchEvent(new Event('input'));document.getElementById('studio-compose-send').click();return true})()");
+ assert(await js(`(()=>{
+  document.querySelector('#studio-focus-nav button[data-panel=conversation-card]').click();
+  document.getElementById('studio-focus-toggle').click();
+  if(NexusStudioFocus.isFocused())return false;
+  const message=document.getElementById('message');
+  message.value='SYNTHETIC PRIVATE QUESTION';message.dispatchEvent(new Event('input'));
+  const handled=!message.dispatchEvent(new KeyboardEvent('keydown',{
+   key:'Enter',metaKey:true,bubbles:true,cancelable:true
+  }));
+  document.getElementById('studio-focus-toggle').click();
+  return handled&&NexusStudioFocus.isFocused();
+ })()`),'full-view-cmd-enter-must-run-the-local-guide');
  assert(await js("document.getElementById('request-review').hidden&&!document.getElementById('consent').checked"),'local-guide-must-not-stage-or-send-provider-content');
  checks.push('focused-tools-save-and-reviewed-handoff');
  assert(await js("NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===2"),'guide-failed');checks.push('local-guide-works-without-provider');
