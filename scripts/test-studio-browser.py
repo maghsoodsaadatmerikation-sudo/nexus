@@ -36,6 +36,7 @@ window.addEventListener('load',async()=>{
   assert(document.documentElement.lang==='en'&&document.documentElement.dir==='ltr'&&
    $('language').value==='en'&&$('language').options[0].defaultSelected,'english-first');
   assert(!snapshot().projects.length&&!$('use-memory').checked,'empty-temporary-session-memory-off');
+  assert($('export-thread-word').disabled,'empty-conversation-cannot-download-word');
   const offer=$('nexus-zen-offer'),compose=$('studio-compose-send');
   $('nexus-zen-suggestions').querySelector('button').click();
   assert(NexusStudioFocus.active()==='music-card'&&!$('message').value&&snapshot().projects.length===0,
@@ -323,7 +324,7 @@ window.addEventListener('load',async()=>{
    'conversation-html-excludes-other-branches-and-context-stays-local');
   const wordButton=formatted.parentElement.querySelector('[data-chat-word]');
   const canvasEditor=$('editor'),originalCanvasText=canvasEditor.value;
-  let answerWord,canvasWord,wordName;
+  let answerWord,canvasWord,conversationWord,wordName;
   HTMLAnchorElement.prototype.click=function(){wordName=this.download};
   try{
    URL.createObjectURL=blob=>{answerWord=blob;return previousCreate.call(URL,blob)};
@@ -336,6 +337,16 @@ window.addEventListener('load',async()=>{
    canvasEditor.value='پیش‌نویس\n\n<draft> &\tfinal';
    $('export-document-word').click();
    assert(wordName==='nexus-document.docx'&&canvasWord,'canvas-downloads-as-editable-word');
+   const branchWordButton=$('export-thread-word');
+   change('language','fa');
+   assert(branchWordButton.textContent==='دریافت شاخهٔ فعال به‌صورت Word','conversation-word-control-is-localized');
+   change('language','en');
+   URL.createObjectURL=blob=>{conversationWord=blob;return previousCreate.call(URL,blob)};
+   window.confirm=()=>false;branchWordButton.click();
+   assert(!conversationWord,'declining-conversation-word-download-produces-no-file');
+   window.confirm=()=>true;branchWordButton.click();
+   assert(wordName==='nexus-conversation.docx'&&conversationWord?.type===answerWord.type,
+    'active-conversation-downloads-as-editable-word');
   }finally{
    canvasEditor.value=originalCanvasText;
    URL.createObjectURL=previousCreate;HTMLAnchorElement.prototype.click=previousClick;window.confirm=previousConfirm;
@@ -345,6 +356,14 @@ window.addEventListener('load',async()=>{
   assert((await NexusOfficeZip.readDocx(canvasWord))==='PRIVATE DOC\nپیش‌نویس\n\n<draft> &\tfinal'&&
    JSON.stringify(snapshot())===beforeExport&&network===beforeExportCalls,
    'word-canvas-includes-unsaved-text-and-stays-local');
+  const wordTranscript=await NexusOfficeZip.readDocx(conversationWord);
+  assert(wordTranscript.startsWith(current().threads[0].title+'\n')&&
+   wordTranscript.endsWith('You\norchard trees\n\nModel draft\n'+formattedReply)&&
+   wordTranscript.includes('Local study guide')&&!wordTranscript.includes('BRANCHED QUESTION'),
+   'conversation-word-preserves-active-path-labels-and-unicode');
+  assert(!wordTranscript.includes('REVIEWED SECRET MEMORY')&&!wordTranscript.includes('TRANSIENT ACCESS TOKEN')&&
+   JSON.stringify(snapshot())===beforeExport&&network===beforeExportCalls,
+   'conversation-word-stays-local-and-excludes-private-context');
   const spoken=[];
   let pauses=0,resumes=0,cancellations=0,paused=false;
   const localEnglish={name:'Local English',lang:'en-US',localService:true};

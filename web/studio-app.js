@@ -80,7 +80,7 @@ Object.assign(FA,{streamPreview:'پاسخ در حال تولید',streamFailed:'
 Object.assign(EN,{
  chatCopy:'Copy answer',chatCopyDone:'Answer copied to the clipboard.',
  chatCopyFailed:'Clipboard access is unavailable. Select the answer text to copy it.',
- chatExportThread:'Download active branch as HTML',chatExport:'Download answer',chatExportTitle:'NEXUS answer',
+ chatExportThread:'Download active branch as HTML',chatExportThreadWord:'Download active branch as Word',chatExport:'Download answer',chatExportTitle:'NEXUS answer',
  chatExportWord:'Download Word (.docx)',chatExportWordDone:'Word download requested.',chatExportWordFailed:'Word export needs text within the supported size.',
  chatExportConfirm:'Download this answer as an unencrypted HTML file?',chatExportDone:'HTML download requested.',
  chatPasteName:'Pasted text',chatPasteAdded:'Long paste attached locally. Add a question and review the excerpts before sending.',
@@ -89,7 +89,7 @@ Object.assign(EN,{
 Object.assign(FA,{
  chatCopy:'کپی پاسخ',chatCopyDone:'پاسخ در کلیپ‌بورد کپی شد.',
  chatCopyFailed:'دسترسی به کلیپ‌بورد ممکن نیست. متن پاسخ را انتخاب و کپی کن.',
- chatExportThread:'دریافت شاخهٔ فعال به‌صورت HTML',chatExport:'دریافت فایل پاسخ',chatExportTitle:'پاسخ نکسوس',
+ chatExportThread:'دریافت شاخهٔ فعال به‌صورت HTML',chatExportThreadWord:'دریافت شاخهٔ فعال به‌صورت Word',chatExport:'دریافت فایل پاسخ',chatExportTitle:'پاسخ نکسوس',
  chatExportWord:'دریافت Word (.docx)',chatExportWordDone:'درخواست دانلود Word ثبت شد.',chatExportWordFailed:'برای دریافت Word، متن باید در محدودهٔ حجم مجاز باشد.',
  chatExportConfirm:'همین پاسخ را به‌صورت فایل HTML بدون رمزگذاری دانلود می‌کنی؟',chatExportDone:'درخواست دانلود HTML ثبت شد.',
  chatPasteName:'متن چسبانده‌شده',chatPasteAdded:'متن بلند به‌صورت محلی پیوست شد. پرسشت را بنویس و گزیده‌ها را پیش از ارسال بازبینی کن.',
@@ -303,7 +303,7 @@ function controls(){
  $('new-temporary-chat').disabled=busy;
  for(const id of ['use-memory','use-sources','astro-historical'])$(id).disabled=busy||Boolean(thread?.isolated);
  $('use-related-chats').disabled=busy||!thread||thread.temporary||thread.isolated;
- $('export-thread-html').disabled=busy||!thread?.head;
+ for(const id of ['export-thread-html','export-thread-word'])$(id).disabled=busy||!thread?.head;
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
@@ -880,6 +880,12 @@ $('export-thread-html').onclick=()=>{
  }));
  download(NexusReplyFormat.exportConversation(document,sections,thread.title),'nexus-conversation.html','text/html;charset=utf-8');
  status('chatExportDone');
+};
+$('export-thread-word').onclick=()=>{
+ const thread=chat();
+ if(busy||!thread?.head)return;
+ const transcript=S.path(thread).map(message=>messageOriginLabel(message)+'\n'+message.text).join('\n\n');
+ downloadWord(thread.title,transcript,'nexus-conversation.docx');
 };
 $('create-vault').onclick=()=>{const pass=$('passphrase').value;if(pass!==$('repeat-passphrase').value)return status('failed');$('passphrase').value='';$('repeat-passphrase').value='';operation((rev,abort)=>vault.create(pass,{signal:abort.signal}))};
 $('unlock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const pass=$('passphrase').value;$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const next=await vault.unlock(pass,{signal:abort.signal});if(rev!==revision)return;undoSlot.clear();data=next;dirty=false;selectProject(data.projects[0]?.id||null);render()})};
