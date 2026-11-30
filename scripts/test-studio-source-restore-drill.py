@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 SCRIPT = Path(__file__).with_name("studio-source-restore-drill.py")
@@ -25,10 +26,10 @@ class SourceRestoreDrillTests(unittest.TestCase):
         self.witness = self.base / "witness.json"
         self.dest = self.base / "restored-source"
         self.report = self.base / "drill.json"
-        # Synthetic historical-inventory fixture, not actual historical bytes.
+        # Synthetic fixture based on the current reviewed inventory.
         current = drill.fallback.gate.source_assets()
         self.assets = {name: current[name] for name in drill.FILES}
-        self.assertEqual(len(self.assets), 17)
+        self.assertEqual(len(self.assets), 18)
         drill.fallback.archive(self.assets, self.zip)
         statuses = {name: "MATCH" for name in drill.FILES}
         doc = drill.fallback.make_report(
@@ -44,7 +45,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         output = self.build()
         self.assertEqual(output["schema"], drill.SCHEMA)
         self.assertEqual(output["source_commit"], drill.fallback.LIVE_COMMIT)
-        self.assertEqual(output["restored_public_files"], 17)
+        self.assertEqual(output["restored_public_files"], 18)
         self.assertTrue(output["source_exact_bytes_reconstituted"])
         self.assertFalse(output["real_browser_tested_by_this_step"])
         self.assertFalse(output["actual_render_rollback_executed"])
@@ -53,7 +54,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         self.assertEqual(drill.verify_restored(self.dest, self.zip, self.witness)
                          ["source_assets"]["index.html"]["sha256"],
                          output["restored_html_sha256"])
-        self.assertEqual(drill.restored_tree(self.dest), self.assets)
+        self.assertEqual(drill.restored_tree(self.dest, drill.FILES), self.assets)
         self.assertEqual((self.dest / "public/studio/index.html").stat().st_mode & 0o777, 0o600)
 
     def test_edit_or_missing_pdf_worker_fails_restore_verification(self):
@@ -80,10 +81,27 @@ class SourceRestoreDrillTests(unittest.TestCase):
             drill.verify_restored(self.dest, self.zip, self.witness)
 
     def test_current_only_astronomy_asset_is_rejected_in_historical_restore(self):
-        self.build()
+        commit = "826c91e2053f716b9aa7e40713f3c568e5272eba"
+        deploy = "dep-dc0j4sh7lnhs738r3r00"
+        files = drill.fallback.HISTORICAL_LIVE_FILES
+        historical = {name: self.assets[name] for name in files}
+        self.zip.unlink()
+        drill.fallback.archive(historical, self.zip)
+        with patch.multiple(drill.fallback, FILES=files, LIVE_COMMIT=commit, LIVE_DEPLOY=deploy):
+            witness = drill.fallback.make_report(
+                historical, dict.fromkeys(files, "MATCH"), drill.digest(self.zip.read_bytes())
+            )
+        self.witness.write_text(json.dumps(witness))
+        self.assertEqual(self.build()["restored_public_files"], 17)
         vendor = self.dest / "public/studio/vendor"
         vendor.mkdir()
         (vendor / "astronomy-2.1.19.min.js").write_bytes(b"synthetic extra asset")
+        with self.assertRaises(ValueError):
+            drill.verify_restored(self.dest, self.zip, self.witness)
+
+    def test_current_snapshot_requires_its_astronomy_module(self):
+        self.build()
+        (self.dest / "public/studio/vendor/astronomy-2.1.19.min.js").unlink()
         with self.assertRaises(ValueError):
             drill.verify_restored(self.dest, self.zip, self.witness)
 
