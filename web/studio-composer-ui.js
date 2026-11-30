@@ -625,15 +625,10 @@ select.addEventListener('change',()=>{
 document.addEventListener('nexus-studio-private-clear',()=>{clearOffer();closeDirectory();clearWorkflow()});
 $('message').addEventListener('input',refresh);
 $('message').addEventListener('keydown',event=>{
- if((event.ctrlKey||event.metaKey)&&event.key==='Enter'&&!event.isComposing&&
-    document.documentElement.classList.contains('studio-focus-mode')){
-  event.preventDefault();
-  // Studio's older window-level shortcut would otherwise also dispatch a
-  // local guide when no model was configured. Stop this duplicate event ONLY
-  // in focused mode; full-view shortcuts retain their previous behavior.
-  event.stopPropagation();
-  run(); // In model mode only opens the consent review.
- }
+ if(event.defaultPrevented||event.key!=='Enter'||!(event.ctrlKey||event.metaKey)||
+    event.altKey||event.repeat||event.isComposing||event.keyCode===229)return;
+ event.preventDefault();
+ run(); // In model mode only opens the consent review.
 });
 $('language').addEventListener('change',()=>queueMicrotask(()=>{if(!directory.hidden)showDirectory();refresh()}));
 document.addEventListener('nexus-studio-state',refresh);
