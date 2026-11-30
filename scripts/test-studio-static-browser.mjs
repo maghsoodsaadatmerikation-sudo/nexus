@@ -243,6 +243,34 @@ try{
  await js("(()=>{const m=document.getElementById('message');m.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true}));return true})()");
  const quickKey=await js("({reviewHidden:document.getElementById('request-review').hidden,consent:document.getElementById('consent').checked,mode:document.getElementById('studio-compose-mode').value,threadNodes:NexusStudioUI.snapshot().projects[0].threads[0].nodes.length,pending:NexusStudioUI.uiStatus().pendingReview,status:document.getElementById('status').textContent})");
  assert(quickKey.reviewHidden&&!quickKey.consent&&quickKey.threadNodes===0,'ctrl-enter-must-not-bypass-consent-'+JSON.stringify(quickKey));
+ assert(await js(`(()=>{
+  document.getElementById('studio-focus-toggle').click();
+  if(NexusStudioFocus.isFocused())return false;
+  const message=document.getElementById('message');
+  const press=options=>message.dispatchEvent(new KeyboardEvent('keydown',{
+   key:'Enter',ctrlKey:true,bubbles:true,cancelable:true,...options
+  }));
+  const draft=message.value;
+  const untouched=()=>message.value===draft&&NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===0&&
+   document.getElementById('request-review').hidden&&!document.getElementById('consent').checked;
+  for(const options of [{isComposing:true},{keyCode:229},{repeat:true},{altKey:true}]){
+   if(!press(options)||!untouched())return false;
+  }
+  return !press({})&&untouched();
+ })()`),'full-view-shortcut-must-respect-model-mode-and-ignore-uncommitted-keys');
+ assert(await js(`(()=>{
+  const mode=document.getElementById('studio-compose-mode');
+  mode.value='guide';mode.dispatchEvent(new Event('change'));
+  const message=document.getElementById('message');
+  message.value='/music cinematic instrumental';message.dispatchEvent(new Event('input'));
+  const handled=!message.dispatchEvent(new KeyboardEvent('keydown',{
+   key:'Enter',metaKey:true,bubbles:true,cancelable:true
+  }));
+  const offered=!document.getElementById('nexus-zen-offer').hidden&&NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===0;
+  document.getElementById('studio-focus-toggle').click();
+  return handled&&offered&&NexusStudioFocus.isFocused();
+ })()`),'full-view-shortcut-must-offer-tool-review');
+ checks.push('full-view-shortcut-honors-mode-review-and-keyboard-composition');
  await js("(()=>{const m=document.getElementById('message');m.value='';m.dispatchEvent(new Event('input'));document.getElementById('studio-compose-mode').value='guide';document.getElementById('studio-compose-mode').dispatchEvent(new Event('change'));return true})()");
  checks.push('model-review-not-send-even-on-ctrl-enter');
  await js("document.querySelector('#studio-focus-nav button[data-panel=tools]').click();true");
