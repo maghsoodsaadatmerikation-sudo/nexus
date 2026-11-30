@@ -52,7 +52,18 @@ class AssociationTests(unittest.TestCase):
         return assetlinks.check_public([APP_CERT], Opener(Response(json.dumps(statements).encode(), **kwargs)))
 
     def test_matches_only_the_studio_certificate(self):
-        self.check([statement([APP_CERT.lower()]), statement([OTHER_CERT], "other.app")])
+        self.check([statement([APP_CERT.lower()])])
+
+    def test_rejects_additional_targets_and_indirect_statements(self):
+        for extra in (statement([OTHER_CERT], "other.app"),
+                      statement([APP_CERT], assetlinks.PACKAGE_NAME + ".debug"),
+                      {"include": "https://example.invalid/assetlinks.json"}):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.check([statement([APP_CERT]), extra])
+
+    def test_accepts_separate_direct_studio_statements_for_approved_certificates(self):
+        raw = json.dumps([statement([APP_CERT]), statement([OTHER_CERT])]).encode()
+        assetlinks.check_document(raw, [APP_CERT, OTHER_CERT])
 
     def test_rejects_missing_wrong_or_additional_studio_certificates(self):
         for statements in ([], [statement([OTHER_CERT])], [statement([APP_CERT, OTHER_CERT])],

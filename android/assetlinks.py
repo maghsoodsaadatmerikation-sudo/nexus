@@ -28,11 +28,13 @@ def public_fingerprints(statements):
         raise ValueError("expected a JSON array of statements")
     fingerprints = set()
     for statement in statements:
-        if not isinstance(statement, dict):
-            raise ValueError("invalid association statement")
+        if not isinstance(statement, dict) or set(statement) != {"relation", "target"}:
+            raise ValueError("only direct Studio association statements are allowed")
         target = statement.get("target")
-        if not isinstance(target, dict) or target.get("package_name") != PACKAGE_NAME:
-            continue
+        if (not isinstance(target, dict)
+            or set(target) != {"namespace", "package_name", "sha256_cert_fingerprints"}
+            or target.get("package_name") != PACKAGE_NAME):
+            raise ValueError("association must target only the Studio Android package")
         relation = statement.get("relation")
         if target.get("namespace") != "android_app" or relation != [RELATION]:
             raise ValueError("Studio statement must delegate only URL handling to the Android app")
