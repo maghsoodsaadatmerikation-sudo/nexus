@@ -38,6 +38,25 @@ class UnifiedAcceptance(unittest.TestCase):
         self.assertTrue(bytes(outputs[3]["artifact"]["bytes"]).startswith(b"MThd"))
         self.assertIn("not been verified",bytes(outputs[4]["artifact"]["bytes"]).decode())
 
+    def test_combined_report_synthesizes_actual_outputs(self):
+        plan=[step("read_file"),step("analyze_data"),step("code_edit"),step("document_export",[0,1,2])]
+        sequence=[
+            {"kind":"text","step":0,"text":"Project context"},
+            {"kind":"numbers","step":1,"values":[10,20,30]},
+            {"kind":"code_patch","step":2,"original":"x=1","edits":[{"start":2,"end":3,"expected":"1","replacement":"2"}]},
+            {"kind":"report_all","step":3,"title":"Combined report"},
+        ]
+        r=run(plan,sequence)
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertTrue(out["summary"]["all_planned_steps_succeeded"])
+        html=bytes(out["steps"][3]["output"]["artifact"]["bytes"]).decode()
+        for value in ("Project context","Mean: 20","x=2","not been verified"):
+            self.assertIn(value,html)
+        r=run(plan,sequence[:2]+sequence[3:])
+        self.assertNotEqual(r.returncode,0)
+        self.assertEqual(r.stdout,"")
+
     def test_partial_execution_never_appears_complete(self):
         r=run([step("read_file"),step("email_send",[0]),step("document_export",[1])],
               [{"kind":"text","step":0,"text":"local text"}])

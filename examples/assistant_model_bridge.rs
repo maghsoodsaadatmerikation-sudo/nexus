@@ -30,6 +30,7 @@ enum Selection {
     Document { step: usize, title: String, body: String },
     Melody { step: usize, bpm: u16, notes: Vec<nexus_constitutional_core::assistant_creative::Note> },
     ReportFrom { step: usize, source: usize, title: String },
+    ReportAll { step: usize, title: String },
     CodePatch { step: usize, original: String, edits: Vec<nexus_constitutional_core::assistant_coding::Edit> },
 }
 
@@ -131,6 +132,9 @@ fn run() -> Result<(), &'static str> {
                     }
                     Selection::ReportFrom { step, source, title } => {
                         session.report_from(step, source, &title).map_err(|_| "local report rejected dependency")?;
+                    }
+                    Selection::ReportAll { step, title } => {
+                        session.report_all(step, &title).map_err(|_| "combined report rejected dependencies")?;
                     }
                 }
             }
