@@ -16,6 +16,20 @@ const locales={
 };
 let lang='en',epoch=0,busy=false,archiveBusy=false,modelEnabled=false,history=[];
 let recoveryEnabled=false,scientificSearchEnabled=false,encyclopediaSearchEnabled=false,failureHints=[];
+let pendingWork=null;
+function checkpointForSave(){
+ const draft=$('message').value;
+ if(draft.trim()){
+  return {draft,summary:pendingWork?.draft===draft?pendingWork.summary:''};
+ }
+ return pendingWork;
+}
+function boundedSummary(value){
+ if(typeof value!=='string')return '';
+ let result='',bytes=0;
+ for(const ch of value){const size=utf8.encode(ch).length;if(bytes+size>4096)break;result+=ch;bytes+=size}
+ return result;
+}
 const failureIntents=new Set(['read_file','analyze_data','document_export','code_edit','music']);
 const failureReasons=new Set(['missing_dependency_output','invalid_dependency','unsupported_dependency_output','report_too_large','input_mismatch','input_limit','invalid_number','patch_rejected','scientific_input_rejected','artifact_input_rejected','local_operation_rejected']);
 function rememberFailures(result){
@@ -32,7 +46,7 @@ function rememberFailures(result){
 function chatPayload(message){
  return recoveryEnabled&&failureHints.length?{message,history,failure_hints:failureHints.slice()}:{message,history};
 }
-const memoryLabels={en:{'memory-label':'Project backup','memory-help':'Save recent context and project notes in an encrypted file. No automatic storage. Keep your passphrase separately.','project-label':'Project name','notes-label':'Project notes (not sent to model)','pass-label':'Passphrase (12+ characters)','archive-save':'Save encrypted file','archive-open':'Open and replace context',saved:'Encrypted download requested.',opened:'Context restored. Previous outputs are not re-verified.',failed:'Could not save or open the archive. Check the file and passphrase.'},fa:{'memory-label':'پشتیبان پروژه','memory-help':'زمینهٔ اخیر و یادداشت پروژه را در فایل رمزگذاری‌شده ذخیره کن. ذخیرهٔ خودکار ندارد. گذرواژه را جدا نگه دار.','project-label':'نام پروژه','notes-label':'یادداشت پروژه (برای مدل ارسال نمی‌شود)','pass-label':'گذرواژه (حداقل ۱۲ نویسه)','archive-save':'ذخیرهٔ فایل رمزگذاری‌شده','archive-open':'بازکردن و جایگزینی زمینه',saved:'درخواست دانلود رمزگذاری‌شده ارسال شد.',opened:'زمینه بازیابی شد؛ خروجی‌های پیشین مجدداً اعتبارسنجی نشده‌اند.',failed:'ذخیره یا بازیابی انجام نشد. فایل و گذرواژه را بررسی کن.'}};
+const memoryLabels={en:{'memory-label':'Project backup','memory-help':'Save recent context, project notes and one unfinished request in an encrypted file. No automatic storage or replay. Keep your passphrase separately.','project-label':'Project name','notes-label':'Project notes (not sent to model)','pass-label':'Passphrase (12+ characters)','archive-save':'Save encrypted file','archive-open':'Open and replace context',saved:'Encrypted download requested.',opened:'Context restored. Previous outputs are not re-verified.',failed:'Could not save or open the archive. Check the file and passphrase.'},fa:{'memory-label':'پشتیبان پروژه','memory-help':'زمینهٔ اخیر، یادداشت پروژه و یک درخواست ناتمام را رمزگذاری و ذخیره کن. ذخیره یا اجرای مجدد خودکار ندارد. گذرواژه را جدا نگه دار.','project-label':'نام پروژه','notes-label':'یادداشت پروژه (برای مدل ارسال نمی‌شود)','pass-label':'گذرواژه (حداقل ۱۲ نویسه)','archive-save':'ذخیرهٔ فایل رمزگذاری‌شده','archive-open':'بازکردن و جایگزینی زمینه',saved:'درخواست دانلود رمزگذاری‌شده ارسال شد.',opened:'زمینه بازیابی شد؛ خروجی‌های پیشین مجدداً اعتبارسنجی نشده‌اند.',failed:'ذخیره یا بازیابی انجام نشد. فایل و گذرواژه را بررسی کن.'}};
 const utf8=new TextEncoder();
 const historySize=turns=>turns.reduce((n,t)=>n+utf8.encode(t.content).length,0);
 function remember(message,answer){
@@ -311,7 +325,7 @@ function show(result){
  return lines.join('\n\n')+(recovery?'\n\n'+recovery:'');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
-$('clear').onclick=()=>{epoch++;history=[];failureHints=[];$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+$('clear').onclick=()=>{epoch++;history=[];failureHints=[];pendingWork=null;$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
 for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
@@ -325,8 +339,19 @@ $('composer').onsubmit=async e=>{
  try{
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
-  pending.remove();const answer=show(result);if(excerpt){history=[]}else if(!['scientific_search','encyclopedia_search','multi_research','comparison_draft'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
- }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
+  pending.remove();const answer=show(result);
+  // A checkpoint never includes a private source excerpt or artifact bytes.
+  if(!excerpt&&result.kind==='workflow'&&result.summary?.all_planned_steps_succeeded===false){
+   pendingWork={draft:message,summary:boundedSummary(answer)};
+  }else if(!excerpt&&['clarification','model_plan','review_withheld'].includes(result.kind)){
+   pendingWork={draft:message,summary:boundedSummary(answer)};
+  }else if(!excerpt&&pendingWork?.draft===message){pendingWork=null}
+  if(excerpt){history=[]}else if(!['scientific_search','encyclopedia_search','multi_research','comparison_draft'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
+ }catch{if(current===epoch){
+  pending.remove();append(t().failure,'error');
+  // Preserve previous context; an unfinished request can be edited and saved.
+  if(!excerpt){pendingWork={draft:message,summary:t().failure};if(!$('message').value)$('message').value=message}
+ }}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };
 function memoryBusy(value){
@@ -345,7 +370,7 @@ async function memoryAction(action){
  finally{memoryBusy(false)}
 }
 $('archive-save').onclick=()=>memoryAction(async(pass,current)=>{
- const raw=await NexusLiveMemory.seal($('project-title').value,$('project-notes').value,history,pass);
+ const raw=await NexusLiveMemory.seal($('project-title').value,$('project-notes').value,history,pass,checkpointForSave());
  if(!current())return;
  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
  const link=document.createElement('a');link.href=url;link.download='nexus-project.nexus';link.click();
@@ -360,11 +385,15 @@ $('archive-file').onchange=()=>{
   if(file.size>NexusLiveMemory.MAX_FILE)throw Error('limit');
   const opened=await NexusLiveMemory.open(await file.text(),pass);
   if(!current())return;
-  epoch++;history=opened.history;failureHints=[];$('source-excerpt').value='';$('source-panel').open=false;
+  epoch++;history=opened.history;failureHints=[];pendingWork=opened.checkpoint||null;$('source-excerpt').value='';$('source-panel').open=false;
   $('project-title').value=opened.title;$('project-notes').value=opened.notes;
   $('log').replaceChildren();$('message').value='';$('intro').hidden=history.length>0;
   for(const turn of history)append(turn.content,turn.role==='user'?'user':'result');
-  $('memory-status').textContent=memoryLabels[lang].opened;
+  if(pendingWork){
+   $('message').value=pendingWork.draft;
+   if(pendingWork.summary)append((lang==='fa'?'وضعیت ذخیره‌شده (تأیید مجدد نشده):':'Saved status (not re-verified):')+'\n'+pendingWork.summary,'result');
+  }
+  $('memory-status').textContent=memoryLabels[lang].opened+(pendingWork?(lang==='fa'?' درخواست ناتمام در کادر پیام بازیابی شد؛ خودکار اجرا نمی‌شود.':' Unfinished request restored to composer; nothing was replayed.'):'');
  });
 };
 localize();

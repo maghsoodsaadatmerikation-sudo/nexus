@@ -38,3 +38,21 @@ test('invalid or ambiguous snapshots fail closed',async()=>{
  await assert.rejects(M.open(raw,pass));
  await assert.rejects(M.open('x'.repeat(M.MAX_FILE+1),pass));
 });
+
+test('encrypted work checkpoint preserves draft and partial summary without changing history',async()=>{
+ const pending={draft:'Compare datasets:\nA: 1,2\nB: 3,4',summary:'One step completed; another needs correction'};
+ const raw=await M.seal('Project A','Private goal',history,pass,pending);
+ assert(!raw.includes('Compare datasets'));
+ assert(!raw.includes('needs correction'));
+ assert.deepEqual(await M.open(raw,pass),{title:'Project A',notes:'Private goal',history,checkpoint:pending});
+ const studio=await S.decrypt(raw,pass);
+ assert.equal(studio.data.projects[0].threads.length,2);
+});
+test('checkpoint rejects authority, artifacts, oversized content and invalid shape',()=>{
+ for(const bad of [{draft:'Continue',summary:'',approved:true},{draft:'',summary:'x'},
+                   {draft:'x'.repeat(16385),summary:''},{draft:'x',summary:'x'.repeat(4097)},
+                   {draft:'x',summary:['fake receipt']}])assert.throws(()=>M.snapshot('Project A','',history,bad));
+ const state=M.snapshot('Project A','',history,{draft:'Continue',summary:'saved'});
+ state.projects[0].threads[1].title='Unrelated thread';
+ assert.throws(()=>M.unpack(state));
+});
