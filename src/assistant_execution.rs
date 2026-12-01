@@ -196,7 +196,7 @@ fn validate_output(output: &LocalOutput) -> Result<(), ToolError> {
             ("document.html","text/html; charset=utf-8") => a.bytes.starts_with(b"<!doctype html>")
                 && a.bytes.ends_with(b"</html>") && std::str::from_utf8(&a.bytes).is_ok(),
             ("melody.mid","audio/midi") => a.bytes.len()>=26
-                && a.bytes.starts_with(b"MThd\\0\\0\\0\\x06\\0\\0\\0\\x01\\x01\\xe0")
+                && a.bytes.starts_with(b"MThd\0\0\0\x06\0\0\0\x01\x01\xe0")
                 && &a.bytes[14..18]==b"MTrk"
                 && u32::from_be_bytes([a.bytes[18],a.bytes[19],a.bytes[20],a.bytes[21]]) as usize==a.bytes.len()-22
                 && a.bytes.ends_with(&[0,255,47,0]),
