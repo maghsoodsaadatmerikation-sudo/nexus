@@ -74,6 +74,27 @@ class AdapterTests(unittest.TestCase):
             with self.assertRaises(bridge.BridgeError):
                 bridge.infer(model, text, "fixed", forbidden)
 
+    def test_economy_profile_requests_smaller_budgets_without_silent_truncation(self):
+        bridge.configure_resources("economy")
+        self.addCleanup(bridge.configure_resources,"standard")
+        conn=Connection(Reply({"done":True,"done_reason":"stop",
+                               "message":{"role":"assistant","content":'{"kind":"answer","text":"ok"}'}}))
+        calls=[]
+        def factory(host,port,timeout):
+            calls.append((host,port,timeout))
+            return conn
+        bridge.infer("model:local","Question","Instruction",factory)
+        self.assertEqual(calls,[("127.0.0.1",11434,45)])
+        self.assertEqual(conn.sent[2]["keep_alive"],0)
+        self.assertEqual(conn.sent[2]["options"],{"temperature":0,"num_predict":512,"num_ctx":8192})
+        self.assertEqual(conn.sent[2]["messages"][-1]["content"],"Question")
+        self.assertTrue(conn.closed)
+        with self.assertRaises(bridge.BridgeError):
+            bridge.infer("model:local","x"*12000,"Instruction",factory)
+        self.assertEqual(len(calls),1)
+        with self.assertRaises(bridge.BridgeError):
+            bridge.configure_resources("unlimited")
+
     def test_exact_benchmark_checks_types_duplicates_and_no_extra_keys(self):
         for raw in ('{"answer":true}','{"answer":1.0}','{"answer":1,"answer":1}','{"answer":1,"other":2}'):
             self.assertFalse(bridge.benchmark_matches(raw,1))

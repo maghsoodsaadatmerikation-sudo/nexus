@@ -24,6 +24,20 @@ MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}\Z")
 class BridgeError(Exception):
     pass
 
+# Operator-only configuration. These are requested limits, not measurements
+# of physical RAM, battery consumption or a hard wall-clock deadline.
+RESOURCE_PROFILE = "standard"
+RESOURCE_LIMITS = {
+    "standard": {"timeout":90,"num_predict":1024},
+    "economy": {"timeout":45,"num_predict":512,"num_ctx":8192,"keep_alive":0,"max_input_bytes":12000},
+}
+
+def configure_resources(profile):
+    global RESOURCE_PROFILE
+    if type(profile) is not str or profile not in RESOURCE_LIMITS:
+        raise BridgeError("invalid resource profile")
+    RESOURCE_PROFILE=profile
+
 def infer(model, question, instruction, connection_factory=http.client.HTTPConnection, *, history=None):
     if not MODEL_RE.fullmatch(model):
         raise BridgeError("invalid local model name")
@@ -43,8 +57,19 @@ def infer(model, question, instruction, connection_factory=http.client.HTTPConne
         total+=n
         if n>4096 or total>16384:
             raise BridgeError("history limit")
+    limits=RESOURCE_LIMITS[RESOURCE_PROFILE]
+    if "max_input_bytes" in limits:
+        # Never silently cut user content or discard historical constraints.
+        # UTF-8 bytes are an input bound, not an exact tokenizer count.
+        if len(question.encode("utf-8"))+len(instruction.encode("utf-8"))+total>limits["max_input_bytes"]:
+            raise BridgeError("economy input budget exceeded")
+    options={"temperature":0,"num_predict":limits["num_predict"]}
+    extra={}
+    if "num_ctx" in limits:
+        options["num_ctx"]=limits["num_ctx"]
+        extra["keep_alive"]=limits["keep_alive"]
     # Fixed loopback endpoint. No proxy, redirects, provider token or remote URL.
-    conn = connection_factory("127.0.0.1", 11434, timeout=90)
+    conn = connection_factory("127.0.0.1", 11434, timeout=limits["timeout"])
     try:
         body = json.dumps({
             "model": model, "stream": False, "format": "json",
@@ -53,7 +78,8 @@ def infer(model, question, instruction, connection_factory=http.client.HTTPConne
                 *history,
                 {"role": "user", "content": question},
             ],
-            "options": {"temperature": 0, "num_predict": 1024},
+            "options": options,
+            **extra,
         }, ensure_ascii=False).encode("utf-8")
         conn.request("POST", "/api/chat", body=body,
                      headers={"Content-Type": "application/json"})
@@ -155,14 +181,17 @@ def benchmark(models, inference=None, clock=time.monotonic):
     # No automatic router change: samples are too small and machine-specific.
     return {"benchmark":BENCHMARK_VERSION,"synthetic":True,"quality_scope":"exact_fixture_tasks_only",
             "timing_scope":"local_end_to_end_including_model_loading","hardware_memory_measured":False,
+            "resource_profile":RESOURCE_PROFILE,
             "routing_changed":False,"reports":reports}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, help="already installed local Ollama model")
+    parser.add_argument("--resource-profile", choices=("standard","economy"), default="standard", help="Economy requests smaller output/context budgets and unload after each local inference")
     parser.add_argument("--benchmark", action="store_true", help="Run fixed synthetic probes; no user input, no automatic routing changes")
     parser.add_argument("--compare-model", action="append", default=[], help="Additional installed local benchmark model (up to two)")
     args = parser.parse_args()
+    configure_resources(args.resource_profile)
     if args.compare_model and not args.benchmark:
         parser.error("--compare-model requires --benchmark")
     if args.benchmark:

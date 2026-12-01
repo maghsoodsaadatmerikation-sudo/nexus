@@ -1059,6 +1059,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     self_review = False
     review_model = None
     coding_model = None
+    resource_profile = "standard"
     recovery_enabled = False
     scientific_search_enabled = False
     encyclopedia_search_enabled = False
@@ -1097,6 +1098,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(200,json.dumps({"model_enabled":self.model is not None,"self_review_enabled":self.self_review,
                                               "separate_review_enabled":self.self_review and self.review_model is not None and self.review_model!=self.model,
                                               "coding_model_configured":self.coding_model is not None,
+                                              "resource_profile":self.resource_profile,
                                               "recovery_enabled":self.recovery_enabled,
                                               "scientific_search_enabled":self.scientific_search_enabled,
                                               "encyclopedia_search_enabled":self.encyclopedia_search_enabled}).encode())
@@ -1267,6 +1269,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model",help="Optional installed Ollama model; operator must isolate Ollama from external networking")
     parser.add_argument("--self-review",action="store_true",help="Opt in to bounded answer critique; adds inference calls")
+    parser.add_argument("--resource-profile",choices=("standard","economy"),default="standard",help="Economy requests smaller local inference budgets and unloading after each call")
     parser.add_argument("--coding-model",help="Optional installed local Ollama model for explicit coding requests; no automatic download or fallback")
     parser.add_argument("--review-model",help="Optional second installed local Ollama model for critique; requires --model and --self-review. No fallback or automatic download.")
     parser.add_argument("--recovery-advice",action="store_true",help="Opt in to one local model recovery proposal on unavailable or failed workflows")
@@ -1285,10 +1288,12 @@ def main():
     Handler.recovery_enabled=args.recovery_advice
     Handler.review_model=None
     Handler.coding_model=None
+    Handler.resource_profile=args.resource_profile
     if args.model:
         spec=importlib.util.spec_from_file_location("nexus_local_model",ROOT/"scripts"/"assistant-local-model.py")
         adapter=importlib.util.module_from_spec(spec)
         spec.loader.exec_module(adapter)
+        adapter.configure_resources(args.resource_profile)
         if not adapter.MODEL_RE.fullmatch(args.model) or "cloud" in args.model.lower():
             parser.error("invalid or cloud model name")
         if args.review_model:
