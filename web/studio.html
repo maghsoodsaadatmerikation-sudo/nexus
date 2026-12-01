@@ -502,7 +502,7 @@ html.studio-focus-mode{
 <section id="model-stream-preview" class="message assistant" aria-labelledby="model-stream-title" hidden><strong id="model-stream-title" data-t="streamPreview">Answer in progress</strong><div id="model-stream-text" class="body" dir="auto"></div></section>
 <label for="message" data-t="message">Your message</label><textarea id="message" maxlength="12000" dir="auto" enterkeyhint="send"></textarea><label class="inline"><input id="study-mode" type="checkbox"><span data-t="studyMode">Study mode</span></label><p id="branch-notice" class="help"></p>
 <details id="chat-file-panel"><summary data-t="chatAttachments">Attach text files to this message</summary><p class="help" data-t="chatAttachmentsHelp"></p>
-<input id="chat-file" type="file" multiple accept=".txt,.md,.csv,.tsv,.json,.docx,.pptx,.xlsx" aria-label="Attach files for reviewed model context"><div id="chat-attachment-tray" class="row" aria-live="polite"></div>
+<input id="chat-file" type="file" multiple accept=".txt,.md,.csv,.tsv,.json,.docx,.pptx,.xlsx" aria-label="Attach files to chat"><div id="chat-attachment-tray" class="row" aria-live="polite"></div>
 <label class="inline"><input id="attach-document" type="checkbox"><span data-t="chatAttachedDocument">Include latest saved writing document as a temporary excerpt</span></label>
 <button id="clear-chat-files" class="secondary" data-t="chatClearAttachments">Clear attachments</button></details>
 <label class="inline"><input id="use-memory" type="checkbox"><span data-t="useMemory">Include this project's reviewed memory</span></label><label class="inline"><input id="auto-speak" type="checkbox"><span data-t="autoSpeak"></span></label><label class="inline"><input id="use-related-chats" type="checkbox"><span data-t="useRelatedChats"></span></label><label class="inline"><input id="use-sources" type="checkbox"><span data-t="useSources">Include relevant project source excerpts</span></label><div class="row"><button id="guide" data-t="guide">Use local reflection guide</button><button id="prepare" data-t="prepare">Prepare model request</button><button id="regenerate" data-t="regenerate">Prepare another answer</button><button id="stop" data-t="stop">Stop</button></div>
@@ -2557,8 +2557,8 @@ Object.assign(FA,{
  gatewayTimeout:'مهلت پاسخ مدل تمام شد. پاسخی ذخیره نشد؛ پیش از تلاش مجدد، مصرف را بررسی کنید.',
  gatewayMalformedReply:'پاسخ مدل ناقص یا نامعتبر بود و ذخیره نشد. پیش از تکرار، وضعیت درگاه را بررسی کنید.'
 });
-Object.assign(EN,{chatAttachments:'Attach files to this message',chatAttachmentsHelp:'Up to four files. Text formats are limited to 128 KiB per file. Word and PowerPoint are limited to 2 MiB. For Excel (.xlsx), use up to 1 MiB and a visible first worksheet with column headers and values. Formulas are refused. Only short, clearly marked excerpts enter the exact reviewed model request. This is not image/PDF understanding. The original files are not stored in chat or archive; filenames are retained with your turn. Nothing is sent until you explicitly approve the model request.',chatAttachedDocument:'Include latest saved writing document as a temporary excerpt',chatClearAttachments:'Clear attachments',chatNoFiles:'No text files attached',chatAttachmentAdded:'Local files added to next reviewed model request.',chatAttachmentInvalid:'Could not read text files; check size, format and capacity.',chatAttachmentRequiresModel:'Attached file excerpts require a configured model request; the local guide cannot read them.',chatAttachedUsed:'One-turn excerpts supplied (not verified):',chatRegenRequiresFiles:'A response grounded in temporary files cannot be regenerated from the filenames alone. Edit the user message to a new branch and attach the files again.',chatFilesNotSaved:'Files are held only in this tab and their bytes are never saved to the chat archive.'});
-Object.assign(FA,{chatAttachments:'پیوست فایل برای همین پیام',chatAttachmentsHelp:'حداکثر چهار فایل. سقف هر فایل متنی ۱۲۸ کیبی‌بایت است. فایل‌های Word و PowerPoint تا ۲ مِبی‌بایت پذیرفته می‌شوند. برای Excel، سقف ۱ میبی‌بایت است و برگهٔ اول باید نمایان و دارای عنوان ستون و داده باشد. فرمول پذیرفته نمی‌شود. فقط گزیده‌های کوتاه و مشخص وارد درخواست مدل پس از بازبینی می‌شوند. تصویر و PDF تحلیل نمی‌شوند. محتوای فایل‌ها در تاریخچه یا آرشیو ذخیره نمی‌شود؛ فقط نامشان کنار پیام می‌ماند. تا تأیید صریح شما چیزی فرستاده نمی‌شود.',chatAttachedDocument:'افزودن گزیده‌ای از آخرین نسخهٔ ذخیره‌شدهٔ سند',chatClearAttachments:'پاک‌کردن پیوست‌ها',chatNoFiles:'فایل متنی پیوست نشده است',chatAttachmentAdded:'فایل‌های محلی به درخواست بعدی اضافه شدند؛ قبل از ارسال بازبینی می‌شوند.',chatAttachmentInvalid:'خواندن فایل‌های متنی انجام نشد؛ اندازه، قالب یا ظرفیت را بررسی کن.',chatAttachmentRequiresModel:'گزیدهٔ فایل‌ها فقط در درخواست مدل پیکربندی‌شده استفاده می‌شود؛ راهنمای محلی فایل را نمی‌خواند.',chatAttachedUsed:'گزیده‌های موقت ارائه‌شده (تأییدنشده):',chatRegenRequiresFiles:'پاسخ مبتنی بر فایل موقت را نمی‌توان فقط از نام فایل بازتولید کرد. پیام را در شاخهٔ تازه ویرایش کن و فایل‌ها را دوباره اضافه کن.',chatFilesNotSaved:'محتوای فایل‌ها فقط در همین برگه است و در آرشیو گفتگو ذخیره نمی‌شود.'});
+Object.assign(EN,{chatFileEmpty:'No readable text in this file. Choose a file with content.',chatAttachments:'Attach files to this message',chatAttachmentsHelp:'Up to four files. Text formats are limited to 128 KiB per file. Word and PowerPoint are limited to 2 MiB. For Excel (.xlsx), use up to 1 MiB and a visible first worksheet with column headers and values. Formulas are refused. Only short, clearly marked excerpts enter the exact reviewed model request. This is not image/PDF understanding. The original files are not stored in chat or archive; filenames are retained with your turn. Nothing is sent until you explicitly approve the model request.',chatAttachedDocument:'Include latest saved writing document as a temporary excerpt',chatClearAttachments:'Clear attachments',chatNoFiles:'No text files attached',chatAttachmentAdded:'Local files added to next reviewed model request.',chatAttachmentInvalid:'Could not read text files; check size, format and capacity.',chatAttachmentRequiresModel:'Attached file excerpts require a configured model request; the local guide cannot read them.',chatAttachedUsed:'One-turn excerpts supplied (not verified):',chatRegenRequiresFiles:'A response grounded in temporary files cannot be regenerated from the filenames alone. Edit the user message to a new branch and attach the files again.',chatFilesNotSaved:'Files are held only in this tab and their bytes are never saved to the chat archive.'});
+Object.assign(FA,{chatFileEmpty:'متن قابل‌خواندن در این فایل پیدا نشد. یک فایل دارای محتوا انتخاب کن.',chatAttachments:'پیوست فایل برای همین پیام',chatAttachmentsHelp:'حداکثر چهار فایل. سقف هر فایل متنی ۱۲۸ کیبی‌بایت است. فایل‌های Word و PowerPoint تا ۲ مِبی‌بایت پذیرفته می‌شوند. برای Excel، سقف ۱ میبی‌بایت است و برگهٔ اول باید نمایان و دارای عنوان ستون و داده باشد. فرمول پذیرفته نمی‌شود. فقط گزیده‌های کوتاه و مشخص وارد درخواست مدل پس از بازبینی می‌شوند. تصویر و PDF تحلیل نمی‌شوند. محتوای فایل‌ها در تاریخچه یا آرشیو ذخیره نمی‌شود؛ فقط نامشان کنار پیام می‌ماند. تا تأیید صریح شما چیزی فرستاده نمی‌شود.',chatAttachedDocument:'افزودن گزیده‌ای از آخرین نسخهٔ ذخیره‌شدهٔ سند',chatClearAttachments:'پاک‌کردن پیوست‌ها',chatNoFiles:'فایل متنی پیوست نشده است',chatAttachmentAdded:'فایل‌های محلی به درخواست بعدی اضافه شدند؛ قبل از ارسال بازبینی می‌شوند.',chatAttachmentInvalid:'خواندن فایل‌های متنی انجام نشد؛ اندازه، قالب یا ظرفیت را بررسی کن.',chatAttachmentRequiresModel:'گزیدهٔ فایل‌ها فقط در درخواست مدل پیکربندی‌شده استفاده می‌شود؛ راهنمای محلی فایل را نمی‌خواند.',chatAttachedUsed:'گزیده‌های موقت ارائه‌شده (تأییدنشده):',chatRegenRequiresFiles:'پاسخ مبتنی بر فایل موقت را نمی‌توان فقط از نام فایل بازتولید کرد. پیام را در شاخهٔ تازه ویرایش کن و فایل‌ها را دوباره اضافه کن.',chatFilesNotSaved:'محتوای فایل‌ها فقط در همین برگه است و در آرشیو گفتگو ذخیره نمی‌شود.'});
 Object.assign(EN,{
  storageCenter:'Storage & unsaved work',storageHelp:'Only applied conversations, projects and document versions enter an explicitly saved encrypted browser archive. Draft text, temporary tool work and Music/Orchestra output remain in this tab. Export audio and keep an encrypted backup separately.',
  storageArchive:'Projects and applied conversations',storageChat:'Unsent chat and attachments',storageWriting:'Writing and preferences',storageMedia:'Music and original vocals',
@@ -2693,6 +2693,7 @@ function stageChatAttachments(incoming){
  return true;
 }
 function clearChatAttachments(){
+ localFileResult.replaceChildren();localFileResult.hidden=true;
  attachmentEpoch++;attachmentLoading=false;chatAttachments=[];$('chat-file').value='';
  $('attach-document').checked=false;renderChatAttachments();
 }
@@ -3177,13 +3178,55 @@ function localGuide(input,thread){
  return NexusLocales.guide(code,input,study,S.asksForChoice(input))??
   S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});
 }
-$('guide').onclick=()=>{if(chatAttachments.length||$('attach-document').checked)return status('chatAttachmentRequiresModel');if($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())return status('needApply');try{const c=candidate();installThread(S.append(c,'assistant',localGuide(S.path(c).at(-1).text,c)+(!c.isolated&&$('use-astrology').checked?'\n\n'+NexusAstrology.reflection(p().astrology,localGuideLanguage()==='fa',{historical:$('astro-historical').checked}):''),'guide'))}catch{status('failed')}};
+const localFileResult=el('section','');
+localFileResult.id='studio-local-file-result';
+localFileResult.className='message assistant';
+localFileResult.hidden=true;
+$('messages').after(localFileResult);
+function showLocalFileResult(materials,query){
+ const matches=S.retrieve({sources:materials},query);
+ const fa=localGuideLanguage()==='fa';
+ localFileResult.append(el('strong',fa?'گزیدهٔ فایل‌ها · موقت':'File excerpts · temporary'));
+ for(const file of materials){
+  const match=matches.find(hit=>hit.source_id===file.id);
+  const title=el('p',file.name+(match?(fa?' · خط ':' · line ')+match.line:''));
+  const excerpt=el('pre',(match?.text??file.text.trimStart()).slice(0,1200));
+  excerpt.dir='auto';
+  localFileResult.append(title,excerpt);
+ }
+ localFileResult.hidden=false;
+ localFileResult.scrollIntoView({block:'nearest'});
+}
+$('guide').onclick=()=>{
+ if($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())return status('needApply');
+ try{
+  const materials=selectedAttachments();
+  const c=candidate(false,materials),input=S.path(c).at(-1).text;
+  if(materials.length){
+   const message=localGuideLanguage()==='fa'?'فایل‌ها روی همین دستگاه خوانده شدند. گزیده‌ها در این گفتگو موقت‌اند.':'Files were read on this device. The excerpts in this chat are temporary.';
+   if(installThread(S.append(c,'assistant',message,'guide')))showLocalFileResult(materials,input);
+   return;
+  }
+  const reflection=!c.isolated&&$('use-astrology').checked?
+   '\n\n'+NexusAstrology.reflection(p().astrology,localGuideLanguage()==='fa',{historical:$('astro-historical').checked}):'';
+  installThread(S.append(c,'assistant',localGuide(input,c)+reflection,'guide'));
+ }catch{status('failed')}
+};
+function sendPlainModelChat(){
+ if(!pending||pending.destination!=='gateway'||$('gateway-token').value.trim().length<32||
+    !privacyPanel.hidden||selectedAttachments().length||p()?.instructions.trim()||
+    ['use-memory','use-sources','use-related-chats','use-astrology','study-mode'].some(id=>$(id).checked))return false;
+ $('request-review').hidden=true;
+ $('send-model').click();
+ return true;
+}
 $('prepare').onclick=()=>prepare();$('regenerate').onclick=()=>{if(!$('regenerate').disabled)prepare(true)};$('stop').onclick=()=>{stop({refresh:false});render()};
 const officeReader=file=>/\.docx$/i.test(file.name)?NexusOfficeZip.readDocx:
  /\.pptx$/i.test(file.name)?NexusOfficeZip.readPptx:
  /\.xlsx$/i.test(file.name)?NexusOfficeZip.readXlsxAttachment:null;
 async function readChatAttachments(files){
  if(!files.length||attachmentLoading||busy||chat()?.archived)return;
+ if(files.some(file=>file.size===0))return status('chatFileEmpty');
  if(!canStageAttachments(files.length)||
     files.some(file=>!file.name||file.name.length>160||file.size<1||file.size>
      (/\.xlsx$/i.test(file.name)?NexusTable.MAX_BYTES:officeReader(file)?NexusOfficeZip.OFFICE_MAX_BYTES:131072))){
@@ -3199,6 +3242,7 @@ async function readChatAttachments(files){
    const read=officeReader(file);
    const entry=read?{id:S.uid(),name:file.name,text:await read(file)}:(await S.readSources([file]))[0];
    if(!current()||busy)return;
+   if(!entry.text.trim())return status('chatFileEmpty');
    incoming.push(entry);
   }
   attachmentLoading=false;
@@ -3561,7 +3605,7 @@ function selectModelSlot(slot){
  $('model-status').textContent=t('configured')+': '+choice.model+' · '+choice.provider_host;
  controls();return true;
 }
-window.NexusStudioUI=Object.freeze({schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,revokeModelReview:()=>stop(),resetModel:()=>{stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({schema:'nexus.studio.ui.v1',startConversation,openConversation,sendPlainModelChat,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,revokeModelReview:()=>stop(),resetModel:()=>{stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){
@@ -4213,7 +4257,7 @@ box.setAttribute('aria-label','Conversation actions');
 const mode=document.createElement('details'),heading=document.createElement('summary');heading.id='studio-compose-heading';
 const row=document.createElement('div');row.className='studio-compose-row';
 const actions=document.createElement('details');actions.id='studio-compose-actions';
-const actionToggle=document.createElement('summary');actionToggle.textContent='+';
+const actionToggle=document.createElement('summary');actionToggle.textContent='⋯';
 const actionPanel=document.createElement('div');actionPanel.className='studio-compose-action-panel';
 actions.append(actionToggle,actionPanel);
 const toolsButton=document.createElement('button');toolsButton.id='nexus-zen-tools';toolsButton.type='button';toolsButton.className='secondary';
@@ -4243,15 +4287,15 @@ modelStrip.append(modelState,modelSelectLabel,modelCheck);
 const privacy=document.createElement('p');privacy.id='studio-compose-privacy';privacy.className='help';
 privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
-selectLabel.append(select);row.append(actions,modeLabel,send);
+selectLabel.append(select);row.append(attach,actions,modeLabel,send);
 mode.append(heading,selectLabel,config,privacy);
-actionPanel.append(toolsButton,attach,mode,modelStrip,study,save,storage);
+actionPanel.append(toolsButton,mode,modelStrip,study,save,storage);
 box.append(row);
-$('branch-notice').after(box);
+$('branch-notice').after(box,$('status'));
 
 /* Discover capability from a typed request; proposal only, never execute. */
 const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
-attach.after(suggestions);
+toolsButton.after(suggestions);
 const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
 // One reviewed discovery catalog: command, UI destination, languages, prompt field, aliases.
 // Listing a capability never proves model or provider availability or grants execution.
@@ -4661,7 +4705,7 @@ function offerTool(message,result){
  offer.append(p,boundary,open,proceed,dismiss);
 }
 
-let running=false,temporaryModel=false,lastModelChoices='';
+let running=false,lastModelChoices='';
 function memoryCommand(value){
  const edit=/^(?:\/replace-memory(?:\s+|$)|اصلاح حافظه\s*[:：]\s*)/i.exec(value.trim());
  if(edit){
@@ -4675,12 +4719,11 @@ function memoryCommand(value){
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
  if(!state)return;
- if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false}
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
  $('message').placeholder=words('Write a message…','پیامت را بنویس…');
- actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
+ actionToggle.setAttribute('aria-label',words('More options','گزینه‌های بیشتر'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');
@@ -4692,11 +4735,14 @@ function refresh(){
  for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
  for(const opt of select.options)opt.textContent=words(opt.dataset.en,opt.dataset.fa);
  const privateChat=/^\/temporary$/i.test($('message').value.trim());
- const tool=suggestion($('message').value);
+ const tool=!state.hasChatAttachments&&suggestion($('message').value);
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
- send.disabled=!ready||!$('message').value.trim();
+ send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Send to AI','ارسال به مدل'):words('Send','ارسال');
+ const filesOnly=!model&&state.hasChatAttachments&&!$('message').value.trim();
+ if(filesOnly)send.textContent=words('Read files','خواندن فایل‌ها');
+ if(state.busy)send.textContent=words('Working…','در حال انجام…');
+ send.disabled=!ready||!$('message').value.trim()&&!filesOnly;
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  const availability=window.NexusStudioUI.modelAvailability?.()||{kind:'gateway',checked:false,configured:false};
@@ -4749,8 +4795,8 @@ function refresh(){
  privacy.textContent=model?
   words('The review shows what will be sent and where. The provider may charge for use.',
         'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
-  words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
-        'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
+  words('Local guide only — not generative AI. Attached files can be previewed locally.',
+        'راهنمای محلی است. پیش‌نمایش پیوست‌ها روی همین دستگاه انجام می‌شود.');
  storage.textContent=state.vaultUnlocked?
   state.dirty||state.unsavedForms||pendingDraft?
    words('Work is not fully saved. Finish or clear draft fields, then save explicitly.',
@@ -4764,9 +4810,13 @@ function run({routeTools=true}={}){
  // The send button can briefly lag a newly created first conversation.
  // Authoritative UI state and the draft, not a stale disabled flag, gate work.
  const state=window.NexusStudioUI.uiStatus();
- if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
-    !$('message').value.trim())return;
- const message=$('message').value;
+ if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived))return;
+ const input=$('message');
+ if(!input.value.trim()){
+  if(select.value!=='guide'||!state.hasChatAttachments)return;
+  input.value=words('Read the attached files.','فایل‌های پیوست را بخوان.');
+ }
+ const message=input.value;
  const note=memoryCommand(message);
  if(note!==null){
   clearOffer();closeDirectory();
@@ -4781,7 +4831,7 @@ function run({routeTools=true}={}){
   if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
   return;
  }
- const tool=routeTools&&suggestion(message);
+ const tool=routeTools&&!state.hasChatAttachments&&suggestion(message);
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
  if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
@@ -4794,10 +4844,11 @@ function run({routeTools=true}={}){
    if(!$('request-review').hidden){
     if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
     actions.open=false;
+    if(window.NexusStudioUI.sendPlainModelChat?.())return;
     const reviewHeading=$('request-review').querySelector('h3');
     if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
     $('request-review').scrollIntoView({block:'nearest'});
-   }else {actions.open=true;mode.open=true;select.focus()}
+   }
   }else{
    $('guide').click(); // Existing source/attachment validation; never a network call.
   }
@@ -4825,7 +4876,7 @@ modelSelect.addEventListener('change',()=>{
  else {clearOffer();closeDirectory();refresh()}
 });
 select.addEventListener('change',()=>{
- temporaryModel=false;clearOffer();closeDirectory();
+ clearOffer();closeDirectory();
  window.NexusStudioUI.revokeModelReview?.();
  refresh();
 });
@@ -4852,11 +4903,10 @@ document.addEventListener('nexus-studio-state',refresh);
 document.addEventListener('nexus-studio-chat-layout',refresh);
 document.addEventListener('nexus-studio-open-chat',()=>{
  clearOffer();closeDirectory();
- if(select.value==='guide'){temporaryModel=true;select.value='model'}
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';refresh()}};
 refresh();
 })();
 </script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */

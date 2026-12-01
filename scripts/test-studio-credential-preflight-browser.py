@@ -95,6 +95,17 @@ window.addEventListener('load',async()=>{
    'the-approved-text-is-unchanged-and-gateway-token-is-never-archived');
   ok($('studio-credential-preflight').hidden&&!ack.checked,
    'successful-completion-clears-private-approval');
+  $('new-thread').click();
+  fill('gateway-token','X'.repeat(32));
+  fill('message','A simple follow-up');
+  $('studio-compose-send').click();
+  await wait(()=>send===2&&$('messages').textContent.includes('Synthetic completion'));
+  ok($('request-review').hidden&&reviewed.messages.at(-1).content==='A simple follow-up',
+   'the-ai-send-button-sends-a-clean-message-in-one-step');
+  fill('message','Review '+token);
+  $('studio-compose-send').click();
+  ok(send===2&&!$('request-review').hidden&&!panel.hidden&&$('send-model').disabled,
+   'one-step-chat-does-not-bypass-secret-review');
   $('nexus-browser-result').textContent=JSON.stringify({
     status:'PASS',checks,width:innerWidth,real_provider_tested:false,authority:'none'});
  }catch(e){

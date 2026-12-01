@@ -687,7 +687,7 @@ window.addEventListener('load',async()=>{
   $('canvas-chat').click();
   assert(NexusStudioFocus.active()==='conversation-card'&&$('canvas-card').hidden&&
    $('message').value==='Summarize orchard canvas details'&&$('chat-attachment-tray').textContent.includes('First canvas document')&&
-   $('editor').value==='Orchard canvas details still in draft.'&&NexusStudioCompose.mode()==='model'&&
+   $('editor').value==='Orchard canvas details still in draft.'&&NexusStudioCompose.mode()==='guide'&&
    NexusStudioUI.selection().head===headBeforeCanvasSend&&network===beforeCanvasSend&&
    $('request-review').hidden&&current().documents[0].versions.length===1,
    'canvas-draft-returns-to-same-chat-for-one-turn-review-without-sending-or-saving');
