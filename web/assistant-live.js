@@ -1,0 +1,66 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const locales={
+ en:{local:'Local workspace · no cloud',heading:'What would you like to work on?',description:'Run local analysis, make a report or create a document. This interface uses explicit commands, not a generative model.',report:'Data report',document:'Create document',analyze:'Analyze numbers',clear:'Clear',send:'Send',notice:'Temporary session. Nothing is saved automatically. Downloads are explicit.',placeholder:'Report: 10, 20, 30',message:'Message',conversation:'Conversation',busy:'Working locally…',failure:'Could not complete the request. Use an example or check the local core.',complete:'Completed local steps',download:'Download file',count:'Count',min:'Minimum',max:'Maximum',mean:'Mean',examples:{report:'Report: 10, 20, 30',document:'Document: Write your text here.',analyze:'Analyze: 10, 20, 30'}},
+ fa:{local:'محیط محلی · بدون ابر',heading:'چه کاری انجام دهیم؟',description:'داده‌ها را تحلیل کن یا سند و گزارش بساز. این رابط از دستورهای مشخص استفاده می‌کند، نه مدل مولد.',report:'گزارش داده',document:'ساخت سند',analyze:'تحلیل اعداد',clear:'پاک‌کردن',send:'ارسال',notice:'نشست موقت است. ذخیرهٔ خودکار ندارد. دانلود با انتخاب تو انجام می‌شود.',placeholder:'گزارش: ۱۰، ۲۰، ۳۰',message:'پیام',conversation:'گفتگو',busy:'در حال پردازش محلی…',failure:'درخواست انجام نشد. از نمونه‌ها استفاده کن یا هستهٔ محلی را بررسی کن.',complete:'مراحل محلی تکمیل‌شده',download:'دانلود فایل',count:'تعداد',min:'کمینه',max:'بیشینه',mean:'میانگین',examples:{report:'گزارش: ۱۰، ۲۰، ۳۰',document:'سند: متن خود را اینجا بنویس.',analyze:'تحلیل: ۱۰، ۲۰، ۳۰'}}
+};
+let lang='en',epoch=0,busy=false;
+const t=()=>locales[lang];
+function localize(){
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+ for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
+ $('language').textContent=lang==='en'?'فارسی':'English';
+ $('message').placeholder=t().placeholder;
+ $('message').setAttribute('aria-label',t().message);
+ $('log').setAttribute('aria-label',t().conversation);
+ for(const b of document.querySelectorAll('[data-example]'))b.textContent=t()[b.dataset.example];
+}
+function append(text,kind){
+ const div=document.createElement('div');div.className='message '+kind;div.dir='auto';div.textContent=text;
+ $('log').append(div);return div;
+}
+function artifactButton(div,artifact){
+ if(artifact.filename!=='document.html'||artifact.mime!=='text/html; charset=utf-8'||
+ !Array.isArray(artifact.bytes)||artifact.bytes.length>250000||
+ !artifact.bytes.every(b=>Number.isInteger(b)&&b>=0&&b<=255))return;
+ const button=document.createElement('button');button.type='button';button.textContent=t().download+' · '+artifact.filename;
+ button.onclick=()=>{
+  const url=URL.createObjectURL(new Blob([Uint8Array.from(artifact.bytes)],{type:artifact.mime}));
+  const link=document.createElement('a');link.href=url;link.download=artifact.filename;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ div.append(button);
+}
+function show(result){
+ if(result.kind!=='workflow'||!Array.isArray(result.steps)||!result.summary)throw Error('response');
+ const summary=result.summary,lines=[t().complete+': '+summary.succeeded+'/'+summary.total];
+ const artifacts=[];
+ for(const s of result.steps){
+  const o=s.output;if(!o)continue;
+  if(o.kind==='statistics')lines.push(t().count+': '+o.count+'\n'+t().min+': '+o.min+'\n'+t().max+': '+o.max+'\n'+t().mean+': '+o.mean);
+  else if(o.kind==='text')lines.push(o.content);
+  else if(o.kind==='artifact')artifacts.push(o.artifact);
+ }
+ const div=append(lines.join('\n\n'),'result');
+ for(const a of artifacts)artifactButton(div,a);
+}
+$('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
+$('clear').onclick=()=>{epoch++;$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
+$('composer').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const message=$('message').value.trim();if(!message)return;
+ const current=++epoch;
+ busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
+ append(message,'user');const pending=append(t().busy,'result');
+ try{
+  const response=await fetch('/api/local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message}),cache:'no-store'});
+  if(!response.ok)throw Error('failed');
+  const result=await response.json();
+  if(current!==epoch)return;
+  pending.remove();show(result);
+ }catch{if(current===epoch){pending.remove();append(t().failure,'error')}}
+ finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
+};
+localize();
