@@ -174,6 +174,41 @@ def contextual_request(message,history):
                     {"kind":"report_from","step":1,"source":0,"title":"Data report"}],
     }
 
+# Only these pure in-memory workflows may be bound to explicit user input.
+# A model cannot supply file paths, URLs, credentials or arbitrary arguments.
+LOCAL_SHAPES = {
+    (("analyze_data",()),): ("numbers","Analyze"),
+    (("analyze_data",()),("document_export",(0,))): ("numbers","Report"),
+    (("document_export",()),): ("text","Document"),
+    (("read_file",()),): ("text","Read"),
+    (("read_file",()),("document_export",(0,))): ("text","Read"),
+}
+def local_shape(steps):
+    if not isinstance(steps,list) or not 1<=len(steps)<=2:
+        return None
+    shape=[]
+    for step in steps:
+        if not isinstance(step,dict) or set(step)!={"intent","depends_on"}:
+            return None
+        intent,deps=step["intent"],step["depends_on"]
+        if not isinstance(intent,str) or not isinstance(deps,list) or not all(type(d) is int for d in deps):
+            return None
+        shape.append((intent,tuple(deps)))
+    return LOCAL_SHAPES.get(tuple(shape))
+
+def selected_plan_request(steps,body):
+    """The host binds a reviewed local plan to text entered by the user."""
+    shape=local_shape(steps)
+    if shape is None or not isinstance(body,str):
+        raise ValueError("unsupported plan")
+    kind,command=shape
+    payload=request_for(command+": "+body)
+    if len(steps)==2 and command=="Read":
+        payload["sequence"].append({"kind":"report_from","step":1,"source":0,"title":"Text report"})
+    # Preserve the exact allowlisted dependency graph, then revalidate in Rust.
+    payload["proposal"]=json.dumps({"kind":"workflow","steps":steps})
+    return payload
+
 def run_core(payload):
     result = subprocess.run(
         ["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge"],
@@ -213,6 +248,11 @@ def model_reply(model, message, adapter, history=None):
         if any(s.get("output") is not None for s in result["steps"]):
             raise ValueError("unexpected execution")
         result["kind"]="model_plan"
+        steps=[{"intent":s["intent"],"depends_on":s["depends_on"]} for s in result["steps"]]
+        shape=local_shape(steps)
+        if shape is not None:
+            result["local_input_kind"]=shape[0]
+            result["local_plan"]=steps
     result["context"]=context_info
     return result
 
@@ -265,7 +305,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid_host() or self.headers.get_all("Origin")!=[ORIGIN]:
             return self.failure(403,"forbidden")
-        if self.path!="/api/local":
+        if self.path not in ("/api/local","/api/execute-plan"):
             return self.failure(404,"not_found")
         if self.headers.get_all("Content-Type")!=["application/json"] or self.headers.get("Transfer-Encoding") is not None:
             return self.failure(415,"invalid_content_type")
@@ -280,16 +320,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if len(raw)!=length:
                 raise ValueError("incomplete")
             data=json.loads(raw)
-            if not isinstance(data,dict) or set(data) not in ({"message"},{"message","history"}):
-                raise ValueError("invalid schema")
-            message=data["message"]
-            history=validate_history(data.get("history",[]))
-            try:
-                payload=contextual_request(message,history)
-            except UnknownRequest:
-                if self.model is None:
-                    raise
-                payload=None
+            if self.path=="/api/execute-plan":
+                if not isinstance(data,dict) or set(data)!={"steps","input"}:
+                    raise ValueError("invalid schema")
+                payload=selected_plan_request(data["steps"],data["input"])
+            else:
+                if not isinstance(data,dict) or set(data) not in ({"message"},{"message","history"}):
+                    raise ValueError("invalid schema")
+                message=data["message"]
+                history=validate_history(data.get("history",[]))
+                try:
+                    payload=contextual_request(message,history)
+                except UnknownRequest:
+                    if self.model is None:
+                        raise
+                    payload=None
         except (ValueError,TypeError,OverflowError,OSError):
             return self.failure(400,"invalid_request")
         try:
@@ -300,6 +345,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError("model unavailable") from exc
             else:
                 result=self.core(payload)
+                if self.path=="/api/execute-plan":
+                    if result.get("kind")!="workflow" or result.get("summary",{}).get("all_planned_steps_succeeded") is not True:
+                        raise ValueError("incomplete selected workflow")
+                    result["input_message"]=payload["user_text"]
             body=json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8")
             if len(body)>2_000_000:
                 raise ValueError("output limit")

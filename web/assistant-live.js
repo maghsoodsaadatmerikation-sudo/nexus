@@ -43,6 +43,39 @@ function artifactButton(div,artifact){
  };
  div.append(button);
 }
+function planInput(div,result){
+ if(!Array.isArray(result.local_plan)||!['text','numbers'].includes(result.local_input_kind))return;
+ const generation=epoch;
+ const label=document.createElement('label');
+ label.textContent=result.local_input_kind==='numbers'
+  ?(lang==='fa'?'اعداد مورد تحلیل را وارد کن':'Enter the numbers to analyze')
+  :(lang==='fa'?'متن مورد استفاده را وارد کن':'Enter the text to use');
+ const input=document.createElement('textarea');input.dir='auto';input.maxLength=16000;
+ label.append(input);div.append(label);
+ const run=document.createElement('button');run.type='button';run.dataset.localRun='true';
+ run.textContent=lang==='fa'?'اجرای محلی':'Run locally';
+ div.append(run);
+ run.onclick=async()=>{
+  if(busy||archiveBusy||epoch!==generation||!input.value.trim())return;
+  const body=input.value;
+  const current=++epoch;
+  busy=true;$('send').disabled=true;run.disabled=true;input.disabled=true;
+  const pending=append(t().busy,'result');
+  try{
+   const response=await fetch('/api/execute-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({steps:result.local_plan,input:body}),cache:'no-store'});
+   if(!response.ok)throw Error('failed');
+   const output=await response.json();
+   if(current!==epoch)return;
+   if(output.kind!=='workflow'||output.summary?.all_planned_steps_succeeded!==true||typeof output.input_message!=='string')throw Error('incomplete');
+   pending.remove();
+   label.remove();run.remove();
+   append(output.input_message,'user');
+   const answer=show(output);remember(output.input_message,answer);
+  }catch{
+   if(current===epoch){pending.remove();append(t().failure,'error');history=[]}
+  }finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
+ };
+}
 function show(result){
  if(result.context&&Number.isInteger(result.context.selected_turns)&&Number.isInteger(result.context.available_turns)){
   const info=result.context;
@@ -50,7 +83,7 @@ function show(result){
  }
  if(result.kind==='model_draft'&&result.executed===false&&typeof result.text==='string'){append(t().draft+'\n\n'+result.text,'result');return 'Model draft (not executed): '+result.text}
  if(result.kind==='clarification'&&typeof result.question==='string'){append(t().clarification+'\n'+result.question,'result');return 'Clarification: '+result.question}
- if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');append(t().preview+'\n'+plan,'result');return 'Suggested plan (not executed): '+plan}
+ if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);return 'Suggested plan (not executed): '+plan}
  if(result.kind!=='workflow'||!Array.isArray(result.steps)||!result.summary)throw Error('response');
  const summary=result.summary,lines=[t().complete+': '+summary.succeeded+'/'+summary.total];
  const artifacts=[];
@@ -71,6 +104,7 @@ $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
  const message=$('message').value.trim();if(!message)return;
  const current=++epoch;
+ for(const field of $('log').querySelectorAll('textarea,button[data-local-run]'))field.disabled=true;
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
  append(message,'user');const pending=append(t().busy,'result');
  try{
