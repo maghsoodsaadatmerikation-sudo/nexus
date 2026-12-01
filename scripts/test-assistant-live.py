@@ -112,6 +112,58 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(result["executed"])
         self.assertEqual(result["kind"],"model_draft")
 
+    def test_relevance_prefers_matching_user_topic_and_preserves_pairs(self):
+        history=[
+            {"role":"user","content":"پروژهٔ موسيقی نور"},{"role":"assistant","content":"طرح موسیقی"},
+            {"role":"user","content":"Private unrelated vacation"},{"role":"assistant","content":"Unrelated itinerary"},
+            {"role":"user","content":"ریتم موسیقی نور"},{"role":"assistant","content":"ریتم آرام"},
+        ]
+        selected,info=live.select_history("موسیقی نور",history)
+        self.assertEqual(selected,history[:2]+history[4:])
+        self.assertEqual(info,{"selected_turns":2,"available_turns":3,"method":"lexical_overlap"})
+        selected,info=live.select_history("مرحله بعد",history)
+        self.assertEqual(selected,history[-2:])
+        self.assertEqual(info["method"],"explicit_continuation")
+        selected,info=live.select_history("astronomy",history)
+        self.assertEqual(selected,[])
+        self.assertEqual(info["selected_turns"],0)
+
+    def test_relevance_caps_pairs_bytes_and_handles_cjk(self):
+        history=[]
+        for i in range(4):
+            history.extend([{"role":"user","content":"music "+str(i)+" x"*1000},
+                            {"role":"assistant","content":"y"*3000}])
+        # Each pair costs roughly 5 KiB; total input limit is 16 KiB.
+        history=history[:6]
+        selected,info=live.select_history("music",history)
+        self.assertEqual(info["selected_turns"],1)
+        self.assertEqual(selected,history[-2:])
+        history=[{"role":"user","content":"音楽制作"},{"role":"assistant","content":"作曲"},
+                 {"role":"user","content":"料理"},{"role":"assistant","content":"献立"}]
+        selected,_=live.select_history("音楽の計画",history)
+        self.assertEqual(selected,history[:2])
+        history=[turn for i in range(8) for turn in [{"role":"user","content":"music "+str(i)},{"role":"assistant","content":"draft"}]]
+        selected,info=live.select_history("music",history)
+        self.assertEqual(info["selected_turns"],3)
+        self.assertEqual(selected,history[-6:])
+
+    def test_model_receives_selected_context_only(self):
+        history=[{"role":"user","content":"music design"},{"role":"assistant","content":"instrumental"},
+                 {"role":"user","content":"unrelated confidential topic"},{"role":"assistant","content":"private draft"}]
+        class Fixture:
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.history=history
+                return json.dumps({"kind":"answer","text":"Music answer"})
+        fixture=Fixture()
+        result=live.model_reply("fixture","music",fixture,history)
+        self.assertEqual(fixture.history,history[:2])
+        self.assertEqual(result["context"]["selected_turns"],1)
+        self.assertFalse(result["executed"])
+        result=live.model_reply("fixture","astronomy",fixture,history)
+        self.assertIsNone(fixture.history)
+        self.assertEqual(result["context"]["selected_turns"],0)
+
     def test_static_ui_and_scope(self):
         status,body,headers=self.call("GET","/")
         self.assertEqual(status,200)
