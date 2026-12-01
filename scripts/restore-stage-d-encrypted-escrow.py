@@ -13,6 +13,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -21,6 +22,7 @@ import tarfile
 import tempfile
 
 from private_subprocess_env import child_env
+from stage_d_passphrase import passphrase_input
 
 REPO = Path(__file__).resolve().parent.parent
 MAX_CIPHER = 65 * 1024 * 1024
@@ -54,24 +56,25 @@ def private_regular(path, limit):
     return snapshot.read_regular(path, limit)
 
 def validate_paths(ciphertext, receipt, key, destination):
-    for path in (ciphertext, receipt, key, destination):
+    paths = (ciphertext, receipt, key)
+    if destination is not None:
+        paths += (destination,)
+    for path in paths:
         require(path.is_absolute() and path.parent.is_dir() and
                 path.parent == path.parent.resolve())
-    require(destination.parent != REPO and
-            not destination.is_relative_to(REPO) and
-            not REPO.is_relative_to(destination))
-    require(not destination.exists() and not destination.is_symlink())
     require(not key.is_relative_to(REPO) and key != ciphertext and key != receipt)
-    # Only a trusted private owner directory may hold decrypted workspaces.
-    folder = destination.parent.stat()
-    require(stat.S_ISDIR(folder.st_mode) and
-            folder.st_uid == os.getuid() and
-            stat.S_IMODE(folder.st_mode) & 0o077 == 0)
     key_info = key.lstat()
     require(stat.S_ISREG(key_info.st_mode) and key_info.st_nlink == 1 and
             key_info.st_uid == os.getuid() and
             stat.S_IMODE(key_info.st_mode) & 0o077 == 0 and
             128 <= key_info.st_size <= 65536)
+    if destination is not None:
+        require(not destination.is_relative_to(REPO) and not REPO.is_relative_to(destination))
+        require(not destination.exists() and not destination.is_symlink())
+        # Only a trusted private owner directory may hold decrypted workspaces.
+        folder = destination.parent.stat()
+        require(stat.S_ISDIR(folder.st_mode) and folder.st_uid == os.getuid() and
+                stat.S_IMODE(folder.st_mode) & 0o077 == 0)
 
 def require_receipt(raw, ciphertext_bytes):
     data = strict_json(raw)
@@ -92,21 +95,22 @@ def require_receipt(raw, ciphertext_bytes):
     for k, v in fixed.items():
         require(type(data[k]) is type(v) and data[k] == v)
 
-def decrypt_authenticated(verified_ciphertext, key, private_home):
+def decrypt_authenticated(verified_ciphertext, key, private_home, *, prompt_passphrase=False):
     """Authenticate the EXACT ciphertext bytes already hashed and checked.
 
     Pass immutable bytes on stdin: reopening a pathname after its SHA check
     would permit a file-swap race between receipt validation and AES-GCM.
     """
-    process = subprocess.run(
-        ["openssl", "cms", "-decrypt", "-inform", "DER",
-         "-recip", str(escrow.CERT), "-inkey", str(key)],
-        input=verified_ciphertext,
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        timeout=90, check=False,
-        env=child_env(railway_download=False, private_home=private_home,
-                      allow_termux_openssl=True),
-    )
+    with passphrase_input(prompt_passphrase) as (options, descriptors):
+        process = subprocess.run(
+            ["openssl", "cms", "-decrypt", "-inform", "DER",
+             "-recip", str(escrow.CERT), "-inkey", str(key), *options],
+            input=verified_ciphertext, pass_fds=descriptors,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=90, check=False,
+            env=child_env(railway_download=False, private_home=private_home,
+                          allow_termux_openssl=True),
+        )
     require(process.returncode == 0 and
             0 < len(process.stdout) <= MAX_PLAINTEXT_TAR)
     return process.stdout
@@ -130,14 +134,14 @@ def parse_three_files(plaintext):
     require(sum(map(len, files.values())) <= escrow.MAX_EVIDENCE)
     return files
 
-def validate_inner_reports(files, archive_digest, file_count):
+def validate_inner_reports(files, archive_digest, file_count, *, deployment, runtime):
     intake = strict_json(files["intake-report.json"])
     expected = {
         "schema": "nexus.offhost-volume-intake.v1",
         "status": "STRUCTURAL_REHEARSAL_PASS",
         "volume_id": capture.VOLUME,
-        "deployment_id": capture.DEPLOYMENT,
-        "runtime_commit": capture.RUNTIME,
+        "deployment_id": deployment,
+        "runtime_commit": runtime,
         "provider_identity": "operator_supplied_unverified",
         "copy_provenance": "unverified",
         "production_volume_contents": "not_directly_observed",
@@ -213,7 +217,13 @@ def validate_quarantined_tree(root, records):
     require(snapshot.read_regular(root / snapshot.RECOVERY_MARKER,
                                   len(snapshot.RECOVERY_BYTES)) == snapshot.RECOVERY_BYTES)
 
-def recover(ciphertext, receipt, key, destination):
+def recover(ciphertext, receipt, key, destination, *, expected_deployment=None, expected_runtime=None,
+            prompt_passphrase=False):
+    if expected_deployment is None and expected_runtime is None:
+        expected_deployment, expected_runtime = capture.DEPLOYMENT, capture.RUNTIME
+    require(isinstance(expected_deployment, str) and
+            re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", expected_deployment) and
+            isinstance(expected_runtime, str) and re.fullmatch(r"[0-9a-f]{40}", expected_runtime))
     validate_paths(ciphertext, receipt, key, destination)
     encrypted = private_regular(ciphertext, MAX_CIPHER)
     receipt_bytes = private_regular(receipt, MAX_RECEIPT)
@@ -221,18 +231,33 @@ def recover(ciphertext, receipt, key, destination):
     require(hashlib.sha256(private_regular(escrow.CERT, 16384)).hexdigest()
             == escrow.CERT_SHA256)
     # Never write partial or unauthenticated decryption output to disk.
-    plaintext = decrypt_authenticated(encrypted, key, destination.parent)
+    private_home = destination.parent if destination is not None else key.parent
+    plaintext = decrypt_authenticated(encrypted, key, private_home,
+                                      prompt_passphrase=prompt_passphrase)
     files = parse_three_files(plaintext)
-    digest = hashlib.sha256(files["nexus-private-data-snapshot.json"]).hexdigest()
+    archive_bytes = files["nexus-private-data-snapshot.json"]
+    require(len(archive_bytes) <= snapshot.MAX_BYTES)
+    digest = hashlib.sha256(archive_bytes).hexdigest()
     # Validate exact independently reported non-authority claims before stage.
-    inner = strict_json(files["nexus-private-data-snapshot.json"])
+    inner = strict_json(archive_bytes)
     require(type(inner) is dict and
             inner.get("schema") == snapshot.SCHEMA and
             inner.get("authority") == "none" and
             inner.get("consistency") == "offline-caller-asserted" and
             type(inner.get("files")) is list and
             len(inner["files"]) <= snapshot.MAX_FILES)
-    validate_inner_reports(files, digest, len(inner["files"]))
+    validate_inner_reports(files, digest, len(inner["files"]),
+                           deployment=expected_deployment, runtime=expected_runtime)
+
+    def require_unchanged_inputs():
+        require(private_regular(ciphertext, MAX_CIPHER) == encrypted and
+                private_regular(receipt, MAX_RECEIPT) == receipt_bytes)
+
+    if destination is None:
+        snapshot.validate_record_document(inner)
+        require_unchanged_inputs()
+        print("ENCRYPTED ESCROW OFFLINE BACKUP VERIFICATION: PASS (no restore performed)")
+        return 0
 
     old_umask = os.umask(0o077)
     staging = None
@@ -241,7 +266,7 @@ def recover(ciphertext, receipt, key, destination):
                                         dir=destination.parent))
         archive = staging / "verified-snapshot.json"
         with archive.open("xb") as handle:
-            handle.write(files["nexus-private-data-snapshot.json"])
+            handle.write(archive_bytes)
             handle.flush()
             os.fsync(handle.fileno())
         archive.chmod(0o600)
@@ -253,8 +278,7 @@ def recover(ciphertext, receipt, key, destination):
         # Reject post-check file replacement before publishing any success:
         # the same exact ciphertext and sanitized receipt must still be
         # present after OpenSSL authentication and isolated restore.
-        require(private_regular(ciphertext, MAX_CIPHER) == encrypted and
-                private_regular(receipt, MAX_RECEIPT) == receipt_bytes)
+        require_unchanged_inputs()
         # The only destination publication is a kernel no-replace rename,
         # after all authenticated and post-restore checks have succeeded.
         require(not destination.exists() and not destination.is_symlink())
@@ -273,15 +297,26 @@ def main():
     parser.add_argument("--ciphertext", type=Path, required=True)
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--private-key", type=Path, required=True)
-    parser.add_argument("--destination", type=Path, required=True)
+    operation = parser.add_mutually_exclusive_group(required=True)
+    operation.add_argument("--destination", type=Path)
+    operation.add_argument("--verify-only", action="store_true",
+                           help="authenticate and validate the backup in memory without writing a restore")
+    parser.add_argument("--expected-deployment", help="deployment UUID from the archived capture")
+    parser.add_argument("--expected-runtime", help="40-character Git SHA from the archived capture")
+    parser.add_argument("--prompt-passphrase", action="store_true",
+                        help="read the passphrase without echo from the local terminal")
     args = parser.parse_args()
     try:
         return recover(args.ciphertext, args.receipt,
-                       args.private_key, args.destination)
-    except (OSError, ValueError, TypeError, UnicodeError,
+                       args.private_key, args.destination,
+                       expected_deployment=args.expected_deployment,
+                       expected_runtime=args.expected_runtime,
+                       prompt_passphrase=args.prompt_passphrase)
+    except (OSError, ValueError, TypeError, RecursionError,
             subprocess.SubprocessError, tarfile.TarError):
         # No secret content, identifiers, file paths or OpenSSL errors in logs.
-        print("ENCRYPTED ESCROW OFFLINE RESTORE: BLOCKED", file=sys.stderr)
+        action = "BACKUP VERIFICATION" if args.verify_only else "RESTORE"
+        print("ENCRYPTED ESCROW OFFLINE " + action + ": BLOCKED", file=sys.stderr)
         return 1
 
 if __name__ == "__main__":

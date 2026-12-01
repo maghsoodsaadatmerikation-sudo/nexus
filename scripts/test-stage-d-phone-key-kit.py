@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 SCRIPT = Path(__file__).with_name("build-stage-d-phone-key-kit.py")
@@ -40,7 +41,7 @@ class PhoneKeyKitTests(unittest.TestCase):
         with zipfile.ZipFile(self.archive) as z:
             files = {v.filename for v in z.infolist()}
             self.assertEqual(files, {kit.BUNDLE_ROOT + "/" + p for p in
-                 (kit.CERT, kit.VERIFIER, "README.txt", "run-keycheck.sh", "manifest.json")})
+                 (*kit.ALLOWED, "README.txt", "run-keycheck.sh", "manifest.json")})
             manifest = json.loads(z.read(kit.BUNDLE_ROOT + "/manifest.json"))
             self.assertEqual(manifest["source_commit"], COMMIT)
             self.assertEqual(manifest["pinned_recipient_cert_sha256"], kit.CERT_SHA256)
@@ -129,6 +130,21 @@ class PhoneKeyKitTests(unittest.TestCase):
         self.assertTrue(module.prove(private, cert=cert, pinned_digest=digest, repo=root))
         with self.assertRaises(module.KeyCheckBlocked):
             module.prove(wrong_private, cert=cert, pinned_digest=digest, repo=root)
+        encrypted_key = keys / "synthetic-encrypted.pem"
+        password = "synthetic-local-fixture"
+        subprocess.run([str(module.OPENSSL), "pkey", "-in", str(private), "-aes-256-cbc",
+                        "-passout", "stdin", "-out", str(encrypted_key)],
+                       input=password + "\n", text=True, capture_output=True, timeout=15, check=True)
+        encrypted_key.chmod(0o600)
+        with self.assertRaises(module.KeyCheckBlocked):
+            module.prove(encrypted_key, cert=cert, pinned_digest=digest, repo=root)
+        with patch("stage_d_passphrase.read_passphrase", return_value=password):
+            self.assertTrue(module.prove(encrypted_key, cert=cert, pinned_digest=digest,
+                                         repo=root, prompt_passphrase=True))
+        with patch("stage_d_passphrase.read_passphrase", return_value="wrong"):
+            with self.assertRaises(module.KeyCheckBlocked):
+                module.prove(encrypted_key, cert=cert, pinned_digest=digest,
+                             repo=root, prompt_passphrase=True)
         private.chmod(0o644)
         with self.assertRaises(module.KeyCheckBlocked):
             module.prove(private, cert=cert, pinned_digest=digest, repo=root)

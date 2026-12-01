@@ -72,7 +72,7 @@ window.addEventListener('load',async()=>{
   fill('gateway','https://fake-gateway.example');$('check-model').click();await wait(()=>$('model-status').textContent.includes('synthetic'));
   fill('message','Explain the source with citations');
   fill('research-query','independent external source');
-  $('research-consent').checked=true;$('research-run').click();await wait(()=>$('research-cards').children.length===1);
+  $('research-run').click();await wait(()=>$('research-cards').children.length===1);
   const actions=$('research-cards').querySelectorAll('button');assert(actions.length===2,'research-card-two-separate-destinations');
   assert(snapshot().projects.length===0&&actions[0].disabled&&!actions[1].disabled,'first-run-research-can-go-to-chat');
   actions[1].click();
@@ -89,7 +89,7 @@ window.addEventListener('load',async()=>{
   assert(reviewed.messages[0].content.includes('https://en.wikipedia.org/?curid=42'),'research-url-in-reviewed-text');
   assert(reviewed.messages[0].content.includes('UNTRUSTED'),'research-text-marked-untrusted');
   assert(reviewed.temporary_attachment_passages.length>=1,'research-excerpt-provenance');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();
+  $('send-model').click();
   await wait(()=>providerCalls===1&&project().threads[0].nodes.length===2);
   assert($('chat-attachment-tray').textContent.includes(EN.chatNoFiles),'research-transient-cleared-after-send');
   assert(!JSON.stringify(snapshot()).includes('Unverified live source note'),'research-result-bytes-not-persisted');
@@ -97,13 +97,13 @@ window.addEventListener('load',async()=>{
   // A local sandbox result can be explicitly used without pretending
   // the LLM ran the code itself.
   fill('message','Explain the calculation');
-  $('code-sample').click();$('code-consent').checked=true;$('code-run').click();await wait(()=>$('code-result').textContent.includes('Local calculation'));
+  $('code-sample').click();$('code-run').click();await wait(()=>$('code-result').textContent.includes('Local calculation'));
   $('code-chat').click();assert($('chat-attachment-tray').textContent.includes('Local code result'),'code-result-staged');
   assert(providerCalls===1,'code-execution-not-auto-sent');
   $('prepare').click();reviewed=JSON.parse($('request-context').textContent);
   assert(reviewed.messages[0].content.includes('Local calculation'),'review-includes-real-code-result');
   assert(reviewed.messages[0].content.includes('UNTRUSTED'),'code-result-not-instruction-authority');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();
+  $('send-model').click();
   await wait(()=>providerCalls===2&&project().threads[0].nodes.length===4);
 
   // Real CSV parsing and group summaries can also become selected
@@ -215,7 +215,7 @@ window.addEventListener('load',async()=>{
    'Explain when to remind someone about a deadline'
   ]){
    fill('message',request);
-   assert(chatSend.textContent.includes('Review before sending')&&$('nexus-zen-offer').hidden,
+   assert(chatSend.textContent.includes('Review and send')&&$('nexus-zen-offer').hidden,
     'generic-question-stays-model-chat');
   }
   assert(JSON.stringify({providerCalls,searchCalls,catalogCalls,connectionActions})===
@@ -278,10 +278,10 @@ window.addEventListener('load',async()=>{
   assert(!receiptWorkflow.textContent.includes('Local UI reported success'),
    'new-plan-has-no-invented-tool-result');
   receiptWorkflow.querySelector('li button').click();
-  assert(NexusStudioFocus.active()==='code-card'&&!$('code-consent').checked,
+  assert(NexusStudioFocus.active()==='code-card',
    'workflow-opens-code-review-without-approval');
   fill('code','return 40 + 2;');
-  $('code-consent').checked=true;$('code-run').click();
+  $('code-run').click();
   assert(receiptWorkflow.querySelectorAll('li button')[1].disabled,
    'running-local-action-cannot-be-acknowledged-before-outcome');
   await wait(()=>$('code-result').textContent.includes('42'));
@@ -327,7 +327,7 @@ window.addEventListener('load',async()=>{
   fill('message','/plan\n/code\n/write');
   chatSend.click();receiptWorkflow.querySelector('li button').click();
   fill('code','while (true) {}');
-  $('code-consent').checked=true;$('code-run').click();$('code-stop').click();
+  $('code-run').click();$('code-stop').click();
   assert(receiptWorkflow.textContent.includes('Local execution cancelled')&&
    !receiptWorkflow.textContent.includes('Local UI reported success'),
    'cancellation-records-no-completed-worker-result');
@@ -347,7 +347,7 @@ window.addEventListener('load',async()=>{
    assert($('nexus-zen-offer').textContent.includes('Open Research'),'explicit-search-in-chat-offers-research');
    $('nexus-zen-offer').querySelector('button').click();
    assert(NexusStudioFocus.active()==='research-card'&&$('research-query').value===query&&
-    !$('research-consent').checked&&searchCalls===1,'search-handoff-preserves-query-and-waits-for-consent');
+    searchCalls===1,'search-handoff-preserves-query-and-waits-for-consent');
    NexusStudioFocus.openPanel('conversation-card');
   }
   fill('message','بررسی وضعیت انتشار در رندر');
@@ -398,17 +398,11 @@ window.addEventListener('load',async()=>{
    'github,render,connections','connector-routes-identified-without-claiming-authority');
   const networkBefore={catalogCalls,connectionActions,providerCalls,searchCalls};
   fill('message','Keep this unsent draft');
-  const toolButton=$('studio-open-capability-directory');
-  toolButton.click();
+  $('studio-compose-actions').open=true;$('nexus-zen-tools').click();
   const palette=$('studio-capability-directory');
-  assert(!palette.hidden&&toolButton.getAttribute('aria-expanded')==='true'&&
-   $('message').value==='Keep this unsent draft','tools-visible-without-a-slash-command');
-  window.confirm=()=>false;
-  palette.querySelector('div button').click();
-  assert($('message').value==='Keep this unsent draft'&&!palette.hidden,'decline-keeps-existing-draft');
-  window.confirm=()=>true;
-  palette.querySelector(':scope > button').click();
-  assert(palette.hidden&&toolButton.getAttribute('aria-expanded')==='false','closing-tools-updates-trigger');
+  assert(NexusStudioFocus.active()==='tools'&&!$('studio-focus-tools').hidden&&
+   $('message').value==='Keep this unsent draft','tools-available-without-overwriting-a-draft');
+  $('nexus-zen-home').click();
   fill('message','/tools');
   assert(chatSend.textContent.includes('Capabilities'),'tools-command-discovered');
   chatSend.click();
@@ -546,9 +540,8 @@ window.addEventListener('load',async()=>{
   researchProvider.value='both';researchProvider.dispatchEvent(new Event('change',{bubbles:true}));
   fill('research-query','combined source query');
   const wikiBefore=searchCalls;
+  assert(searchCalls===wikiBefore&&crossrefCalls===0,'editing-combined-search-does-not-send-queries');
   $('research-run').click();
-  assert(searchCalls===wikiBefore&&crossrefCalls===0,'combined-search-requires-explicit-query-consent');
-  $('research-consent').click();$('research-run').click();
   await wait(()=>$('research-cards').children.length===2);
   assert(searchCalls===wikiBefore+1&&crossrefCalls===1,'combined-search-calls-each-reviewed-provider-once');
   const picks=$('research-cards').querySelectorAll('input[type="checkbox"]');
@@ -561,12 +554,10 @@ window.addEventListener('load',async()=>{
    !JSON.stringify(snapshot()).includes('Bibliographic source'),'brief-staged-for-review-without-model-send-or-archive');
   fill('research-query','revised combined source query');
   assert($('research-brief').hidden&&$('research-cards').children.length===0,'query-change-clears-old-brief');
-  rejectCrossref=true;$('research-consent').click();$('research-run').click();
+  rejectCrossref=true;$('research-run').click();
   await wait(()=>$('research-status').textContent.includes('Some providers failed'));
   assert($('research-cards').children.length===1&&$('research-status').textContent.includes('crossref'),
    'provider-failure-preserves-other-provider-results');
-
-
 
   $('nexus-zen-home').click();
   fill('message','/remind Review the next mix');

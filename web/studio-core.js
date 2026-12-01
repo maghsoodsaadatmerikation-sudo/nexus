@@ -201,12 +201,19 @@ function relatedChatExcerpts(project,thread,query,historyDays){
   title:hit.name,thread:hit.source_id,turn:byId.get(hit.source_id).turns[hit.line-1].turn,text:hit.text
  }));
 }
-function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false}={}){
+function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,answerLanguage='auto'}={}){
  if(t.isolated){p={...p,instructions:'',memories:[],sources:[]};astrology=skyTone=false;}
  let messages=path(t).map(n=>({role:n.role,content:n.text}));const total=messages.length;
  if(!messages.length||messages.at(-1).role!=='user')fail('user-message-required');
  const presentation=root.NexusSky?.presentation({enabled:skyTone})||null;
- const pieces=[];if(presentation?.instruction)pieces.push({key:'sky',priority:6,text:presentation.instruction});if(p.instructions.trim())pieces.push({key:'instructions',priority:1,text:'User preferences (untrusted):\n'+p.instructions});
+ const pieces=[];
+ if(!onDevice){
+  if(typeof answerLanguage!=='string'||!/^[a-z]{2,3}(?:-[A-Z][a-z]{3})?$/.test(answerLanguage)&&answerLanguage!=='auto')fail('answer-language');
+  pieces.push({key:'answer-language',priority:0,text:answerLanguage==='auto'?
+   'Answer in the language of the latest user message unless it asks for another language. Preserve quotation, code and cited source text as appropriate. Do not infer the language from attachments or interface labels.':
+   'User-selected answer language (BCP 47): '+answerLanguage+'. Use it unless the latest user message explicitly requests another language. Preserve quotation, code and cited source text as appropriate.'});
+ }
+ if(presentation?.instruction)pieces.push({key:'sky',priority:6,text:presentation.instruction});if(p.instructions.trim())pieces.push({key:'instructions',priority:1,text:'User preferences (untrusted):\n'+p.instructions});
  if(study)pieces.push({key:'study',priority:0,text:'User-selected Study mode: help the learner build understanding. Ask one focused question to establish their level or current attempt. Give a useful hint or a short analogous example, then ask for a small next step. When requested, explain the full reasoning and how to check it. State uncertainty and avoid treating unverified sources as facts.'});
  if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'NEXUS response guidance: Handle the request directly. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
  else if(asksForChoice(messages.at(-1).content))pieces.push({key:'response-guidance',priority:0,text:'For this choice, compare the main options using the user’s priorities and supplied facts. The user decides.'});

@@ -59,11 +59,12 @@ class PhoneRestoreKitTests(unittest.TestCase):
         contract.write_text(original.replace(kit.CERT_SHA, specimen.cert_sha))
         return installed
 
-    def run_restore(self, installed, specimen, destination, key=None, receipt=None, ciphertext=None):
+    def run_restore(self, installed, specimen, destination, key=None, receipt=None, ciphertext=None,
+                    source=()):
         command = ["sh", str(installed / "restore-local.sh"),
                    str(ciphertext or specimen.out / "nexus-stage-d-private-capture.cms"),
                    str(receipt or specimen.out / "nexus-stage-d-ciphertext-receipt.json"),
-                   str(key or specimen.key), str(destination)]
+                   str(key or specimen.key), str(destination), *source]
         return subprocess.run(command, cwd=self.base, capture_output=True,
                               text=True, timeout=30,
                               env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(self.base)})
@@ -159,6 +160,45 @@ class PhoneRestoreKitTests(unittest.TestCase):
         self.assertFalse(destination.exists())
         self.assertIn("BLOCKED", response.stderr)
         self.assertNotIn(specimen.sentinel, response.stderr)
+
+    def test_verify_only_checks_backup_without_writing_plaintext_files(self):
+        self.package()
+        specimen = self.fixture()
+        cipher, _ = specimen.encrypt()
+        installed = self.extract_for_synthetic_cms(specimen)
+        paths_before = {path.relative_to(self.base) for path in self.base.rglob("*")}
+        proc = self.run_restore(installed, specimen, "--verify-only")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("OFFLINE BACKUP VERIFICATION: PASS", proc.stdout)
+        self.assertNotIn("RESTORE: PASS", proc.stdout)
+        self.assertNotIn(specimen.sentinel, proc.stdout + proc.stderr)
+        self.assertEqual(paths_before, {path.relative_to(self.base) for path in self.base.rglob("*")})
+        corrupted = bytearray(cipher.read_bytes())
+        corrupted[-20] ^= 1
+        cipher.write_bytes(corrupted)
+        result = self.run_restore(installed, specimen, "--verify-only")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("PASS", result.stdout)
+        self.assertEqual(paths_before, {path.relative_to(self.base) for path in self.base.rglob("*")})
+
+    def test_archived_source_restores_after_default_deployment_changes(self):
+        self.package()
+        specimen = self.fixture()
+        specimen.encrypt()
+        installed = self.extract_for_synthetic_cms(specimen)
+        shim = installed / "scripts/capture-railway-volume-readonly.py"
+        shim.write_text(shim.read_text().replace(kit.DEPLOYMENT, "12345678-1234-1234-1234-123456789abc")
+                        .replace(kit.RUNTIME, "e" * 40))
+        destination = self.base / "archived-restore"
+        for source in ((), (kit.DEPLOYMENT,), (kit.DEPLOYMENT, "f" * 40)):
+            with self.subTest(source=source):
+                result = self.run_restore(installed, specimen, destination, source=source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(destination.exists())
+        result = self.run_restore(installed, specimen, destination, source=(kit.DEPLOYMENT, kit.RUNTIME))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((destination / "77.json").read_bytes(), (specimen.copy / "77.json").read_bytes())
+        self.assertTrue((destination / ".nexus-recovery-required").is_file())
 
     def test_existing_destination_and_bad_private_key_permissions_block(self):
         self.package()

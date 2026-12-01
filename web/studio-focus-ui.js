@@ -7,6 +7,7 @@ const targets=[
   ['vault-card','save','Save','ذخیره']
 ];
 const tools=[
+  ...($('device-model-card')?[['device-model-card','On-device AI','هوش مصنوعی روی دستگاه','◉','No API key; small English drafts','بدون کلید API؛ پیش‌نویس کوتاه انگلیسی']]:[]),
   ['canvas-card','Writing','نوشتن','¶','Draft and revisit versions','پیش‌نویس و بازبینی نسخه‌ها'],
   ['research-card','Research','پژوهش','⌕','Look up public sources','جست‌وجوی منابع عمومی'],
   ['music-card','Music Lab','موسیقی','♪','Compose and export WAV or MIDI','آهنگ‌سازی و خروجی WAV یا MIDI'],
@@ -25,6 +26,9 @@ const sections=[...targets.map(x=>x[0]),...tools.map(x=>x[0])];
 if(sections.some(id=>!$(id))||!$('language')||!$('conversation-card'))return;
 const main=document.querySelector('body>main');
 const conversation=$('conversation-card'),workspace=conversation.parentElement;
+// The static package initially nests this optional card inside closed model
+// settings. Give it the same visible workspace destination as other tools.
+if($('device-model-card'))conversation.after($('device-model-card'));
 const returnToMessage=document.createElement('button');
 returnToMessage.type='button';returnToMessage.className='secondary studio-return-to-message';
 returnToMessage.onclick=()=>{openPanel('conversation-card');$('message').focus({preventScroll:true})};
@@ -43,9 +47,7 @@ const toolsGrid=document.createElement('div');toolsGrid.className='studio-focus-
 toolsTray.append(toolHeading,search,toolsGrid,noTools);
 const onboarding=document.createElement('div');onboarding.id='studio-focus-onboarding';onboarding.className='studio-focus-onboarding';
 onboarding.setAttribute('role','group');onboarding.setAttribute('aria-label','Getting started');
-const hint=document.createElement('p'),start=document.createElement('button');start.type='button';
-const tryTools=document.createElement('button');tryTools.type='button';tryTools.className='secondary';
-onboarding.append(hint,start,tryTools);
+const hint=document.createElement('h2');onboarding.append(hint);
 $('conversation-card').insertBefore(onboarding,$('conversation-card').children[1]||null);
 const existingNav=document.querySelector('nav.tool-nav');existingNav.before(top,toolsTray);main.append(nav);
 document.documentElement.classList.add('studio-enhanced');
@@ -83,14 +85,13 @@ for(const [id,en,fa,icon,descriptionEn,descriptionFa] of tools){
  button.addEventListener('click',()=>openPanel(id));toolsGrid.append(button);
 }
 let selected='conversation-card',focused=true,manual=false,toolsOpen=false;
-const isFa=()=>document.documentElement.lang==='fa';
-const words=(en,fa)=>isFa()?fa:en;
-const normalize=value=>value.toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').trim();
+const words=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
+const normalize=value=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').trim();
 function filterTools(){
  const query=normalize(search.value).split(/\s+/).filter(Boolean);
  let results=0;
  for(const [index,tool] of tools.entries()){
-  const text=normalize([...tool.slice(1,3),...tool.slice(4)].join(' '));
+  const text=normalize([words(tool[1],tool[2]),words(tool[4],tool[5]),...tool.slice(1,3),...tool.slice(4)].join(' '));
   const visible=query.every(word=>text.includes(word));
   toolsGrid.children[index].hidden=!visible;
   if(visible)results++;
@@ -110,7 +111,6 @@ function refreshLabels(){
  search.placeholder=words('Search tools','جست‌وجوی ابزار');
  search.setAttribute('aria-label',search.placeholder);
  noTools.textContent=words('No tools match your search.','ابزاری با این جست‌وجو پیدا نشد.');
- tryTools.textContent=words('Browse tools','دیدن ابزارها');
  labelsToRefresh.forEach(update=>update());
 }
 function layout(){
@@ -159,21 +159,10 @@ function refreshOnboarding(){
  const visible=!projects.length||!hasThread;
  onboarding.hidden=!visible;
  if(!visible)return;
- const create=projects.length===0;
- hint.textContent=create
-  ?words('Chat, research, analyze files or make music. No account needed.',
-         'گفتگو کن، پژوهش کن، فایل تحلیل کن یا موسیقی بساز. نیازی به حساب کاربری نیست.')
-  :words('Write a message or start a conversation. The local guide is not a generative AI model.',
-         'پیامت را بنویس یا گفتگو را آغاز کن. راهنمای محلی مدل هوش مصنوعی مولد نیست.');
- start.textContent=words('Start chatting','شروع گفتگو');
- start.onclick=()=>{
-  if(!window.NexusStudioUI?.startConversation())return;
-  openPanel('conversation-card');$('message').focus({preventScroll:true});
- };
+ hint.textContent=words('How can I help?','چطور کمک کنم؟');
 }
 toggle.addEventListener('click',()=>setFocus(!focused,true));
 catalog.addEventListener('click',()=>toolsOpen?openPanel(selected):openTools());
-tryTools.addEventListener('click',openTools);
 search.addEventListener('input',filterTools);
 media.addEventListener('change',()=>{if(!manual)setFocus(true)});
 existingNav.addEventListener('click',event=>{
@@ -186,7 +175,7 @@ existingNav.addEventListener('click',event=>{
 const observer=new MutationObserver(()=>refreshOnboarding());
 observer.observe($('projects'),{childList:true});
 observer.observe($('history'),{childList:true});
-$('language').addEventListener('change',()=>queueMicrotask(()=>{refreshLabels();refreshOnboarding()}));
+document.addEventListener('nexus-studio-language',()=>{refreshLabels();refreshOnboarding();filterTools()});
 document.addEventListener('nexus-studio-open-chat',()=>openPanel('conversation-card'));
 document.addEventListener('nexus-studio-open-canvas',()=>{
  if(openPanel('canvas-card'))$('editor').focus({preventScroll:true});
@@ -220,13 +209,15 @@ openLinkedPanel();
 const $=id=>document.getElementById(id),focus=window.NexusStudioFocus;
 if(!focus||!$('studio-focus-top'))return;
 document.documentElement.classList.add('nexus-zen-active');
-const tr=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
+const tr=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
 const make=(id,label)=>{const x=document.createElement('button');x.type='button';x.id=id;x.className='secondary';x.textContent=label;return x};
 const bar=document.createElement('div');bar.id='nexus-zen-bar';
-const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','NEXUS'),newChat=make('nexus-zen-new','＋'),all=make('nexus-zen-tools','✦');
+const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','NEXUS'),newChat=make('nexus-zen-new','✎');
 menu.setAttribute('aria-controls','nexus-zen-drawer');menu.setAttribute('aria-expanded','false');
 const safety=document.createElement('small');safety.id='nexus-zen-storage-indicator';home.append(safety);
-bar.append(menu,home,newChat,all);$('studio-focus-top').prepend(bar);
+const mark=document.querySelector('.studio-brand .studio-mark');
+if(mark)home.prepend(mark.cloneNode(true));
+bar.append(menu,home,newChat);$('studio-focus-top').prepend(bar);
 const shade=document.createElement('div'),drawer=document.createElement('aside');
 shade.id='nexus-zen-shade';drawer.id='nexus-zen-drawer';shade.hidden=drawer.hidden=true;
 drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
@@ -242,7 +233,24 @@ const actions=document.createElement('div');actions.className='nexus-zen-links';
 const nav=[['projects-card','Projects','پروژه‌ها'],['vault-card','Private archive','آرشیو خصوصی'],['profile-card','Preferences & memory','ترجیحات و حافظه']];
 const links=nav.map(([id,en,fa])=>{const b=make('nexus-zen-'+id,'');b.addEventListener('click',()=>go(id));actions.append(b);return [b,en,fa]});
 const full=make('nexus-zen-full','');full.addEventListener('click',()=>{dismiss();focus.setFocus(false,true)});actions.append(full);
-drawer.append(header,find,archiveLabel,history,actions);document.body.append(shade,drawer);
+const settings=document.createElement('details'),settingsTitle=document.createElement('summary');
+settings.id='nexus-zen-settings';settings.append(settingsTitle);
+const privacy=document.createElement('details'),privacyTitle=document.createElement('summary');
+privacy.append(privacyTitle);settings.append(privacy);
+const settingsControls=['studio-language-settings','studio-install-card','studio-privacy'].flatMap(id=>{
+ const element=$(id);if(!element)return [];
+ const anchor=document.createComment(id);element.before(anchor);
+ return [{element,anchor,target:id==='studio-privacy'?privacy:settings}];
+});
+function placeSettings(){
+ for(const {element,anchor,target} of settingsControls){
+  if(focus.isFocused())target.insertBefore(element,target===settings?privacy:null);
+  else anchor.after(element);
+ }
+}
+placeSettings();document.addEventListener('nexus-studio-chat-layout',placeSettings);
+$('studio-install-card')?.querySelector('a[href="#studio-privacy"]')?.addEventListener('click',()=>{privacy.open=true});
+drawer.append(header,find,archiveLabel,history,actions,settings);document.body.append(shade,drawer);
 let restore=null;
 function dismiss(){if(drawer.hidden)return;drawer.hidden=shade.hidden=true;menu.setAttribute('aria-expanded','false');restore?.focus?.({preventScroll:true})}
 function show(){restore=document.activeElement;drawer.hidden=shade.hidden=false;menu.setAttribute('aria-expanded','true');render();find.focus()}
@@ -289,21 +297,24 @@ function refreshSafety(){
  safety.textContent=unsaved?tr('Unsaved changes','تغییرات ذخیره‌نشده'):
   s.vaultUnlocked?tr('Archive unlocked','آرشیو باز است'):tr('Temporary · not saved','موقت · ذخیره‌نشده');
  safety.dataset.unsaved=String(unsaved);
+ newChat.style.visibility=s.threadReady||unsaved?'':'hidden';
  home.setAttribute('aria-label',tr('Back to chat: ','بازگشت به گفتگو: ')+safety.textContent);
 }
 function labels(){
+ settingsTitle.textContent=tr('Settings','تنظیمات');
+ privacyTitle.textContent=tr('Privacy policy','سیاست حریم خصوصی');
  title.textContent=tr('Conversations','گفتگوها');find.placeholder=tr('Search conversations','جست‌وجوی گفتگوها');find.setAttribute('aria-label',find.placeholder);
  archiveWords.textContent=tr('Show archived','نمایش گفتگوهای آرشیوشده');
  archiveToggle.setAttribute('aria-label',archiveWords.textContent);
  drawer.setAttribute('aria-label',tr('Conversations and settings','گفتگوها و تنظیمات'));
  for(const [b,en,fa] of links)b.textContent=tr(en,fa);
  full.textContent=tr('Advanced workspace','نمایش همهٔ بخش‌ها');
- for(const [b,en,fa] of [[menu,'Menu','منو'],[home,'Back to chat','بازگشت به گفتگو'],[newChat,'New conversation','گفتگوی جدید'],[all,'Capabilities','قابلیت‌ها'],[close,'Close menu','بستن منو']])b.setAttribute('aria-label',tr(en,fa));
+ for(const [b,en,fa] of [[menu,'Menu','منو'],[home,'Back to chat','بازگشت به گفتگو'],[newChat,'New conversation','گفتگوی جدید'],[close,'Close menu','بستن منو']])b.setAttribute('aria-label',tr(en,fa));
  render();refreshSafety();
 }
 menu.addEventListener('click',()=>drawer.hidden?show():dismiss());close.addEventListener('click',dismiss);shade.addEventListener('click',dismiss);
 home.addEventListener('click',()=>go('conversation-card'));newChat.addEventListener('click',start);
-all.addEventListener('click',()=>{dismiss();focus.openTools()});find.addEventListener('input',render);
+document.addEventListener('nexus-studio-open-tools',()=>{dismiss();focus.openTools()});find.addEventListener('input',render);
 archiveToggle.addEventListener('change',render);
 document.addEventListener('nexus-studio-state',()=>{refreshSafety();if(!drawer.hidden)render()});
 document.addEventListener('nexus-studio-private-clear',()=>{
@@ -312,16 +323,18 @@ document.addEventListener('nexus-studio-private-clear',()=>{
 document.addEventListener('input',refreshSafety);
 document.addEventListener('change',refreshSafety);
 document.addEventListener('nexus-studio-media-state',refreshSafety);
-$('language').addEventListener('change',()=>queueMicrotask(labels));
+document.addEventListener('nexus-studio-language',labels);
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!drawer.hidden){event.preventDefault();dismiss()}
  if(drawer.hidden||event.key!=='Tab')return;
- const a=[...drawer.querySelectorAll('button,input')].filter(x=>!x.disabled);
+ const a=[...drawer.querySelectorAll('button,input,select,summary,a[href]')].filter(x=>!x.disabled&&x.getClientRects().length);
  if(event.shiftKey&&document.activeElement===a[0]){event.preventDefault();a.at(-1).focus()}
  else if(!event.shiftKey&&document.activeElement===a.at(-1)){event.preventDefault();a[0].focus()}
 });
 const more=make('nexus-zen-more','···');$('conversation-card').querySelector('.row').append(more);
 more.setAttribute('aria-expanded','false');
+more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو'));
+document.addEventListener('nexus-studio-language',()=>more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو')));
 function setChatOptions(open){
  document.documentElement.classList.toggle('nexus-chat-options-open',open);
  more.setAttribute('aria-expanded',String(open));more.textContent=open?'×':'···';

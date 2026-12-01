@@ -165,7 +165,6 @@ try{
    const code=document.getElementById('code');
    code.value='return 6 * 7;';
    code.dispatchEvent(new Event('input',{bubbles:true}));
-   document.getElementById('code-consent').checked=true;
    document.getElementById('code-run').click();
    return true;
  })()`);
@@ -204,18 +203,21 @@ try{
  checks.push('install-prompt-single-use-and-privacy-link');
  assert(await js("NexusStudioFocus.isFocused()&&NexusStudioFocus.active()==='conversation-card'&&!document.getElementById('conversation-card').hidden&&document.getElementById('projects-card').hidden&&!document.getElementById('studio-focus-onboarding').hidden&&document.getElementById('studio-focus-nav').getAttribute('aria-label')==='Primary Studio navigation'"),'mobile-default-chat-not-focused');checks.push('chat-first-first-project-guidance');
  assert(await js("Boolean(window.NexusStudioCompose)&&NexusStudioCompose.mode()==='guide'&&document.getElementById('studio-compose-send').disabled&&document.getElementById('studio-compose-privacy').textContent.includes('not generative AI')&&document.getElementById('studio-compose-storage').textContent.includes('No encrypted archive')"),'initial-honest-composer');
- assert(await js("(()=>{const h=document.getElementById('studio-compose-heading'),d=h.parentElement;const closed=!d.open;h.click();const opened=d.open;h.click();return closed&&opened&&!d.open&&h.textContent.includes('Local guide')})()"),'response-mode-default-disclosure');
+ assert(await js("(()=>{const h=document.getElementById('studio-compose-heading'),d=h.parentElement;const closed=!d.open;h.click();const opened=d.open;h.click();return closed&&opened&&!d.open&&h.textContent==='Response mode'})()"),'response-mode-default-disclosure');
  checks.push('composer-local-mode-honesty-before-project');
  assert(await js("typeof NexusStudioUI.startConversation==='function'&&NexusStudioUI.snapshot().projects.length===0"),'one-step-start-api-missing');
- assert(await js("getComputedStyle(document.getElementById('messages')).display==='none'&&getComputedStyle(document.getElementById('branch')).display==='none'&&document.getElementById('studio-focus-onboarding').textContent.includes('No account needed')"),'first-visit-layout-not-compact');
+ assert(await js("getComputedStyle(document.getElementById('messages')).display==='none'&&getComputedStyle(document.getElementById('branch')).display==='none'&&document.getElementById('studio-focus-onboarding').textContent.includes('How can I help?')&&getComputedStyle(document.getElementById('chat-file-panel')).display==='none'&&!document.getElementById('studio-compose-actions').open"),'first-visit-layout-not-compact');
  checks.push('one-step-onboarding-available-with-no-project');
  assert(await js("navigator.serviceWorker.getRegistration(location.href).then(r=>!r)"),'unapproved-worker');checks.push('no-automatic-worker');
  await poll(()=>retryJs('Boolean(window.NexusDevice)'),10000,'device-controls-not-ready');await js("document.getElementById('device-check').click();true");await poll(()=>retryJs("document.getElementById('device-readiness').textContent.includes('not been verified')"),10000,'readiness-not-rendered');assert(await js("NexusDevice.worker===null&&NexusDevice.report().generation_observed===false"),'readiness-started-model');checks.push('readiness-does-not-load-model-or-claim-execution');
+ assert(await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC NO-KEY DRAFT';m.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('studio-compose-actions').open=true;document.getElementById('nexus-zen-tools').click();document.querySelector('#studio-focus-tools button[data-panel=device-model-card]').click();const panel=document.getElementById('device-model-card');return NexusStudioFocus.active()==='device-model-card'&&!panel.hidden&&panel.getBoundingClientRect().height>0&&!panel.closest('details')&&!document.getElementById('conversation-card').hidden&&m.value==='SYNTHETIC NO-KEY DRAFT'&&document.getElementById('device-load').textContent.includes('167 MB')&&NexusDevice.worker===null&&NexusStudioUI.snapshot().projects.length===0})()"),'no-key-chip-must-open-visible-tool-without-download-or-chat-mutation');
+ await js("NexusStudioFocus.openPanel('conversation-card');document.getElementById('message').value='';document.getElementById('message').dispatchEvent(new Event('input',{bubbles:true}));true");
+ checks.push('no-key-ai-discovery-preserves-draft-and-separate-download-consent');
  await js("document.getElementById('check-model').click();true");
  assert(await js("document.getElementById('model-status').textContent.includes('No model hosted here')&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/'))"),'static-model-truthfulness');checks.push('no-model-no-api-contact');
  await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC FIRST DRAFT';m.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
  assert(await js("!document.getElementById('studio-compose-send').disabled&&NexusStudioUI.snapshot().projects.length===0"),'message-first-must-enable-composer');
- await js("document.getElementById('studio-focus-onboarding').querySelector('button').click();true");
+ await js("document.getElementById('nexus-zen-new').click();true");
  assert(await js("NexusStudioFocus.active()==='conversation-card'&&document.activeElement.id==='message'&&document.getElementById('studio-focus-onboarding').hidden&&NexusStudioUI.snapshot().projects[0].threads.length===1&&NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===0&&document.getElementById('message').value==='SYNTHETIC FIRST DRAFT'"),'one-click-first-chat-must-preserve-draft');
  await js("(()=>{const m=document.getElementById('message');m.value='';m.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
  checks.push('first-chat-creates-local-project-and-thread-without-sending-or-losing-draft');
@@ -233,16 +235,16 @@ try{
   await js("document.getElementById('nexus-zen-home').click();document.getElementById('message').value='';document.getElementById('message').dispatchEvent(new Event('input'));true");
   assert(await js("NexusStudioFocus.active()==='conversation-card'&&!document.getElementById('conversation-card').hidden"),'one-tap-back-to-chat');
   checks.push('text-to-tool-is-non-executing-and-reversible');
-  await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC KEEP THIS PRIVATE DRAFT';m.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#nexus-zen-suggestions button').click();return true})()");
+  await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC KEEP THIS PRIVATE DRAFT';m.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('nexus-zen-tools').click();document.querySelector('#studio-focus-tools button[data-panel=music-card]').click();return true})()");
   assert(await js("NexusStudioFocus.active()==='music-card'&&document.getElementById('message').value==='SYNTHETIC KEEP THIS PRIVATE DRAFT'"),'quick-capability-chip-must-not-overwrite-draft');
   await js("document.getElementById('nexus-zen-home').click();document.getElementById('message').value='';document.getElementById('message').dispatchEvent(new Event('input',{bubbles:true}));true");
   checks.push('quick-capability-navigation-preserves-private-draft');
 
  await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC UNSENT MODEL CONTEXT';m.dispatchEvent(new Event('input'));document.getElementById('studio-compose-mode').value='model';document.getElementById('studio-compose-mode').dispatchEvent(new Event('change'));document.getElementById('studio-compose-send').click();return true})()");
- assert(await js("document.getElementById('request-review').hidden&&!document.getElementById('consent').checked&&document.getElementById('message').value==='SYNTHETIC UNSENT MODEL CONTEXT'&&NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===0&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/respond'))"),'no-model-quick-action-must-not-send');
+ assert(await js("document.getElementById('request-review').hidden&&document.getElementById('send-model').disabled&&document.getElementById('message').value==='SYNTHETIC UNSENT MODEL CONTEXT'&&NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===0&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/respond'))"),'no-model-quick-action-must-not-send');
  await js("(()=>{const m=document.getElementById('message');m.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true}));return true})()");
- const quickKey=await js("({reviewHidden:document.getElementById('request-review').hidden,consent:document.getElementById('consent').checked,mode:document.getElementById('studio-compose-mode').value,threadNodes:NexusStudioUI.snapshot().projects[0].threads[0].nodes.length,pending:NexusStudioUI.uiStatus().pendingReview,status:document.getElementById('status').textContent})");
- assert(quickKey.reviewHidden&&!quickKey.consent&&quickKey.threadNodes===0,'ctrl-enter-must-not-bypass-consent-'+JSON.stringify(quickKey));
+ const quickKey=await js("({reviewHidden:document.getElementById('request-review').hidden,sendDisabled:document.getElementById('send-model').disabled,mode:document.getElementById('studio-compose-mode').value,threadNodes:NexusStudioUI.snapshot().projects[0].threads[0].nodes.length,pending:NexusStudioUI.uiStatus().pendingReview,status:document.getElementById('status').textContent})");
+ assert(quickKey.reviewHidden&&quickKey.sendDisabled&&quickKey.threadNodes===0,'ctrl-enter-must-not-bypass-consent-'+JSON.stringify(quickKey));
  await js("(()=>{const m=document.getElementById('message');m.value='';m.dispatchEvent(new Event('input'));document.getElementById('studio-compose-mode').value='guide';document.getElementById('studio-compose-mode').dispatchEvent(new Event('change'));return true})()");
  checks.push('model-review-not-send-even-on-ctrl-enter');
  await js("document.querySelector('#studio-focus-nav button[data-panel=tools]').click();true");
@@ -256,7 +258,7 @@ try{
    query('ميكس');if(choices().join()!=='orchestra-card')return false;
    query('Reminders');if(choices().join()!=='reminders-card')return false;
    query('xyz-no-such-tool');if(choices().length||tray.querySelector('[role=status]').hidden)return false;
-   query('');return choices().length===13&&tray.querySelector('[role=status]').hidden;
+   query('');return choices().length===14&&choices().includes('device-model-card')&&tray.querySelector('[role=status]').hidden;
  })()`),'tool-catalog-search-and-empty-state');
  await js("document.querySelector('#studio-focus-tools button[data-panel=data-card]').click();true");
  assert(await js("NexusStudioFocus.active()==='data-card'&&!document.getElementById('data-card').hidden&&!document.getElementById('conversation-card').hidden"),'data-panel-route-keeps-the-conversation');
@@ -265,7 +267,7 @@ try{
  await js("document.getElementById('clear-chat-files').click();document.querySelector('#studio-focus-nav button[data-panel=vault-card]').click();true");
  assert(await js("NexusStudioFocus.active()==='vault-card'&&!document.getElementById('vault-card').hidden"),'save-tab-not-accessible');
  await js("(()=>{document.querySelector('#studio-focus-nav button[data-panel=conversation-card]').click();const m=document.getElementById('message');m.value='SYNTHETIC PRIVATE QUESTION';m.dispatchEvent(new Event('input'));document.getElementById('studio-compose-send').click();return true})()");
- assert(await js("document.getElementById('request-review').hidden&&!document.getElementById('consent').checked"),'local-guide-must-not-stage-or-send-provider-content');
+ assert(await js("document.getElementById('request-review').hidden&&document.getElementById('send-model').disabled"),'local-guide-must-not-stage-or-send-provider-content');
  checks.push('focused-tools-save-and-reviewed-handoff');
  assert(await js("NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===2"),'guide-failed');checks.push('local-guide-works-without-provider');
  assert(await js("document.getElementById('nexus-zen-storage-indicator').textContent.includes('Unsaved changes')"),'temporary-work-must-be-labeled-unsaved');
@@ -325,7 +327,7 @@ try{
  await js("document.getElementById('clear-chat-files').click();true");
 
  await js("document.getElementById('language').value='fa';document.getElementById('language').dispatchEvent(new Event('change'));true");
- assert(await js("document.documentElement.dir==='rtl'&&getComputedStyle(document.querySelector('.studio-en')).display==='none'&&document.querySelector('#studio-focus-nav button[data-panel=conversation-card] .studio-control-label').textContent==='گفتگو'&&document.getElementById('studio-compose-send').textContent==='استفاده از راهنمای محلی'"),'persian-static-panel');checks.push('persian-rtl-navigation-and-installation-panel');
+ assert(await js("document.documentElement.dir==='rtl'&&getComputedStyle(document.querySelector('.studio-en')).display==='none'&&document.querySelector('#studio-focus-nav button[data-panel=conversation-card] .studio-control-label').textContent==='گفتگو'&&document.getElementById('studio-compose-send').textContent==='ارسال'"),'persian-static-panel');checks.push('persian-rtl-navigation-and-installation-panel');
  stage='remove';await setOffline(false);
  await js("document.getElementById('studio-remove-offline').click();true");await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.includes('حذف شد')"),12000,'remove-offline');
  assert(await js("(async()=>!(await navigator.serviceWorker.getRegistration(location.href))&&(await caches.keys()).length===0&&NexusStudioUI.snapshot().projects.length===1&&Boolean(await new NexusStudio.IndexedStore().read()))()"),'remove-destroyed-private-state');checks.push('remove-code-retains-open-and-encrypted-work');

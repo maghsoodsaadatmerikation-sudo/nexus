@@ -11,6 +11,7 @@ The repository root `render.yaml` defines a single paid Docker web service in Fr
 - `NEXUS_DATA_DIR=/data`,
 - `NEXUS_BIND_ADDR=0.0.0.0:3000`,
 - public HTTPS managed by Render,
+- platform HTTP readiness at `/readyz`, which reports HTTP 503 while the gateway is in recovery quarantine,
 - repository deploys gated on passing GitHub checks,
 - `NEXUS_API_TOKEN` supplied interactively as a secret (`sync: false`).
 

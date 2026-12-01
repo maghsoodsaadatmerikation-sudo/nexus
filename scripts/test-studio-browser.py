@@ -36,8 +36,13 @@ window.addEventListener('load',async()=>{
   assert(document.documentElement.lang==='en'&&document.documentElement.dir==='ltr'&&
    $('language').value==='en'&&$('language').options[0].defaultSelected,'english-first');
   assert(!snapshot().projects.length&&!$('use-memory').checked,'empty-temporary-session-memory-off');
+  assert($('export-thread-word').disabled,'empty-conversation-cannot-download-word');
+  change('language','fa');
+  assert($('export-thread-word').textContent==='دریافت شاخهٔ فعال به‌صورت Word','conversation-word-control-is-localized');
+  change('language','en');
   const offer=$('nexus-zen-offer'),compose=$('studio-compose-send');
-  $('nexus-zen-suggestions').querySelector('button').click();
+  $('studio-compose-actions').open=true;$('nexus-zen-tools').click();
+  document.querySelector('#studio-focus-tools button[data-panel=music-card]').click();
   assert(NexusStudioFocus.active()==='music-card'&&!$('message').value&&snapshot().projects.length===0,
    'empty-chat-chip-opens-tool-in-one-step');
   assert(!$('conversation-card').hidden&&!$('music-card').hidden&&
@@ -57,19 +62,19 @@ window.addEventListener('load',async()=>{
   fill('message',exactCode);
   assert(compose.textContent==='Review Code','explicit-fenced-js-is-discovered-as-code');
   compose.click();
-  assert(!offer.hidden&&offer.textContent.includes('separate exact-code consent')&&
-   !$('code').value&&!$('code-consent').checked&&network===0,
+  assert(!offer.hidden&&offer.textContent.includes('Run executes only the code shown')&&
+   !$('code').value&&network===0,
    'code-offer-discloses-sandbox-and-does-not-copy-or-execute');
   offer.querySelector('button').click();
   assert(NexusStudioFocus.active()==='code-card'&&$('code').value==='return 7 * 6;'&&
-   !$('code-consent').checked&&$('message').value===exactCode&&network===0,
+   $('message').value===exactCode&&network===0,
    'opening-fenced-js-only-fills-empty-local-editor-without-execution');
   $('code-card').querySelector('.studio-return-to-message').click();
   fill('code','return "already here";');
-  $('code-consent').checked=true;
+
   fill('message','/code\n```js\nreturn 2;\n```');
   compose.click();offer.querySelector('button').click();
-  assert($('code').value==='return "already here";'&&!$('code-consent').checked&&network===0,
+  assert($('code').value==='return "already here";'&&network===0,
    'code-handoff-never-overwrites-existing-editor');
   $('code-card').querySelector('.studio-return-to-message').click();
   fill('code','');
@@ -79,7 +84,7 @@ window.addEventListener('load',async()=>{
    'editing-a-proposed-code-request-revokes-the-unopened-handoff');
   change('studio-compose-mode','guide');
   fill('message','تحليل فايل CSV');
-  assert(compose.textContent==='Review Data analysis','persian-intent-shows-tool-before-submit');
+  assert(compose.textContent==='Send','ordinary-persian-message-stays-in-chat');
   fill('message','/research Old question');compose.click();
   assert(!offer.hidden,'tool-offer-opens-after-explicit-action');
   fill('message','Revised question');
@@ -216,20 +221,20 @@ window.addEventListener('load',async()=>{
   fill('message','orchard trees');$('prepare').click();
   const studyReview=JSON.parse($('request-context').textContent);
   assert(studyReview.response_style==='study'&&studyReview.messages[0].content.includes('User-selected Study mode')&&
-   !$('consent').checked&&network===1,'study-uses-reviewed-model-context');
+   !$('consent')&&network===1,'study-uses-reviewed-model-context');
   change('studio-compose-mode','model');
-  assert($('request-review').hidden&&!$('consent').checked&&
+  assert($('request-review').hidden&&!$('consent')&&
    !NexusStudioUI.uiStatus().pendingReview,'switching-response-mode-revokes-reviewed-request');
   $('prepare').click();assert(!$('request-review').hidden,'request-can-be-reviewed-again-after-mode-change');
   change('studio-compose-mode','guide');
-  assert($('request-review').hidden&&!$('consent').checked&&network===1,
+  assert($('request-review').hidden&&!$('consent')&&network===1,
    'return-to-local-mode-revokes-model-consent-without-provider-call');
   $('prepare').click();
   studyMode.click();
-  assert($('request-review').hidden&&!$('consent').checked,'changing-study-mode-revokes-review');
+  assert($('request-review').hidden&&!$('consent'),'changing-study-mode-revokes-review');
   assert(!$('decision-mode')&&!$('decision-mode-help'),'decision-guidance-has-no-separate-control');
   fill('message','Should I make music now or wait for feedback?');
-  assert(compose.textContent==='Use local guide'&&offer.hidden,'asking-about-a-tool-keeps-the-turn-in-chat');
+  assert(compose.textContent==='Send'&&offer.hidden,'asking-about-a-tool-keeps-the-turn-in-chat');
   compose.click();
   assert($('messages').textContent.includes('reversible next step')&&
    current().threads[0].nodes.at(-1).origin==='guide'&&network===1,'choice-uses-local-judgment-guidance-automatically');
@@ -238,10 +243,10 @@ window.addEventListener('load',async()=>{
   assert(chatReview.response_style==='standard'&&
    chatReview.messages[0].content.includes('NEXUS response guidance: Handle the request directly')&&
    chatReview.messages.at(-1).content==='orchard trees'&&
-   !$('consent').checked&&network===1,'normal-chat-discloses-built-in-model-guidance');
+   !$('consent')&&network===1,'normal-chat-discloses-built-in-model-guidance');
   assert(!$('request-context').textContent.includes('REVIEWED SECRET MEMORY'),'memory-not-sent-by-default');
   $('use-memory').checked=true;$('use-memory').dispatchEvent(new Event('input'));assert($('request-review').hidden,'context-change-invalidates-approval');$('use-sources').checked=true;$('prepare').click();assert($('request-context').textContent.includes('REVIEWED SECRET MEMORY')&&$('request-context').textContent.includes('notes.txt'),'exact-selected-context-visible');
-  const count=network;$('send-model').click();assert(network===count,'unapproved-send-does-not-connect');$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();await wait(()=>current().threads[0].nodes.at(-1)?.origin==='model');assert(posted.consent===true&&posted.configuration_id==='a'.repeat(64),'approved-request-binds-configuration');assert(!JSON.stringify(posted).includes('TRANSIENT ACCESS TOKEN'),'gateway-token-excluded-from-context');
+  const count=network;assert(network===count&&!$('send-model').disabled,'review-alone-does-not-connect');$('send-model').click();await wait(()=>current().threads[0].nodes.at(-1)?.origin==='model');assert(posted.consent===true&&posted.configuration_id==='a'.repeat(64),'approved-request-binds-configuration');assert(!JSON.stringify(posted).includes('TRANSIENT ACCESS TOKEN'),'gateway-token-excluded-from-context');
   assert(posted.messages[0].content.includes('NEXUS response guidance'),'approved-standard-request-includes-judgment-guidance');
   const formatted=$('messages').querySelector('.reply-format');
   assert(formatted.querySelector('h3').textContent==='Synthetic answer'&&formatted.querySelector('p strong').textContent==='carefully'&&
@@ -323,7 +328,7 @@ window.addEventListener('load',async()=>{
    'conversation-html-excludes-other-branches-and-context-stays-local');
   const wordButton=formatted.parentElement.querySelector('[data-chat-word]');
   const canvasEditor=$('editor'),originalCanvasText=canvasEditor.value;
-  let answerWord,canvasWord,wordName;
+  let answerWord,canvasWord,conversationWord,wordName;
   HTMLAnchorElement.prototype.click=function(){wordName=this.download};
   try{
    URL.createObjectURL=blob=>{answerWord=blob;return previousCreate.call(URL,blob)};
@@ -336,6 +341,13 @@ window.addEventListener('load',async()=>{
    canvasEditor.value='پیش‌نویس\n\n<draft> &\tfinal';
    $('export-document-word').click();
    assert(wordName==='nexus-document.docx'&&canvasWord,'canvas-downloads-as-editable-word');
+   const branchWordButton=$('export-thread-word');
+   URL.createObjectURL=blob=>{conversationWord=blob;return previousCreate.call(URL,blob)};
+   window.confirm=()=>false;branchWordButton.click();
+   assert(!conversationWord,'declining-conversation-word-download-produces-no-file');
+   window.confirm=()=>true;branchWordButton.click();
+   assert(wordName==='nexus-conversation.docx'&&conversationWord?.type===answerWord.type,
+    'active-conversation-downloads-as-editable-word');
   }finally{
    canvasEditor.value=originalCanvasText;
    URL.createObjectURL=previousCreate;HTMLAnchorElement.prototype.click=previousClick;window.confirm=previousConfirm;
@@ -345,6 +357,14 @@ window.addEventListener('load',async()=>{
   assert((await NexusOfficeZip.readDocx(canvasWord))==='PRIVATE DOC\nپیش‌نویس\n\n<draft> &\tfinal'&&
    JSON.stringify(snapshot())===beforeExport&&network===beforeExportCalls,
    'word-canvas-includes-unsaved-text-and-stays-local');
+  const wordTranscript=await NexusOfficeZip.readDocx(conversationWord);
+  assert(wordTranscript.startsWith(current().threads[0].title+'\n')&&
+   wordTranscript.endsWith('You\norchard trees\n\nModel draft\n'+formattedReply)&&
+   wordTranscript.includes('Local study guide')&&!wordTranscript.includes('BRANCHED QUESTION'),
+   'conversation-word-preserves-active-path-labels-and-unicode');
+  assert(!wordTranscript.includes('REVIEWED SECRET MEMORY')&&!wordTranscript.includes('TRANSIENT ACCESS TOKEN')&&
+   JSON.stringify(snapshot())===beforeExport&&network===beforeExportCalls,
+   'conversation-word-stays-local-and-excludes-private-context');
   const spoken=[];
   let pauses=0,resumes=0,cancellations=0,paused=false;
   const localEnglish={name:'Local English',lang:'en-US',localService:true};
@@ -391,8 +411,8 @@ window.addEventListener('load',async()=>{
   regenerate.click();
   assert(regenerate.disabled&&$('request-review').hidden&&$('message').value==='Keep this unsent follow-up','retry-protects-unsent-draft');
   fill('message','');
-  regenerate.click();assert(!$('request-review').hidden,'regenerate-prepares-another-branch');$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();await wait(()=>$('request-review').hidden);assert($('branch').options.length>=3,'regenerate-keeps-original-answer');
-  late=true;fill('message','STALE REQUEST');$('prepare').click();$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));const before=current().threads[0].nodes.length;$('send-model').click();await wait(()=>delayResponse!==null);$('stop').click();delayResponse();await sleep(50);assert(current().threads[0].nodes.length===before,'stop-discards-late-model-answer');fill('message','');late=false;
+  regenerate.click();assert(!$('request-review').hidden,'regenerate-prepares-another-branch');$('send-model').click();await wait(()=>$('request-review').hidden);assert($('branch').options.length>=3,'regenerate-keeps-original-answer');
+  late=true;fill('message','STALE REQUEST');$('prepare').click();const before=current().threads[0].nodes.length;$('send-model').click();await wait(()=>delayResponse!==null);$('stop').click();delayResponse();await sleep(50);assert(current().threads[0].nodes.length===before,'stop-discards-late-model-answer');fill('message','');late=false;
   const historyButton=title=>[...$('history').children].find(b=>b.textContent.endsWith(' · '+title));
   const canvasId=$('documents').value;
   fill('editor','Preserve the current canvas draft');
@@ -408,15 +428,15 @@ window.addEventListener('load',async()=>{
   const draftFiles=new DataTransfer();draftFiles.items.add(new File(['draft text'],'switch.txt'));
   $('chat-file').files=draftFiles.files;$('chat-file').dispatchEvent(new Event('change'));
   await wait(()=>$('chat-attachment-tray').textContent.includes('switch.txt'));
-  $('prepare').click();$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+  $('prepare').click();
   historyButton(EN.newChat).click();
-  assert(confirmations===0&&!$('request-review').hidden&&$('consent').checked,'reselecting-active-chat-keeps-draft-and-review');
+  assert(confirmations===0&&!$('request-review').hidden&&!$('send-model').disabled,'reselecting-active-chat-keeps-draft-and-review');
   historyButton('Renamed conversation').click();
   assert(confirmations===1&&!$('request-review').hidden&&$('message').value.includes('Keep the composer'),
    'declining-chat-switch-keeps-review-and-draft');
   window.confirm=()=>{confirmations++;return true};
   historyButton('Renamed conversation').click();
-  assert(confirmations===2&&$('request-review').hidden&&!$('request-context').textContent&&!$('consent').checked&&
+  assert(confirmations===2&&$('request-review').hidden&&!$('request-context').textContent&&!$('consent')&&
    !$('message').value&&!$('use-memory').checked&&!$('use-sources').checked&&$('chat-attachment-tray').textContent.includes(EN.chatNoFiles),
    'accepted-chat-switch-clears-only-chat-context-and-review');
   assert($('documents').value===canvasId&&$('editor').value==='Preserve the current canvas draft'&&
@@ -483,7 +503,7 @@ window.addEventListener('load',async()=>{
   };
   fill('gateway','https://synthetic-gateway.example');fill('gateway-token','synthetic-operator-token');
   const draft='Keep this draft while reading the repository';fill('message',draft);
-  assert($('studio-connections-open').textContent==='Connections','connections-shortcut-keeps-its-label');
+  assert($('studio-connections-open').textContent==='Conexiones','connections-shortcut-keeps-its-localized-label');
   $('studio-connections-open').click();
   assert($('studio-connections').open&&requests.length===0,'opening-connections-does-not-contact-gateway');
   $('studio-connections-load').click();
@@ -565,8 +585,8 @@ window.addEventListener('load',async()=>{
   const beforeStream=JSON.stringify(snapshot());
   $('prepare').click();
   assert(JSON.parse($('request-context').textContent).response_delivery==='streaming','review-identifies-streaming-delivery');
-  $('send-model').click();assert(streamCalls===0,'streaming-still-requires-explicit-approval');
-  const sendStream=()=>{$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click()};
+  assert(streamCalls===0,'streaming-preview-never-sends');
+  const sendStream=()=>{$('send-model').click()};
   sendStream();await wait(()=>streamCalls===1&&stream);
   const chunk=encoder.encode(JSON.stringify({type:'delta',text:'پیش‌نویس 🌙 <b>'})+'\n');
   stream.enqueue(chunk.slice(0,-8));stream.enqueue(chunk.slice(-8));
@@ -623,7 +643,7 @@ window.addEventListener('load',async()=>{
   $('prepare').click();
   const recallReview=JSON.parse($('request-context').textContent);
   assert(recallReview.related_chat_passages.some(p=>p.thread===priorThread.threadId&&p.turn===1)&&
-   recallReview.messages[0].content.includes('orchard trees RECALL TEST')&&!$('consent').checked,
+   recallReview.messages[0].content.includes('orchard trees RECALL TEST')&&!$('consent'),
    'matching-user-excerpt-in-exact-request-review');
   fill('message','/temporary');compose.click();
   const isolatedSelection=NexusStudioUI.selection();
@@ -634,7 +654,7 @@ window.addEventListener('load',async()=>{
   fill('message','orchard trees');$('prepare').click();
   const isolatedReview=JSON.parse($('request-context').textContent);
   assert(!JSON.stringify(isolatedReview).includes('orchard trees RECALL TEST')&&
-   !JSON.stringify(isolatedReview).includes('CUSTOM PREFERENCE')&&!$('consent').checked,
+   !JSON.stringify(isolatedReview).includes('CUSTOM PREFERENCE')&&!$('consent'),
    'temporary-model-review-excludes-project-content');
 
   fill('message','');
@@ -707,18 +727,18 @@ window.addEventListener('load',async()=>{
    'first-provider-exact-context-review-exists');
   const approvedPrimary=JSON.parse($('request-context').textContent);
   assert(approvedPrimary.model_slot==='primary'&&
-   !$('consent').checked,'default-selection-is-primary-without-consent');
+   !$('consent'),'default-selection-is-primary-without-consent');
   change('studio-compose-choice','secondary');
   assert(NexusStudioUI.modelAvailability().model==='secondary-model'&&
-   $('request-review').hidden&&!$('consent').checked&&network===beforeMulti+1,
+   $('request-review').hidden&&!$('consent')&&network===beforeMulti+1,
    'switching-model-revokes-stale-approval-without-provider-call');
   $('prepare').click();
   const exact=JSON.parse($('request-context').textContent);
   assert(exact.model_slot==='secondary'&&exact.model==='secondary-model'&&
-   !$('consent').checked,'secondary-exact-context-review-shows-actual-model');
+   !$('consent'),'secondary-exact-context-review-shows-actual-model');
   const proposed=NexusStudioUI.uiStatus();
   assert(proposed.pendingReview,'secondary-review-needs-independent-approval');
-  $('consent').click();$('send-model').click();
+  $('send-model').click();
   await wait(()=>$('request-review').hidden);
   assert(posted.model_slot==='secondary'&&posted.configuration_id===slotId&&
    !JSON.stringify(posted).includes('TRANSIENT ACCESS TOKEN')&&
@@ -727,7 +747,7 @@ window.addEventListener('load',async()=>{
   fill('message','Another draft for the primary model');$('prepare').click();
   assert(!$('request-review').hidden,'new-secondary-review-opened');
   change('studio-compose-choice','primary');
-  assert($('request-review').hidden&&!$('consent').checked&&
+  assert($('request-review').hidden&&!$('consent')&&
    $('message').value==='Another draft for the primary model'&&
    network===beforeMulti+2,'changing-back-to-primary-preserves-draft-and-revokes-consent');
   assert(document.documentElement.scrollWidth<=innerWidth+2,

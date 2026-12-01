@@ -21,7 +21,7 @@ class SourceFallbackTests(unittest.TestCase):
         self.root = Path(temp.name)
         self.zip_path = self.root / "old-live-source.zip"
         self.report_path = self.root / "old-live-public-witness.json"
-        # Synthetic bytes projected onto the pinned historical inventory only.
+        # Synthetic bytes projected onto the pinned live inventory only.
         assets = fallback.gate.source_assets()
         self.assets = {name: assets[name] for name in fallback.FILES}
         self.fetch = lambda name: self.assets[name]
@@ -94,9 +94,9 @@ class SourceFallbackTests(unittest.TestCase):
                            fallback.gate.MAX_FILE)
         self.build()
         report = fallback.verify(self.zip_path, self.report_path)
-        self.assertEqual(report["reviewed_file_count"], 17)
-        self.assertEqual(len(report["observed_paths"]), 17)
-        self.assertEqual(len(report["source_assets"]), 17)
+        self.assertEqual(report["reviewed_file_count"], 18)
+        self.assertEqual(len(report["observed_paths"]), 18)
+        self.assertEqual(len(report["source_assets"]), 18)
         self.assertIn("pdf/pdf.worker.min.mjs", report["source_assets"])
         self.assertIs(report["provider_metadata_rechecked_during_workflow"], False)
 
@@ -117,7 +117,7 @@ class SourceFallbackTests(unittest.TestCase):
         self.report_path.write_text(json.dumps(baseline))
         self.assertEqual(fallback.verify(self.zip_path, self.report_path), baseline)
 
-    def test_fixed_https_observer_is_shared_with_seventeen_asset_release_review(self):
+    def test_fixed_https_observer_is_shared_with_eighteen_asset_release_review(self):
         self.assertIs(fallback.origin.fetch_live.__module__.startswith("nexus_studio"), True)
         self.assertEqual(fallback.origin.gate.ORIGIN, fallback.gate.ORIGIN)
         with self.assertRaises(ValueError):
@@ -178,7 +178,7 @@ class SourceFallbackTests(unittest.TestCase):
         self.report_path.write_text(json.dumps(baseline))
         self.assertEqual(fallback.verify(self.zip_path, self.report_path)["authority"], "none")
 
-    def test_report_requires_all_seventeen_public_exact_matches(self):
+    def test_report_requires_all_eighteen_public_exact_matches(self):
         good={name:"MATCH" for name in fallback.FILES}
         report = fallback.make_report(self.assets, good, "a"*64)
         self.assertTrue(report["origin_matches_pinned_live_source"])
@@ -197,12 +197,12 @@ class SourceFallbackTests(unittest.TestCase):
             fallback.make_report(self.assets, good, "UNPINNED")
 
     def test_public_only_allowlist(self):
-        self.assertEqual(len(fallback.FILES), 17)
-        self.assertEqual(len(set(fallback.FILES)), 17)
-        self.assertNotIn('vendor/astronomy-2.1.19.min.js', fallback.FILES)
+        self.assertEqual(len(fallback.FILES), 18)
+        self.assertEqual(len(set(fallback.FILES)), 18)
+        self.assertIn('vendor/astronomy-2.1.19.min.js', fallback.FILES)
         self.assertEqual(fallback.SERVICE, "srv-dbrjurc9v7es73cqe0v0")
-        self.assertEqual(fallback.LIVE_COMMIT, "826c91e2053f716b9aa7e40713f3c568e5272eba")
-        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dc0j4sh7lnhs738r3r00")
+        self.assertEqual(fallback.LIVE_COMMIT, "906f0530aa9ce5a9150265f9540e21bafd0920aa")
+        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dc75f640916s73el2200")
 
 
 if __name__ == "__main__":

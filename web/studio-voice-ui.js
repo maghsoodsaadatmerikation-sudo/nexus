@@ -25,10 +25,10 @@ const start = button('studio-voice-start');
 const stop = button('studio-voice-stop');
 const close = button('studio-voice-close');
 panel.append(note, start, stop, close, status);
-actions.after(panel);
+document.getElementById('studio-compose').after(panel);
 actions.append(toggle);
 
-const words = (en, fa) => document.documentElement.lang === 'fa' ? fa : en;
+const words = (en, fa) => NexusLocales.label(document.documentElement.lang,en,fa);
 const recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 const ui = window.NexusStudioUI;
 let current = null;

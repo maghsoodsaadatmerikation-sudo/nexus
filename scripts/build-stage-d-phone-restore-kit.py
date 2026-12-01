@@ -22,7 +22,8 @@ DEPLOYMENT = "32cdcb2b-c03c-4a6f-b028-27a9977717ce"
 RUNTIME = "9abbc067aad3ebbb0956432cf6682d2ea70e2824"
 REQUIRED = ("scripts/restore-stage-d-encrypted-escrow.py",
             "scripts/data-snapshot.py",
-            "scripts/private_subprocess_env.py")
+            "scripts/private_subprocess_env.py",
+            "scripts/stage_d_passphrase.py")
 SCHEMA = "nexus.stage-d-offline-recovery-kit.v1"
 FIXED = (2020, 1, 1, 0, 0, 0)
 README = """NEXUS Stage D | Private offline quarantined restore
@@ -39,6 +40,15 @@ Extract this package into Termux private HOME, never shared Downloads.
 Use a NEW destination under an existing private owner-only directory.
 
 ./restore-local.sh /ABS/COPY.cms /ABS/receipt.json /ABS/private-key.pem /ABS/NEW-QUARANTINE
+./restore-local.sh /ABS/COPY.cms /ABS/receipt.json /ABS/private-key.pem --verify-only
+
+Verification authenticates and checks backup contents in memory and writes
+no plaintext files. It does not exercise directory restore.
+
+For a backup from an older deployment, add both the deployment UUID and
+the 40-character Git SHA from the original capture record after the destination.
+If the private PEM key is encrypted, append --prompt-passphrase as the last
+argument and type the passphrase at the hidden local terminal prompt.
 
 Existing output is never overwritten. The RSA key must already exist
 outside this package as a regular single-link file with owner-only 0600
@@ -58,14 +68,33 @@ Missing Linux renameat2 support must BLOCK, never downgrade safety.
 LAUNCHER = r"""#!/bin/sh
 set -eu
 umask 077
-if [ "$#" -ne 4 ]; then
-  printf '%s\n' 'Usage: ./restore-local.sh /ABS/cipher.cms /ABS/receipt.json /ABS/key.pem /ABS/NEW-QUARANTINE' >&2
+usage() {
+  printf '%s\n' 'Usage: ./restore-local.sh /ABS/cipher.cms /ABS/receipt.json /ABS/key.pem /ABS/NEW-QUARANTINE|--verify-only [ARCHIVED_DEPLOYMENT_UUID ARCHIVED_GIT_SHA] [--prompt-passphrase]' >&2
   exit 2
-fi
+}
+[ "$#" -ge 4 ] || usage
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 export PYTHONDONTWRITEBYTECODE=1
+ciphertext="$1"
+receipt="$2"
+key="$3"
+destination="$4"
+shift 4
+case "$#" in
+  0) ;;
+  1) [ "$1" = --prompt-passphrase ] || usage ;;
+  2) set -- --expected-deployment "$1" --expected-runtime "$2" ;;
+  3) [ "$3" = --prompt-passphrase ] || usage
+     set -- --expected-deployment "$1" --expected-runtime "$2" "$3" ;;
+  *) usage ;;
+esac
+if [ "$destination" = --verify-only ]; then
+  set -- --verify-only "$@"
+else
+  set -- --destination "$destination" "$@"
+fi
 exec python3 "$HERE/scripts/restore-stage-d-encrypted-escrow.py" \
-  --ciphertext "$1" --receipt "$2" --private-key "$3" --destination "$4"
+  --ciphertext "$ciphertext" --receipt "$receipt" --private-key "$key" "$@"
 """
 
 

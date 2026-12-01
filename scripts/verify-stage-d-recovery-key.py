@@ -15,6 +15,8 @@ import subprocess
 import sys
 import tempfile
 
+from stage_d_passphrase import passphrase_input
+
 REPO = Path(__file__).resolve().parent.parent
 CERT = REPO / "docs/keys/stage-d-recovery-public-cert.pem"
 CERT_SHA256 = "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091"
@@ -30,7 +32,7 @@ def require(ok):
         raise KeyCheckBlocked("recovery-key local proof blocked")
 
 
-def prove(key, cert=CERT, pinned_digest=CERT_SHA256, repo=REPO):
+def prove(key, cert=CERT, pinned_digest=CERT_SHA256, repo=REPO, *, prompt_passphrase=False):
     """Test actual decryptability with fresh randomness; returns no sensitive data.
 
     Cryptographic possession now is distinct from future custody/availability,
@@ -67,14 +69,18 @@ def prove(key, cert=CERT, pinned_digest=CERT_SHA256, repo=REPO):
              "-in", str(encrypted), "-recip", str(cert), "-inkey",
              str(key), "-out", str(decoded)],
         )
-        for command in commands:
-            try:
-                proc = subprocess.run(command, stdin=subprocess.DEVNULL,
-                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                      env=child_env, timeout=20, check=False)
-            except (OSError, subprocess.TimeoutExpired):
-                raise KeyCheckBlocked("recovery-key local proof blocked") from None
-            require(proc.returncode == 0)
+        try:
+            encrypted_result = subprocess.run(commands[0], stdin=subprocess.DEVNULL,
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                              env=child_env, timeout=20, check=False)
+            require(encrypted_result.returncode == 0)
+            with passphrase_input(prompt_passphrase) as (options, descriptors):
+                decoded_result = subprocess.run(commands[1] + options, stdin=subprocess.DEVNULL,
+                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                                pass_fds=descriptors, env=child_env, timeout=20, check=False)
+            require(decoded_result.returncode == 0)
+        except (OSError, subprocess.TimeoutExpired):
+            raise KeyCheckBlocked("recovery-key local proof blocked") from None
         require(decoded.is_file() and decoded.stat().st_size == 48)
         require(hmac.compare_digest(plain.read_bytes(), decoded.read_bytes()))
     return True
@@ -84,13 +90,15 @@ def main():
     p = argparse.ArgumentParser(description="Verify owner-local Stage D RSA recovery-key possession; no provider/network access")
     p.add_argument("--private-key", required=True, type=Path,
                    help="absolute private key path, outside public repo; NEVER paste key content")
+    p.add_argument("--prompt-passphrase", action="store_true",
+                   help="read the passphrase without echo from the local terminal")
     args = p.parse_args()
     # Prevent accidental key placement/execution on a hosted or public runner.
     if os.environ.get("GITHUB_ACTIONS", "").lower() == "true":
         print("LOCAL RECOVERY KEY PROOF: BLOCKED (cloud runner prohibited)", file=sys.stderr)
         return 1
     try:
-        prove(args.private_key)
+        prove(args.private_key, prompt_passphrase=args.prompt_passphrase)
     except (ValueError, OSError, RuntimeError):
         print("LOCAL RECOVERY KEY PROOF: BLOCKED (no backup or recovery claim)", file=sys.stderr)
         return 1
