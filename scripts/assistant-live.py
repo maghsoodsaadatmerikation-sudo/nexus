@@ -31,10 +31,12 @@ FOLLOWUP_REPORT = {"make a report from this data", "make a report from the same 
 SEARCH_HOST="www.ebi.ac.uk"
 SEARCH_PATH="/europepmc/webservices/rest/search"
 MAX_SEARCH_RESPONSE=262144
-def scientific_query(message):
+def scientific_query(message, *, abstracts=False):
     if not isinstance(message,str):
         return None
-    match=re.fullmatch(r"[ \t]*(?:search papers|جستجوی مقاله|جست‌وجوی مقاله)[ \t]*[:：][ \t]*(.*)",message,re.IGNORECASE)
+    prefix=(r"search abstracts|جستجوی چکیده|جست‌وجوی چکیده" if abstracts else
+            r"search papers|جستجوی مقاله|جست‌وجوی مقاله")
+    match=re.fullmatch(r"[ \t]*(?:"+prefix+r")[ \t]*[:：][ \t]*(.*)",message,re.IGNORECASE)
     if not match:
         return None
     query=match.group(1).strip()
@@ -42,10 +44,10 @@ def scientific_query(message):
         raise ValueError("invalid scientific query")
     return query
 
-def search_papers(query, connection_factory=http.client.HTTPSConnection):
+def search_papers(query, connection_factory=http.client.HTTPSConnection, *, include_abstracts=False):
     if scientific_query("Search papers: "+query)!=query:
         raise ValueError("invalid scientific query")
-    path=SEARCH_PATH+"?"+urlencode({"query":query,"format":"json","resultType":"lite","pageSize":5})
+    path=SEARCH_PATH+"?"+urlencode({"query":query,"format":"json","resultType":"core" if include_abstracts else "lite","pageSize":5})
     conn=connection_factory(SEARCH_HOST,443,timeout=12)
     try:
         conn.request("GET",path,headers={"Accept":"application/json","User-Agent":"NEXUS-public-research/1.0"})
@@ -86,23 +88,47 @@ def search_papers(query, connection_factory=http.client.HTTPSConnection):
         if not title:
             continue
         seen.add((source,identifier))
-        published=field(row,"firstPublicationDate",10)
+        # Validate the complete raw date, not a truncated malformed prefix.
+        published=row.get("firstPublicationDate")
+        if not isinstance(published,str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",published):
+            published=None
         try:
             if not published or date.fromisoformat(published).isoformat()!=published:
                 published=None
         except ValueError:
             published=None
-        year=field(row,"pubYear",4)
-        if year and not re.fullmatch(r"[0-9]{4}",year):
+        year=row.get("pubYear")
+        if not isinstance(year,str) or not re.fullmatch(r"[0-9]{4}",year):
             year=None
-        articles.append({"title":title,"authors":field(row,"authorString",600),
-                         "journal":field(row,"journalTitle",300),"publication_date":published,
-                         "publication_year":year,"publication_type":field(row,"pubType",300),
-                         "source":source,"record_id":identifier,
-                         "url":f"https://europepmc.org/article/{source}/{identifier}"})
+        types=field(row,"pubType",300)
+        if types is None and isinstance(row.get("pubTypeList"),dict):
+            raw_types=row["pubTypeList"].get("pubType")
+            if isinstance(raw_types,list):
+                types="; ".join(t[:100] for t in raw_types[:8] if isinstance(t,str))[:300] or None
+        journal=field(row,"journalTitle",300)
+        if journal is None and isinstance(row.get("journalInfo"),dict):
+            info=row["journalInfo"].get("journal")
+            if isinstance(info,dict):
+                journal=field(info,"title",300)
+        record={"title":title,"authors":field(row,"authorString",600),
+                "journal":journal,"publication_date":published,
+                "publication_year":year,"publication_type":types,
+                "publication_status":"preprint_record" if source=="PPR" else "peer_review_unverified",
+                "source":source,"record_id":identifier,
+                "url":f"https://europepmc.org/article/{source}/{identifier}"}
+        if include_abstracts:
+            abstract=row.get("abstractText")
+            if isinstance(abstract,str):
+                # Provider markup remains literal text, never executable HTML.
+                abstract="".join(c for c in abstract if unicodedata.category(c)!="Cc" or c in "\n\t").strip()
+            else:
+                abstract=""
+            record["abstract_truncated"]=len(abstract)>4000
+            record["abstract_excerpt"]=abstract[:4000] or None
+        articles.append(record)
     return {"kind":"scientific_search","provider":"Europe PMC","retrieved_at":datetime.now(timezone.utc).isoformat(),
             "articles":articles,"returned_records":len(records),"independent_verification":False,
-            "scope":"bibliographic_metadata_only"}
+            "scope":"metadata_and_abstract_excerpts" if include_abstracts else "bibliographic_metadata_only"}
 
 def general_search_query(message):
     if not isinstance(message,str):
@@ -707,6 +733,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         return self.failure(503,"encyclopedia_search_unavailable")
                     return self.reply(200,json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8"))
                 search=scientific_query(message)
+                include_abstracts=False
+                if search is None:
+                    search=scientific_query(message,abstracts=True)
+                    include_abstracts=search is not None
                 if search is not None:
                     if not self.scientific_search_enabled:
                         return self.failure(503,"scientific_search_disabled")
@@ -721,7 +751,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 # A search is never routed through the language model.
                 if search is not None:
                     try:
-                        result=search_papers(search)
+                        result=search_papers(search,include_abstracts=True) if include_abstracts else search_papers(search)
                     except (ValueError,OSError):
                         return self.failure(503,"scientific_search_unavailable")
                     body=json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8")

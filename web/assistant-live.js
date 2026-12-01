@@ -50,7 +50,7 @@ function localize(){
  if(pocket){$('description').textContent=lang==='fa'?'بدون اینترنت تحلیل عددی و سند متنی بساز. این نسخه مدل زبانی ندارد.':'Analyze numbers and create text documents without internet. This edition has no language model.';$('memory-panel').hidden=!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID}
  if(recoveryEnabled)$('notice').textContent+=' '+(lang==='fa'?'فقط نوع و علت خطاهای اخیر تا پاک‌کردن همین برگه نگه داشته می‌شود.':'Only recent error types and reasons stay in this tab until cleared.');
  if(encyclopediaSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی عمومی، «جستجو: موضوع» بنویس؛ فقط عبارت جستجو به ویکی‌پدیا ارسال می‌شود.':'For encyclopedia search, type Search: topic; only the query is sent to Wikipedia.');
- if(scientificSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی آنلاین مقاله، «جستجوی مقاله: موضوع» بنویس؛ فقط عبارت جستجو به Europe PMC ارسال می‌شود.':'For online paper search, type Search papers: topic; only the query is sent to Europe PMC.');
+ if(scientificSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی آنلاین، «جستجوی مقاله: موضوع» یا «جستجوی چکیده: موضوع» بنویس؛ فقط عبارت جستجو به Europe PMC ارسال می‌شود.':'For online research, type Search papers: topic or Search abstracts: topic; only the query is sent to Europe PMC.');
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
@@ -161,13 +161,23 @@ function show(result){
   const div=append(lines.join('\n'),'result');
   for(const record of result.articles){
    const item=document.createElement('p');item.dir='auto';
-   item.textContent=[record.title,record.authors,record.journal,record.publication_date||record.publication_year,record.publication_type].filter(Boolean).join('\n');
+   item.textContent=[record.title,record.authors,record.journal,record.publication_date||record.publication_year,record.publication_type,
+    record.publication_status==='preprint_record'?(fa?'رکورد پیش‌چاپ؛ داوری تأیید نشده':'Preprint record; peer review unverified'):''].filter(Boolean).join('\n');
    if(typeof record.url==='string'&&/^https:\/\/europepmc\.org\/article\/(?:MED\/[0-9]{1,12}|PMC\/PMC[0-9]{1,12}|PPR\/PPR[0-9]{1,12})$/.test(record.url)){
     const a=document.createElement('a');a.href=record.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=fa?' منبع':' Source';item.append(a);
    }
    div.append(item);
+   if(result.scope==='metadata_and_abstract_excerpts'){
+    const details=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent=fa?'چکیدهٔ بازیابی‌شده':'Retrieved abstract';
+    const body=document.createElement('p');body.dir='auto';
+    body.textContent=record.abstract_excerpt|| (fa?'چکیده در پاسخ منبع موجود نیست.':'No abstract returned by the source.');
+    if(record.abstract_truncated)body.textContent+='\n'+(fa?'گزیده کوتاه شده است.':'Excerpt truncated.');
+    details.append(heading,body);div.append(details);
+   }
   }
-  return null; // Retrieved metadata is not auto-transmitted to the model or history.
+  return null; // Retrieved metadata and abstracts are not auto-transmitted to the model or history.
  }
  if(result.kind==='grounded_draft'&&result.independent_verification===false&&Array.isArray(result.report?.claims)){
   const fa=lang==='fa',lines=[fa?'تحلیل پیشنهادی منبع؛ اعتبار ادعاها مستقلاً تأیید نشده است.':'Source-grounded draft; claims are not independently verified.'];

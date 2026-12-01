@@ -543,6 +543,48 @@ class LiveAcceptance(unittest.TestCase):
         with patch.object(live.Handler,"scientific_search_enabled",True), patch.object(live,"search_papers",side_effect=OSError):
             self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search papers: test"}))[0],503)
 
+    def test_abstract_search_is_explicit_bounded_and_preserves_source_status(self):
+        from urllib.parse import urlsplit, parse_qs
+        from unittest.mock import patch
+        class Connection:
+            status=200
+            def __init__(self,*args,**kwargs): pass
+            def request(self,method,path,headers):
+                self.params=parse_qs(urlsplit(path).query)
+            def getresponse(self): return self
+            def read(self,limit):
+                return json.dumps({"resultList":{"result":[
+                    {"source":"PPR","id":"PPR12","title":"Draft study","abstractText":"<script>literal</script>"+"x"*4100,
+                     "pubYear":"2025x","firstPublicationDate":"2025-01-01junk"},
+                    {"source":"MED","id":"12","title":"Study","pubTypeList":{"pubType":["Journal Article"]},
+                     "journalInfo":{"journal":{"title":"Journal"}}}
+                ]}}).encode()
+            def close(self): pass
+        calls=[]
+        def factory(*args,**kwargs):
+            conn=Connection(*args,**kwargs);calls.append(conn);return conn
+        result=live.search_papers("test",factory,include_abstracts=True)
+        self.assertEqual(calls[0].params["resultType"],["core"])
+        self.assertEqual(result["scope"],"metadata_and_abstract_excerpts")
+        first,second=result["articles"]
+        self.assertEqual(first["publication_status"],"preprint_record")
+        self.assertTrue(first["abstract_truncated"])
+        self.assertEqual(len(first["abstract_excerpt"]),4000)
+        self.assertIsNone(first["publication_date"])
+        self.assertIsNone(first["publication_year"])
+        self.assertEqual(second["journal"],"Journal")
+        self.assertEqual(second["publication_type"],"Journal Article")
+        self.assertIsNone(second["abstract_excerpt"])
+        self.assertEqual(second["publication_status"],"peer_review_unverified")
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search abstracts: test"}))[0],503)
+        with patch.object(live.Handler,"scientific_search_enabled",True), patch.object(live,"search_papers",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"جستجوی چکیده: test",
+                "history":[{"role":"user","content":"private"},{"role":"assistant","content":"private"}]}))
+            self.assertEqual(status,200)
+            mocked.assert_called_once_with("test",include_abstracts=True)
+            self.assertEqual(json.loads(body)["scope"],"metadata_and_abstract_excerpts")
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])
