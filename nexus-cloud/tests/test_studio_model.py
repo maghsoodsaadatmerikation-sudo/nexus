@@ -133,6 +133,10 @@ def test_policy_requires_direct_answers_and_honest_source_limits(monkeypatch):
     assert "user's language" in model.POLICY
     assert "concrete, checkable steps" in model.POLICY
     assert "excerpts are incomplete" in model.POLICY
+    assert "missed requirements, contradictions" in model.POLICY
+    assert "calculation or unit errors" in model.POLICY
+    assert "Correct detected issues within the same response" in model.POLICY
+    assert "Do not claim independent verification from this self-check" in model.POLICY
     with configured(monkeypatch, lambda req: httpx.Response(200, json={
         "choices": [{"message": {"role": "assistant", "content": "Reviewed draft"},
                      "finish_reason": "stop"}],

@@ -267,7 +267,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="nexus-witness-docker-") as td:
         staging = Path(td)
         try:
-            docker("build", "-f", IMAGEFILE, "-t", image, ROOT, timeout=240)
+            docker("build", "-f", IMAGEFILE, "-t", image, ROOT, timeout=600)
             docker("network", "create", "--internal", network)
             for volume in volumes:
                 docker("volume", "create", volume)

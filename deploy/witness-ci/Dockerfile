@@ -2,7 +2,9 @@
 # NOT an operator deployment image or an independently approved base image.
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+# Bounded transport retries only; package signature checks remain enabled.
+RUN apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update -qq \
+    && apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 install -y --no-install-recommends \
     ca-certificates openssh-server openssh-client openssl python3 \
     util-linux coreutils passwd \
     && rm -rf /var/lib/apt/lists/* \

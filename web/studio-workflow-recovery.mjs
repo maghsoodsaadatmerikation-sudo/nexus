@@ -31,8 +31,8 @@ export function reviewWorkflowRecovery(steps,observations,{enabled=false,isolate
   const observed=state(id),deps=graph.get(id),unresolved=deps.filter(d=>effective.get(d)!=='reported_success');
   let disposition;
   if(observed==='succeeded')disposition=unresolved.length?'inconsistent_observation':'reported_success';
-  else if(observed==='running'||observed==='unknown')disposition='reconcile_before_action';
-  else if(observed==='failed'||observed==='cancelled')disposition='review_retry';
+  else if(observed==='running'||observed==='unknown'||observed==='cancelled')disposition='reconcile_before_action';
+  else if(observed==='failed')disposition=unresolved.length?'inconsistent_observation':'review_retry';
   else if(unresolved.length)disposition='wait_for_dependencies';
   else if(observed==='blocked')disposition='review_blocked_state';
   else disposition='review_next_step';

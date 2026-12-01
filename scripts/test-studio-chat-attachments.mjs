@@ -53,4 +53,25 @@ ok('user origin required for provenance',()=>{
  assert.throws(()=>S.append(t,'assistant','answer','model',t.head,['forged.txt']));
  assert.throws(()=>S.append(t,'user','x','human',t.head,['x'.repeat(161)]));
 });
+ok('short documents retain all lines even when one matches strongly',()=>{
+ const doc={id:S.uid(),name:'report.txt',text:'Background: budget 50.\nOrchard findings: two trees.\nConclusion: defer release.'};
+ const question=S.append(S.thread('Document'),'user','Summarize orchard findings','human');
+ const ctx=S.context(p,question,{attachments:[doc]});
+ assert(ctx.messages[0].content.includes('Background: budget 50.'));
+ assert(ctx.messages[0].content.includes('Conclusion: defer release.'));
+ assert.equal(ctx.attachments_supplied.length,1);
+ assert.equal(ctx.attachments_supplied[0].line,1);
+ assert.equal(ctx.attachments_supplied[0].partial,false);
+ assert.equal(ctx.attachments_truncated,false);
+});
+ok('long matched passage keeps its relevant final words',()=>{
+ const line='A'.repeat(1700)+' uniqueorchardterm';
+ const doc={id:S.uid(),name:'report.txt',text:'Background\n'+line+'\nConclusion'};
+ const question=S.append(S.thread('Document'),'user','uniqueorchardterm','human');
+ const ctx=S.context(p,question,{attachments:[doc]});
+ assert(ctx.messages[0].content.includes('uniqueorchardterm'));
+ assert.equal(ctx.attachments_supplied[0].line,2);
+ assert.equal(ctx.attachments_supplied[0].partial,true);
+ assert.equal(ctx.attachments_truncated,true);
+});
 console.log(JSON.stringify({status:'PASS',checks,scope:'per-turn-text-attachment-provenance-and-context',live_model_tested:false}));
