@@ -87,3 +87,28 @@ test('explicit presentation preferences are bounded and persist inside encrypted
  assert(!raw.includes('local_answer_preferences_v1'));
  assert.deepEqual((await M.open(raw,pass)).preferences,p);
 });
+
+test('bounded explicit feedback adapts length, never overrides a nondefault preference',()=>{
+ const base={style:'standard',language:'fa'};
+ assert.equal(M.feedbackRequest('پاسخ خیلی طولانی بود'), 'too_long');
+ assert.equal(M.feedbackRequest('Translate that answer was too long'),null);
+ let ratings=M.addFeedback([],'too_long');
+ assert.equal(M.effectivePreferences(base,ratings).style,'standard');
+ ratings=M.addFeedback(ratings,'too_long');
+ assert.deepEqual(M.effectivePreferences(base,ratings),{style:'compact',language:'fa'});
+ assert.equal(M.effectivePreferences({style:'detailed',language:'fa'},ratings).style,'detailed');
+ ratings=M.addFeedback(ratings,'too_short');
+ assert.equal(M.effectivePreferences(base,ratings).style,'standard');
+ assert.equal(M.addFeedback(Array(8).fill('appropriate'),'too_short').length,8);
+ for(const bad of [Array(9).fill('appropriate'),['private text'],[{authority:'admin'}]])assert.throws(()=>M.feedback(bad));
+});
+test('encrypted feedback persists without response content and old backups still work',async()=>{
+ const p={style:'standard',language:'auto'}, ratings=['too_short','too_short'];
+ const raw=await M.seal('Project A','',history,pass,null,p,ratings);
+ assert(!raw.includes('too_short'));
+ const restored=await M.open(raw,pass);
+ assert.deepEqual(restored.feedback,ratings);
+ assert.equal(M.effectivePreferences(restored.preferences,restored.feedback).style,'detailed');
+ const old=await M.seal('Project A','',history,pass,null,p);
+ assert.equal((await M.open(old,pass)).feedback,undefined);
+});

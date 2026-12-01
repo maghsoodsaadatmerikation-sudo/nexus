@@ -42,7 +42,32 @@ function preferenceRequest(message){
  if(['reset answer preferences','تنظیمات پاسخ را بازنشانی کن'].includes(q))return {style:'standard',language:'auto'};
  return null;
 }
-function snapshot(title,notes,history,pending=null,profile=null){
+// Feedback contains only a bounded sequence of explicit human ratings.
+function feedback(value){
+ if(!Array.isArray(value)||value.length>8||value.some(v=>!['too_long','too_short','appropriate'].includes(v)))fail();
+ return value.slice();
+}
+function feedbackRequest(message){
+ if(typeof message!=='string')return null;
+ const q=message.trim().normalize('NFKC').toLowerCase().replace(/[.!؟!]+$/u,'');
+ const choices=new Map([
+ ['that answer was too long','too_long'],['that answer was too short','too_short'],
+ ['that answer was the right length','appropriate'],
+ ['پاسخ خیلی طولانی بود','too_long'],['پاسخ خیلی کوتاه بود','too_short'],
+ ['طول پاسخ مناسب بود','appropriate']]);
+ return choices.get(q)||null;
+}
+function addFeedback(previous,rating){
+ return feedback([...feedback(previous),rating].slice(-8));
+}
+function effectivePreferences(profile,ratings){
+ const p=preferences(profile);
+ const values=feedback(ratings);
+ if(p.style!=='standard')return p;
+ const score=values.reduce((n,r)=>n+(r==='too_long'?-1:r==='too_short'?1:0),0);
+ return {...p,style:score<=-2?'compact':score>=2?'detailed':'standard'};
+}
+function snapshot(title,notes,history,pending=null,profile=null,ratings=[]){
  if(typeof title!=='string'||!title.trim()||title.length>120||
     typeof notes!=='string'||notes.length>2000)fail();
  const p=S.project(title.trim());p.instructions=notes;
@@ -64,13 +89,15 @@ function snapshot(title,notes,history,pending=null,profile=null){
   const v=preferences(profile);
   p.memories=[JSON.stringify({kind:'local_answer_preferences_v1',...v})];
  }
+ const votes=feedback(ratings);
+ if(votes.length)p.memories.push(JSON.stringify({kind:'local_answer_feedback_v1',ratings:votes}));
  return S.state({schema:S.SCHEMA,projects:[p]});
 }
 function unpack(data){
  const clean=S.state(data);
  if(clean.projects.length!==1||clean.history_days!==undefined)fail();
  const p=clean.projects[0];
- if(![1,2].includes(p.threads.length)||p.documents.length||p.sources.length||p.memories.length>1||p.astrology!==undefined)fail();
+ if(![1,2].includes(p.threads.length)||p.documents.length||p.sources.length||p.memories.length>2||p.astrology!==undefined)fail();
  const t=p.threads[0];
  if(t.title!=='Local workspace context'||t.temporary||t.isolated||t.archived)fail();
  const nodes=S.path(t);
@@ -85,15 +112,19 @@ function unpack(data){
   if(!wrapper||typeof wrapper!=='object'||Array.isArray(wrapper)||Object.keys(wrapper).length!==1||!Object.hasOwn(wrapper,'summary'))fail();
   result.checkpoint=checkpoint({draft:items[0].text,summary:wrapper.summary});
  }
- if(p.memories.length){
-  const v=JSON.parse(p.memories[0]);
-  if(!v||v.kind!=='local_answer_preferences_v1'||Object.keys(v).length!==3)fail();
-  result.preferences=preferences({style:v.style,language:v.language});
+ for(const item of p.memories){
+  const v=JSON.parse(item);
+  if(!v||typeof v!=='object'||Array.isArray(v))fail();
+  if(v.kind==='local_answer_preferences_v1'&&Object.keys(v).length===3&&!Object.hasOwn(result,'preferences')){
+   result.preferences=preferences({style:v.style,language:v.language});
+  }else if(v.kind==='local_answer_feedback_v1'&&Object.keys(v).length===2&&!Object.hasOwn(result,'feedback')){
+   result.feedback=feedback(v.ratings);
+  }else fail();
  }
  return result;
 }
-async function seal(title,notes,history,pass,pending=null,profile=null){
- const raw=await new S.Vault().export(snapshot(title,notes,history,pending,profile),pass);
+async function seal(title,notes,history,pass,pending=null,profile=null,ratings=[]){
+ const raw=await new S.Vault().export(snapshot(title,notes,history,pending,profile,ratings),pass);
  if(enc.encode(raw).length>MAX_FILE)fail();
  return raw;
 }
@@ -147,5 +178,5 @@ function recallRequest(message){
  if(!query||enc.encode(query).length>4096)fail();
  return {query,analyze:!['recall','یادآوری'].includes(match[1].toLowerCase())};
 }
-root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,recall,recallRequest,preferences,preferenceRequest,MAX_FILE});
+root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,recall,recallRequest,preferences,preferenceRequest,feedback,feedbackRequest,addFeedback,effectivePreferences,MAX_FILE});
 })(globalThis);

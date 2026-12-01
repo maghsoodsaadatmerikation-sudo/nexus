@@ -16,7 +16,7 @@ const locales={
 };
 let lang='en',epoch=0,busy=false,archiveBusy=false,modelEnabled=false,history=[];
 let recoveryEnabled=false,scientificSearchEnabled=false,encyclopediaSearchEnabled=false,failureHints=[];
-let pendingWork=null,answerPreferences={style:'standard',language:'auto'};
+let pendingWork=null,answerPreferences={style:'standard',language:'auto'},answerFeedback=[],canRateAnswer=false;
 function checkpointForSave(){
  const draft=$('message').value;
  if(draft.trim()){
@@ -45,7 +45,8 @@ function rememberFailures(result){
 }
 function chatPayload(message){
  const payload=recoveryEnabled&&failureHints.length?{message,history,failure_hints:failureHints.slice()}:{message,history};
- if(modelEnabled&&(answerPreferences.style!=='standard'||answerPreferences.language!=='auto'))payload.answer_preferences={...answerPreferences};
+ const effective=NexusLiveMemory.effectivePreferences(answerPreferences,answerFeedback);
+ if(modelEnabled&&(effective.style!=='standard'||effective.language!=='auto'))payload.answer_preferences=effective;
  return payload;
 }
 const memoryLabels={en:{'memory-label':'Project backup','memory-help':'Save recent context, project notes and one unfinished request in an encrypted file. No automatic storage or replay. Keep your passphrase separately.','project-label':'Project name','notes-label':'Project notes (local; shared only on explicit request)','pass-label':'Passphrase (12+ characters)','archive-save':'Save encrypted file','archive-open':'Open and replace context',saved:'Encrypted download requested.',opened:'Context restored. Previous outputs are not re-verified.',failed:'Could not save or open the archive. Check the file and passphrase.'},fa:{'memory-label':'پشتیبان پروژه','memory-help':'زمینهٔ اخیر، یادداشت پروژه و یک درخواست ناتمام را رمزگذاری و ذخیره کن. ذخیره یا اجرای مجدد خودکار ندارد. گذرواژه را جدا نگه دار.','project-label':'نام پروژه','notes-label':'یادداشت پروژه (محلی؛ ارسال فقط با درخواست صریح)','pass-label':'گذرواژه (حداقل ۱۲ نویسه)','archive-save':'ذخیرهٔ فایل رمزگذاری‌شده','archive-open':'بازکردن و جایگزینی زمینه',saved:'درخواست دانلود رمزگذاری‌شده ارسال شد.',opened:'زمینه بازیابی شد؛ خروجی‌های پیشین مجدداً اعتبارسنجی نشده‌اند.',failed:'ذخیره یا بازیابی انجام نشد. فایل و گذرواژه را بررسی کن.'}};
@@ -74,6 +75,7 @@ function localize(){
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
  $('source-excerpt').setAttribute('aria-label',lang==='fa'?'گزیدهٔ منبع':'Source excerpt');
  for(const id of ['memory-label','memory-help','project-label','notes-label','pass-label','archive-save','archive-open'])$(id).textContent=memoryLabels[lang][id];
+ $('memory-help').textContent+=' '+(lang==='fa'?'بازخورد صریح «پاسخ خیلی طولانی بود» یا «پاسخ خیلی کوتاه بود» به تنظیم طول پاسخ‌های بعدی کمک می‌کند.':'Explicit feedback such as “That answer was too long” or “That answer was too short” adapts future answer length.');
  $('memory-help').textContent+=' '+(lang==='fa'?'برای تنظیم سبک مدل بنویس «از این به بعد کوتاه جواب بده» یا «تنظیمات پاسخ را بازنشانی کن».':'Set model style by saying “Always answer briefly” or “Reset answer preferences”.');
  $('memory-help').textContent+=' '+(lang==='fa'?'«یادآوری: موضوع» یادداشت‌های مرتبط را محلی پیدا می‌کند. «با توجه به یادداشت‌های پروژه: پرسش» فقط بخش‌های مرتبط را برای تحلیل به مدل فعال می‌فرستد.':'Recall: topic finds related notes locally. Based on project notes: question sends only related notes to the configured model for analysis.');
  $('language').textContent=lang==='en'?'فارسی':'English';
@@ -329,21 +331,38 @@ function show(result){
  return lines.join('\n\n')+(recovery?'\n\n'+recovery:'');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
-$('clear').onclick=()=>{epoch++;history=[];failureHints=[];pendingWork=null;answerPreferences={style:'standard',language:'auto'};$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+$('clear').onclick=()=>{epoch++;history=[];failureHints=[];pendingWork=null;answerPreferences={style:'standard',language:'auto'};answerFeedback=[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
 for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
  const message=$('message').value.trim();if(!message)return;
+ const rating=NexusLiveMemory.feedbackRequest(message);
+ if(rating){
+  $('intro').hidden=true;$('message').value='';append(message,'user');
+  if(!canRateAnswer){
+   append(lang==='fa'?'ابتدا یک پاسخ جدید مدل دریافت کن؛ برای هر پاسخ فقط یک بازخورد ثبت می‌شود.':'Receive a new model answer first; only one rating per answer is recorded.','result');return;
+  }
+  canRateAnswer=false;
+  answerFeedback=NexusLiveMemory.addFeedback(answerFeedback,rating);
+  const effective=NexusLiveMemory.effectivePreferences(answerPreferences,answerFeedback);
+  const styles={compact:lang==='fa'?'کوتاه':'brief',standard:lang==='fa'?'معمولی':'standard',detailed:lang==='fa'?'مفصل':'detailed'};
+  append((lang==='fa'?'بازخورد ثبت شد. سبک مؤثر پاسخ‌های بعدی: ':'Feedback recorded. Effective style for future answers: ')+styles[effective.style],'result');
+  return;
+ }
  const preference=NexusLiveMemory.preferenceRequest(message);
  if(preference){
   answerPreferences=NexusLiveMemory.preferences({...answerPreferences,...preference});
+  if(Object.hasOwn(preference,'style'))answerFeedback=[];
+  canRateAnswer=false;
   $('intro').hidden=true;$('message').value='';append(message,'user');
   const styles={compact:lang==='fa'?'کوتاه':'brief',standard:lang==='fa'?'معمولی':'standard',detailed:lang==='fa'?'مفصل':'detailed'};
   const languages={auto:lang==='fa'?'زبان پرسش':'question language',en:'English',fa:'فارسی',de:'Deutsch',es:'Español',fr:'Français',ar:'العربية',zh:'中文',ja:'日本語'};
   append((lang==='fa'?'ترجیحات پاسخ مدل تنظیم شد: ':'Model answer preferences set: ')+styles[answerPreferences.style]+' / '+languages[answerPreferences.language]+(lang==='fa'?'؛ درخواست صریح بعدی اولویت دارد.':'; explicit requests take priority.'),'result');
   return;
  }
- const recall=NexusLiveMemory.recallRequest(message);
+ canRateAnswer=false;
+ let recall;
+ try{recall=NexusLiveMemory.recallRequest(message)}catch{append(t().failure,'error');return}
  if(recall){
   if($('source-panel').open&&$('source-excerpt').value.trim()){
    append(lang==='fa'?'برای بازیابی یادداشت‌ها، ابتدا منبع دستی را ببند.':'Close the manual source before recalling project notes.','error');return;
@@ -376,6 +395,7 @@ $('composer').onsubmit=async e=>{
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:recall?.query||message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
   pending.remove();const answer=show(result);
+  canRateAnswer=!excerpt&&result.kind==='model_draft'&&typeof result.text==='string'&&!!result.text.trim();
   // A checkpoint never includes a private source excerpt or artifact bytes.
   if(!excerpt&&result.kind==='workflow'&&result.summary?.all_planned_steps_succeeded===false){
    pendingWork={draft:message,summary:boundedSummary(answer)};
@@ -406,7 +426,7 @@ async function memoryAction(action){
  finally{memoryBusy(false)}
 }
 $('archive-save').onclick=()=>memoryAction(async(pass,current)=>{
- const raw=await NexusLiveMemory.seal($('project-title').value,$('project-notes').value,history,pass,checkpointForSave(),answerPreferences);
+ const raw=await NexusLiveMemory.seal($('project-title').value,$('project-notes').value,history,pass,checkpointForSave(),answerPreferences,answerFeedback);
  if(!current())return;
  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
  const link=document.createElement('a');link.href=url;link.download='nexus-project.nexus';link.click();
@@ -421,7 +441,7 @@ $('archive-file').onchange=()=>{
   if(file.size>NexusLiveMemory.MAX_FILE)throw Error('limit');
   const opened=await NexusLiveMemory.open(await file.text(),pass);
   if(!current())return;
-  epoch++;history=opened.history;failureHints=[];pendingWork=opened.checkpoint||null;answerPreferences=opened.preferences||{style:'standard',language:'auto'};$('source-excerpt').value='';$('source-panel').open=false;
+  epoch++;history=opened.history;failureHints=[];pendingWork=opened.checkpoint||null;answerPreferences=opened.preferences||{style:'standard',language:'auto'};answerFeedback=opened.feedback||[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;
   $('project-title').value=opened.title;$('project-notes').value=opened.notes;
   $('log').replaceChildren();$('message').value='';$('intro').hidden=history.length>0;
   for(const turn of history)append(turn.content,turn.role==='user'?'user':'result');
