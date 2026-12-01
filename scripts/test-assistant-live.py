@@ -208,6 +208,74 @@ class LiveAcceptance(unittest.TestCase):
         payload=json.dumps({"steps":[{"intent":"analyze_data","depends_on":[]}],"input":"1,2"})
         self.assertEqual(self.call("POST","/api/execute-plan",payload,origin="https://example.invalid")[0],403)
 
+    def test_self_review_revises_using_real_rust_gate(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self):
+                self.responses=iter([
+                    {"kind":"answer","text":"Uncorrected answer"},
+                    {"findings":[{"kind":"unsupported_claim","severity":"blocking","note":"Unsupported assertion","source_ids":[]}]},
+                    {"kind":"answer","text":"Revised answer with uncertainty"},
+                    {"findings":[]},
+                ])
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                return json.dumps(next(self.responses))
+        result=live.model_reply("fixture","Explain this",Fixture(),self_review=True)
+        self.assertEqual(result["text"],"Revised answer with uncertainty")
+        self.assertEqual(result["review"]["state"],"no_blocking_findings")
+        self.assertEqual(result["review"]["revisions"],1)
+        self.assertFalse(result["review"]["independent_verification"])
+        self.assertFalse(result["executed"])
+
+    def test_self_review_rejects_fake_source_and_preserves_original(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                return json.dumps({"findings":[{"kind":"uncertainty","severity":"warning","note":"Source","source_ids":["fake"]}]})
+        answer,review=live.review_answer("fixture","Question","Original draft",Fixture())
+        self.assertEqual(answer,"Original draft")
+        self.assertEqual(review["state"],"review_unavailable")
+        self.assertFalse(review["independent_verification"])
+
+    def test_self_review_budget_and_repeated_answer(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,revised): self.revised=revised;self.calls=0
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls+=1
+                if self.calls==2: return json.dumps({"kind":"answer","text":self.revised})
+                return json.dumps({"findings":[{"kind":"false_completion","severity":"warning","note":"No receipt","source_ids":[]}]})
+        fixture=Fixture("Revised")
+        answer,review=live.review_answer("fixture","Question","Original",fixture)
+        self.assertEqual(fixture.calls,3)
+        self.assertEqual(answer,"Revised")
+        self.assertEqual(review["state"],"unresolved_at_review_budget")
+        fixture=Fixture("Original")
+        answer,review=live.review_answer("fixture","Question","Original",fixture)
+        self.assertEqual(answer,"Original")
+        self.assertEqual(review["state"],"review_interrupted")
+
     def test_static_ui_and_scope(self):
         status,body,headers=self.call("GET","/")
         self.assertEqual(status,200)
