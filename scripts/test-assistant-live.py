@@ -164,6 +164,50 @@ class LiveAcceptance(unittest.TestCase):
         self.assertIsNone(fixture.history)
         self.assertEqual(result["context"]["selected_turns"],0)
 
+    def test_model_plan_binds_real_user_data_through_http(self):
+        class Fixture:
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                return json.dumps({"kind":"workflow","steps":[
+                    {"intent":"analyze_data","depends_on":[]},
+                    {"intent":"document_export","depends_on":[0]}]})
+        plan=live.model_reply("fixture","Please make a statistical document",Fixture())
+        self.assertEqual(plan["kind"],"model_plan")
+        self.assertEqual(plan["local_input_kind"],"numbers")
+        self.assertEqual(plan["summary"]["succeeded"],0)
+        status,body,_=self.call("POST","/api/execute-plan",json.dumps({
+            "steps":plan["local_plan"],"input":"۱۰، ۲۰، ۳۰"}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual(result["steps"][0]["output"]["mean"],20)
+        self.assertIn("Mean: 20",bytes(result["steps"][1]["output"]["artifact"]["bytes"]).decode())
+
+    def test_selected_text_is_literal_and_dependency_is_real(self):
+        steps=[{"intent":"read_file","depends_on":[]},{"intent":"document_export","depends_on":[0]}]
+        literal="<script>example</script> /etc/passwd"
+        status,body,_=self.call("POST","/api/execute-plan",json.dumps({"steps":steps,"input":literal}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertEqual(result["steps"][0]["output"]["content"],literal)
+        html=bytes(result["steps"][1]["output"]["artifact"]["bytes"]).decode()
+        self.assertIn("&lt;script&gt;example&lt;/script&gt;",html)
+        self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+
+    def test_selected_plan_rejects_external_actions_and_forged_arguments(self):
+        cases=[
+            ([{"intent":"email_send","depends_on":[]}],"text"),
+            ([{"intent":"run_code","depends_on":[]}],"print(1)"),
+            ([{"intent":"read_file","depends_on":[],"path":"/etc/passwd"}],"text"),
+            ([{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[True]}],"1,2"),
+            ([{"intent":"analyze_data","depends_on":[]}],"1,2 and send"),
+        ]
+        for steps,value in cases:
+            status,_,_=self.call("POST","/api/execute-plan",json.dumps({"steps":steps,"input":value}))
+            self.assertEqual(status,400)
+        payload=json.dumps({"steps":[{"intent":"analyze_data","depends_on":[]}],"input":"1,2"})
+        self.assertEqual(self.call("POST","/api/execute-plan",payload,origin="https://example.invalid")[0],403)
+
     def test_static_ui_and_scope(self):
         status,body,headers=self.call("GET","/")
         self.assertEqual(status,200)
