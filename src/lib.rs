@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actions;
+pub mod assistant_router;
 pub mod adapters;
 pub mod analysis;
 pub mod audit;
