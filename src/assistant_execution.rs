@@ -3,6 +3,7 @@
 use crate::assistant_router::{plan, Boundary, Capability, Intent};
 use crate::assistant_workflow::{Outcome, StepState, Workflow, WorkflowError};
 use serde::Serialize;
+use crate::assistant_coding::{patch, Edit, PatchResult, PatchError};
 use crate::assistant_science::{paired_sign, PairedResult, ScienceError};
 use crate::assistant_creative::{document, midi, Artifact, CreativeError, Note};
 use crate::assistant_media::{png_header, pcm_wav, MediaError, MediaInfo};
@@ -23,6 +24,7 @@ pub enum LocalInput<'a> {
     Wav(&'a [u8]),
     Document { title: &'a str, body: &'a str },
     Melody { bpm: u16, notes: &'a [Note] },
+    CodePatch { original: &'a str, edits: &'a [Edit] },
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -33,6 +35,7 @@ pub enum LocalOutput {
     Media { info: MediaInfo },
     PairedStatistics { result: PairedResult },
     Artifact { artifact: Artifact },
+    CodePatch { result: PatchResult },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -45,6 +48,7 @@ pub enum ToolError {
     InputLimit,
     InvalidNumber,
     Science(ScienceError),
+    Patch(PatchError),
     Media(MediaError),
     Creative(CreativeError),
     Workflow(WorkflowError),
@@ -110,6 +114,8 @@ impl LocalSession {
             (Intent::AnalyzeData, Capability::LocalData, LocalInput::Paired { before, after }) => paired_sign(before,after).map(|result| LocalOutput::PairedStatistics { result }).map_err(ToolError::Science),
             (Intent::DocumentExport, Capability::DocumentRenderer, LocalInput::Document { title, body }) => document(title,body).map(|artifact| LocalOutput::Artifact { artifact }).map_err(ToolError::Creative),
             (Intent::Music, Capability::MusicLab, LocalInput::Melody { bpm, notes }) => midi(bpm,notes).map(|artifact| LocalOutput::Artifact { artifact }).map_err(ToolError::Creative),
+            (Intent::CodeEdit, Capability::LocalCodeEditor, LocalInput::CodePatch { original, edits }) => patch(original,edits).map(|result| LocalOutput::CodePatch { result }).map_err(ToolError::Patch),
+            (Intent::CodeEdit, Capability::LocalCodeEditor, _) => Err(ToolError::InputMismatch),
             (Intent::DocumentExport, Capability::DocumentRenderer, _) | (Intent::Music, Capability::MusicLab, _) => Err(ToolError::InputMismatch),
             (Intent::ReadFile, Capability::LocalFiles, _)
             | (Intent::AnalyzeData, Capability::LocalData, _) => Err(ToolError::InputMismatch),
