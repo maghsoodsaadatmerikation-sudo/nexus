@@ -4,7 +4,8 @@ const locales={
  en:{local:'Local workspace',modelLocal:'Optional model · verify daemon isolation',draft:'Model draft · no tool execution',preview:'Suggested plan · not executed',clarification:'Question',heading:'What would you like to work on?',description:'Run local analysis, make a report or create a document. Use simple requests for local tools. An optional configured model can draft answers and preview plans.',report:'Data report',document:'Create document',analyze:'Analyze numbers',clear:'Clear',send:'Send',notice:'Temporary session. Up to eight recent turns are reused in this tab. Clear resets context. Downloads are explicit.',placeholder:'Report: 10, 20, 30',message:'Message',conversation:'Conversation',busy:'Working locally…',failure:'Could not complete the request. Use an example or check the local core.',complete:'Completed local steps',download:'Download file',count:'Count',min:'Minimum',max:'Maximum',mean:'Mean',examples:{report:'Report: 10, 20, 30',document:'Document: Write your text here.',analyze:'Analyze: 10, 20, 30'}},
  fa:{local:'محیط محلی',modelLocal:'مدل اختیاری · جداسازی شبکهٔ مدل را بررسی کن',draft:'پاسخ پیشنهادی مدل · بدون اجرای ابزار',preview:'برنامهٔ پیشنهادی · اجرا نشده',clarification:'پرسش',heading:'چه کاری انجام دهیم؟',description:'داده‌ها را تحلیل کن یا سند و گزارش بساز. درخواست ساده بنویس. مدل اختیاریِ پیکربندی‌شده می‌تواند پاسخ پیشنهادی و پیش‌نمایش برنامه تولید کند.',report:'گزارش داده',document:'ساخت سند',analyze:'تحلیل اعداد',clear:'پاک‌کردن',send:'ارسال',notice:'نشست موقت است؛ حداکثر هشت نوبت اخیر در همین برگه استفاده می‌شود. پاک‌کردن، زمینه را بازنشانی می‌کند.',placeholder:'گزارش: ۱۰، ۲۰، ۳۰',message:'پیام',conversation:'گفتگو',busy:'در حال پردازش محلی…',failure:'درخواست انجام نشد. از نمونه‌ها استفاده کن یا هستهٔ محلی را بررسی کن.',complete:'مراحل محلی تکمیل‌شده',download:'دانلود فایل',count:'تعداد',min:'کمینه',max:'بیشینه',mean:'میانگین',examples:{report:'گزارش: ۱۰، ۲۰، ۳۰',document:'سند: متن خود را اینجا بنویس.',analyze:'تحلیل: ۱۰، ۲۰، ۳۰'}}
 };
-let lang='en',epoch=0,busy=false,modelEnabled=false,history=[];
+let lang='en',epoch=0,busy=false,archiveBusy=false,modelEnabled=false,history=[];
+const memoryLabels={en:{'memory-label':'Project backup','memory-help':'Save recent context and project notes in an encrypted file. No automatic storage. Keep your passphrase separately.','project-label':'Project name','notes-label':'Project notes (not sent to model)','pass-label':'Passphrase (12+ characters)','archive-save':'Save encrypted file','archive-open':'Open and replace context',saved:'Encrypted download requested.',opened:'Context restored. Previous outputs are not re-verified.',failed:'Could not save or open the archive. Check the file and passphrase.'},fa:{'memory-label':'پشتیبان پروژه','memory-help':'زمینهٔ اخیر و یادداشت پروژه را در فایل رمزگذاری‌شده ذخیره کن. ذخیرهٔ خودکار ندارد. گذرواژه را جدا نگه دار.','project-label':'نام پروژه','notes-label':'یادداشت پروژه (برای مدل ارسال نمی‌شود)','pass-label':'گذرواژه (حداقل ۱۲ نویسه)','archive-save':'ذخیرهٔ فایل رمزگذاری‌شده','archive-open':'بازکردن و جایگزینی زمینه',saved:'درخواست دانلود رمزگذاری‌شده ارسال شد.',opened:'زمینه بازیابی شد؛ خروجی‌های پیشین مجدداً اعتبارسنجی نشده‌اند.',failed:'ذخیره یا بازیابی انجام نشد. فایل و گذرواژه را بررسی کن.'}};
 const utf8=new TextEncoder();
 const historySize=turns=>turns.reduce((n,t)=>n+utf8.encode(t.content).length,0);
 function remember(message,answer){
@@ -19,6 +20,7 @@ function localize(){
  document.documentElement.dir=lang==='fa'?'rtl':'ltr';
  for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
  $('local').textContent=modelEnabled?t().modelLocal:t().local;
+ for(const id of ['memory-label','memory-help','project-label','notes-label','pass-label','archive-save','archive-open'])$(id).textContent=memoryLabels[lang][id];
  $('language').textContent=lang==='en'?'فارسی':'English';
  $('message').placeholder=t().placeholder;
  $('message').setAttribute('aria-label',t().message);
@@ -59,10 +61,10 @@ function show(result){
  return lines.join('\n\n');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
-$('clear').onclick=()=>{epoch++;history=[];$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+$('clear').onclick=()=>{epoch++;history=[];$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
 for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
 $('composer').onsubmit=async e=>{
- e.preventDefault();if(busy)return;
+ e.preventDefault();if(busy||archiveBusy)return;
  const message=$('message').value.trim();if(!message)return;
  const current=++epoch;
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
@@ -75,6 +77,44 @@ $('composer').onsubmit=async e=>{
   pending.remove();const answer=show(result);remember(message,answer);
  }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
+};
+function memoryBusy(value){
+ archiveBusy=value;
+ $('archive-save').disabled=$('archive-open').disabled=value;
+ $('send').disabled=value||busy;
+}
+async function memoryAction(action){
+ if(busy||archiveBusy)return;
+ const generation=epoch,pass=$('archive-pass').value;
+ $('archive-pass').value='';$('memory-status').textContent='';
+ memoryBusy(true);
+ try{
+  await action(pass,()=>generation===epoch);
+ }catch{if(generation===epoch)$('memory-status').textContent=memoryLabels[lang].failed}
+ finally{memoryBusy(false)}
+}
+$('archive-save').onclick=()=>memoryAction(async(pass,current)=>{
+ const raw=await NexusLiveMemory.seal($('project-title').value,$('project-notes').value,history,pass);
+ if(!current())return;
+ const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;link.download='nexus-project.nexus';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('memory-status').textContent=memoryLabels[lang].saved;
+});
+$('archive-open').onclick=()=>{if(!busy&&!archiveBusy)$('archive-file').click()};
+$('archive-file').onchange=()=>{
+ const file=$('archive-file').files?.[0];$('archive-file').value='';
+ if(!file)return;
+ memoryAction(async(pass,current)=>{
+  if(file.size>NexusLiveMemory.MAX_FILE)throw Error('limit');
+  const opened=await NexusLiveMemory.open(await file.text(),pass);
+  if(!current())return;
+  epoch++;history=opened.history;
+  $('project-title').value=opened.title;$('project-notes').value=opened.notes;
+  $('log').replaceChildren();$('message').value='';$('intro').hidden=history.length>0;
+  for(const turn of history)append(turn.content,turn.role==='user'?'user':'result');
+  $('memory-status').textContent=memoryLabels[lang].opened;
+ });
 };
 localize();
 fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;localize()}).catch(()=>{});
