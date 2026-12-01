@@ -47,12 +47,43 @@ class LiveAcceptance(unittest.TestCase):
         self.assertIn("Mean: 20",html)
         self.assertEqual(headers["Cache-Control"],"no-store")
 
+    def test_natural_phrases_actual_core(self):
+        for message in ("Calculate the mean of 10, 20, 30","میانگین ۱۰، ۲۰، ۳۰ را حساب کن",
+                        "از ۱۰، ۲۰، ۳۰ گزارش بساز"):
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertEqual(result["steps"][0]["output"]["mean"],20)
+            self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Analyze 1, 2 and send email"}))[0],400)
+
+    def test_model_draft_and_plan_are_not_execution(self):
+        class Fixture:
+            def __init__(self,value):
+                self.value=value
+            def core(self,args):
+                return "Planner instruction"
+            def infer(self,model,message,instruction):
+                return json.dumps(self.value)
+        draft=live.model_reply("fixture","What is a mean?",Fixture({"kind":"answer","text":"Arithmetic average."}))
+        self.assertEqual(draft["kind"],"model_draft")
+        self.assertFalse(draft["executed"])
+        plan=live.model_reply("fixture","Send a message",Fixture({"kind":"workflow","steps":[{"intent":"email_send","depends_on":[]}]}))
+        self.assertEqual(plan["kind"],"model_plan")
+        self.assertFalse(plan["summary"]["all_planned_steps_succeeded"])
+        self.assertIsNone(plan["steps"][0]["output"])
+        with self.assertRaises(ValueError):
+            live.model_reply("fixture","Question",Fixture({"kind":"answer","text":"draft","executed":True}))
+
     def test_static_ui_and_scope(self):
         status,body,headers=self.call("GET","/")
         self.assertEqual(status,200)
         self.assertIn(b'id="composer"',body)
         self.assertIn("frame-ancestors 'none'",headers["Content-Security-Policy"])
         self.assertEqual(self.call("GET","/assistant-live.js")[0],200)
+        status,body,_=self.call("GET","/api/status")
+        self.assertEqual(status,200)
+        self.assertFalse(json.loads(body)["model_enabled"])
         self.assertEqual(self.call("GET","/Cargo.toml")[0],404)
         self.assertEqual(self.call("GET","/",host="example.invalid")[0],403)
 
