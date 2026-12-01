@@ -26,13 +26,14 @@ const locales={
 };
 let lang='en',epoch=0,busy=false,archiveBusy=false,modelEnabled=false,history=[];
 let recoveryEnabled=false,scientificSearchEnabled=false,encyclopediaSearchEnabled=false,failureHints=[];
+let inFlightDraft=null;
 let pendingWork=null,answerPreferences={style:'standard',language:'auto'},answerFeedback=[],canRateAnswer=false;
 function checkpointForSave(){
  const draft=$('message').value;
  if(draft.trim()){
   return {draft,summary:pendingWork?.draft===draft?pendingWork.summary:''};
  }
- return pendingWork;
+ return inFlightDraft||pendingWork;
 }
 function boundedSummary(value){
  if(typeof value!=='string')return '';
@@ -64,7 +65,7 @@ const utf8=new TextEncoder();
 const historySize=turns=>turns.reduce((n,t)=>n+utf8.encode(t.content).length,0);
 function remember(message,answer){
  // Keep complete pairs only; never retain artifact bytes or failed requests.
- if(!answer||utf8.encode(message).length>4096||utf8.encode(answer).length>4096){history=[];return}
+ if(!answer||utf8.encode(message).length>4096||utf8.encode(answer).length>4096)return;
  history.push({role:'user',content:message},{role:'assistant',content:answer});
  while(history.length>16||historySize(history)>16384)history.splice(0,2);
 }
@@ -89,6 +90,7 @@ function localize(){
  $('memory-help').textContent+=' '+(lang==='fa'?'بازخورد صریح «پاسخ خیلی طولانی بود» یا «پاسخ خیلی کوتاه بود» به تنظیم طول پاسخ‌های بعدی کمک می‌کند.':'Explicit feedback such as “That answer was too long” or “That answer was too short” adapts future answer length.');
  $('memory-help').textContent+=' '+(lang==='fa'?'برای تنظیم سبک مدل بنویس «از این به بعد کوتاه جواب بده» یا «تنظیمات پاسخ را بازنشانی کن».':'Set model style by saying “Always answer briefly” or “Reset answer preferences”.');
  $('memory-help').textContent+=' '+(lang==='fa'?'«یادآوری: موضوع» یادداشت‌های مرتبط را محلی پیدا می‌کند. «با توجه به یادداشت‌های پروژه: پرسش» فقط بخش‌های مرتبط را برای تحلیل به مدل فعال می‌فرستد.':'Recall: topic finds related notes locally. Based on project notes: question sends only related notes to the configured model for analysis.');
+ autoLabels();
  $('language').textContent=lang==='en'?'فارسی':'English';
  $('message').placeholder=t().placeholder;
  $('message').setAttribute('aria-label',t().message);
@@ -145,7 +147,7 @@ function planInput(div,result){
    pending.remove();
    label.remove();run.remove();
    append(output.input_message,'user');
-   const answer=show(output);remember(output.input_message,answer);
+   const answer=show(output);remember(output.input_message,answer);scheduleAutosave();
   }catch(error){
    if(current===epoch){
     pending.remove();append(failureMessage(error),'error');
@@ -365,8 +367,8 @@ function show(result){
  return lines.join('\n\n')+(recovery?'\n\n'+recovery:'');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
-$('clear').onclick=()=>{epoch++;activeRequest?.abort();history=[];failureHints=[];pendingWork=null;answerPreferences={style:'standard',language:'auto'};answerFeedback=[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
-for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
+$('clear').onclick=()=>{epoch++;activeRequest?.abort();lockAutosave();inFlightDraft=null;history=[];failureHints=[];pendingWork=null;answerPreferences={style:'standard',language:'auto'};answerFeedback=[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus();scheduleAutosave()};
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
  const message=$('message').value.trim();if(!message)return;
@@ -381,7 +383,7 @@ $('composer').onsubmit=async e=>{
   const effective=NexusLiveMemory.effectivePreferences(answerPreferences,answerFeedback);
   const styles={compact:lang==='fa'?'کوتاه':'brief',standard:lang==='fa'?'معمولی':'standard',detailed:lang==='fa'?'مفصل':'detailed'};
   append((lang==='fa'?'بازخورد ثبت شد. سبک مؤثر پاسخ‌های بعدی: ':'Feedback recorded. Effective style for future answers: ')+styles[effective.style],'result');
-  return;
+  scheduleAutosave();return;
  }
  const preference=NexusLiveMemory.preferenceRequest(message);
  if(preference){
@@ -392,7 +394,7 @@ $('composer').onsubmit=async e=>{
   const styles={compact:lang==='fa'?'کوتاه':'brief',standard:lang==='fa'?'معمولی':'standard',detailed:lang==='fa'?'مفصل':'detailed'};
   const languages={auto:lang==='fa'?'زبان پرسش':'question language',en:'English',fa:'فارسی',de:'Deutsch',es:'Español',fr:'Français',ar:'العربية',zh:'中文',ja:'日本語'};
   append((lang==='fa'?'ترجیحات پاسخ مدل تنظیم شد: ':'Model answer preferences set: ')+styles[answerPreferences.style]+' / '+languages[answerPreferences.language]+(lang==='fa'?'؛ درخواست صریح بعدی اولویت دارد.':'; explicit requests take priority.'),'result');
-  return;
+  scheduleAutosave();return;
  }
  canRateAnswer=false;
  let recall;
@@ -422,10 +424,13 @@ $('composer').onsubmit=async e=>{
  const excerpt=modelEnabled&&$('source-panel').open?$('source-excerpt').value.trim():'';
  $('source-excerpt').value='';$('source-panel').open=false;
  const current=++epoch;
+ inFlightDraft=excerpt?null:{draft:message,summary:lang==='fa'?'نتیجهٔ درخواست تأیید نشده است.':'Request completion is unconfirmed.'};
  for(const field of $('log').querySelectorAll('textarea,button[data-local-run]'))field.disabled=true;
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
  const submitted=append(message,'user');const pending=append(t().busy,'result');
  try{
+  if(recovery?.unlocked)await flushAutosave();
+  if(current!==epoch)return;
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:recall?.query||message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
   pending.remove();const answer=show(result);
@@ -452,11 +457,12 @@ $('composer').onsubmit=async e=>{
   }
   if(error?.message==='connection'||error?.message==='timeout')refreshStatus();
  }}
- finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
+ finally{busy=false;$('send').disabled=false;if(current===epoch){inFlightDraft=null;scheduleAutosave();$('message').focus()}}
 };
 function memoryBusy(value){
  archiveBusy=value;
  $('archive-save').disabled=$('archive-open').disabled=value;
+ for(const id of ['autosave-enable','autosave-restore','autosave-erase'])$(id).disabled=value;
  $('send').disabled=value||busy;
 }
 async function memoryAction(action){
@@ -485,17 +491,97 @@ $('archive-file').onchange=()=>{
   if(file.size>NexusLiveMemory.MAX_FILE)throw Error('limit');
   const opened=await NexusLiveMemory.open(await file.text(),pass);
   if(!current())return;
-  epoch++;history=opened.history;failureHints=[];pendingWork=opened.checkpoint||null;answerPreferences=opened.preferences||{style:'standard',language:'auto'};answerFeedback=opened.feedback||[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;
-  $('project-title').value=opened.title;$('project-notes').value=opened.notes;
-  $('log').replaceChildren();$('message').value='';$('intro').hidden=history.length>0;
-  for(const turn of history)append(turn.content,turn.role==='user'?'user':'result');
-  if(pendingWork){
-   $('message').value=pendingWork.draft;
-   if(pendingWork.summary)append((lang==='fa'?'وضعیت ذخیره‌شده (تأیید مجدد نشده):':'Saved status (not re-verified):')+'\n'+pendingWork.summary,'result');
-  }
+  lockAutosave();restoreContext(opened);
   $('memory-status').textContent=memoryLabels[lang].opened+(pendingWork?(lang==='fa'?' درخواست ناتمام در کادر پیام بازیابی شد؛ خودکار اجرا نمی‌شود.':' Unfinished request restored to composer; nothing was replayed.'):'');
  });
 };
+let recovery=null,autoTimer=null,autoGeneration=0,autoSaving=null;
+function autoLabels(){
+ const fa=lang==='fa';
+ $('autosave-controls').hidden=!globalThis.indexedDB||!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID;
+ $('autosave-help').textContent=fa?'ذخیرهٔ رمزگذاری‌شده روی همین دستگاه، اختیاری است. از گذرواژهٔ بالا استفاده کن. بازیابی، گفتگوی فعلی را جایگزین می‌کند. پاک‌کردن گفتگو ذخیرهٔ رمزگذاری‌شده را قفل می‌کند؛ برای حذف آن دکمهٔ حذف را بزن.':'Optional encrypted device autosave. Use the passphrase above. Restore replaces current context. Clear locks the saved copy; Delete removes it.';
+ $('autosave-enable').textContent=recovery?.unlocked?(fa?'قفل ذخیرهٔ خودکار':'Lock autosave'):(fa?'فعال‌سازی ذخیرهٔ خودکار':'Enable autosave');
+ $('autosave-restore').textContent=fa?'بازیابی ذخیرهٔ دستگاه':'Restore saved session';
+ $('autosave-erase').textContent=fa?'حذف ذخیرهٔ دستگاه':'Delete saved session';
+}
+function lockAutosave(){
+ ++autoGeneration;clearTimeout(autoTimer);autoTimer=null;
+ recovery?.lock();recovery=null;autoLabels();
+ $('autosave-status').textContent=lang==='fa'?'ذخیرهٔ خودکار قفل است.':'Autosave locked.';
+}
+function autoArgs(){return [$('project-title').value,$('project-notes').value,history,checkpointForSave(),answerPreferences,answerFeedback]}
+function scheduleAutosave(){
+ if(!recovery?.unlocked)return;
+ clearTimeout(autoTimer);
+ autoTimer=setTimeout(()=>{autoTimer=null;void flushAutosave()},650);
+}
+async function flushAutosave(){
+ if(!recovery?.unlocked)return;
+ clearTimeout(autoTimer);autoTimer=null;
+ const r=recovery,g=autoGeneration;
+ // Serialize saves. A change during an in-progress save triggers a new snapshot.
+ if(autoSaving)await autoSaving;
+ if(g!==autoGeneration||!r.unlocked)return;
+ const task=(async()=>{
+  try{
+   await r.save(...autoArgs());
+   if(g===autoGeneration)$('autosave-status').textContent=lang==='fa'?'آخرین تغییرات رمزگذاری و ذخیره شدند.':'Latest snapshot encrypted and saved.';
+  }catch{
+   if(g===autoGeneration){
+    lockAutosave();
+    $('autosave-status').textContent=lang==='fa'?'ذخیره ناموفق بود؛ نسخهٔ پیشین ممکن است باقی باشد.':'Save failed; an earlier encrypted copy may remain.';
+   }
+  }
+ })();
+ autoSaving=task;
+ try{await task}finally{if(autoSaving===task)autoSaving=null}
+}
+function restoreContext(opened){
+ epoch++;inFlightDraft=null;history=opened.history;failureHints=[];pendingWork=opened.checkpoint||null;answerPreferences=opened.preferences||{style:'standard',language:'auto'};answerFeedback=opened.feedback||[];canRateAnswer=false;
+ $('source-excerpt').value='';$('source-panel').open=false;
+ $('project-title').value=opened.title;$('project-notes').value=opened.notes;
+ $('log').replaceChildren();$('message').value='';$('intro').hidden=history.length>0;
+ for(const turn of history)append(turn.content,turn.role==='user'?'user':'result');
+ if(pendingWork){
+  $('message').value=pendingWork.draft;
+  if(pendingWork.summary)append((lang==='fa'?'وضعیت ذخیره‌شده (تأیید مجدد نشده):':'Saved status (not re-verified):')+'\n'+pendingWork.summary,'result');
+ }
+}
+$('autosave-enable').onclick=()=>{
+ if(recovery?.unlocked){lockAutosave();return}
+ memoryAction(async(pass,current)=>{
+  const r=new NexusLiveMemory.Recovery();
+  try{
+   await r.create(pass,...autoArgs());
+   if(!current()){r.lock();return}
+   recovery=r;++autoGeneration;autoLabels();
+   $('autosave-status').textContent=lang==='fa'?'ذخیرهٔ خودکار فعال شد.':'Encrypted autosave enabled.';
+  }catch{
+   r.lock();
+   $('autosave-status').textContent=lang==='fa'?'فعال‌سازی انجام نشد. اگر ذخیره‌ای وجود دارد، ابتدا آن را بازیابی کن.':'Could not enable. If a saved session exists, restore it first.';
+  }
+ });
+};
+$('autosave-restore').onclick=()=>memoryAction(async(pass,current)=>{
+ const r=new NexusLiveMemory.Recovery();
+ try{
+  const opened=await r.restore(pass);
+  if(!current()){r.lock();return}
+  lockAutosave();restoreContext(opened);recovery=r;++autoGeneration;autoLabels();
+  $('autosave-status').textContent=lang==='fa'?'بازیابی انجام شد؛ هیچ درخواستی اجرا نشد.':'Restored; no requests were replayed.';
+ }catch{r.lock();$('autosave-status').textContent=lang==='fa'?'بازیابی ناموفق بود.':'Restore failed.'}
+});
+$('autosave-erase').onclick=()=>memoryAction(async(pass,current)=>{
+ const r=recovery||new NexusLiveMemory.Recovery();
+ try{
+  clearTimeout(autoTimer);autoTimer=null;
+  await r.erase(pass);
+  if(current()){lockAutosave();$('autosave-status').textContent=lang==='fa'?'ذخیرهٔ دستگاه حذف شد.':'Saved session deleted.'}
+ }catch{$('autosave-status').textContent=lang==='fa'?'حذف انجام نشد.':'Delete failed.'}
+ finally{if(r!==recovery)r.lock()}
+});
+for(const id of ['message','project-title','project-notes'])$(id).addEventListener('input',scheduleAutosave);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flushAutosave()});
 let statusGeneration=0;
 async function refreshStatus(){
  if(pocket||!browserTools)return;

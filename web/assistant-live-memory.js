@@ -178,5 +178,34 @@ function recallRequest(message){
  if(!query||enc.encode(query).length>4096)fail();
  return {query,analyze:!['recall','یادآوری'].includes(match[1].toLowerCase())};
 }
-root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,recall,recallRequest,preferences,preferenceRequest,feedback,feedbackRequest,addFeedback,effectivePreferences,MAX_FILE});
+// Separate transactional database; never write into the Studio vault.
+class RecoveryStore extends S.IndexedStore{
+ async db(){return new Promise((resolve,reject)=>{
+  const r=indexedDB.open('nexus-live-recovery-v1',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('vault');
+  r.onsuccess=()=>resolve(r.result);r.onerror=r.onblocked=()=>reject(Error('storage'));
+ })}
+}
+class Recovery{
+ constructor(store=new RecoveryStore()){this.vault=new S.Vault(store)}
+ get unlocked(){return this.vault.unlocked}
+ lock(){this.vault.lock()}
+ async create(pass,...args){
+  await this.vault.create(pass);
+  try{await this.save(...args)}catch(error){this.lock();throw error}
+ }
+ async restore(pass){
+  try{
+   const data=await this.vault.unlock(pass);
+   // An interrupted initial creation may leave an authenticated empty vault.
+   return data.projects.length?unpack(data):{title:'Local project',notes:'',history:[]};
+  }catch(error){this.lock();throw error}
+ }
+ async save(...args){await this.vault.save(snapshot(...args))}
+ async erase(pass){
+  if(!this.unlocked)await this.vault.unlock(pass);
+  await this.vault.erase();
+ }
+}
+root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,recall,recallRequest,preferences,preferenceRequest,feedback,feedbackRequest,addFeedback,effectivePreferences,Recovery,MAX_FILE});
 })(globalThis);

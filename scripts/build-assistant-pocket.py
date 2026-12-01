@@ -8,7 +8,8 @@ import re
 
 ROOT=Path(__file__).resolve().parents[1]
 SCRIPTS=("studio-core.js","assistant-live-memory.js","assistant-pocket.js","assistant-live.js")
-MAX_BYTES=100_000
+# Allow the shared encrypted recovery UI while keeping a strict portable size cap.
+MAX_BYTES=120_000
 
 def build():
     html=(ROOT/"web/assistant-live.html").read_text(encoding="utf-8")

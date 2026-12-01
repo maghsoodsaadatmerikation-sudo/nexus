@@ -112,3 +112,42 @@ test('encrypted feedback persists without response content and old backups still
  const old=await M.seal('Project A','',history,pass,null,p);
  assert.equal((await M.open(old,pass)).feedback,undefined);
 });
+
+test('device recovery uses encrypted transactional storage and never replaces an existing vault on create',async()=>{
+ let raw=null;
+ const store={read:async()=>raw,commit:async(expected,next,guard)=>{
+  if(!guard())throw Error('locked');
+  if((raw?JSON.parse(raw).revision:null)!==expected)throw Error('conflict');
+  raw=next;
+ }};
+ const a=new M.Recovery(store),b=new M.Recovery(store);
+ const pending={draft:'Unfinished request',summary:'No verified result'};
+ await a.create(pass,'Project A','Private notes',history,pending,{style:'compact',language:'fa'},[]);
+ assert(!raw.includes('Private notes'));
+ assert(!raw.includes('Unfinished request'));
+ await assert.rejects(b.create(pass,'Other project','',[]));
+ a.lock();assert.equal(a.unlocked,false);
+ await assert.rejects(a.save('Project A','',history));
+ await assert.rejects(b.restore('incorrect password'));
+ assert.deepEqual((await b.restore(pass)).checkpoint,pending);
+ await b.save('Project A','Changed notes',history,null);
+ b.lock();
+ assert.equal((await a.restore(pass)).notes,'Changed notes');
+ await a.erase();assert.equal(raw,null);
+ assert.equal(a.unlocked,false);
+});
+test('concurrent recovery writers cannot silently overwrite a newer revision',async()=>{
+ let raw=null;
+ const store={read:async()=>raw,commit:async(expected,next,guard)=>{
+  if(!guard())throw Error('locked');
+  if((raw?JSON.parse(raw).revision:null)!==expected)throw Error('conflict');
+  raw=next;
+ }};
+ const a=new M.Recovery(store),b=new M.Recovery(store);
+ await a.create(pass,'Project A','',history);
+ await b.restore(pass);
+ await a.save('Project A','newer',history);
+ await assert.rejects(b.save('Project A','stale',history),/conflict/);
+ assert.equal(b.unlocked,false);
+ assert.equal((await b.restore(pass)).notes,'newer');
+});
