@@ -74,5 +74,31 @@ class AdapterTests(unittest.TestCase):
             with self.assertRaises(bridge.BridgeError):
                 bridge.infer(model, text, "fixed", forbidden)
 
+    def test_exact_benchmark_checks_types_duplicates_and_no_extra_keys(self):
+        for raw in ('{"answer":true}','{"answer":1.0}','{"answer":1,"answer":1}','{"answer":1,"other":2}'):
+            self.assertFalse(bridge.benchmark_matches(raw,1))
+        self.assertTrue(bridge.benchmark_matches('{"answer":1}',1))
+        self.assertTrue(bridge.benchmark_matches('{"answer":false}',False))
+
+    def test_benchmark_measures_only_fixed_probes_and_does_not_change_routing(self):
+        answers={q:a for _,_,q,a in bridge.BENCHMARK_PROBES}
+        calls=[]
+        def fixture(model, question, instruction):
+            calls.append((model,question))
+            self.assertEqual(instruction,bridge.BENCHMARK_INSTRUCTION)
+            if model=="unavailable":
+                raise bridge.BridgeError("offline")
+            return json.dumps({"answer":answers[question]},ensure_ascii=False)
+        out=bridge.benchmark(["local","unavailable"],fixture,clock=lambda:1.0)
+        self.assertFalse(out["routing_changed"])
+        self.assertEqual(out["reports"][0]["passed"],len(answers))
+        self.assertEqual(out["reports"][1]["unavailable"],len(answers))
+        self.assertIsNone(out["reports"][1]["median_completed_ms"])
+        self.assertEqual(len(calls),2*len(answers))
+        self.assertNotIn("question",out["reports"][0]["probes"][0])
+        for models in (["x","x:latest"],["cloud-model"],["bad model"],[]):
+            with self.assertRaises(bridge.BridgeError):
+                bridge.benchmark(models,fixture)
+
 if __name__ == "__main__":
     unittest.main()

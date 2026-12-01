@@ -372,7 +372,7 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(receipt["basis"],"configured_specialization")
             self.assertFalse(receipt["quality_assessed"])
         for message in ("Explain sleep","Translate write a Python function","Do not write a Python function",
-                        "Write a Python function "+"x"*4100",'Write a Python function "example"'):
+                        "Write a Python function "+"x"*4100,'Write a Python function "example"'):
             self.assertEqual(live.choose_local_model(message,"general","coding")[0],"general")
         self.assertEqual(live.choose_local_model("Write a Python function","general")[0],"general")
         class Fixture:
