@@ -7,6 +7,7 @@ on:
       - 'examples/assistant_*.rs'
       - 'scripts/*assistant-local-model.py'
       - 'scripts/test-assistant-agent.py'
+      - 'scripts/test-assistant-unified.py'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/assistant-core.yml'
@@ -26,3 +27,5 @@ jobs:
       - run: cargo run --locked --example assistant_model_bridge -- --instruction
       - run: python3 scripts/test-assistant-local-model.py
       - run: python3 scripts/test-assistant-agent.py
+      - run: python3 scripts/test-assistant-unified.py
+      - run: cargo test --locked
