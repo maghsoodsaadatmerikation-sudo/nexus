@@ -18,6 +18,13 @@ export function reviewAssistantWorkflow(input,{enabled=false,isolated=false,expe
   if(!o||['project_id','workflow_id','run_id','plan_sha256'].some(k=>o[k]!==scope[k]))throw Error('step-scope-mismatch');
  }
  const recovery=reviewWorkflowRecovery(input.plan.steps,input.step_observations,on);
+ // Bind evidence to the exact workflow, not just its project/run/plan.
+ const checkEvidence=(observations,expected)=>{
+  if(!Array.isArray(observations)||observations.length>60)throw Error('invalid-outcome-input');
+  if(observations.some(o=>!o||['project_id','workflow_id','run_id','plan_sha256'].some(k=>o[k]!==expected?.[k])))throw Error('evidence-scope-mismatch');
+ };
+ checkEvidence(input.evidence,scope);
+ if(input.prior_run!==undefined)checkEvidence(input.prior_run?.observations,input.prior_run?.scope);
  const outcome=evaluateWorkflowOutcome(scope,input.criteria,input.evidence,on);
  const revision=input.prior_run===undefined?null:reviewOutcomeRevision(input.prior_run,{scope,observations:input.evidence},input.criteria,on);
  const unresolved=recovery.items.filter(i=>i.disposition!=='reported_success');
