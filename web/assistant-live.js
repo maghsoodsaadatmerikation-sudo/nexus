@@ -20,6 +20,10 @@ function localize(){
  document.documentElement.dir=lang==='fa'?'rtl':'ltr';
  for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
  $('local').textContent=modelEnabled?t().modelLocal:t().local;
+ $('source-panel').hidden=!modelEnabled;
+ $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
+ $('source-help').textContent=lang==='fa'?'گزیدهٔ منبع همراه پرسش برای مدل پیکربندی‌شده ارسال می‌شود. تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'The excerpt is sent with your question to the configured model. Exact quotes are checked, not factual accuracy.';
+ $('source-excerpt').setAttribute('aria-label',lang==='fa'?'گزیدهٔ منبع':'Source excerpt');
  for(const id of ['memory-label','memory-help','project-label','notes-label','pass-label','archive-save','archive-open'])$(id).textContent=memoryLabels[lang][id];
  $('language').textContent=lang==='en'?'فارسی':'English';
  $('message').placeholder=t().placeholder;
@@ -90,6 +94,16 @@ function showReview(review){
  append([line,...notes].join('\n'),'result');
 }
 function show(result){
+ if(result.kind==='grounded_draft'&&result.independent_verification===false&&Array.isArray(result.report?.claims)){
+  const fa=lang==='fa',lines=[fa?'تحلیل پیشنهادی منبع؛ اعتبار ادعاها مستقلاً تأیید نشده است.':'Source-grounded draft; claims are not independently verified.'];
+  for(const claim of result.report.claims){
+   lines.push(claim.text);
+   lines.push(claim.status==='exact_quote_matched'?(fa?'نقل‌قول مطابق متن ارسالی':'Exact quote matched'):(fa?'بدون استناد':'No citation'));
+   for(const cite of claim.citations)lines.push('['+cite.source_id+'] “'+cite.quote+'”');
+  }
+  append(lines.join('\n\n'),'result');
+  return null; // No excerpt or grounded draft is added to conversational history.
+ }
  if(result.context&&Number.isInteger(result.context.selected_turns)&&Number.isInteger(result.context.available_turns)){
   const info=result.context;
   append(lang==='fa'?'زمینهٔ انتخاب‌شده برای مدل: '+info.selected_turns+' از '+info.available_turns+' نوبت':'Selected model context: '+info.selected_turns+' of '+info.available_turns+' turns','result');
@@ -111,21 +125,23 @@ function show(result){
  return lines.join('\n\n');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
-$('clear').onclick=()=>{epoch++;history=[];$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+$('clear').onclick=()=>{epoch++;history=[];$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
 for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
  const message=$('message').value.trim();if(!message)return;
+ const excerpt=modelEnabled&&$('source-panel').open?$('source-excerpt').value.trim():'';
+ $('source-excerpt').value='';$('source-panel').open=false;
  const current=++epoch;
  for(const field of $('log').querySelectorAll('textarea,button[data-local-run]'))field.disabled=true;
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
  append(message,'user');const pending=append(t().busy,'result');
  try{
-  const response=await fetch('/api/local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history}),cache:'no-store'});
+  const response=await fetch(excerpt?'/api/grounded':'/api/local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(excerpt?{question:message,excerpt}:{message,history}),cache:'no-store'});
   if(!response.ok)throw Error('failed');
   const result=await response.json();
   if(current!==epoch)return;
-  pending.remove();const answer=show(result);remember(message,answer);
+  pending.remove();const answer=show(result);if(excerpt){history=[]}else{remember(message,answer)}
  }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };
@@ -160,7 +176,7 @@ $('archive-file').onchange=()=>{
   if(file.size>NexusLiveMemory.MAX_FILE)throw Error('limit');
   const opened=await NexusLiveMemory.open(await file.text(),pass);
   if(!current())return;
-  epoch++;history=opened.history;
+  epoch++;history=opened.history;$('source-excerpt').value='';$('source-panel').open=false;
   $('project-title').value=opened.title;$('project-notes').value=opened.notes;
   $('log').replaceChildren();$('message').value='';$('intro').hidden=history.length>0;
   for(const turn of history)append(turn.content,turn.role==='user'?'user':'result');

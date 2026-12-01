@@ -276,6 +276,41 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(answer,"Original")
         self.assertEqual(review["state"],"review_interrupted")
 
+    def test_grounded_draft_validates_quotes_through_rust(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,proposal): self.proposal=proposal
+            def core(self,args,payload=None):
+                if payload is None: return "Research instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("grounding rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.prompt=json.loads(message)
+                return json.dumps(self.proposal,ensure_ascii=False)
+        fixture=Fixture({"claims":[{"text":"نتیجه محدود است","citations":[{"source_id":"s1","quote":"داده‌های پژوهش"}]},
+                                    {"text":"An interpretation","citations":[]}]})
+        result=live.grounded_reply("fixture","What does this say?","مقدمه: داده‌های پژوهش محدودند.",fixture)
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(result["report"]["claims"][0]["status"],"exact_quote_matched")
+        self.assertEqual(result["report"]["claims"][1]["status"],"no_citation")
+        self.assertEqual(fixture.prompt["sources"][0]["id"],"s1")
+        self.assertIn("entailment_and_source_quality_unverified",result["report"]["verification"])
+        for citation in [{"source_id":"fake","quote":"داده‌های پژوهش"},{"source_id":"s1","quote":"invented"}]:
+            fixture.proposal={"claims":[{"text":"Claim","citations":[citation]}]}
+            with self.assertRaises(fixture.BridgeError):
+                live.grounded_reply("fixture","Question","داده‌های پژوهش",fixture)
+
+    def test_grounded_endpoint_requires_valid_input_and_configured_model(self):
+        payload=json.dumps({"question":"Question","excerpt":"Source excerpt"})
+        self.assertEqual(self.call("POST","/api/grounded",payload)[0],503)
+        self.assertEqual(self.call("POST","/api/grounded",payload,origin="https://example.invalid")[0],403)
+        for data in [{"question":"Q","excerpt":""},{"question":"Q","excerpt":"x"*10001},
+                     {"question":"Q","excerpt":"text","sources":[{"id":"fake"}]}]:
+            self.assertEqual(self.call("POST","/api/grounded",json.dumps(data))[0],400)
+
     def test_static_ui_and_scope(self):
         status,body,headers=self.call("GET","/")
         self.assertEqual(status,200)
