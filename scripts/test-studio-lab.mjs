@@ -19,6 +19,18 @@ ok(()=>assert.deepEqual(abstracts.map(x=>[x.url,x.kind]),[
 ]));
 ok(()=>assert(abstracts[0].excerpt.includes('Methods Synthetic abstract.')&&!abstracts[0].excerpt.includes('<b>')));
 ok(()=>assert.throws(()=>L.results('europepmc',{},'sleep')));
+const messy=L.results('crossref',{message:{items:[
+ {DOI:'10.1234/'+ 'x'.repeat(220),title:['Too long']},
+ {DOI:'10.1234/../fake',title:['Ambiguous path']},
+ {DOI:'10.1234/\ud800',title:['Invalid Unicode']},
+ {DOI:'10.1234/valid',title:'Not an array'},
+ {DOI:'10.1234/a%23b',title:['Valid paper'],author:[null,{family:'Reader'}]}
+]}},'topic');
+ok(()=>assert.equal(messy.length,1));
+ok(()=>assert.equal(messy[0].title,'Valid paper'));
+ok(()=>assert.equal(messy[0].url,'https://doi.org/10.1234/a%2523b'));
+ok(()=>assert.equal(messy[0].kind,'bibliographic-metadata-only'));
+ok(()=>assert.equal(L.results('wikipedia',{query:{pages:{a:null,b:{pageid:2,title:'Good',extract:'Excerpt'}}}},'topic').length,1));
 const searchHosts=[];
 const broader=await L.researchPlan('all','sleep','en',undefined,undefined,async(url,options)=>{
  const host=new URL(url).host;searchHosts.push(host);

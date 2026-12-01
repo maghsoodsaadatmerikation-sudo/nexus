@@ -16,6 +16,17 @@ function testUnified(review){
  eq(review({...input,plan:{...plan,steps:[{...plan.steps[0],effect:'external_write'},plan.steps[1]]}},on).priority,'review_plan_boundaries');
  eq(review({...input,step_observations:[step('b','succeeded')]},on).priority,'reconcile_execution_status');
  eq(review({...input,step_observations:[step('a','succeeded'),step('b','failed')]},on).priority,'review_unfinished_steps');
+ const failedChild=review({...input,step_observations:[step('a','failed'),step('b','failed')]},on);
+ eq(failedChild.priority,'reconcile_execution_status');
+ eq(failedChild.recovery.items.map(i=>i.disposition),['review_retry','inconsistent_observation']);
+ eq(failedChild.recovery.items[1].unresolved_dependencies,['a']);
+ const cancelled=review({...input,step_observations:[step('a','succeeded'),step('b','cancelled')]},on);
+ eq(cancelled.priority,'reconcile_execution_status');
+ eq(cancelled.recovery.items[1].disposition,'reconcile_before_action');
+ eq(cancelled.execution_authorized,false);
+ const parallel={...plan,steps:[...plan.steps,{id:'c',needs:[],effect:'local_compute',success_criteria:'check'}]};
+ const independent=review({...input,plan:parallel,step_observations:[step('a','failed'),step('b','queued'),step('c','queued')]},on);
+ eq(independent.recovery.items.map(i=>i.disposition),['review_retry','wait_for_dependencies','review_next_step']);
  eq(review({...input,evidence:[]},on).priority,'review_outcome_evidence');
  eq(review({...input,evidence:[receipt(scope,'fail')]},on).priority,'review_outcome_evidence');
  const prior={...scope,run_id:'prior'};
@@ -34,6 +45,9 @@ function testUnified(review){
  reject(()=>review({...input,step_observations:[{...step('a','succeeded'),run_id:'other'}]},on),'step-scope-mismatch');
  reject(()=>review({...input,step_observations:[{...step('a','succeeded'),workflow_id:'other'}]},on),'step-scope-mismatch');
  reject(()=>review({...input,scope:{...scope,plan_sha256:'bad'}},on),'invalid-review-scope');
+ reject(()=>review({...input,evidence:[{...receipt(scope,'pass'),workflow_id:'other'}]},on),'evidence-scope-mismatch');
+ reject(()=>review({...input,evidence:[{...receipt(scope,'pass'),workflow_id:undefined}]},on),'evidence-scope-mismatch');
+ reject(()=>review({...bad,prior_run:{scope:prior,observations:[{...receipt(prior,'pass'),workflow_id:'other'}]}},on),'evidence-scope-mismatch');
  reject(()=>review({...bad,experience:{...experience,revision:0}},recall),'recall-scope-mismatch');
  reject(()=>review({...input,prior_run:{scope,observations:input.evidence}},on),'comparison-scope-mismatch');
  reject(()=>review(input,{enabled:true,experienceEnabled:1}),'invalid-options');
