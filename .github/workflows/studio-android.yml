@@ -73,15 +73,25 @@ jobs:
           "$sdk_bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install emulator platform-tools "$image"
           test -c /dev/kvm
           sudo chmod a+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nexus-studio-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           printf 'no\n' | "$sdk_bin/avdmanager" create avd --name nexus_studio_api36 --package "$image"
-          "$ANDROID_HOME/emulator/emulator" -avd nexus_studio_api36 -no-window -no-audio \
-            -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader_indirect \
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd nexus_studio_api36 -port 5554 \
+            -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics \
+            -gpu swiftshader_indirect -memory 2048 -cores 2 -partition-size 2048 -accel on \
             > "$RUNNER_TEMP/nexus-studio-emulator.log" 2>&1 &
           guest_pid=$!
-          trap 'kill "$guest_pid" 2>/dev/null || true' EXIT
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          timeout 240 adb wait-for-device
-          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          trap 'tail -n 100 "$RUNNER_TEMP/nexus-studio-emulator.log"; kill "$guest_pid" 2>/dev/null || true' EXIT
+          for i in {1..100}; do
+            kill -0 "$guest_pid"
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" == 1 ]]; then
+              break
+            fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
           adb shell input keyevent 82
           adb install "$RUNNER_TEMP/android-artifacts/NEXUS-Studio-Test.apk"
           adb logcat -c
