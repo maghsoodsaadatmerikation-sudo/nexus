@@ -64,7 +64,7 @@ function localize(){
  document.documentElement.dir=lang==='fa'?'rtl':'ltr';
  for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
  $('local').textContent=pocket?(lang==='fa'?'ابزارهای آفلاین مرورگر · بدون مدل مولد':'Browser-only offline tools · no generative model'):modelEnabled?t().modelLocal:t().local;
- if(pocket){$('description').textContent=lang==='fa'?'بدون اینترنت تحلیل عددی و سند متنی بساز. این نسخه مدل زبانی ندارد.':'Analyze numbers and create text documents without internet. This edition has no language model.';$('memory-panel').hidden=!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID}
+ if(pocket){$('description').textContent=lang==='fa'?'بدون اینترنت داده‌ها را تحلیل و مقایسه کن یا سند متنی بساز. این نسخه مدل زبانی ندارد.':'Analyze and compare numeric datasets or create text documents without internet. This edition has no language model.';$('memory-panel').hidden=!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID}
  if(recoveryEnabled)$('notice').textContent+=' '+(lang==='fa'?'فقط نوع و علت خطاهای اخیر تا پاک‌کردن همین برگه نگه داشته می‌شود.':'Only recent error types and reasons stay in this tab until cleared.');
  if(encyclopediaSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'می‌توانی مستقیماً بخواهی موضوعی را در ویکی‌پدیا جست‌وجو کند؛ فقط عبارت جستجو ارسال می‌شود.':'Ask to search Wikipedia for a topic; only the search phrase is sent to Wikipedia.');
  if(scientificSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی آنلاین، «جستجوی مقاله: موضوع» یا «جستجوی چکیده: موضوع» بنویس؛ فقط عبارت جستجو به Europe PMC ارسال می‌شود.':'For online research, type Search papers: topic or Search abstracts: topic; only the query is sent to Europe PMC.');

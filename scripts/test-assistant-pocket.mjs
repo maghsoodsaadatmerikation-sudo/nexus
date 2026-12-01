@@ -51,3 +51,13 @@ test('multi-tool chat provides inline results and only exports when requested',(
  assert.throws(()=>P.run('Analyze: 1,2\nNotes:'));
  assert.throws(()=>P.run('Report: 1,2 and send email\nNotes: x'));
 });
+
+test('offline grouped statistics match labeled input without creating files',()=>{
+ const result=P.run('مقایسه داده‌ها:\nالف: ۱۰،۲۰،۳۰\nب: ۴۰،۵۰،۶۰');
+ assert.deepEqual(result.dataset_labels,['الف','ب']);
+ assert.deepEqual(result.steps.map(s=>s.output.mean),[20,50]);
+ assert.equal(result.summary.succeeded,2);
+ assert.ok(result.steps.every(s=>s.output.kind==='statistics'&&!s.depends_on.length));
+ assert.deepEqual(P.run('Compare datasets:\nA: 1,2\nB: 3,4').steps.map(s=>s.output.mean),[1.5,3.5]);
+ for(const q of ['Compare datasets:\nA: 1\nA: 2','Compare datasets:\nA: 1\nB: NaN','Compare datasets:\nA: 1\nB: 2 and send email','Compare datasets:\nA: '+Array(2501).fill('1').join(',')+'\nB: '+Array(2500).fill('2').join(',')])assert.throws(()=>P.run(q));
+});

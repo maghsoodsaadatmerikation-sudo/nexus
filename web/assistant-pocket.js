@@ -56,8 +56,29 @@ function artifact(title,body){
  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>'+escapeHtml(title)+'</title><style>body{font:16px/1.6 system-ui;max-width:760px;margin:32px auto;padding:16px}p{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1 dir="auto">'+escapeHtml(title)+'</h1><p dir="auto">'+escapeHtml(body)+'</p></body></html>';
  return {kind:'artifact',artifact:{filename:'document.html',mime:'text/html; charset=utf-8',bytes:Array.from(encoder.encode(html))}};
 }
+// Same explicit labeled-data format as the local server. Validate every
+// dataset before returning any result. No model or network dependency.
+function grouped(message){
+ const lines=message.trim().split(/\r?\n/u);
+ if(!/^(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?$/iu.test(lines[0]))return null;
+ if(lines.length<3||lines.length>7)fail();
+ const labels=[],steps=[];
+ let count=0;
+ for(const line of lines.slice(1)){
+  const m=/^([^:：]{1,120})[:：][ \t]*(.+)$/u.exec(line);
+  if(!m)fail();
+  const label=m[1].trim();
+  if(!label||encoder.encode(label).length>240||/[\u0000-\u001f\u007f-\u009f]/u.test(label)||labels.includes(label))fail();
+  const output=statistics(m[2].trim());
+  count+=output.count;if(count>5000)fail();
+  labels.push(label);
+  steps.push({index:steps.length,intent:'analyze_data',depends_on:[],state:'succeeded',output});
+ }
+ return {kind:'workflow',execution_engine:'browser_deterministic',dataset_labels:labels,steps,summary:{total:steps.length,succeeded:steps.length,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:true}};
+}
 function run(message,history=[]){
  if(typeof message!=='string'||encoder.encode(message).length>MAX)fail();
+ const groups=grouped(message);if(groups)return groups;
  let request;
  if(followups.has(message.trim().toLowerCase().replace(/[؟?! .]+$/u,''))){
   if(!Array.isArray(history)||history.length<2||history.length>16||history.length%2)fail();
