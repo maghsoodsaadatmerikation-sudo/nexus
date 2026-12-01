@@ -1,6 +1,7 @@
 //! Local CLI bridge to the assistant core. No model or network dependency here.
 use nexus_constitutional_core::assistant_execution::LocalInput;
 use nexus_constitutional_core::assistant_interface::{start, AssistantResponse};
+use nexus_constitutional_core::assistant_workflow::StepState;
 use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
 use serde::Deserialize;
 use nexus_constitutional_core::assistant_review::{ReviewSession, REVIEW_INSTRUCTION};
@@ -32,6 +33,17 @@ enum Selection {
     ReportFrom { step: usize, source: usize, title: String },
     ReportAll { step: usize, title: String },
     CodePatch { step: usize, original: String, edits: Vec<nexus_constitutional_core::assistant_coding::Edit> },
+}
+
+impl Selection {
+    fn index(&self) -> usize {
+        match self {
+            Self::Text { step, .. } | Self::Numbers { step, .. }
+            | Self::Paired { step, .. } | Self::Document { step, .. }
+            | Self::Melody { step, .. } | Self::ReportFrom { step, .. }
+            | Self::ReportAll { step, .. } | Self::CodePatch { step, .. } => *step,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -89,7 +101,9 @@ fn run() -> Result<(), &'static str> {
     }
     let research=args.len()==1 && args[0]=="--research";
     let review=args.len()==1 && args[0]=="--review";
-    if !args.is_empty() && !review && !research { return Err("unsupported arguments"); }
+    // Host-only opt-in flag; never accepted from a model proposal or HTTP body.
+    let independent=args.len()==1 && args[0]=="--continue-independent";
+    if !args.is_empty() && !review && !research && !independent { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
         .map_err(|_| "input error")?;
@@ -109,33 +123,57 @@ fn run() -> Result<(), &'static str> {
         AssistantResponse::Session(mut session) => {
             // Merely proposing a workflow never executes any step.
             // The entire explicit host-selected sequence is supplied separately.
-            // Fail on the first invalid step; do not silently retry or continue.
-            for selected in req.selected.into_iter().chain(req.sequence) {
-                match selected {
+            // Strict mode retains fail-fast semantics. Host opt-in can sort
+            // selected operations topologically and preserve independent results.
+            let mut selections: Vec<_> = req.selected.into_iter().chain(req.sequence).collect();
+            if independent {
+                let count = session.view().map_err(|_| "invalid workflow state")?.len();
+                selections.sort_by_key(Selection::index);
+                if selections.iter().any(|s| s.index() >= count)
+                    || selections.windows(2).any(|s| s[0].index() == s[1].index()) {
+                    return Err("invalid or duplicate selected step");
+                }
+            }
+            for selected in selections {
+                let index = selected.index();
+                if independent {
+                    let state = session.view().map_err(|_| "invalid workflow state")?[index].state;
+                    // Dependencies must succeed; an absent selection stays pending.
+                    // Unavailable/external tools never receive their supplied input.
+                    if state != StepState::ReadyForReview { continue; }
+                }
+                let attempt = match selected {
                     Selection::Text { step, text } => {
-                        session.submit(step, LocalInput::Text(&text)).map_err(|_| "local tool rejected input")?;
+                        session.submit(step, LocalInput::Text(&text)).map(|_| ()).map_err(|_| "local tool rejected input")
                     }
                     Selection::Numbers { step, values } => {
-                        session.submit(step, LocalInput::Numbers(&values)).map_err(|_| "local tool rejected input")?;
+                        session.submit(step, LocalInput::Numbers(&values)).map(|_| ()).map_err(|_| "local tool rejected input")
                     }
                     Selection::Paired { step, before, after } => {
-                        session.submit(step, LocalInput::Paired { before:&before, after:&after }).map_err(|_| "paired analysis rejected input")?;
+                        session.submit(step, LocalInput::Paired { before:&before, after:&after }).map(|_| ()).map_err(|_| "paired analysis rejected input")
                     }
                     Selection::Document { step, title, body } => {
-                        session.submit(step, LocalInput::Document {title:&title, body:&body}).map_err(|_| "local tool rejected input")?;
+                        session.submit(step, LocalInput::Document {title:&title, body:&body}).map(|_| ()).map_err(|_| "local tool rejected input")
                     }
                     Selection::Melody { step, bpm, notes } => {
-                        session.submit(step, LocalInput::Melody {bpm, notes:&notes}).map_err(|_| "local tool rejected input")?;
+                        session.submit(step, LocalInput::Melody {bpm, notes:&notes}).map(|_| ()).map_err(|_| "local tool rejected input")
                     }
                     Selection::CodePatch { step, original, edits } => {
-                        session.submit(step, LocalInput::CodePatch {original:&original,edits:&edits}).map_err(|_| "source patch rejected")?;
+                        session.submit(step, LocalInput::CodePatch {original:&original,edits:&edits}).map(|_| ()).map_err(|_| "source patch rejected")
                     }
                     Selection::ReportFrom { step, source, title } => {
-                        session.report_from(step, source, &title).map_err(|_| "local report rejected dependency")?;
+                        session.report_from(step, source, &title).map(|_| ()).map_err(|_| "local report rejected dependency")
                     }
                     Selection::ReportAll { step, title } => {
-                        session.report_all(step, &title).map_err(|_| "combined report rejected dependencies")?;
+                        session.report_all(step, &title).map(|_| ()).map_err(|_| "combined report rejected dependencies")
                     }
+                };
+                if let Err(message) = attempt {
+                    if !independent { return Err(message); }
+                    // A rejected local operation has no successful output.
+                    // Mark it failed; the graph blocks descendants automatically.
+                    // Never retry, substitute a tool, or grant authority.
+                    session.abandon(index).map_err(|_| "could not record failed step")?;
                 }
             }
             let view = session.view().map_err(|_| "invalid workflow state")?;

@@ -4,9 +4,12 @@ import json
 import subprocess
 import unittest
 
-def run(steps, sequence):
+def run(steps, sequence, independent=False):
+    args=["cargo", "run", "--locked", "--quiet", "--example", "assistant_model_bridge"]
+    if independent:
+        args += ["--", "--continue-independent"]
     result = subprocess.run(
-        ["cargo", "run", "--locked", "--quiet", "--example", "assistant_model_bridge"],
+        args,
         input=json.dumps({"user_text":"Local project", "proposal":json.dumps({"kind":"workflow","steps":steps}),"sequence":sequence}),
         text=True, capture_output=True, timeout=120
     )
@@ -65,6 +68,46 @@ class UnifiedAcceptance(unittest.TestCase):
         self.assertFalse(out["summary"]["all_planned_steps_succeeded"])
         self.assertEqual((out["summary"]["succeeded"],out["summary"]["unavailable"],out["summary"]["blocked"]),(1,1,1))
         self.assertIsNone(out["steps"][1]["output"])
+
+    def test_independent_mode_orders_steps_and_preserves_partial_success(self):
+        plan=[step("code_edit"),step("document_export",[0]),step("analyze_data"),
+              step("document_export",[2]),step("email_send",[2])]
+        sequence=[
+            {"kind":"report_from","step":3,"source":2,"title":"Numbers"},
+            {"kind":"text","step":4,"text":"Never send"},
+            {"kind":"numbers","step":2,"values":[10,20,30]},
+            {"kind":"report_from","step":1,"source":0,"title":"Invalid patch"},
+            {"kind":"code_patch","step":0,"original":"x=1",
+             "edits":[{"start":2,"end":3,"expected":"9","replacement":"2"}]},
+        ]
+        r=run(plan,sequence,independent=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertEqual([s["state"] for s in out["steps"]],
+                         ["failed","blocked_by_dependency","succeeded","succeeded","unavailable"])
+        self.assertFalse(out["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual(out["summary"]["succeeded"],2)
+        self.assertEqual(out["steps"][2]["output"]["mean"],20)
+        self.assertIn("Mean: 20",bytes(out["steps"][3]["output"]["artifact"]["bytes"]).decode())
+        self.assertTrue(all(out["steps"][i]["output"] is None for i in [0,1,4]))
+
+    def test_independent_mode_rejects_duplicate_and_unknown_selections(self):
+        plan=[step("analyze_data")]
+        selected={"kind":"numbers","step":0,"values":[1,2]}
+        for sequence in ([selected,selected],[{**selected,"step":1}]):
+            r=run(plan,sequence,independent=True)
+            self.assertNotEqual(r.returncode,0)
+            self.assertEqual(r.stdout,"")
+
+    def test_independent_mode_does_not_invent_missing_inputs(self):
+        plan=[step("analyze_data"),step("document_export",[0]),step("read_file")]
+        r=run(plan,[{"kind":"report_from","step":1,"source":0,"title":"Missing"},
+                    {"kind":"text","step":2,"text":"Independent"}],independent=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertEqual([s["state"] for s in out["steps"]],
+                         ["ready_for_review","waiting_for_dependencies","succeeded"])
+        self.assertFalse(out["summary"]["all_planned_steps_succeeded"])
 
     def test_stale_edit_fails_closed(self):
         r=run([step("code_edit")],[{"kind":"code_patch","step":0,"original":"x=1",
