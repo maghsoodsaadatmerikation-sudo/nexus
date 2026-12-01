@@ -18,11 +18,18 @@ $('model-engine').onchange=()=>{
  $('model-mode').disabled=local;
 };
 $('device-load').onclick=async()=>{
- if(!$('device-consent').checked){$('device-state').textContent=text('Choose the download consent first.','ابتدا اجازهٔ دانلود را انتخاب کن.');return}
+ const engineChoice=$('model-engine'),initialChoice=engineChoice.value;
  window.NexusStudioUI.resetModel();$('device-load').disabled=true;$('device-state').textContent=text('Loading verified public model files…','بارگذاری فایل‌های عمومیِ بررسی‌شدهٔ مدل…');
- try{await engine.load({consent:true})}catch(error){$('device-state').textContent=recovery(error.message)}finally{$('device-load').disabled=engine.state!=='idle'}
+ try{
+  await engine.load({consent:true});
+  if(engine.state==='ready'&&engineChoice.value===initialChoice&&!window.NexusStudioUI.uiStatus().busy){
+   if(engineChoice.value!=='device'){
+    engineChoice.value='device';engineChoice.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+   window.NexusStudioCompose?.useDevice();
+  }
+ }catch(error){$('device-state').textContent=recovery(error.message)}finally{$('device-load').disabled=engine.state!=='idle'}
 };
-$('device-consent').onchange=()=>{if(!$('device-consent').checked){engine.unload();window.NexusStudioUI.resetModel()}};
 $('device-unload').onclick=()=>{engine.unload();window.NexusStudioUI.resetModel()};
 $('device-erase').onclick=async()=>{try{await engine.erase();window.NexusStudioUI.resetModel();$('device-state').textContent=text('Downloaded model/runtime cache removed. Conversations and encrypted archives were retained.','کش مدل و موتور اجرا حذف شد؛ گفت‌وگوها و آرشیوهای رمزگذاری‌شده حفظ شدند.')}catch{$('device-state').textContent=text('Model cache could not be removed.','کش مدل حذف نشد.')}};
 

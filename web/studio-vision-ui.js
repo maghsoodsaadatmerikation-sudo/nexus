@@ -25,13 +25,9 @@ const reviewButton = document.createElement('button'); reviewButton.type = 'butt
 const reviewBox = document.createElement('div'); reviewBox.id = 'studio-vision-review-box'; reviewBox.hidden = true;
 const reviewDetail = document.createElement('pre'); reviewDetail.id = 'studio-vision-request-detail';
 reviewDetail.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
-const consentLabel = document.createElement('label'); consentLabel.className = 'inline';
-const consent = document.createElement('input'); consent.type = 'checkbox'; consent.id = 'studio-vision-consent';
-const consentText = document.createElement('span');
-consentLabel.append(consent, consentText);
 const sendButton = document.createElement('button'); sendButton.id = 'studio-vision-send';
 sendButton.type = 'button'; sendButton.disabled = true;
-reviewBox.append(reviewDetail, consentLabel, sendButton);
+reviewBox.append(reviewDetail, sendButton);
 const clearButton = document.createElement('button'); clearButton.type = 'button'; clearButton.className = 'secondary';
 clearButton.id = 'studio-vision-clear';
 const status = document.createElement('p'); status.id = 'studio-vision-status'; status.setAttribute('role','status');
@@ -66,13 +62,12 @@ function refresh(){
  checkButton.disabled = blocked;
  reviewButton.disabled = blocked || !image || !question.value.trim();
  clearButton.disabled = blocked;
- consent.disabled = blocked || !pending;
- sendButton.disabled = blocked || !pending || !consent.checked;
+ sendButton.disabled = blocked || !pending;
 }
 function cancel(){
  epoch++;
  controller?.abort(); controller = null;
- pending = null; consent.checked = false; reviewBox.hidden = true; sending = false;
+ pending = null; reviewBox.hidden = true; sending = false;
  refresh();
 }
 function clear(){
@@ -93,9 +88,7 @@ function relabel(){
  settingsButton.textContent = words('Model connection settings','تنظیمات اتصال مدل');
  reviewButton.textContent = words('Review image and provider','بازبینی تصویر و ارائه‌دهنده');
  clearButton.textContent = words('Remove image and clear','حذف تصویر و پاک‌سازی');
- consentText.textContent = words('I have inspected this exact image and question. Send them once to the named model provider; its own retention and usage policies may apply.',
- 'این تصویر و سؤال را بررسی کردم؛ با ارسال یک‌باره به ارائه‌دهندهٔ مشخص‌شده و سیاست نگه‌داری احتمالی آن موافقم.');
- sendButton.textContent = words('Send reviewed image','ارسال تصویر تأییدشده');
+ sendButton.textContent = words('Send image to provider','ارسال تصویر به ارائه‌دهنده');
  quick.textContent = words('Image','تصویر');
 }
 const formatDigest = bytes => Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
@@ -143,7 +136,6 @@ settingsButton.addEventListener('click',()=>{
  settings.open=true;settings.scrollIntoView({block:'nearest'});$('gateway').focus({preventScroll:true});
 });
 question.addEventListener('input',()=>{cancel();refresh()});
-consent.addEventListener('change',refresh);
 checkButton.addEventListener('click',async()=>{
  if(checkButton.disabled)return;
  cancel();const current=++epoch;
@@ -217,22 +209,22 @@ reviewButton.addEventListener('click',async () => {
    'SHA-256: '+image.digest+'\n'+
    words('The complete image, not just this preview, will be sent. No image bytes are saved to chat history.',
     'کل دادهٔ تصویر ارسال می‌شود، نه فقط پیش‌نمایش. بایت‌های تصویر در تاریخچهٔ گفتگو ذخیره نمی‌شوند.');
-  consent.checked=false;reviewBox.hidden=false;
-  msg('Review the image above, provider and question, then give consent to send.','تصویر، ارائه‌دهنده و سؤال را بازبینی کن و سپس رضایت بده.');
+  reviewBox.hidden=false;
+  msg('Your image and question will be sent to the provider shown. Its retention policy may apply.','تصویر و سؤال به ارائه‌دهندهٔ نمایش‌داده‌شده ارسال می‌شوند و تابع سیاست نگه‌داری او هستند.');
  }catch{
   if(current===epoch)msg('Vision is unavailable. Check the configured provider; nothing was uploaded.',
    'تحلیل تصویر در دسترس نیست. تنظیمات ارائه‌دهنده را بررسی کن؛ تصویری ارسال نشد.');
  }finally{clearTimeout(timer);if(current===epoch){controller=null;refresh()}}
 });
 sendButton.addEventListener('click',async () => {
- if(!pending || !consent.checked || sending || window.NexusStudioUI.uiStatus().busy)return;
+ if(!pending || sending || window.NexusStudioUI.uiStatus().busy)return;
  const task = pending;
  if(!same(task.selection,fingerprint()) || task.image!==image || task.question!==question.value.trim() ||
     task.origin!==chosenOrigin()){
   cancel();msg('The reviewed context changed. Review again.','اطلاعات تغییر کرده؛ دوباره بازبینی کن.');return;
  }
  const current = ++epoch, abort = new AbortController();controller=abort;sending=true;
- consent.checked=false;refresh();
+ refresh();
  const timer = setTimeout(()=>abort.abort(),50000);
  try{
   const response=await fetch(task.origin+'/studio-api/vision',{
@@ -262,7 +254,7 @@ sendButton.addEventListener('click',async () => {
     'درخواست ناموفق بود؛ ممکن است تصویر به ارائه‌دهنده رسیده باشد. پیش از تلاش مجدد بازبینی کن.');
  }finally{
   clearTimeout(timer);
-  if(current===epoch){sending=false;controller=null;pending=null;consent.checked=false;reviewBox.hidden=true;refresh()}
+  if(current===epoch){sending=false;controller=null;pending=null;reviewBox.hidden=true;refresh()}
  }
 });
 document.addEventListener('nexus-studio-state',()=>{

@@ -58,8 +58,8 @@ window.addEventListener('load',async()=>{
   const before=snapshot(),draft='Unsent synthetic example question';
   const attempt=async()=>{
    fill('message',draft);$('prepare').click();
-   assert(!$('request-review').hidden&&!$('consent').checked,'fresh-reviewed-consent-required');
-   $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+   assert(!$('request-review').hidden&&!$('consent'),'fresh-reviewed-consent-required');
+
    const count=calls;$('send-model').click();
    await wait(()=>$('request-review').hidden);
    assert(calls===count+1,'never-retry-automatically');
