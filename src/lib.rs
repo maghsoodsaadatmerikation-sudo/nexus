@@ -6,6 +6,7 @@ pub mod assistant_workflow;
 pub mod assistant_language;
 pub mod assistant_execution;
 pub mod assistant_memory;
+pub mod assistant_review;
 pub mod adapters;
 pub mod analysis;
 pub mod audit;
