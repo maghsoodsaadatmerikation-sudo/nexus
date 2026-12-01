@@ -57,6 +57,35 @@ class LiveAcceptance(unittest.TestCase):
             self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
         self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Analyze 1, 2 and send email"}))[0],400)
 
+    def test_natural_nonnumeric_requests_are_routed_only_to_configured_model(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls.append(message)
+                return json.dumps({"kind":"answer","text":"Text analysis draft"})
+        requests=("Analyze this poem", "این شعر را تحلیل کن",
+                  "Make a report on climate policy", "از این داستان گزارش بساز")
+        fixture=Fixture()
+        with patch.object(live.Handler,"model","fixture"), patch.object(live.Handler,"adapter",fixture):
+            for message in requests:
+                status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+                self.assertEqual(status,200)
+                result=json.loads(body)
+                self.assertEqual(result["kind"],"model_draft")
+                self.assertFalse(result["executed"])
+            for message in ("Analyze: this poem","Analyze 1, 2 and send email",
+                            "Analyze NaN","Analyze Infinity","Analyze 1, foo"):
+                self.assertEqual(self.call("POST","/api/local",json.dumps({"message":message}))[0],400)
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"Analyze 1, 2, 3"}))
+            self.assertEqual(status,200)
+            self.assertEqual(json.loads(body)["steps"][0]["output"]["mean"],2)
+        self.assertEqual(fixture.calls,list(requests))
+        for message in requests:
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":message}))[0],400)
+
     def test_model_draft_and_plan_are_not_execution(self):
         class Fixture:
             def __init__(self,value):
@@ -121,9 +150,11 @@ class LiveAcceptance(unittest.TestCase):
         selected,info=live.select_history("موسیقی نور",history)
         self.assertEqual(selected,history[:2]+history[4:])
         self.assertEqual(info,{"selected_turns":2,"available_turns":3,"method":"lexical_overlap"})
-        selected,info=live.select_history("مرحله بعد",history)
-        self.assertEqual(selected,history[-2:])
-        self.assertEqual(info["method"],"explicit_continuation")
+        for query in ("مرحله بعد", "گام بعدی", "قدم بعدی", "next", "Weiter",
+                      "siguiente paso", "étape suivante", "下一步"):
+            selected,info=live.select_history(query,history)
+            self.assertEqual(selected,history[-2:])
+            self.assertEqual(info["method"],"explicit_continuation")
         selected,info=live.select_history("astronomy",history)
         self.assertEqual(selected,[])
         self.assertEqual(info["selected_turns"],0)
