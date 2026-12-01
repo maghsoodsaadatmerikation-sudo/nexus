@@ -18,7 +18,7 @@ or {"kind":"clarification","question":"One necessary question in the user's lang
 Allowed intent identifiers:
 chat, write, translate, study, research, analyze_data, code, run_code,
 read_file, image_understanding, image_generation, music, voice,
-calendar_draft, calendar_write, email_draft, email_send, web_publish, delete_data, document_export.
+calendar_draft, calendar_write, email_draft, email_send, web_publish, delete_data, document_export, code_edit.
 Use only these stable identifiers regardless of user language.
 Use the fewest necessary steps, at most 32. Dependencies are zero-based
 indices of strictly earlier steps. Independent steps have no dependency.

@@ -15,6 +15,7 @@ pub mod assistant_adaptive;
 pub mod assistant_reasoning;
 pub mod assistant_research;
 pub mod assistant_science;
+pub mod assistant_coding;
 pub mod adapters;
 pub mod analysis;
 pub mod audit;

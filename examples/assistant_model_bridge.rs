@@ -28,6 +28,7 @@ enum Selection {
     Document { step: usize, title: String, body: String },
     Melody { step: usize, bpm: u16, notes: Vec<nexus_constitutional_core::assistant_creative::Note> },
     ReportFrom { step: usize, source: usize, title: String },
+    CodePatch { step: usize, original: String, edits: Vec<nexus_constitutional_core::assistant_coding::Edit> },
 }
 
 fn run() -> Result<(), &'static str> {
@@ -71,6 +72,9 @@ fn run() -> Result<(), &'static str> {
                     }
                     Selection::Melody { step, bpm, notes } => {
                         session.submit(step, LocalInput::Melody {bpm, notes:&notes}).map_err(|_| "local tool rejected input")?;
+                    }
+                    Selection::CodePatch { step, original, edits } => {
+                        session.submit(step, LocalInput::CodePatch {original:&original,edits:&edits}).map_err(|_| "source patch rejected")?;
                     }
                     Selection::ReportFrom { step, source, title } => {
                         session.report_from(step, source, &title).map_err(|_| "local report rejected dependency")?;

@@ -9,7 +9,7 @@ use serde::Serialize;
 use crate::assistant_adaptive::{AdaptiveProfile, AdaptiveError, Style};
 use crate::assistant_memory::Mode;
 
-const CAPS: &[Capability] = &[Capability::LocalFiles, Capability::LocalData, Capability::DocumentRenderer, Capability::MusicLab];
+const CAPS: &[Capability] = &[Capability::LocalFiles, Capability::LocalData, Capability::DocumentRenderer, Capability::MusicLab, Capability::LocalCodeEditor];
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum InterfaceError {
@@ -79,6 +79,7 @@ impl AssistantSession {
             Intent::AnalyzeData => Capability::LocalData,
             Intent::DocumentExport => Capability::DocumentRenderer,
             Intent::Music => Capability::MusicLab,
+            Intent::CodeEdit => Capability::LocalCodeEditor,
             _ => return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter)),
         };
         self.local.execute(index, cap, input, CAPS).map_err(InterfaceError::Tool)
@@ -124,6 +125,7 @@ impl AssistantSession {
                 .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
             LocalOutput::Media {info} => serde_json::to_string_pretty(info)
                 .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
+            LocalOutput::CodePatch {result} => format!("Source-text patch only. Compilation and tests have not been verified.\n\n{}",result.source),
             LocalOutput::Artifact {..} => return Err(InterfaceError::UnsupportedDependencyOutput),
         };
         self.submit(index, LocalInput::Document {title,body:&body})
@@ -250,6 +252,17 @@ mod tests {
         assert!(html.contains("0.03125") && html.contains("0.96875"));
         assert!(html.contains("independent pairs") && html.contains("causal inference"));
         assert!(s.view().unwrap().iter().all(|v|v.state==StepState::Succeeded));
+    }
+
+    #[test]
+    fn coding_patch_can_be_reported_but_not_executed() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"code_edit","depends_on":[]},{"intent":"document_export","depends_on":[0]},{"intent":"run_code","depends_on":[0]}]}"#);
+        let edits=[crate::assistant_coding::Edit{start:2,end:3,expected:"1".into(),replacement:"2".into()}];
+        assert!(s.submit(0,LocalInput::CodePatch{original:"x=1",edits:&edits}).is_ok());
+        let LocalOutput::Artifact{artifact}=s.report_from(1,0,"Patch").unwrap() else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("x=2")&&html.contains("not been verified"));
+        assert_eq!(s.view().unwrap()[2].state,StepState::Unavailable);
     }
 
     #[test]
