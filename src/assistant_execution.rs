@@ -3,6 +3,7 @@
 use crate::assistant_router::{plan, Boundary, Capability, Intent};
 use crate::assistant_workflow::{Outcome, StepState, Workflow, WorkflowError};
 use serde::Serialize;
+use crate::assistant_media::{png_header, pcm_wav, MediaError, MediaInfo};
 
 const MAX_TEXT_BYTES: usize = 128 * 1024;
 const MAX_VALUES: usize = 5000;
@@ -13,6 +14,10 @@ pub enum LocalInput<'a> {
     Text(&'a str),
     /// A finite numeric series selected by the host.
     Numbers(&'a [f64]),
+    /// User-selected bytes; header inspection only, no vision inference.
+    Png(&'a [u8]),
+    /// User-selected PCM WAV bytes; metadata only, no transcription.
+    Wav(&'a [u8]),
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -20,6 +25,7 @@ pub enum LocalInput<'a> {
 pub enum LocalOutput {
     Text { content: String, bytes: usize },
     Statistics { count: usize, min: f64, max: f64, mean: f64 },
+    Media { info: MediaInfo },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -31,6 +37,7 @@ pub enum ToolError {
     InputMismatch,
     InputLimit,
     InvalidNumber,
+    Media(MediaError),
     Workflow(WorkflowError),
 }
 
@@ -84,6 +91,8 @@ impl LocalSession {
         }
         let result = match (step.plan.intent, capability, input) {
             (Intent::ReadFile, Capability::LocalFiles, LocalInput::Text(text)) => read_text(text),
+            (Intent::ReadFile, Capability::LocalFiles, LocalInput::Png(bytes)) => png_header(bytes).map(|info| LocalOutput::Media { info }).map_err(ToolError::Media),
+            (Intent::ReadFile, Capability::LocalFiles, LocalInput::Wav(bytes)) => pcm_wav(bytes).map(|info| LocalOutput::Media { info }).map_err(ToolError::Media),
             (Intent::AnalyzeData, Capability::LocalData, LocalInput::Numbers(values)) => statistics(values),
             (Intent::ReadFile, Capability::LocalFiles, _)
             | (Intent::AnalyzeData, Capability::LocalData, _) => Err(ToolError::InputMismatch),
@@ -152,6 +161,17 @@ mod tests {
         assert_eq!(s.execute(0, Capability::LocalData, LocalInput::Numbers(&[9.]), &caps), Err(ToolError::NotReady));
     }
 
+    #[test]
+    fn media_inspection_is_local_and_does_not_grant_vision() {
+        let caps = [Capability::LocalFiles, Capability::VisionModel];
+        let mut s = session(&[(Intent::ReadFile, vec![]),(Intent::ImageUnderstanding, vec![])], &caps);
+        assert_eq!(s.execute(0, Capability::LocalFiles, LocalInput::Png(&[]), &caps), Err(ToolError::Media(MediaError::Size)));
+        assert_eq!(s.states().unwrap()[0], StepState::ReadyForReview);
+        let png=[137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137];
+        assert_eq!(s.execute(0, Capability::LocalFiles, LocalInput::Png(&png), &caps).unwrap(), &LocalOutput::Media { info: MediaInfo::PngHeader { width:1,height:1,bit_depth:8,color_type:6 } });
+        assert_eq!(s.execute(1,Capability::VisionModel,LocalInput::Png(&png),&caps),Err(ToolError::CapabilityUnavailable));
+        assert!(s.output(1).is_none());
+    }
     #[test]
     fn rechecks_live_capabilities_and_input() {
         let caps = [Capability::LocalData];
