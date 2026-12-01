@@ -1,0 +1,138 @@
+//! A single local assistant entry point for host/UI adapters.
+//! This accepts a model *proposal*, not an authenticated user command.
+//! Only the two implemented pure in-memory tools can execute; no external I/O.
+use crate::assistant_execution::{LocalInput, LocalOutput, LocalSession, ToolError};
+use crate::assistant_language::{validate_response, PlanningError, PlanningResult};
+use crate::assistant_router::{Capability, Intent};
+use crate::assistant_workflow::StepState;
+use serde::Serialize;
+
+const CAPS: &[Capability] = &[Capability::LocalFiles, Capability::LocalData];
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum InterfaceError {
+    Planning(PlanningError),
+    Tool(ToolError),
+    UnknownStep,
+}
+
+pub enum AssistantResponse {
+    Clarification(String),
+    Session(AssistantSession),
+}
+
+/// A UI holds one instance per authenticated conversation. It must drop it on
+/// logout, conversation change or privacy reset. No cross-session storage.
+pub struct AssistantSession {
+    intents: Vec<Intent>,
+    local: LocalSession,
+}
+
+#[derive(Serialize)]
+pub struct StepView<'a> {
+    pub index: usize,
+    pub intent: Intent,
+    pub state: StepState,
+    pub output: Option<&'a LocalOutput>,
+}
+
+/// Only actual implemented local capabilities are advertised, not a model's
+/// assertion that a provider exists. Unsupported steps remain unavailable.
+pub fn start(proposal: &str) -> Result<AssistantResponse, InterfaceError> {
+    match validate_response(proposal, CAPS, true).map_err(InterfaceError::Planning)? {
+        PlanningResult::Clarification(q) => Ok(AssistantResponse::Clarification(q)),
+        PlanningResult::Workflow(w) => {
+            let intents = w.steps().iter().map(|s| s.plan.intent).collect();
+            Ok(AssistantResponse::Session(AssistantSession {
+                intents, local: LocalSession::new(w, true),
+            }))
+        }
+    }
+}
+
+impl AssistantSession {
+    /// This read-only view is suitable for a compact conversation status card.
+    /// No text from an adapter is interpreted as instructions or HTML.
+    pub fn view(&self) -> Result<Vec<StepView<'_>>, InterfaceError> {
+        let states = self.local.states().map_err(InterfaceError::Tool)?;
+        Ok(states.into_iter().enumerate().map(|(index, state)| StepView {
+            index, intent: self.intents[index], state, output: self.local.output(index),
+        }).collect())
+    }
+
+    /// The host supplies user-selected data separately from the model proposal.
+    /// Pure local operations require no extra provider-consent dialog.
+    /// A planned step is not permission to read an arbitrary file or URL.
+    pub fn submit(&mut self, index: usize, input: LocalInput<'_>)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        let cap = match self.intents.get(index).copied().ok_or(InterfaceError::UnknownStep)? {
+            Intent::ReadFile => Capability::LocalFiles,
+            Intent::AnalyzeData => Capability::LocalData,
+            _ => return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter)),
+        };
+        self.local.execute(index, cap, input, CAPS).map_err(InterfaceError::Tool)
+    }
+
+    pub fn abandon(&mut self, index: usize) -> Result<(), InterfaceError> {
+        self.local.abandon(index).map_err(InterfaceError::Tool)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn session(raw: &str) -> AssistantSession {
+        match start(raw).unwrap() {
+            AssistantResponse::Session(s) => s,
+            _ => panic!("expected session"),
+        }
+    }
+    const PLAN: &str = r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"analyze_data","depends_on":[0]}]}"#;
+
+    #[test]
+    fn end_to_end_local_workflow() {
+        let mut s=session(PLAN);
+        assert_eq!(s.view().unwrap()[1].state,StepState::WaitingForDependencies);
+        s.submit(0,LocalInput::Text("داده 1,2,3")).unwrap();
+        s.submit(1,LocalInput::Numbers(&[1.,2.,3.])).unwrap();
+        let views=s.view().unwrap();
+        assert_eq!(views[0].state,StepState::Succeeded);
+        assert_eq!(views[1].state,StepState::Succeeded);
+        let json=serde_json::to_value(&views).unwrap();
+        assert_eq!(json[1]["output"]["mean"],2.0);
+    }
+
+    #[test]
+    fn cannot_claim_external_execution() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"email_send","depends_on":[]},{"intent":"read_file","depends_on":[0]}]}"#);
+        assert_eq!(s.view().unwrap()[0].state,StepState::Unavailable);
+        assert_eq!(s.view().unwrap()[1].state,StepState::BlockedByDependency);
+        assert_eq!(s.submit(0,LocalInput::Text("send")),Err(InterfaceError::Tool(ToolError::UnsupportedAdapter)));
+        assert!(s.view().unwrap()[0].output.is_none());
+    }
+
+    #[test]
+    fn sessions_do_not_share_outputs() {
+        let mut a=session(PLAN); let b=session(PLAN);
+        a.submit(0,LocalInput::Text("private")).unwrap();
+        assert!(a.view().unwrap()[0].output.is_some());
+        assert!(b.view().unwrap()[0].output.is_none());
+    }
+
+    #[test]
+    fn clarification_preserves_language() {
+        match start(r#"{"kind":"clarification","question":"کدام فایل؟"}"#).unwrap() {
+            AssistantResponse::Clarification(q) => assert_eq!(q,"کدام فایل؟"),
+            _ => panic!("expected clarification"),
+        }
+    }
+
+    #[test]
+    fn invalid_input_does_not_advance() {
+        let mut s=session(PLAN);
+        assert_eq!(s.submit(0,LocalInput::Numbers(&[1.])),Err(InterfaceError::Tool(ToolError::InputMismatch)));
+        assert_eq!(s.submit(99,LocalInput::Text("x")),Err(InterfaceError::UnknownStep));
+        assert_eq!(s.view().unwrap()[0].state,StepState::ReadyForReview);
+    }
+}
