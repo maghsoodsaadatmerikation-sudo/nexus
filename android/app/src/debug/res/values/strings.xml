@@ -1,0 +1,4 @@
+<resources>
+    <string name="test_browser_help">Open NEXUS Studio in an enabled browser, or copy this address into Chrome.</string>
+    <string name="test_browser_retry">Open NEXUS Studio</string>
+</resources>
