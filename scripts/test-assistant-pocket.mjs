@@ -90,3 +90,36 @@ test('transport distinguishes connection failure, rejected requests and unreadab
  const output=await P.transport(async()=>({ok:true,json:async()=>({kind:'answer'})}),'/api/local',{},100);
  assert.deepEqual(output,{kind:'answer'});
 });
+
+// Exercise the actual live composer in a small DOM fixture, without network.
+test('failed ordinary request retains prior turns and restores the unsent draft', async()=>{
+ const live=await readFile(new URL('../web/assistant-live.js',import.meta.url),'utf8');
+ const fields=new Map();
+ function element(){
+  return {value:'',textContent:'',hidden:false,open:false,disabled:false,
+   append(){},remove(){},replaceChildren(){},focus(){},setAttribute(){},addEventListener(){},querySelectorAll(){return []}};
+ }
+ const calls=[];
+ const document={documentElement:{dataset:{execution:'offline'}},addEventListener(){},getElementById(id){
+  if(!fields.has(id))fields.set(id,element());
+  return fields.get(id);
+ },querySelectorAll(){return []},createElement:element};
+ const pocket={run(message,history){
+  calls.push({message,history:JSON.parse(JSON.stringify(history))});
+  if(message==='Retry this')throw Error('fixture failure');
+  return {kind:'workflow',steps:[{output:{kind:'text',content:'Completed'}}],
+   summary:{succeeded:1,total:1,all_planned_steps_succeeded:true}};
+ }};
+ const memory={feedbackRequest:()=>null,preferenceRequest:()=>null,recallRequest:()=>null,effectivePreferences:p=>p};
+ vm.runInNewContext(live,{document,NexusPocket:pocket,NexusLiveMemory:memory,TextEncoder,clearTimeout,setTimeout});
+ const field=document.getElementById('message'),form=document.getElementById('composer');
+ const send=async message=>{field.value=message;await form.onsubmit({preventDefault(){}})};
+ await send('First request');
+ await send('Retry this');
+ assert.equal(field.value,'Retry this');
+ await send('Continue');
+ assert.equal(calls[2].history.length,2);
+ assert.equal(calls[2].history[0].content,'First request');
+ assert.equal(calls[2].history[1].role,'assistant');
+ assert.equal(document.getElementById('send').disabled,false);
+});

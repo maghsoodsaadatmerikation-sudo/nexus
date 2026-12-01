@@ -450,7 +450,11 @@ $('composer').onsubmit=async e=>{
   if(!$('message').value.trim()){
    $('message').value=message;submitted.remove();
    if(excerpt&&!recall&&!$('source-excerpt').value.trim()){
-    $('source-excerpt').value=excerpt;$('source-panel').open=true;
+    $('source-excerpt').value=excerpt;
+    // Keep source text locally editable, but require reopening the panel
+    // before a later request can attach it again.
+    $('source-panel').open=false;
+    append(lang==='fa'?'متن منبع در پنل بسته محفوظ است؛ برای ارسال دوباره، پنل را باز کن.':'Source retained in the closed panel; reopen it explicitly to attach it again.','result');
    }
   }else if(excerpt){
    append(lang==='fa'?'منبع درخواست ناموفق به پیام جدید پیوست نشد؛ برای ارسال دوباره منبع را انتخاب کن.':'The failed source was not attached to your new draft; select the source again to retry.','result');

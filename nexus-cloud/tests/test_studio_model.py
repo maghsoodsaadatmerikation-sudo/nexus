@@ -133,6 +133,9 @@ def test_policy_requires_direct_answers_and_honest_source_limits(monkeypatch):
     assert "user's language" in model.POLICY
     assert "concrete, checkable steps" in model.POLICY
     assert "excerpts are incomplete" in model.POLICY
+    assert "interpret short follow-ups in context" in model.POLICY
+    assert "directly in the chat by default" in model.POLICY
+    assert "Never claim an unavailable tool ran" in model.POLICY
     with configured(monkeypatch, lambda req: httpx.Response(200, json={
         "choices": [{"message": {"role": "assistant", "content": "Reviewed draft"},
                      "finish_reason": "stop"}],
