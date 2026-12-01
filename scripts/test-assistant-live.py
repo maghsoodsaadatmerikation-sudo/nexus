@@ -365,6 +365,41 @@ class LiveAcceptance(unittest.TestCase):
             self.assertIn("Prefer concise but complete prose",instruction)
         self.assertIn("Distinguish observations, assumptions",fixture.instructions[2])
 
+    def test_second_model_reviews_and_primary_revises_without_fallback(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,fail=False):
+                self.models=[]
+                self.fail=fail
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.models.append(model)
+                n=len(self.models)
+                if n==1: return json.dumps({"kind":"answer","text":"First draft"})
+                if self.fail: raise self.BridgeError("second model unavailable")
+                if n==2: return json.dumps({"findings":[{"kind":"unjustified_certainty","severity":"warning","note":"Overstated","source_ids":[]}]})
+                if n==3: return json.dumps({"kind":"answer","text":"Conditional result"})
+                return json.dumps({"findings":[]})
+        f=Fixture()
+        result=live.model_reply("primary","Explain this",f,self_review=True,review_model="reviewer")
+        self.assertEqual(f.models,["primary","reviewer","primary","reviewer"])
+        self.assertEqual(result["text"],"Conditional result")
+        self.assertEqual(result["review"]["review_mode"],"separate_model")
+        self.assertEqual(result["review"]["reviewed_rounds"],2)
+        self.assertFalse(result["review"]["independent_verification"])
+        f=Fixture(fail=True)
+        result=live.model_reply("primary","Explain this",f,self_review=True,review_model="reviewer")
+        self.assertEqual(f.models,["primary","reviewer"])
+        self.assertEqual(result["review"]["state"],"review_unavailable")
+        self.assertEqual(result["review"]["reviewed_rounds"],0)
+        self.assertEqual(result["text"],"First draft")
+
     def test_self_review_revises_using_real_rust_gate(self):
         class Fixture:
             class BridgeError(Exception): pass

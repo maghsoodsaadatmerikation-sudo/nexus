@@ -141,7 +141,11 @@ function showReview(review){
  };
  const label=labels[review.state]||['Self-review incomplete','خودنقدی ناقص است'];
  const notes=Array.isArray(review.findings)?review.findings.filter(f=>typeof f.note==='string').map(f=>'• '+f.note):[];
- const line=label[lang==='fa'?1:0]+'\n'+(lang==='fa'?'تعداد بازنگری: ':'Revisions: ')+review.revisions+'\n'+(lang==='fa'?'این ارزیابی، راستی‌آزمایی مستقل نیست.':'Not independent verification.');
+ const method=review.review_mode==='separate_model'
+  ?(lang==='fa'?'بازبین: مدل دومِ پیکربندی‌شده':'Reviewer: configured second model')
+  :(lang==='fa'?'بازبین: همان مدل':'Reviewer: same model');
+ const rounds=Number.isInteger(review.reviewed_rounds)?'\n'+(lang==='fa'?'دورهای بازبینی تکمیل‌شده: ':'Completed review rounds: ')+review.reviewed_rounds:'';
+ const line=label[lang==='fa'?1:0]+'\n'+method+rounds+'\n'+(lang==='fa'?'تعداد بازنگری: ':'Revisions: ')+review.revisions+'\n'+(lang==='fa'?'این ارزیابی، راستی‌آزمایی مستقل نیست.':'Not independent verification.');
  append([line,...notes].join('\n'),'result');
 }
 function showRecovery(recovery){
