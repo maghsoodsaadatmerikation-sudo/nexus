@@ -18,6 +18,12 @@ window.addEventListener('load',async()=>{
  const wait=async fn=>{for(let i=0;i<250;i++){if(fn())return;await new Promise(r=>setTimeout(r,15))}throw Error('wait-timeout')};
  const id='a'.repeat(64),token='github_pat_'+'A'.repeat(40);
  let discovery=0,send=0,reviewed=null;
+ const discoveryDeadlines=[];
+ const nativeTimeout=window.setTimeout.bind(window);
+ window.setTimeout=(callback,delay,...args)=>{
+  if(delay===75000||delay===10000)discoveryDeadlines.push(delay);
+  return nativeTimeout(callback,delay,...args);
+ };
  window.confirm=()=>true;
  window.fetch=async(url,opts={})=>{
   const link=String(url);
@@ -36,10 +42,16 @@ window.addEventListener('load',async()=>{
  try{
   fill('project-title','Synthetic credential review');$('new-project').click();
   $('new-thread').click();
-  fill('gateway','https://fixture.invalid');fill('gateway-token','synthetic-studio-operator-token');
+  fill('gateway','https://nexus-studio-connections.onrender.com');
   change('studio-compose-mode','model');$('studio-compose-model-check').click();
   await wait(()=>NexusStudioUI.modelAvailability().model==='synthetic-provider');
-  ok(discovery===1&&send===0,'configuration-check-never-sends-model-prompt');
+  ok(discovery===1&&send===0&&discoveryDeadlines.join() === '75000',
+   'hosted-public-discovery-allows-a-cold-start-without-sending-a-prompt');
+  fill('gateway','https://fixture.invalid');fill('gateway-token','synthetic-studio-operator-token');
+  $('studio-compose-model-check').click();
+  await wait(()=>discovery===2&&!$('studio-compose-model-check').disabled);
+  ok(discoveryDeadlines.join() === '75000,10000'&&send===0,
+   'other-gateways-keep-the-short-discovery-deadline');
   fill('message','Please analyze '+token);
   $('prepare').click();
   const panel=$('studio-credential-preflight'),ack=$('studio-credential-override');
