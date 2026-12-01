@@ -476,7 +476,7 @@ function memoryCommand(value){
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
  if(!state)return;
- if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false}
+ if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
  const readyModel=window.NexusStudioUI.modelAvailability?.();
  if(!chosenMode&&!temporaryModel&&readyModel?.configured)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
