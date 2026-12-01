@@ -203,3 +203,25 @@ critique, so a context-dependent answer may be assessed incompletely.
 The UI shows the review state and findings without claiming verification.
 The acceptance tests use synthetic model responses with the real Rust
 review gate; real model quality and physical Android remain unverified.
+
+## Source-grounded conversation (Stage 29)
+
+When an optional model is configured, the collapsed source panel in the
+composer accepts a user-supplied excerpt and a question. The model
+proposes claims and exact quotes using the existing Rust research contract.
+The local bridge validates source identifiers, exact UTF-8 quote matches,
+duplicate/ambiguous quotes and input bounds. Claims with no citations
+remain explicitly labeled. A mismatched quote or invented source rejects
+the proposed report rather than showing it as grounded.
+
+The question is limited to 4 KiB and the excerpt to 10,000 UTF-8 bytes;
+the combined encoded model input is capped at 16 KiB. No automatic
+retrieval, external evidence authentication, entailment verification,
+or automatic truth certification is provided. The source and response
+are displayed temporarily but are excluded from conversational context
+and its encrypted backup. Sending an excerpt clears previous conversation
+context after success. No prior history is passed to the grounding model.
+The configured model daemon must still be independently network-isolated.
+The tests use synthetic model responses with the real Rust grounding gate.
+Public integration, model quality and physical browser/device testing remain
+unverified.
