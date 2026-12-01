@@ -94,7 +94,7 @@ All workflow proposals are previews only.
 
 def model_reply(model, message, adapter):
     instruction = adapter.core(("--instruction",))
-    raw = adapter.infer(model,message,MODEL_INSTRUCTION+instruction)
+    raw = adapter.infer(model,message,instruction+"\nFor general conversation only, the following answer schema is additionally allowed:\n"+MODEL_INSTRUCTION)
     value = json.loads(raw)
     if not isinstance(value,dict):
         raise ValueError("invalid model response")
