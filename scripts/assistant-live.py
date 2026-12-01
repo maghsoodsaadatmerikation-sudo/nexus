@@ -1183,9 +1183,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 except self.adapter.BridgeError as exc:
                     raise ValueError("model unavailable") from exc
             else:
-                if self.path=="/api/local" and self.recovery_enabled and self.model is not None:
+                # Independent local steps preserve successful output even when
+                # no language model or recovery adviser is configured.
+                if self.path=="/api/local" and (len(payload.get("sequence",[]))>1 or
+                        (self.recovery_enabled and self.model is not None)):
                     result=self.core(payload,independent=True)
-                    if result.get("kind")=="workflow" and not result.get("summary",{}).get("all_planned_steps_succeeded"):
+                    if (self.recovery_enabled and self.model is not None and
+                        result.get("kind")=="workflow" and not result.get("summary",{}).get("all_planned_steps_succeeded")):
                         result["recovery"]=recovery_advice(self.model,result,self.adapter,message,
                                                            failure_hints=failure_hints)
                 else:

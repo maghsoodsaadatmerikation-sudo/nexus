@@ -274,30 +274,59 @@ fn run() -> Result<(), &'static str> {
                 }
             }
             let mut diagnostics = Vec::new();
+            let mut execution_order = Vec::new();
+            // The first pass completes independent work before retrying rejected
+            // inputs. A deferred correction leaves the original step pending.
+            // Its dependent selections are retained for the second pass.
+            let mut deferred: Vec<(Selection, Option<usize>)> = Vec::new();
             for selected in selections {
                 let index = selected.index();
                 if independent {
                     let state = session.view().map_err(|_| "invalid workflow state")?[index].state;
-                    // Dependencies must succeed; an absent selection stays pending.
-                    // Unavailable/external tools never receive their supplied input.
+                    if state == StepState::WaitingForDependencies {
+                        deferred.push((selected, None));
+                        continue;
+                    }
                     if state != StepState::ReadyForReview { continue; }
                 }
-                let attempt = apply(selected, &mut session);
-                if let Err(error) = attempt {
+                execution_order.push(json!({"step":index,"attempt":1}));
+                if let Err(error) = apply(selected, &mut session) {
                     let reason = error_code(&error);
                     if !independent { return Err(reason); }
-                    // A retry is possible only before the rejected step has
-                    // been marked failed, and only with explicitly supplied input.
-                    let mut corrected = false;
-                    if let Some(correction) = corrections.remove(&index) {
-                        match apply(correction, &mut session) {
-                            Ok(()) => corrected = true,
-                            Err(second) => diagnostics.push(json!({"step":index,"attempt":2,"reason":error_code(&second)})),
+                    let diag_index=diagnostics.len();
+                    diagnostics.push(json!({"step":index,"attempt":1,"reason":reason,"corrected":false}));
+                    // Capability, authorization and dependency failures are not
+                    // retryable. Only explicitly corrected local input errors.
+                    let retryable=matches!(&error,
+                        InterfaceError::Tool(ToolError::InputMismatch | ToolError::InputLimit |
+                            ToolError::InvalidNumber | ToolError::Patch(_) | ToolError::Science(_) |
+                            ToolError::Creative(_)) | InterfaceError::CombinedReportTooLarge);
+                    if retryable {
+                        if let Some(correction)=corrections.remove(&index) {
+                            deferred.push((correction,Some(diag_index)));
+                            continue;
                         }
                     }
-                    diagnostics.push(json!({"step":index,"attempt":1,"reason":reason,"corrected":corrected}));
-                    if !corrected {
-                        session.abandon(index).map_err(|_| "could not record failed step")?;
+                    session.abandon(index).map_err(|_|"could not record failed step")?;
+                }
+            }
+            // Only deferred steps are reconsidered. Successfully completed
+            // steps are never replayed, and unavailable steps are never called.
+            deferred.sort_by_key(|(selection,_)|selection.index());
+            for (selection,prior_diagnostic) in deferred {
+                let index=selection.index();
+                if session.view().map_err(|_|"invalid workflow state")?[index].state!=StepState::ReadyForReview {
+                    continue;
+                }
+                let attempt=if prior_diagnostic.is_some(){2}else{1};
+                execution_order.push(json!({"step":index,"attempt":attempt}));
+                match apply(selection,&mut session) {
+                    Ok(()) => {
+                        if let Some(i)=prior_diagnostic { diagnostics[i]["corrected"]=json!(true); }
+                    },
+                    Err(error) => {
+                        diagnostics.push(json!({"step":index,"attempt":attempt,"reason":error_code(&error),"corrected":false}));
+                        session.abandon(index).map_err(|_|"could not record failed step")?;
                     }
                 }
             }
@@ -307,6 +336,7 @@ fn run() -> Result<(), &'static str> {
             if independent {
                 result["diagnostics"] = json!(diagnostics);
                 result["unused_corrections"] = json!(corrections.keys().collect::<Vec<_>>());
+                result["execution_order"] = json!(execution_order);
             }
             result
         }

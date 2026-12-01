@@ -137,6 +137,23 @@ class UnifiedAcceptance(unittest.TestCase):
         self.assertEqual(out["unused_corrections"],[0])
         self.assertEqual(out["diagnostics"],[])
 
+    def test_recovery_completes_independent_work_before_retry_without_replay(self):
+        plan=[step("code_edit"),step("document_export",[0]),step("analyze_data"),step("document_export",[2])]
+        bad={"kind":"code_patch","step":0,"original":"x=1",
+             "edits":[{"start":2,"end":3,"expected":"9","replacement":"2"}]}
+        good={**bad,"edits":[{"start":2,"end":3,"expected":"1","replacement":"2"}]}
+        sequence=[bad,{"kind":"report_from","step":1,"source":0,"title":"Patch"},
+                  {"kind":"numbers","step":2,"values":[1,2,3]},
+                  {"kind":"report_from","step":3,"source":2,"title":"Numbers"}]
+        r=run(plan,sequence,corrections=[good])
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertEqual(out["execution_order"],[{"step":0,"attempt":1},{"step":2,"attempt":1},
+                         {"step":3,"attempt":1},{"step":0,"attempt":2},{"step":1,"attempt":1}])
+        self.assertTrue(out["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual(out["steps"][2]["output"]["mean"],2)
+        self.assertEqual(out["steps"][0]["output"]["result"]["source"],"x=2")
+
     def test_stale_edit_fails_closed(self):
         r=run([step("code_edit")],[{"kind":"code_patch","step":0,"original":"x=1",
             "edits":[{"start":2,"end":3,"expected":"9","replacement":"2"}]}])

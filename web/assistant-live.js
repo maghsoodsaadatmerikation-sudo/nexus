@@ -285,7 +285,19 @@ function show(result){
  if(result.execution_engine==='browser_deterministic')lines.push(lang==='fa'?'محاسبهٔ قطعی در مرورگر؛ بدون مدل زبانی':'Deterministic browser execution; no language model');
  const artifacts=[];
  for(const s of result.steps){
-  const o=s.output;if(!o)continue;
+  const o=s.output;
+  if(!o){
+   const fa=lang==='fa';
+   const states={failed:fa?'ناموفق':'Failed',blocked_by_dependency:fa?'متوقف به علت وابستگی':'Blocked by dependency',unavailable:fa?'ابزار در دسترس نیست':'Unavailable',ready_for_review:fa?'نیازمند ورودی':'Needs input',waiting_for_dependencies:fa?'در انتظار پیش‌نیاز':'Waiting for prerequisites'};
+   const label=Array.isArray(result.dataset_labels)?result.dataset_labels[s.index]:null;
+   const state=states[s.state];
+   if(state){
+    let detail=(label||((fa?'مرحلهٔ ':'Step ')+(s.index+1)))+' — '+state;
+    if(Array.isArray(s.depends_on)&&s.depends_on.length)detail+=' ('+(fa?'پیش‌نیازها: ':'Prerequisites: ')+s.depends_on.map(i=>i+1).join(', ')+')';
+    lines.push(detail);
+   }
+   continue;
+  }
   if(o.kind==='statistics'){
    const label=Array.isArray(result.dataset_labels)&&typeof result.dataset_labels[s.index]==='string'?result.dataset_labels[s.index]+'\n':'';
    lines.push(label+t().count+': '+o.count+'\n'+t().min+': '+o.min+'\n'+t().max+': '+o.max+'\n'+t().mean+': '+o.mean);
