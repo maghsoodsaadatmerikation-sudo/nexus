@@ -155,3 +155,23 @@ network-enabled model daemon. Local numerical follow-ups retain
 their existing deterministic recomputation path. No new dependency,
 persistent storage, external provider or automatic tool execution is
 introduced.
+
+## Local plan orchestration (Stage 27)
+
+Validated model previews now expose a local input form for five supported
+workflow shapes: analysis, analysis followed by document export, literal
+text reading, document export, and literal text reading followed by export.
+The user supplies numbers or text in the form and runs the plan locally.
+No model-provided tool arguments are accepted. The server independently
+checks the entire graph against these fixed shapes and submits the
+user-selected inputs to the existing Rust core, which validates
+dependencies and output structure. Reports use the actual preceding result.
+
+The new endpoint has the same loopback Host/Origin checks and request
+limits. The browser invalidates older plan controls when a new message is
+sent or context is reset, and does not present a plan as completed until
+the real workflow reports all steps succeeded. No filesystem path read,
+network fetch, external write, arbitrary code execution or autonomous
+model self-review is added. Synthetic model tests exercise the proposed
+plan -> real HTTP -> Rust -> document path. Actual model inference and
+physical device/browser interactions remain unverified.
