@@ -176,11 +176,19 @@ document retains that draft. **Use this draft in chat** stages the current edito
 text as a one-turn attachment. Sending it to a model requires the usual request
 review. The saved document and its versions are independent of that attachment.
 
-Select a supported text, Word or PowerPoint file from the attachment picker,
+Select a supported text, Word, PowerPoint or Excel file from the attachment picker,
 or drop it onto the message field. A valid first attachment can start a local
 conversation while keeping the typed question. NEXUS reads the file on the
 device and stages its text for review. A failed batch leaves the draft and any
 earlier attachments intact. Only reviewed excerpts are sent on approval.
+
+Excel import also works in **Tools → Data analysis** without a model. Studio
+reads the visible first worksheet, uses row 1 as headings, and retains worksheet
+name and source hash in the analysis report. Excel files are limited to 1 MiB,
+40 columns, 2,000 data rows and 5,000 cells. Formulas are rejected. Chat
+excerpts carry worksheet and row labels. **Download summary (.xlsx)** creates
+a local workbook with column statistics and source identity. The JSON export
+continues to include grouping and correlation details.
 
 Use **Download answer** to save only the selected answer to an unencrypted HTML
 file. The file opens offline and keeps the answer's supported Markdown

@@ -5,6 +5,28 @@ const PREVIEW_LIMIT=512*1024;
 const TRAY_LIMIT=0;
 /* OFFICE_ZIP_HELPERS */
 const OFFICE_MAX_BYTES=2*1024*1024;
+const {normalizedTable,MAX_COLUMNS:ANALYSIS_MAX_COLUMNS}=root.NexusTable;
+/* XLSX_TABLE_READER */
+
+async function readXlsx(bytes){
+ if(bytes.length<1||bytes.length>root.NexusTable.MAX_BYTES)throw Error('xlsx-size');
+ const table=await parseXlsxTable(bytes);
+ if(table.worksheet.state!=='visible')throw Error('xlsx-hidden-first-sheet');
+ if(Object.keys(table.columns).length!==table.columns.length)throw Error('xlsx-header');
+ return table;
+}
+async function readXlsxAttachment(file){
+ if(file.size<1||file.size>root.NexusTable.MAX_BYTES)throw Error('xlsx-size');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ if(bytes.length!==file.size)throw Error('xlsx-size');
+ const {columns,rows,worksheet}=await readXlsx(bytes);
+ const name=JSON.stringify(worksheet.name);
+ return boundedText(rows.map((row,index)=>{
+  const fields=row.flatMap((cell,column)=>cell===''?[]:[[columns[column],cell]]);
+  return fields.length?'[Sheet '+name+', row '+(index+2)+'] '+JSON.stringify(fields):'';
+ }).filter(Boolean).join('\n'));
+}
+
 const WORD_NAMESPACES=[
  'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
  'http://purl.oclc.org/ooxml/wordprocessingml/main'
@@ -121,5 +143,36 @@ function writeDocx(title,body){
   {name:'word/document.xml',data:documentXml}
  ])],{type:DOCX_TYPE});
 }
-root.NexusOfficeZip=Object.freeze({readDocx,readPptx,writeDocx,OFFICE_MAX_BYTES});
+const SHEET_NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const OFFICE_REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const XLSX_TYPE='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function writeAnalysisWorkbook(rows){
+ if(!Array.isArray(rows)||!rows.length||rows.length>41||rows.some(row=>!Array.isArray(row)||!row.length||row.length>26))throw Error('xlsx-output-shape');
+ const sheet=rows.map((row,index)=>{
+  const number=index+1;
+  const cells=row.map((value,column)=>{
+   if(value===null||value===undefined)return '';
+   const ref=String.fromCharCode(65+column)+number;
+   if(typeof value==='number'){
+    if(!Number.isFinite(value))throw Error('xlsx-output-number');
+    return '<c r="'+ref+'"><v>'+value+'</v></c>';
+   }
+   if(typeof value!=='string'||value.length>10000)throw Error('xlsx-output-text');
+   // Inline strings never turn a user-supplied label into an Excel formula.
+   return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEscape(value)+'</t></is></c>';
+  }).join('');
+  return '<row r="'+number+'">'+cells+'</row>';
+ }).join('');
+ const worksheet='xl/worksheets/sheet1.xml';
+ const workbook='xl/workbook.xml';
+ const relationship=(kind,target)=>'<Relationships xmlns="'+PACKAGE_REL+'"><Relationship Id="rId1" Type="'+OFFICE_REL+'/'+kind+'" Target="'+target+'"/></Relationships>';
+ return new Blob([makeZip([
+  {name:'[Content_Types].xml',data:'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/'+workbook+'" ContentType="'+XLSX_TYPE+'.main+xml"/><Override PartName="/'+worksheet+'" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+  {name:'_rels/.rels',data:relationship('officeDocument',workbook)},
+  {name:workbook,data:'<workbook xmlns="'+SHEET_NS+'" xmlns:r="'+OFFICE_REL+'"><sheets><sheet name="Analysis" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+  {name:'xl/_rels/workbook.xml.rels',data:relationship('worksheet','worksheets/sheet1.xml')},
+  {name:worksheet,data:'<worksheet xmlns="'+SHEET_NS+'"><sheetData>'+sheet+'</sheetData></worksheet>'}
+ ])],{type:XLSX_TYPE});
+}
+root.NexusOfficeZip=Object.freeze({readDocx,readPptx,readXlsx,readXlsxAttachment,writeDocx,writeAnalysisWorkbook,OFFICE_MAX_BYTES});
 })(globalThis);
