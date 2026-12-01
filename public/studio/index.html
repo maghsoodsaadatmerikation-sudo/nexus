@@ -4203,9 +4203,10 @@ function showDirectory(){
  }
  directoryItems.firstElementChild.focus();
 }
-const explicitResearch=/^(?:search\s+(?:the\s+web\s+)?for|جست[\s\u200c]*و[\s\u200c]*جو\s+کن)\s+(.+)$/is;
+const explicitResearch=/^(?:please\s+)?(?:search\s+(?:the\s+web\s+)?for|جست[\s\u200c]*و[\s\u200c]*جو\s+کن)\s+(.+)$/is;
 function intent(value){
- const message=value.trim();
+ const message=value.trim(),routeFor=kind=>routes.find(row=>row[0]===kind);
+ const result=(kind,query='')=>{const route=routeFor(kind);return route?{route,query}:null};
  const slash=/^\/([a-z-]+)(?:\s|$)/i.exec(message);
  if(slash){
   const command=slash[1].toLowerCase();
@@ -4213,32 +4214,19 @@ function intent(value){
   return route?{route,query:message.slice(slash[0].length).trim()}:null;
  }
  const search=explicitResearch.exec(message);
- if(search)return {route:routes.find(row=>row[0]==='research'),query:search[1]};
+ if(search)return result('research',search[1]);
  const reminder=/^(?:remind me (?:to )?|set (?:a )?reminder(?: for)?\s+|یادآوری کن\s+)(.+)$/i.exec(message);
- if(reminder)return {route:routes.find(row=>row[0]==='remind'),query:reminder[1]};
- if(window.NexusStudio.asksForChoice(message))return null;
- const s=message.slice(0,340).toLocaleLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ');
- if(!/(بساز|ساخت|تولید|طراحی|بنویس|تنظیم|compose|create|make|generate|write|analy[sz]e|search|find|draw|run|open|launch|list|show|check|اجرا|بررسی|تحلیل|نمایش|نشان\s*بده|وضعیت|باز\s*کن|بازکردن|برو\s+به|جست\s*و\s*جو)/i.test(s))return null;
- const kind=/(github|گیت\s*هاب|گیتهاب|pull requests?|درخواست(?:‌|\s)*ادغام)/i.test(s)?'github':
-  /(render|رندر|deployment|deploy)/i.test(s)?'render':
-  /(ارکستر|گروه کر|وکال|orchestra|choir|vocal)/i.test(s)?'orchestra':
-  /(آهنگ|اهنگ|موسیقی|ملودی|music|song|melody)/i.test(s)?'music':
-  /(چارت تولد|طالع|astrology|transit)/i.test(s)?'astrology':
-  /(نمودار|chart|graph)/i.test(s)?'chart':
-  /(کدنویسی|برنامه نویسی|code|javascript|python)/i.test(s)?'code':
-  /(csv|tsv|json|داده|فایل|dataset|spreadsheet|data\s+analysis)/i.test(s)?'data':
-  /(پژوهش|منبع علمی|research|wikipedia|crossref)/i.test(s)?'research':
-  /(داستان|متن بنویس|essay|story|draft|writing\s+canvas|ویرایشگر\s+متن)/i.test(s)?'write':
-  /(وظایف|task|workflow)/i.test(s)?'tasks':
-  /(یادآور|reminders?)/i.test(s)?'remind':
-  /(اتصال(?:ات)?|connections?)/i.test(s)?'connections':
-  /(منابع|sources)/i.test(s)?'sources':
-  /(حافظه|memory)/i.test(s)?'memory':
-  /(آسمان|\bsky\b)/i.test(s)?'sky':null;
- const route=routes.find(x=>x[0]===kind);
- const prefix=kind==='research'?/^find\s+/i.exec(message):null;
- const query=kind==='research'||kind==='orchestra'?message.slice(prefix?.[0].length||0):'';
- return route?{route,query}:null;
+ if(reminder)return result('remind',reminder[1]);
+ // Match the requested action before inspecting any payload or code.
+ if(/^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(message))return result('data');
+ if(/^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(message))return result('code');
+ if(/^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(message))return result('render');
+ const normalize=x=>x.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c-]+/g,' ').trim();
+ const open=/^(?:(?:please\s+)?(?:open|launch)|(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به))\s+(.+)$/is.exec(message);
+ if(!open)return null;
+ const target=normalize(open[1].replace(/^(?:the\s+)/i,'').replace(/\s+(?:tool|panel)$/i,''));
+ const matches=routes.filter(row=>[row[0],row[2],row[3],...(row[5]||'').split(' ')].some(name=>name&&normalize(name)===target));
+ return matches.length===1?{route:matches[0],query:''}:null;
 }
 /* Advisory mapping only; no operation is executed from text classification.
  * The connection dialog verifies actual provider permissions after a separate
@@ -4501,20 +4489,8 @@ function clearOffer(){
  * requests to open a tool, but never infer permission from a generic question.
  * A suggestion only opens a separate local/connection review surface.
  */
-function explicitToolRequest(message){
- const value=message.trim();
- return value.startsWith('/')||explicitResearch.test(value)||
-  /^(?:remind me(?: to)?|set (?:a )?reminder(?: for)?|یادآوری کن)\s+/i.test(value)||
-  /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
-  /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
-  /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
-  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
-  /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
-}
 function suggestion(message){
- if(!window.NexusStudioFocus?.isFocused()||
-    !explicitToolRequest(message))return null;
- return intent(message);
+ return window.NexusStudioFocus?.isFocused()?intent(message):null;
 }
 function offerTool(message,result){
  const [,panel,en,fa,field]=result.route;

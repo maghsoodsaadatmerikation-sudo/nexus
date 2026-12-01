@@ -58,6 +58,19 @@ window.addEventListener('load',async()=>{
   assert(compose.textContent==='Review Research','explicit-natural-search-is-reviewable-in-model-mode');
   compose.click();
   assert(!offer.hidden&&$('request-review').hidden&&network===0,'explicit-natural-search-does-not-send-model-request');
+  // An explicit action wins over unrelated keywords in its payload.
+  for(const [request,label] of [
+   ['Analyze this CSV of GitHub deployments','Review Data analysis'],
+   ['Run JavaScript: return "music github";','Review Code'],
+   ['Please search the web for GitHub music','Review Research'],
+   ['Open Music Lab','Review Music Lab'],
+   ['باز کن گیت‌هاب','Review GitHub'],
+   ['Open a discussion about music and GitHub','Review and send'],
+   ['Explain how to open GitHub','Review and send']
+  ]){
+   fill('message',request);
+   assert(compose.textContent===label&&network===0,'intent-target-not-keywords-'+label+'-'+request);
+  }
   const exactCode='Run JavaScript:\n```javascript\nreturn 7 * 6;\n```';
   fill('message',exactCode);
   assert(compose.textContent==='Review Code','explicit-fenced-js-is-discovered-as-code');
