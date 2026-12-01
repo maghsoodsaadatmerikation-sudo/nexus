@@ -18,7 +18,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
@@ -64,6 +64,37 @@ jobs:
           grep -Fxq "targetSdkVersion:'36'" <<<"$badging"
           "$build_tools/apksigner" verify --print-certs NEXUS-Studio-Test.apk
           sha256sum NEXUS-Studio-* > SHA256SUMS
+      - name: Launch the exact test APK on Android 16
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_bin="$ANDROID_HOME/cmdline-tools/16.0/bin"
+          image="system-images;android-36;google_apis;x86_64"
+          "$sdk_bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install emulator platform-tools "$image"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          printf 'no\n' | "$sdk_bin/avdmanager" create avd --name nexus_studio_api36 --package "$image"
+          "$ANDROID_HOME/emulator/emulator" -avd nexus_studio_api36 -no-window -no-audio \
+            -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader_indirect \
+            > "$RUNNER_TEMP/nexus-studio-emulator.log" 2>&1 &
+          guest_pid=$!
+          trap 'kill "$guest_pid" 2>/dev/null || true' EXIT
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+          adb install "$RUNNER_TEMP/android-artifacts/NEXUS-Studio-Test.apk"
+          adb logcat -c
+          adb shell am start -W -n com.merikation.nexus.studio.debug/com.merikation.nexus.studio.TestStudioActivity \
+            | tee "$RUNNER_TEMP/nexus-studio-launch.txt"
+          grep -F 'Status: ok' "$RUNNER_TEMP/nexus-studio-launch.txt"
+          sleep 3
+          adb logcat -b crash -d > "$RUNNER_TEMP/nexus-studio-launch-crash.txt"
+          if grep -F 'Process: com.merikation.nexus.studio.debug' "$RUNNER_TEMP/nexus-studio-launch-crash.txt"; then
+            cat "$RUNNER_TEMP/nexus-studio-launch-crash.txt"
+            exit 1
+          fi
+          echo "Android 16 emulator launch passed."
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: nexus-studio-android-candidate

@@ -20,7 +20,7 @@ Use JDK 17 or 21, Gradle 8.13, Android SDK Platform 36 and Build Tools 35.0.0. S
 gradle --no-daemon --project-dir android :app:lintRelease :app:assembleDebug :app:bundleRelease
 ```
 
-The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. The unsigned release bundle is `android/app/build/outputs/bundle/release/app-release.aab`. The Android CI workflow checks the debug APK's signature with `apksigner verify --print-certs` and publishes both files with SHA-256 checksums. The test APK opens the public website in a browser surface. On a physical phone test first launch, Persian text, audio previews and file import/export, first offline setup and airplane-mode restart, encrypted save/reopen, and an external link returning to Studio.
+The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. The unsigned release bundle is `android/app/build/outputs/bundle/release/app-release.aab`. The Android CI workflow checks the debug APK's signature with `apksigner verify --print-certs` and publishes both files with SHA-256 checksums. The test APK opens the public website in Android’s selected browser. It displays the Studio address and a retry button when Android cannot open a browser. Android CI launches the test APK on an Android 16 emulator and rejects process crashes. Google Play Protect can still block a sideloaded test APK, and the installable web app remains available in Chrome. On a physical phone test first launch, Persian text, audio previews and file import/export, first offline setup and airplane-mode restart, encrypted save/reopen, and an external link returning to Studio.
 
 ## Publish on Google Play
 
