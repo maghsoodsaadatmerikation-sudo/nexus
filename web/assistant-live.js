@@ -1,5 +1,15 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const pocket=globalThis.NexusPocket||null;
+async function request(path,payload){
+ if(pocket){
+  if(path==='/api/local')return pocket.run(payload.message,payload.history);
+  throw Error('unavailable in pocket edition');
+ }
+ const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+ if(!response.ok)throw Error('failed');
+ return response.json();
+}
 const locales={
  en:{local:'Local workspace',modelLocal:'Optional model · verify daemon isolation',draft:'Model draft · no tool execution',preview:'Suggested plan · not executed',clarification:'Question',heading:'What would you like to work on?',description:'Run local analysis, make a report or create a document. Use simple requests for local tools. An optional configured model can draft answers and preview plans.',report:'Data report',document:'Create document',analyze:'Analyze numbers',clear:'Clear',send:'Send',notice:'Temporary session. Up to eight recent turns stay in this tab; the optional model receives selected context only. Clear resets context.',placeholder:'Report: 10, 20, 30',message:'Message',conversation:'Conversation',busy:'Working locally…',failure:'Could not complete the request. Use an example or check the local core.',complete:'Completed local steps',download:'Download file',count:'Count',min:'Minimum',max:'Maximum',mean:'Mean',examples:{report:'Report: 10, 20, 30',document:'Document: Write your text here.',analyze:'Analyze: 10, 20, 30'}},
  fa:{local:'محیط محلی',modelLocal:'مدل اختیاری · جداسازی شبکهٔ مدل را بررسی کن',draft:'پاسخ پیشنهادی مدل · بدون اجرای ابزار',preview:'برنامهٔ پیشنهادی · اجرا نشده',clarification:'پرسش',heading:'چه کاری انجام دهیم؟',description:'داده‌ها را تحلیل کن یا سند و گزارش بساز. درخواست ساده بنویس. مدل اختیاریِ پیکربندی‌شده می‌تواند پاسخ پیشنهادی و پیش‌نمایش برنامه تولید کند.',report:'گزارش داده',document:'ساخت سند',analyze:'تحلیل اعداد',clear:'پاک‌کردن',send:'ارسال',notice:'نشست موقت است؛ تا هشت نوبت در همین برگه می‌ماند و فقط زمینهٔ انتخاب‌شده به مدل اختیاری می‌رسد. پاک‌کردن، زمینه را بازنشانی می‌کند.',placeholder:'گزارش: ۱۰، ۲۰، ۳۰',message:'پیام',conversation:'گفتگو',busy:'در حال پردازش محلی…',failure:'درخواست انجام نشد. از نمونه‌ها استفاده کن یا هستهٔ محلی را بررسی کن.',complete:'مراحل محلی تکمیل‌شده',download:'دانلود فایل',count:'تعداد',min:'کمینه',max:'بیشینه',mean:'میانگین',examples:{report:'گزارش: ۱۰، ۲۰، ۳۰',document:'سند: متن خود را اینجا بنویس.',analyze:'تحلیل: ۱۰، ۲۰، ۳۰'}}
@@ -19,7 +29,8 @@ function localize(){
  document.documentElement.lang=lang;
  document.documentElement.dir=lang==='fa'?'rtl':'ltr';
  for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
- $('local').textContent=modelEnabled?t().modelLocal:t().local;
+ $('local').textContent=pocket?(lang==='fa'?'ابزارهای آفلاین مرورگر · بدون مدل مولد':'Browser-only offline tools · no generative model'):modelEnabled?t().modelLocal:t().local;
+ if(pocket){$('description').textContent=lang==='fa'?'بدون اینترنت تحلیل عددی و سند متنی بساز. این نسخه مدل زبانی ندارد.':'Analyze numbers and create text documents without internet. This edition has no language model.';$('memory-panel').hidden=!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID}
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'گزیدهٔ منبع همراه پرسش برای مدل پیکربندی‌شده ارسال می‌شود. تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'The excerpt is sent with your question to the configured model. Exact quotes are checked, not factual accuracy.';
@@ -66,9 +77,7 @@ function planInput(div,result){
   busy=true;$('send').disabled=true;run.disabled=true;input.disabled=true;
   const pending=append(t().busy,'result');
   try{
-   const response=await fetch('/api/execute-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({steps:result.local_plan,input:body}),cache:'no-store'});
-   if(!response.ok)throw Error('failed');
-   const output=await response.json();
+   const output=await request('/api/execute-plan',{steps:result.local_plan,input:body});
    if(current!==epoch)return;
    if(output.kind!=='workflow'||output.summary?.all_planned_steps_succeeded!==true||typeof output.input_message!=='string')throw Error('incomplete');
    pending.remove();
@@ -113,6 +122,7 @@ function show(result){
  if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);return 'Suggested plan (not executed): '+plan}
  if(result.kind!=='workflow'||!Array.isArray(result.steps)||!result.summary)throw Error('response');
  const summary=result.summary,lines=[t().complete+': '+summary.succeeded+'/'+summary.total];
+ if(result.execution_engine==='browser_deterministic')lines.push(lang==='fa'?'محاسبهٔ قطعی در مرورگر؛ بدون مدل زبانی':'Deterministic browser execution; no language model');
  const artifacts=[];
  for(const s of result.steps){
   const o=s.output;if(!o)continue;
@@ -137,9 +147,7 @@ $('composer').onsubmit=async e=>{
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
  append(message,'user');const pending=append(t().busy,'result');
  try{
-  const response=await fetch(excerpt?'/api/grounded':'/api/local',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(excerpt?{question:message,excerpt}:{message,history}),cache:'no-store'});
-  if(!response.ok)throw Error('failed');
-  const result=await response.json();
+  const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:{message,history});
   if(current!==epoch)return;
   pending.remove();const answer=show(result);if(excerpt){history=[]}else{remember(message,answer)}
  }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
@@ -184,4 +192,4 @@ $('archive-file').onchange=()=>{
  });
 };
 localize();
-fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;localize()}).catch(()=>{});
+if(!pocket)fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;localize()}).catch(()=>{});
