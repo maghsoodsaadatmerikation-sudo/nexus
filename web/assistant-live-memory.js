@@ -72,5 +72,50 @@ async function open(raw,pass){
  const {data}=await S.decrypt(raw,pass);
  return unpack(data);
 }
-root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,MAX_FILE});
+// Local lexical retrieval only. Notes are curated by the user, not facts
+// inferred from chat. Never retain or transmit the full notes automatically.
+const stop=new Set('the a an and or to of in on for is are with from what how please tell me about و یا از به در برای که را این آن با است بود چه چطور لطفا کن بگو من یک'.split(' '));
+function tokens(value){
+ const normalized=value.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'');
+ const terms=new Set();
+ for(const token of normalized.match(/[\p{L}\p{N}]+/gu)||[]){
+  if(token.length>=2&&token.length<=80&&!stop.has(token))terms.add(token);
+  for(const run of token.matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu)){
+   const chars=[...run[0]];
+   for(let i=0;i<chars.length-1;i++)terms.add(chars[i]+chars[i+1]);
+  }
+ }
+ return terms;
+}
+function recall(notes,query){
+ if(typeof notes!=='string'||notes.length>2000||typeof query!=='string'||enc.encode(query).length>4096)fail();
+ const wanted=tokens(query);
+ if(!wanted.size)return [];
+ const ranked=[];
+ for(const [index,line] of notes.split(/\r?\n/).entries()){
+  const text=line.trim();
+  if(!text||enc.encode(text).length>4096)continue;
+  const found=tokens(text);
+  let score=0;for(const term of wanted)if(found.has(term))score++;
+  if(score)ranked.push({index,text,score});
+ }
+ ranked.sort((a,b)=>b.score-a.score||a.index-b.index);
+ let bytes=0;const selected=[];
+ for(const row of ranked){
+  const n=enc.encode(row.text).length;
+  if(bytes+n>4096)continue;
+  bytes+=n;selected.push(row.text);
+  if(selected.length===4)break;
+ }
+ return selected;
+}
+function recallRequest(message){
+ if(typeof message!=='string')return null;
+ const match=/^(recall|یادآوری|based on project notes|با توجه به یادداشت‌های پروژه|با توجه به یادداشت های پروژه)[ \t]*[:：][ \t]*([^\r\n]+)$/iu.exec(message.trim());
+ if(!match)return null;
+ const query=match[2].trim();
+ if(!query||enc.encode(query).length>4096)fail();
+ return {query,analyze:!['recall','یادآوری'].includes(match[1].toLowerCase())};
+}
+root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,recall,recallRequest,MAX_FILE});
 })(globalThis);

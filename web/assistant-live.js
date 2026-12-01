@@ -46,7 +46,7 @@ function rememberFailures(result){
 function chatPayload(message){
  return recoveryEnabled&&failureHints.length?{message,history,failure_hints:failureHints.slice()}:{message,history};
 }
-const memoryLabels={en:{'memory-label':'Project backup','memory-help':'Save recent context, project notes and one unfinished request in an encrypted file. No automatic storage or replay. Keep your passphrase separately.','project-label':'Project name','notes-label':'Project notes (not sent to model)','pass-label':'Passphrase (12+ characters)','archive-save':'Save encrypted file','archive-open':'Open and replace context',saved:'Encrypted download requested.',opened:'Context restored. Previous outputs are not re-verified.',failed:'Could not save or open the archive. Check the file and passphrase.'},fa:{'memory-label':'پشتیبان پروژه','memory-help':'زمینهٔ اخیر، یادداشت پروژه و یک درخواست ناتمام را رمزگذاری و ذخیره کن. ذخیره یا اجرای مجدد خودکار ندارد. گذرواژه را جدا نگه دار.','project-label':'نام پروژه','notes-label':'یادداشت پروژه (برای مدل ارسال نمی‌شود)','pass-label':'گذرواژه (حداقل ۱۲ نویسه)','archive-save':'ذخیرهٔ فایل رمزگذاری‌شده','archive-open':'بازکردن و جایگزینی زمینه',saved:'درخواست دانلود رمزگذاری‌شده ارسال شد.',opened:'زمینه بازیابی شد؛ خروجی‌های پیشین مجدداً اعتبارسنجی نشده‌اند.',failed:'ذخیره یا بازیابی انجام نشد. فایل و گذرواژه را بررسی کن.'}};
+const memoryLabels={en:{'memory-label':'Project backup','memory-help':'Save recent context, project notes and one unfinished request in an encrypted file. No automatic storage or replay. Keep your passphrase separately.','project-label':'Project name','notes-label':'Project notes (local; shared only on explicit request)','pass-label':'Passphrase (12+ characters)','archive-save':'Save encrypted file','archive-open':'Open and replace context',saved:'Encrypted download requested.',opened:'Context restored. Previous outputs are not re-verified.',failed:'Could not save or open the archive. Check the file and passphrase.'},fa:{'memory-label':'پشتیبان پروژه','memory-help':'زمینهٔ اخیر، یادداشت پروژه و یک درخواست ناتمام را رمزگذاری و ذخیره کن. ذخیره یا اجرای مجدد خودکار ندارد. گذرواژه را جدا نگه دار.','project-label':'نام پروژه','notes-label':'یادداشت پروژه (محلی؛ ارسال فقط با درخواست صریح)','pass-label':'گذرواژه (حداقل ۱۲ نویسه)','archive-save':'ذخیرهٔ فایل رمزگذاری‌شده','archive-open':'بازکردن و جایگزینی زمینه',saved:'درخواست دانلود رمزگذاری‌شده ارسال شد.',opened:'زمینه بازیابی شد؛ خروجی‌های پیشین مجدداً اعتبارسنجی نشده‌اند.',failed:'ذخیره یا بازیابی انجام نشد. فایل و گذرواژه را بررسی کن.'}};
 const utf8=new TextEncoder();
 const historySize=turns=>turns.reduce((n,t)=>n+utf8.encode(t.content).length,0);
 function remember(message,answer){
@@ -72,6 +72,7 @@ function localize(){
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
  $('source-excerpt').setAttribute('aria-label',lang==='fa'?'گزیدهٔ منبع':'Source excerpt');
  for(const id of ['memory-label','memory-help','project-label','notes-label','pass-label','archive-save','archive-open'])$(id).textContent=memoryLabels[lang][id];
+ $('memory-help').textContent+=' '+(lang==='fa'?'«یادآوری: موضوع» یادداشت‌های مرتبط را محلی پیدا می‌کند. «با توجه به یادداشت‌های پروژه: پرسش» فقط بخش‌های مرتبط را برای تحلیل به مدل فعال می‌فرستد.':'Recall: topic finds related notes locally. Based on project notes: question sends only related notes to the configured model for analysis.');
  $('language').textContent=lang==='en'?'فارسی':'English';
  $('message').placeholder=t().placeholder;
  $('message').setAttribute('aria-label',t().message);
@@ -330,6 +331,29 @@ for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('mes
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
  const message=$('message').value.trim();if(!message)return;
+ const recall=NexusLiveMemory.recallRequest(message);
+ if(recall){
+  if($('source-panel').open&&$('source-excerpt').value.trim()){
+   append(lang==='fa'?'برای بازیابی یادداشت‌ها، ابتدا منبع دستی را ببند.':'Close the manual source before recalling project notes.','error');return;
+  }
+  let matches;
+  try{matches=NexusLiveMemory.recall($('project-notes').value,recall.query)}
+  catch{append(t().failure,'error');return}
+  if(!matches.length||!recall.analyze||!modelEnabled){
+   $('intro').hidden=true;$('message').value='';append(message,'user');
+   const label=lang==='fa'?'یادداشت‌های مرتبط پروژه (محلی؛ تأیید مستقل نشده):':'Related project notes (local, unverified):';
+   append(matches.length?label+'\n\n'+matches.join('\n\n'):(lang==='fa'?'یادداشت مرتبطی پیدا نشد.':'No related project notes found.'),'result');
+   if(recall.analyze&&matches.length&&!modelEnabled)append(lang==='fa'?'مدل محلی در دسترس نیست؛ فقط یادداشت‌ها بازیابی شدند.':'No local model configured; retrieved notes only.','result');
+   return;
+  }
+  // Existing grounded route verifies exact quotes and prevents automatic
+  // addition of project notes to chat history. Escape separator ambiguity.
+  if(matches.some(line=>line.trim()==='---')){
+   append(t().failure,'error');return;
+  }
+  $('source-excerpt').value=matches.join('\n---\n');
+  $('source-panel').open=true;
+ }
  const excerpt=modelEnabled&&$('source-panel').open?$('source-excerpt').value.trim():'';
  $('source-excerpt').value='';$('source-panel').open=false;
  const current=++epoch;
@@ -337,7 +361,7 @@ $('composer').onsubmit=async e=>{
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
  append(message,'user');const pending=append(t().busy,'result');
  try{
-  const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:chatPayload(message));
+  const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:recall?.query||message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
   pending.remove();const answer=show(result);
   // A checkpoint never includes a private source excerpt or artifact bytes.
@@ -346,7 +370,7 @@ $('composer').onsubmit=async e=>{
   }else if(!excerpt&&['clarification','model_plan','review_withheld'].includes(result.kind)){
    pendingWork={draft:message,summary:boundedSummary(answer)};
   }else if(!excerpt&&pendingWork?.draft===message){pendingWork=null}
-  if(excerpt){history=[]}else if(!['scientific_search','encyclopedia_search','multi_research','comparison_draft'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
+  if(excerpt){/* Keep prior context; never add source-derived text to history. */}else if(!['scientific_search','encyclopedia_search','multi_research','comparison_draft'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
  }catch{if(current===epoch){
   pending.remove();append(t().failure,'error');
   // Preserve previous context; an unfinished request can be edited and saved.

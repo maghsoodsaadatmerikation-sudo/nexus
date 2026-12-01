@@ -56,3 +56,22 @@ test('checkpoint rejects authority, artifacts, oversized content and invalid sha
  state.projects[0].threads[1].title='Unrelated thread';
  assert.throws(()=>M.unpack(state));
 });
+
+test('project recall ranks explicit curated notes without exposing unrelated context',()=>{
+ const notes='موسیقی پیانو نور\nموسیقی پیانو\nPrivate unrelated detail\nOther note';
+ assert.deepEqual(M.recall(notes,'نور پیانو'),['موسیقی پیانو نور','موسیقی پیانو']);
+ assert.deepEqual(M.recall(notes,'nonexistent'),[]);
+ assert.deepEqual(M.recall('東京旅行計画\n京都旅行','東京'),['東京旅行計画']);
+ assert.deepEqual(M.recallRequest('یادآوری: پیانو'),{query:'پیانو',analyze:false});
+ assert.deepEqual(M.recallRequest('Based on project notes: piano'),{query:'piano',analyze:true});
+ assert.equal(M.recallRequest('Explain recall: piano'),null);
+ assert.equal(M.recallRequest('Recall: piano\nother'),null);
+ assert.throws(()=>M.recall('x'.repeat(2001),'x'));
+});
+test('encrypted project notes remain selectively recallable after restoration',async()=>{
+ const notes='piano arrangement\nprivate unrelated text';
+ const raw=await M.seal('Project A',notes,history,pass);
+ const restored=await M.open(raw,pass);
+ assert.deepEqual(M.recall(restored.notes,'piano'),['piano arrangement']);
+ assert(!raw.includes('private unrelated text'));
+});
