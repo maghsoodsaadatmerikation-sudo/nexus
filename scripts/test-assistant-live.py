@@ -470,6 +470,48 @@ class LiveAcceptance(unittest.TestCase):
             with self.assertRaises(fixture.BridgeError):
                 live.grounded_reply("fixture","Question","داده‌های پژوهش",fixture)
 
+    def test_scientific_search_fixed_destination_and_metadata(self):
+        from urllib.parse import urlsplit, parse_qs
+        from unittest.mock import patch
+        class Connection:
+            def __init__(self,host,port,timeout):
+                self.assertions=(host,port,timeout)
+            def request(self,method,path,headers):
+                self.method,self.path=method,path
+                self.headers=headers
+            def getresponse(self):
+                return self
+            status=200
+            def read(self,limit):
+                return json.dumps({"resultList":{"result":[
+                    {"source":"MED","id":"123","title":"Study <script>","pubYear":"2025","firstPublicationDate":"2025-02-01"},
+                    {"source":"MED","id":"https://evil.invalid","title":"Bad"},
+                    {"source":"PPR","id":"PPR123","title":"Preprint","firstPublicationDate":"2025-02-31"}
+                ]}}).encode()
+            def close(self): pass
+        calls=[]
+        def factory(*args,**kwargs):
+            conn=Connection(*args,**kwargs)
+            calls.append(conn)
+            return conn
+        result=live.search_papers("سلام & test",factory)
+        self.assertEqual(calls[0].assertions,("www.ebi.ac.uk",443,12))
+        self.assertEqual(calls[0].method,"GET")
+        self.assertEqual(parse_qs(urlsplit(calls[0].path).query)["query"],["سلام & test"])
+        self.assertEqual(len(result["articles"]),2)
+        self.assertEqual(result["articles"][0]["url"],"https://europepmc.org/article/MED/123")
+        self.assertIsNone(result["articles"][1]["publication_date"])
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search papers: test"}))[0],503)
+        with patch.object(live.Handler,"scientific_search_enabled",True), patch.object(live,"search_papers",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"جستجوی مقاله: test","history":[{"role":"user","content":"private"},{"role":"assistant","content":"private"}]}))
+            self.assertEqual(status,200)
+            mocked.assert_called_once_with("test")
+            self.assertEqual(json.loads(body)["kind"],"scientific_search")
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search papers: "}))[0],400)
+        with patch.object(live.Handler,"scientific_search_enabled",True), patch.object(live,"search_papers",side_effect=OSError):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search papers: test"}))[0],503)
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])

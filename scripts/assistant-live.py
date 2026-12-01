@@ -2,6 +2,9 @@
 """Local-only browser entry point for the Rust assistant. No hosted deployment."""
 import argparse
 import http.server
+import http.client
+from datetime import datetime, timezone, date
+from urllib.parse import urlencode
 import importlib.util
 import json
 import math
@@ -21,6 +24,84 @@ MAX_TURN_BYTES = 4096
 MODEL_CONTEXT_BYTES = 8192
 MODEL_CONTEXT_PAIRS = 3
 FOLLOWUP_REPORT = {"make a report from this data", "make a report from the same data", "report on the same data", "از همین داده‌ها گزارش بساز", "از همین داده ها گزارش بساز", "از همین داده‌ها گزارش تهیه کن"}
+
+# Fixed, public, read-only scientific search; no arbitrary URLs or redirects.
+# The explicit command is the only content transmitted. No model or history.
+SEARCH_HOST="www.ebi.ac.uk"
+SEARCH_PATH="/europepmc/webservices/rest/search"
+MAX_SEARCH_RESPONSE=262144
+def scientific_query(message):
+    if not isinstance(message,str):
+        return None
+    match=re.fullmatch(r"[ \t]*(?:search papers|جستجوی مقاله|جست‌وجوی مقاله)[ \t]*[:：][ \t]*(.*)",message,re.IGNORECASE)
+    if not match:
+        return None
+    query=match.group(1).strip()
+    if not query or len(query.encode("utf-8"))>1024 or any(unicodedata.category(c)=="Cc" for c in query):
+        raise ValueError("invalid scientific query")
+    return query
+
+def search_papers(query, connection_factory=http.client.HTTPSConnection):
+    if scientific_query("Search papers: "+query)!=query:
+        raise ValueError("invalid scientific query")
+    path=SEARCH_PATH+"?"+urlencode({"query":query,"format":"json","resultType":"lite","pageSize":5})
+    conn=connection_factory(SEARCH_HOST,443,timeout=12)
+    try:
+        conn.request("GET",path,headers={"Accept":"application/json","User-Agent":"NEXUS-public-research/1.0"})
+        response=conn.getresponse()
+        if response.status!=200:
+            raise ValueError("research provider unavailable")
+        raw=response.read(MAX_SEARCH_RESPONSE+1)
+        if len(raw)>MAX_SEARCH_RESPONSE:
+            raise ValueError("research response limit")
+        value=json.loads(raw)
+    except http.client.HTTPException as exc:
+        raise ValueError("research provider unavailable") from exc
+    finally:
+        conn.close()
+    if not isinstance(value,dict) or not isinstance(value.get("resultList"),dict):
+        raise ValueError("invalid research response")
+    records=value["resultList"].get("result")
+    if not isinstance(records,list) or len(records)>5:
+        raise ValueError("invalid research records")
+    def field(row,key,limit):
+        v=row.get(key)
+        if not isinstance(v,str):
+            return None
+        return "".join(c for c in v if unicodedata.category(c)!="Cc").strip()[:limit] or None
+    articles=[]
+    seen=set()
+    for row in records:
+        if not isinstance(row,dict):
+            raise ValueError("invalid research record")
+        source=row.get("source")
+        identifier=row.get("id")
+        patterns={"MED":r"[0-9]{1,12}","PMC":r"PMC[0-9]{1,12}","PPR":r"PPR[0-9]{1,12}"}
+        if not isinstance(source,str) or source not in patterns or not isinstance(identifier,str) or not re.fullmatch(patterns[source],identifier):
+            continue
+        if (source,identifier) in seen:
+            continue
+        title=field(row,"title",1200)
+        if not title:
+            continue
+        seen.add((source,identifier))
+        published=field(row,"firstPublicationDate",10)
+        try:
+            if not published or date.fromisoformat(published).isoformat()!=published:
+                published=None
+        except ValueError:
+            published=None
+        year=field(row,"pubYear",4)
+        if year and not re.fullmatch(r"[0-9]{4}",year):
+            year=None
+        articles.append({"title":title,"authors":field(row,"authorString",600),
+                         "journal":field(row,"journalTitle",300),"publication_date":published,
+                         "publication_year":year,"publication_type":field(row,"pubType",300),
+                         "source":source,"record_id":identifier,
+                         "url":f"https://europepmc.org/article/{source}/{identifier}"})
+    return {"kind":"scientific_search","provider":"Europe PMC","retrieved_at":datetime.now(timezone.utc).isoformat(),
+            "articles":articles,"returned_records":len(records),"independent_verification":False,
+            "scope":"bibliographic_metadata_only"}
 
 class UnknownRequest(ValueError):
     pass
@@ -464,6 +545,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     adapter = None
     self_review = False
     recovery_enabled = False
+    scientific_search_enabled = False
 
     def setup(self):
         super().setup()
@@ -497,7 +579,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.failure(403,"forbidden")
         if self.path=="/api/status":
             return self.reply(200,json.dumps({"model_enabled":self.model is not None,"self_review_enabled":self.self_review,
-                                              "recovery_enabled":self.recovery_enabled}).encode())
+                                              "recovery_enabled":self.recovery_enabled,
+                                              "scientific_search_enabled":self.scientific_search_enabled}).encode())
         files={"/":("assistant-live.html","text/html; charset=utf-8"),
                "/assistant-live.js":("assistant-live.js","text/javascript; charset=utf-8"),
                "/assistant-live-memory.js":("assistant-live-memory.js","text/javascript; charset=utf-8"),
@@ -547,12 +630,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 failure_hints=validate_failure_hints(data.get("failure_hints",[]))
                 if failure_hints and not (self.recovery_enabled and self.model is not None):
                     raise ValueError("failure hints unavailable")
-                try:
-                    payload=contextual_request(message,history)
-                except UnknownRequest:
-                    if self.model is None:
-                        raise
+                search=scientific_query(message)
+                if search is not None:
+                    if not self.scientific_search_enabled:
+                        return self.failure(503,"scientific_search_disabled")
                     payload=None
+                else:
+                    try:
+                        payload=contextual_request(message,history)
+                    except UnknownRequest:
+                        if self.model is None:
+                            raise
+                        payload=None
+                # A search is never routed through the language model.
+                if search is not None:
+                    try:
+                        result=search_papers(search)
+                    except (ValueError,OSError):
+                        return self.failure(503,"scientific_search_unavailable")
+                    body=json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8")
+                    return self.reply(200,body)
+
         except (ValueError,TypeError,OverflowError,OSError):
             return self.failure(400,"invalid_request")
         try:
@@ -593,7 +691,9 @@ def main():
     parser.add_argument("--model",help="Optional installed Ollama model; operator must isolate Ollama from external networking")
     parser.add_argument("--self-review",action="store_true",help="Opt in to bounded same-model answer critique; adds inference calls")
     parser.add_argument("--recovery-advice",action="store_true",help="Opt in to one local model recovery proposal on unavailable or failed workflows")
+    parser.add_argument("--scientific-search",action="store_true",help="Enable explicit Search papers: queries to the public Europe PMC API")
     args=parser.parse_args()
+    Handler.scientific_search_enabled=args.scientific_search
     if (args.self_review or args.recovery_advice) and not args.model:
         parser.error("--self-review and --recovery-advice require --model")
     Handler.self_review=args.self_review

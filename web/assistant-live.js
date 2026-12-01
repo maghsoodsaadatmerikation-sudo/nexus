@@ -15,7 +15,7 @@ const locales={
  fa:{local:'محیط محلی',modelLocal:'مدل اختیاری · جداسازی شبکهٔ مدل را بررسی کن',draft:'پاسخ پیشنهادی مدل · بدون اجرای ابزار',preview:'برنامهٔ پیشنهادی · اجرا نشده',clarification:'پرسش',heading:'چه کاری انجام دهیم؟',description:'داده‌ها را تحلیل کن یا سند و گزارش بساز. درخواست ساده بنویس. مدل اختیاریِ پیکربندی‌شده می‌تواند پاسخ پیشنهادی و پیش‌نمایش برنامه تولید کند.',report:'گزارش داده',document:'ساخت سند',analyze:'تحلیل اعداد',clear:'پاک‌کردن',send:'ارسال',notice:'نشست موقت است؛ تا هشت نوبت در همین برگه می‌ماند و فقط زمینهٔ انتخاب‌شده به مدل اختیاری می‌رسد. پاک‌کردن، زمینه را بازنشانی می‌کند.',placeholder:'گزارش: ۱۰، ۲۰، ۳۰',message:'پیام',conversation:'گفتگو',busy:'در حال پردازش محلی…',failure:'درخواست انجام نشد. از نمونه‌ها استفاده کن یا هستهٔ محلی را بررسی کن.',complete:'مراحل محلی تکمیل‌شده',download:'دانلود فایل',count:'تعداد',min:'کمینه',max:'بیشینه',mean:'میانگین',examples:{report:'گزارش: ۱۰، ۲۰، ۳۰',document:'سند: متن خود را اینجا بنویس.',analyze:'تحلیل: ۱۰، ۲۰، ۳۰'}}
 };
 let lang='en',epoch=0,busy=false,archiveBusy=false,modelEnabled=false,history=[];
-let recoveryEnabled=false,failureHints=[];
+let recoveryEnabled=false,scientificSearchEnabled=false,failureHints=[];
 const failureIntents=new Set(['read_file','analyze_data','document_export','code_edit','music']);
 const failureReasons=new Set(['missing_dependency_output','invalid_dependency','unsupported_dependency_output','report_too_large','input_mismatch','input_limit','invalid_number','patch_rejected','scientific_input_rejected','artifact_input_rejected','local_operation_rejected']);
 function rememberFailures(result){
@@ -49,6 +49,7 @@ function localize(){
  $('local').textContent=pocket?(lang==='fa'?'ابزارهای آفلاین مرورگر · بدون مدل مولد':'Browser-only offline tools · no generative model'):modelEnabled?t().modelLocal:t().local;
  if(pocket){$('description').textContent=lang==='fa'?'بدون اینترنت تحلیل عددی و سند متنی بساز. این نسخه مدل زبانی ندارد.':'Analyze numbers and create text documents without internet. This edition has no language model.';$('memory-panel').hidden=!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID}
  if(recoveryEnabled)$('notice').textContent+=' '+(lang==='fa'?'فقط نوع و علت خطاهای اخیر تا پاک‌کردن همین برگه نگه داشته می‌شود.':'Only recent error types and reasons stay in this tab until cleared.');
+ if(scientificSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی آنلاین مقاله، «جستجوی مقاله: موضوع» بنویس؛ فقط عبارت جستجو به Europe PMC ارسال می‌شود.':'For online paper search, type Search papers: topic; only the query is sent to Europe PMC.');
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
@@ -135,6 +136,21 @@ function showRecovery(recovery){
  return text;
 }
 function show(result){
+ if(result.kind==='scientific_search'&&result.independent_verification===false&&Array.isArray(result.articles)){
+  const fa=lang==='fa';
+  const lines=[fa?'نتایج کتاب‌شناختی Europe PMC؛ صحت علمی و داوری مقاله بررسی نشده است.':'Europe PMC bibliographic results; scientific validity and peer review not verified.',result.retrieved_at];
+  if(!result.articles.length)lines.push(fa?'رکورد قابل نمایش یافت نشد.':'No displayable records found.');
+  const div=append(lines.join('\n'),'result');
+  for(const record of result.articles){
+   const item=document.createElement('p');item.dir='auto';
+   item.textContent=[record.title,record.authors,record.journal,record.publication_date||record.publication_year,record.publication_type].filter(Boolean).join('\n');
+   if(typeof record.url==='string'&&/^https:\/\/europepmc\.org\/article\/(?:MED\/[0-9]{1,12}|PMC\/PMC[0-9]{1,12}|PPR\/PPR[0-9]{1,12})$/.test(record.url)){
+    const a=document.createElement('a');a.href=record.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=fa?' منبع':' Source';item.append(a);
+   }
+   div.append(item);
+  }
+  return null; // Retrieved metadata is not auto-transmitted to the model or history.
+ }
  if(result.kind==='grounded_draft'&&result.independent_verification===false&&Array.isArray(result.report?.claims)){
   const fa=lang==='fa',lines=[fa?'تحلیل پیشنهادی منبع؛ اعتبار ادعاها مستقلاً تأیید نشده است.':'Source-grounded draft; claims are not independently verified.'];
   const classes={observation:['Observation','مشاهده'],inference:['Inference','استنباط'],hypothesis:['Hypothesis','فرضیه'],uncertainty:['Uncertainty','عدم قطعیت'],unspecified:['Unspecified','نامشخص']};
@@ -198,7 +214,7 @@ $('composer').onsubmit=async e=>{
  try{
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
-  pending.remove();const answer=show(result);if(excerpt){history=[]}else{rememberFailures(result);remember(message,answer)}
+  pending.remove();const answer=show(result);if(excerpt){history=[]}else if(result.kind!=='scientific_search'){rememberFailures(result);remember(message,answer)}
  }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };
@@ -241,4 +257,4 @@ $('archive-file').onchange=()=>{
  });
 };
 localize();
-if(!pocket)fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;recoveryEnabled=modelEnabled&&s?.recovery_enabled===true;localize()}).catch(()=>{});
+if(!pocket)fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;recoveryEnabled=modelEnabled&&s?.recovery_enabled===true;scientificSearchEnabled=s?.scientific_search_enabled===true;localize()}).catch(()=>{});
