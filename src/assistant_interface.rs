@@ -120,6 +120,8 @@ impl AssistantSession {
                 Style::Standard => format!("Count: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}"),
                 Style::Detailed => format!("Descriptive statistics\nCount: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}\n\nCount is the number of supplied values. Minimum and maximum are the observed endpoints. Mean is the arithmetic average. These statistics alone do not establish causation or representativeness."),
             },
+            LocalOutput::PairedStatistics {result} => serde_json::to_string_pretty(result)
+                .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
             LocalOutput::Media {info} => serde_json::to_string_pretty(info)
                 .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
             LocalOutput::Artifact {..} => return Err(InterfaceError::UnsupportedDependencyOutput),
@@ -236,6 +238,18 @@ mod tests {
             else {panic!("expected report")};
         let html=std::str::from_utf8(&artifact.bytes).unwrap();
         assert!(html.contains("Mean: 20") && html.contains("arithmetic average"));
+    }
+
+    #[test]
+    fn scientific_result_flows_into_document_without_recalculation() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[0]}]}"#);
+        assert!(s.submit(0, LocalInput::Paired {before:&[0.;6],after:&[1.,2.,3.,4.,5.,6.]}).is_ok());
+        let LocalOutput::Artifact{artifact}=s.report_from(1,0,"Paired analysis").unwrap()
+            else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("0.03125") && html.contains("0.96875"));
+        assert!(html.contains("independent pairs") && html.contains("causal inference"));
+        assert!(s.view().unwrap().iter().all(|v|v.state==StepState::Succeeded));
     }
 
     #[test]
