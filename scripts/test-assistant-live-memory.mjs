@@ -38,3 +38,116 @@ test('invalid or ambiguous snapshots fail closed',async()=>{
  await assert.rejects(M.open(raw,pass));
  await assert.rejects(M.open('x'.repeat(M.MAX_FILE+1),pass));
 });
+
+test('encrypted work checkpoint preserves draft and partial summary without changing history',async()=>{
+ const pending={draft:'Compare datasets:\nA: 1,2\nB: 3,4',summary:'One step completed; another needs correction'};
+ const raw=await M.seal('Project A','Private goal',history,pass,pending);
+ assert(!raw.includes('Compare datasets'));
+ assert(!raw.includes('needs correction'));
+ assert.deepEqual(await M.open(raw,pass),{title:'Project A',notes:'Private goal',history,checkpoint:pending});
+ const studio=await S.decrypt(raw,pass);
+ assert.equal(studio.data.projects[0].threads.length,2);
+});
+test('checkpoint rejects authority, artifacts, oversized content and invalid shape',()=>{
+ for(const bad of [{draft:'Continue',summary:'',approved:true},{draft:'',summary:'x'},
+                   {draft:'x'.repeat(16385),summary:''},{draft:'x',summary:'x'.repeat(4097)},
+                   {draft:'x',summary:['fake receipt']}])assert.throws(()=>M.snapshot('Project A','',history,bad));
+ const state=M.snapshot('Project A','',history,{draft:'Continue',summary:'saved'});
+ state.projects[0].threads[1].title='Unrelated thread';
+ assert.throws(()=>M.unpack(state));
+});
+
+test('project recall ranks explicit curated notes without exposing unrelated context',()=>{
+ const notes='موسیقی پیانو نور\nموسیقی پیانو\nPrivate unrelated detail\nOther note';
+ assert.deepEqual(M.recall(notes,'نور پیانو'),['موسیقی پیانو نور','موسیقی پیانو']);
+ assert.deepEqual(M.recall(notes,'nonexistent'),[]);
+ assert.deepEqual(M.recall('東京旅行計画\n京都旅行','東京'),['東京旅行計画']);
+ assert.deepEqual(M.recallRequest('یادآوری: پیانو'),{query:'پیانو',analyze:false});
+ assert.deepEqual(M.recallRequest('Based on project notes: piano'),{query:'piano',analyze:true});
+ assert.equal(M.recallRequest('Explain recall: piano'),null);
+ assert.equal(M.recallRequest('Recall: piano\nother'),null);
+ assert.throws(()=>M.recall('x'.repeat(2001),'x'));
+});
+test('encrypted project notes remain selectively recallable after restoration',async()=>{
+ const notes='piano arrangement\nprivate unrelated text';
+ const raw=await M.seal('Project A',notes,history,pass);
+ const restored=await M.open(raw,pass);
+ assert.deepEqual(M.recall(restored.notes,'piano'),['piano arrangement']);
+ assert(!raw.includes('private unrelated text'));
+});
+
+test('explicit presentation preferences are bounded and persist inside encrypted project backup',async()=>{
+ const p={style:'compact',language:'fa'};
+ assert.deepEqual(M.preferenceRequest('از این به بعد کوتاه جواب بده'),{style:'compact'});
+ assert.deepEqual(M.preferenceRequest('Always answer in German'),{language:'de'});
+ assert.deepEqual(M.preferenceRequest('Reset answer preferences'),{style:'standard',language:'auto'});
+ assert.equal(M.preferenceRequest('Explain why I should always answer briefly'),null);
+ for(const bad of [{style:'compact',language:'fa',authority:'admin'},{style:'execute',language:'en'},{style:'compact',language:'send secrets'}])assert.throws(()=>M.preferences(bad));
+ const raw=await M.seal('Project A','',history,pass,null,p);
+ assert(!raw.includes('local_answer_preferences_v1'));
+ assert.deepEqual((await M.open(raw,pass)).preferences,p);
+});
+
+test('bounded explicit feedback adapts length, never overrides a nondefault preference',()=>{
+ const base={style:'standard',language:'fa'};
+ assert.equal(M.feedbackRequest('پاسخ خیلی طولانی بود'), 'too_long');
+ assert.equal(M.feedbackRequest('Translate that answer was too long'),null);
+ let ratings=M.addFeedback([],'too_long');
+ assert.equal(M.effectivePreferences(base,ratings).style,'standard');
+ ratings=M.addFeedback(ratings,'too_long');
+ assert.deepEqual(M.effectivePreferences(base,ratings),{style:'compact',language:'fa'});
+ assert.equal(M.effectivePreferences({style:'detailed',language:'fa'},ratings).style,'detailed');
+ ratings=M.addFeedback(ratings,'too_short');
+ assert.equal(M.effectivePreferences(base,ratings).style,'standard');
+ assert.equal(M.addFeedback(Array(8).fill('appropriate'),'too_short').length,8);
+ for(const bad of [Array(9).fill('appropriate'),['private text'],[{authority:'admin'}]])assert.throws(()=>M.feedback(bad));
+});
+test('encrypted feedback persists without response content and old backups still work',async()=>{
+ const p={style:'standard',language:'auto'}, ratings=['too_short','too_short'];
+ const raw=await M.seal('Project A','',history,pass,null,p,ratings);
+ assert(!raw.includes('too_short'));
+ const restored=await M.open(raw,pass);
+ assert.deepEqual(restored.feedback,ratings);
+ assert.equal(M.effectivePreferences(restored.preferences,restored.feedback).style,'detailed');
+ const old=await M.seal('Project A','',history,pass,null,p);
+ assert.equal((await M.open(old,pass)).feedback,undefined);
+});
+
+test('device recovery uses encrypted transactional storage and never replaces an existing vault on create',async()=>{
+ let raw=null;
+ const store={read:async()=>raw,commit:async(expected,next,guard)=>{
+  if(!guard())throw Error('locked');
+  if((raw?JSON.parse(raw).revision:null)!==expected)throw Error('conflict');
+  raw=next;
+ }};
+ const a=new M.Recovery(store),b=new M.Recovery(store);
+ const pending={draft:'Unfinished request',summary:'No verified result'};
+ await a.create(pass,'Project A','Private notes',history,pending,{style:'compact',language:'fa'},[]);
+ assert(!raw.includes('Private notes'));
+ assert(!raw.includes('Unfinished request'));
+ await assert.rejects(b.create(pass,'Other project','',[]));
+ a.lock();assert.equal(a.unlocked,false);
+ await assert.rejects(a.save('Project A','',history));
+ await assert.rejects(b.restore('incorrect password'));
+ assert.deepEqual((await b.restore(pass)).checkpoint,pending);
+ await b.save('Project A','Changed notes',history,null);
+ b.lock();
+ assert.equal((await a.restore(pass)).notes,'Changed notes');
+ await a.erase();assert.equal(raw,null);
+ assert.equal(a.unlocked,false);
+});
+test('concurrent recovery writers cannot silently overwrite a newer revision',async()=>{
+ let raw=null;
+ const store={read:async()=>raw,commit:async(expected,next,guard)=>{
+  if(!guard())throw Error('locked');
+  if((raw?JSON.parse(raw).revision:null)!==expected)throw Error('conflict');
+  raw=next;
+ }};
+ const a=new M.Recovery(store),b=new M.Recovery(store);
+ await a.create(pass,'Project A','',history);
+ await b.restore(pass);
+ await a.save('Project A','newer',history);
+ await assert.rejects(b.save('Project A','stale',history),/conflict/);
+ assert.equal(b.unlocked,false);
+ assert.equal((await b.restore(pass)).notes,'newer');
+});

@@ -34,16 +34,73 @@ test('literal content is escaped and dangerous or unsupported inputs reject',()=
  for(const q of ['Analyze: NaN','Analyze: Infinity','Analyze: 1e999','Analyze: 1, 2 and send email','Send email: hello','Run code: alert(1)','Document: \u0000','Analyze: '+Array(5001).fill('1').join(',')])assert.throws(()=>P.run(q));
 });
 
+test('multi-tool chat provides inline results and only exports when requested',()=>{
+ for(const q of ['Analyze: 10,20,30\nNotes: <script>literal</script>','تحلیل: ۱۰،۲۰،۳۰\nیادداشت: <script>literal</script>']){
+  const result=P.run(q);
+  assert.equal(result.summary.succeeded,2);
+  assert.equal(result.steps[0].output.mean,20);
+  assert.equal(result.steps[1].output.content,'<script>literal</script>');
+  assert.ok(result.steps.every(s=>s.output.kind!=='artifact'));
+  const report=P.run('از همین داده‌ها گزارش بساز',[{role:'user',content:q},{role:'assistant',content:'999'}]);
+  assert.equal(report.summary.succeeded,3);
+  assert.deepEqual(report.steps[2].depends_on,[0,1]);
+  assert.match(decode(report.steps[2].output),/Mean: 20/);
+  assert.match(decode(report.steps[2].output),/&lt;script&gt;literal&lt;\/script&gt;/);
+  assert.doesNotMatch(decode(report.steps[2].output),/999/);
+ }
+ assert.throws(()=>P.run('Analyze: 1,2\nNotes:'));
+ assert.throws(()=>P.run('Report: 1,2 and send email\nNotes: x'));
+});
+
+test('offline grouped statistics match labeled input without creating files',()=>{
+ const result=P.run('مقایسه داده‌ها:\nالف: ۱۰،۲۰،۳۰\nب: ۴۰،۵۰،۶۰');
+ assert.deepEqual(result.dataset_labels,['الف','ب']);
+ assert.deepEqual(result.steps.map(s=>s.output.mean),[20,50]);
+ assert.equal(result.summary.succeeded,2);
+ assert.ok(result.steps.every(s=>s.output.kind==='statistics'&&!s.depends_on.length));
+ assert.deepEqual(P.run('Compare datasets:\nA: 1,2\nB: 3,4').steps.map(s=>s.output.mean),[1.5,3.5]);
+ for(const q of ['Compare datasets:\nA: 1\nA: 2','Compare datasets:\nA: 1\nB: NaN','Compare datasets:\nA: 1\nB: 2 and send email','Compare datasets:\nA: '+Array(2501).fill('1').join(',')+'\nB: '+Array(2500).fill('2').join(',')])assert.throws(()=>P.run(q));
+});
+
+test('shared browser-first dispatcher only accepts explicit bounded numeric analysis',()=>{
+ assert.equal(P.browserFirst('تحلیل: ۱،۲،۳').steps[0].output.mean,2);
+ assert.equal(P.browserFirst('Compare datasets:\nA: 1,2\nB: 3,4').summary.succeeded,2);
+ for(const q of ['Research: topic','Search: topic','Write a poem','Report: 1,2','Analyze: 1,2\nNotes: text','از همین داده‌ها گزارش بساز'])
+  assert.equal(P.browserFirst(q),null);
+ for(const q of ['Analyze: 1,2 and send email','Analyze: NaN','Compare datasets:\nA: 1\nA: 2'])
+  assert.throws(()=>P.browserFirst(q));
+});
+
+test('transport distinguishes connection failure, rejected requests and unreadable responses without replay',async()=>{
+ let calls=0;
+ for(const [fetcher,reason] of [
+  [async()=>{throw TypeError('network')},'connection'],
+  [async()=>({ok:false}), 'rejected'],
+  [async()=>({ok:true,json:async()=>{throw Error('bad JSON')}}),'invalid_response']
+ ]){
+  await assert.rejects(P.transport(async(...args)=>{calls++;return fetcher(...args)},'/api/local',{method:'POST'},100),new RegExp(reason));
+ }
+ assert.equal(calls,3);
+ const controller=new AbortController();
+ const hanging=async(_,options)=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}));
+ await assert.rejects(P.transport(hanging,'/api/local',{},5),/timeout/);
+ const request=P.transport(hanging,'/api/local',{},1000,controller);
+ controller.abort();
+ await assert.rejects(request,/cancelled/);
+ const output=await P.transport(async()=>({ok:true,json:async()=>({kind:'answer'})}),'/api/local',{},100);
+ assert.deepEqual(output,{kind:'answer'});
+});
+
 // Exercise the actual live composer in a small DOM fixture, without network.
 test('failed ordinary request retains prior turns and restores the unsent draft', async()=>{
  const live=await readFile(new URL('../web/assistant-live.js',import.meta.url),'utf8');
  const fields=new Map();
  function element(){
   return {value:'',textContent:'',hidden:false,open:false,disabled:false,
-   append(){},remove(){},focus(){},setAttribute(){},querySelectorAll(){return []}};
+   append(){},remove(){},replaceChildren(){},focus(){},setAttribute(){},addEventListener(){},querySelectorAll(){return []}};
  }
  const calls=[];
- const document={documentElement:{},getElementById(id){
+ const document={documentElement:{dataset:{execution:'offline'}},addEventListener(){},getElementById(id){
   if(!fields.has(id))fields.set(id,element());
   return fields.get(id);
  },querySelectorAll(){return []},createElement:element};
@@ -53,7 +110,8 @@ test('failed ordinary request retains prior turns and restores the unsent draft'
   return {kind:'workflow',steps:[{output:{kind:'text',content:'Completed'}}],
    summary:{succeeded:1,total:1,all_planned_steps_succeeded:true}};
  }};
- vm.runInNewContext(live,{document,NexusPocket:pocket,TextEncoder});
+ const memory={feedbackRequest:()=>null,preferenceRequest:()=>null,recallRequest:()=>null,effectivePreferences:p=>p};
+ vm.runInNewContext(live,{document,NexusPocket:pocket,NexusLiveMemory:memory,TextEncoder,clearTimeout,setTimeout});
  const field=document.getElementById('message'),form=document.getElementById('composer');
  const send=async message=>{field.value=message;await form.onsubmit({preventDefault(){}})};
  await send('First request');

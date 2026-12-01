@@ -19,6 +19,7 @@ pub enum InterfaceError {
     InvalidDependency,
     MissingDependencyOutput,
     UnsupportedDependencyOutput,
+    CombinedReportTooLarge,
     Adaptive(AdaptiveError),
 }
 
@@ -144,7 +145,38 @@ impl AssistantSession {
         let deps = self.local.dependencies(index).ok_or(InterfaceError::UnknownStep)?;
         if !deps.contains(&source) { return Err(InterfaceError::InvalidDependency); }
         let output = self.local.output(source).ok_or(InterfaceError::MissingDependencyOutput)?;
-        let body = match output {
+        let body = Self::report_body(output, style)?;
+        self.submit(index, LocalInput::Document {title,body:&body})
+    }
+
+    /// Synthesize every direct, completed dependency in declared order.
+    /// No source selection by model text and no omitted failed dependency.
+    /// Output is an inert document, not a claim of independent verification.
+    pub fn report_all(&mut self, index: usize, title: &str)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        if self.intents.get(index) != Some(&Intent::DocumentExport) {
+            return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter));
+        }
+        let deps = self.local.dependencies(index).ok_or(InterfaceError::UnknownStep)?;
+        if deps.is_empty() { return Err(InterfaceError::InvalidDependency); }
+        let mut body = String::new();
+        for &source in deps {
+            let output = self.local.output(source).ok_or(InterfaceError::MissingDependencyOutput)?;
+            let section = Self::report_body(output, Style::Standard)?;
+            let heading = format!("Step {} ({:?})\n", source + 1, self.intents[source]);
+            if body.len() + heading.len() + section.len() + 2 > 32 * 1024 {
+                return Err(InterfaceError::CombinedReportTooLarge);
+            }
+            body.push_str(&heading);
+            body.push_str(&section);
+            body.push_str("\n\n");
+        }
+        self.submit(index, LocalInput::Document {title,body:&body})
+    }
+
+    fn report_body(output: &LocalOutput, style: Style) -> Result<String, InterfaceError> {
+        Ok(match output {
             LocalOutput::Text {content, ..} => content.clone(),
             LocalOutput::Statistics {count,min,max,mean} => match style {
                 Style::Compact => format!("Count: {count}; Minimum: {min}; Maximum: {max}; Mean: {mean}"),
@@ -157,8 +189,7 @@ impl AssistantSession {
                 .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
             LocalOutput::CodePatch {result} => format!("Source-text patch only. Compilation and tests have not been verified.\n\n{}",result.source),
             LocalOutput::Artifact {..} => return Err(InterfaceError::UnsupportedDependencyOutput),
-        };
-        self.submit(index, LocalInput::Document {title,body:&body})
+        })
     }
 
     pub fn abandon(&mut self, index: usize) -> Result<(), InterfaceError> {
@@ -246,6 +277,35 @@ mod tests {
         s.submit(1,LocalInput::Text("other")).unwrap();
         let LocalOutput::Artifact{artifact}=s.report_from(2,0,"Report").unwrap() else {panic!("expected artifact")};
         assert!(std::str::from_utf8(&artifact.bytes).unwrap().contains("&lt;script&gt;private&lt;/script&gt;"));
+    }
+
+    #[test]
+    fn combined_report_requires_every_dependency_and_preserves_order() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[1,0]}]}"#);
+        s.submit(0,LocalInput::Text("<script>source</script>")).unwrap();
+        assert_eq!(s.report_all(2,"Combined"),Err(InterfaceError::MissingDependencyOutput));
+        assert!(s.view().unwrap()[2].output.is_none());
+        s.submit(1,LocalInput::Numbers(&[10.,20.,30.])).unwrap();
+        let LocalOutput::Artifact{artifact}=s.report_all(2,"Combined").unwrap() else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("Mean: 20"));
+        assert!(html.contains("&lt;script&gt;source&lt;/script&gt;"));
+        assert!(html.find("Step 2").unwrap()<html.find("Step 1").unwrap());
+        assert!(s.summary().unwrap().all_planned_steps_succeeded);
+    }
+
+    #[test]
+    fn combined_report_rejects_artifacts_and_oversize_without_completion() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"document_export","depends_on":[]},{"intent":"document_export","depends_on":[0]}]}"#);
+        s.submit(0,LocalInput::Document{title:"Source",body:"text"}).unwrap();
+        assert_eq!(s.report_all(1,"Combined"),Err(InterfaceError::UnsupportedDependencyOutput));
+        assert!(!s.summary().unwrap().all_planned_steps_succeeded);
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"read_file","depends_on":[]},{"intent":"document_export","depends_on":[0,1]}]}"#);
+        let large="x".repeat(20_000);
+        s.submit(0,LocalInput::Text(&large)).unwrap();
+        s.submit(1,LocalInput::Text(&large)).unwrap();
+        assert_eq!(s.report_all(2,"Combined"),Err(InterfaceError::CombinedReportTooLarge));
+        assert!(s.view().unwrap()[2].output.is_none());
     }
 
     #[test]

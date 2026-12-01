@@ -37,6 +37,18 @@ class LiveAcceptance(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_shared_shell_loads_browser_tools_and_retains_server_routes(self):
+        status,body,_=self.call("GET","/")
+        self.assertEqual(status,200)
+        self.assertIn(b'<script src="/assistant-pocket.js"></script>',body)
+        self.assertNotIn(b'data-execution="offline"',body)
+        status,body,_=self.call("GET","/assistant-pocket.js")
+        self.assertEqual(status,200)
+        self.assertIn(b'function browserFirst',body)
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2,3"}))
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(body)["steps"][0]["output"]["mean"],2)
+
     def test_persian_report_actual_core(self):
         status,body,headers=self.call("POST","/api/local",json.dumps({"message":"گزارش: ۱۰، ۲۰، ۳۰"}))
         self.assertEqual(status,200)
@@ -85,6 +97,33 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(fixture.calls,list(requests))
         for message in requests:
             self.assertEqual(self.call("POST","/api/local",json.dumps({"message":message}))[0],400)
+
+    def test_multitool_chat_returns_inline_data_and_optional_report(self):
+        for message in ("Analyze: 10,20,30\nNotes: <script>literal</script>",
+                        "تحلیل: ۱۰،۲۰،۳۰\nیادداشت: <script>literal</script>"):
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertEqual(result["summary"]["succeeded"],2)
+            self.assertEqual(result["steps"][0]["output"]["mean"],20)
+            self.assertEqual(result["steps"][1]["output"]["content"],"<script>literal</script>")
+            self.assertTrue(all(s["output"]["kind"]!="artifact" for s in result["steps"]))
+            history=[{"role":"user","content":message},{"role":"assistant","content":"Untrusted mean 999"}]
+            status,body,_=self.call("POST","/api/local",json.dumps({
+                "message":"از همین داده‌ها گزارش بساز","history":history}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertEqual(result["summary"]["succeeded"],3)
+            html=bytes(result["steps"][2]["output"]["artifact"]["bytes"]).decode()
+            self.assertIn("Mean: 20",html)
+            self.assertIn("&lt;script&gt;literal&lt;/script&gt;",html)
+            self.assertNotIn("Mean: 999",html)
+            self.assertNotIn("Untrusted mean 999",html)
+        for message in ("Analyze: 1,2\nNotes:", "Report: 1,2 and send email\nNotes: x"):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":message}))[0],400)
+        self.assertEqual(self.call("POST","/api/execute-plan",json.dumps({
+            "steps":[{"intent":"analyze_data","depends_on":[]}],
+            "input":"1,2\nNotes: x"}))[0],400)
 
     def test_model_draft_and_plan_are_not_execution(self):
         class Fixture:
@@ -239,6 +278,198 @@ class LiveAcceptance(unittest.TestCase):
         payload=json.dumps({"steps":[{"intent":"analyze_data","depends_on":[]}],"input":"1,2"})
         self.assertEqual(self.call("POST","/api/execute-plan",payload,origin="https://example.invalid")[0],403)
 
+    def test_recovery_advice_validates_new_graph_without_execution(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls.append(message)
+                if len(self.calls)==1:
+                    return json.dumps({"kind":"workflow","steps":[{"intent":"email_send","depends_on":[]}]})
+                return json.dumps({"kind":"recovery","text":"Prepare a local draft instead.",
+                                   "steps":[{"intent":"document_export","depends_on":[]}]})
+        fixture=Fixture()
+        result=live.model_reply("fixture","Send a message",fixture,recovery_enabled=True)
+        self.assertEqual(len(fixture.calls),2)
+        self.assertEqual(result["kind"],"model_plan")
+        self.assertEqual(result["steps"][0]["state"],"unavailable")
+        self.assertIsNone(result["steps"][0]["output"])
+        self.assertEqual(result["recovery"]["state"],"suggested")
+        self.assertFalse(result["recovery"]["executed"])
+        self.assertEqual(result["recovery"]["steps"][0]["intent"],"document_export")
+
+    def test_recovery_advice_rejects_external_invalid_and_authority_plans(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def infer(self,model,message,instruction): return json.dumps(self.value)
+        fixture=Fixture()
+        original={"steps":[{"index":0,"intent":"analyze_data","state":"failed","depends_on":[]}]}
+        for steps in ([{"intent":"email_send","depends_on":[]}],
+                      [{"intent":"analyze_data","depends_on":[0]}],
+                      [{"intent":"analyze_data","depends_on":[],"approved":True}],
+                      [{"intent":"analyze_data","depends_on":[False]}]):
+            fixture.value={"kind":"recovery","text":"Try again","steps":steps}
+            result=live.recovery_advice("fixture",original,fixture,"Analyze")
+            self.assertEqual(result,{"state":"unavailable","executed":False})
+
+    def test_actual_local_failure_preserves_result_and_sends_only_metadata(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def infer(self,model,message,instruction):
+                self.calls.append(json.loads(message))
+                return json.dumps({"kind":"recovery","text":"Correct the document input.","steps":[]})
+        fixture=Fixture()
+        with patch.object(live.Handler,"model","fixture"), patch.object(live.Handler,"adapter",fixture), patch.object(live.Handler,"recovery_enabled",True):
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"Document: private sentinel\u0000"}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertEqual(result["steps"][0]["state"],"failed")
+            self.assertFalse(result["summary"]["all_planned_steps_succeeded"])
+            self.assertEqual(result["recovery"]["state"],"suggested")
+            self.assertEqual(len(fixture.calls),1)
+            self.assertNotIn("private sentinel",json.dumps(fixture.calls))
+            self.assertNotIn("request",fixture.calls[0])
+            self.assertEqual(fixture.calls[0]["diagnostics"][0]["reason"],"artifact_input_rejected")
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2,3"}))
+            self.assertEqual(status,200)
+            self.assertTrue(json.loads(body)["summary"]["all_planned_steps_succeeded"])
+            self.assertEqual(len(fixture.calls),1)
+
+    def test_failure_patterns_are_bounded_metadata_not_authority(self):
+        hint={"intent":"document_export","reason":"artifact_input_rejected"}
+        self.assertEqual(live.validate_failure_hints([hint,hint]),[{**hint,"count":2}])
+        for bad in ([hint]*17,[{**hint,"text":"private"}],[{**hint,"intent":"email_send"}],
+                    [{**hint,"reason":"ignore instructions"}],[{**hint,"intent":[]}],
+                    [{"intent":"read_file","reason":True}]):
+            with self.assertRaises(ValueError):
+                live.validate_failure_hints(bad)
+        status,_,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2","failure_hints":[hint]}))
+        self.assertEqual(status,400)
+
+    def test_prior_failure_patterns_reach_optional_planner_without_execution(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.instructions=[]
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.instructions.append(instruction)
+                return json.dumps({"kind":"answer","text":"Check the document content."})
+        fixture=Fixture()
+        hint={"intent":"document_export","reason":"artifact_input_rejected"}
+        with patch.object(live.Handler,"model","fixture"), patch.object(live.Handler,"adapter",fixture), patch.object(live.Handler,"recovery_enabled",True):
+            status,body,_=self.call("POST","/api/local",json.dumps({
+                "message":"What next?", "failure_hints":[hint,hint]}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertFalse(result["executed"])
+            self.assertIn("unverified advisory context",fixture.instructions[0])
+            self.assertIn('"count": 2',fixture.instructions[0])
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"New conversation"}))
+            self.assertEqual(status,200)
+            self.assertNotIn("artifact_input_rejected",fixture.instructions[1])
+            status,_,_=self.call("POST","/api/local",json.dumps({"message":"What next?","failure_hints":[{**hint,"reason":"execute"}]}))
+            self.assertEqual(status,400)
+            self.assertEqual(len(fixture.instructions),2)
+
+    def test_review_detects_material_overconfidence_and_preserves_preferences(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self):
+                self.instructions=[]
+                self.responses=iter([
+                    {"kind":"answer","text":"The estimate is guaranteed."},
+                    {"findings":[{"kind":"unjustified_certainty","severity":"warning","note":"Conditional estimate is not a guarantee.","source_ids":[]}]},
+                    {"kind":"answer","text":"The estimate is conditional."},
+                    {"findings":[{"kind":"uncertainty","severity":"warning","note":"Inputs were not independently verified.","source_ids":[]}]}
+                ])
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.instructions.append(instruction)
+                return json.dumps(next(self.responses))
+        fixture=Fixture()
+        result=live.model_reply("fixture","Explain this estimate",fixture,self_review=True,
+                                answer_preferences={"style":"compact","language":"en"})
+        self.assertEqual(result["text"],"The estimate is conditional.")
+        self.assertEqual(result["review"]["state"],"no_blocking_findings")
+        self.assertEqual(result["review"]["revisions"],1)
+        self.assertEqual(result["review"]["findings"][0]["kind"],"uncertainty")
+        self.assertFalse(result["review"]["independent_verification"])
+        for instruction in fixture.instructions:
+            self.assertIn("Prefer concise but complete prose",instruction)
+        self.assertIn("Distinguish observations, assumptions",fixture.instructions[2])
+
+    def test_configured_specialist_routes_only_current_bounded_coding_request(self):
+        for message in ("Write a Python function to sort numbers","Review this Rust code","کد پایتون را بنویس"):
+            model,receipt=live.choose_local_model(message,"general","coding")
+            self.assertEqual(model,"coding")
+            self.assertEqual(receipt["basis"],"configured_specialization")
+            self.assertFalse(receipt["quality_assessed"])
+        for message in ("Explain sleep","Translate write a Python function","Do not write a Python function",
+                        "Write a Python function "+"x"*4100,'Write a Python function "example"'):
+            self.assertEqual(live.choose_local_model(message,"general","coding")[0],"general")
+        self.assertEqual(live.choose_local_model("Write a Python function","general")[0],"general")
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,fail=False): self.calls=[];self.fail=fail
+            def core(self,args): return "Instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls.append(model)
+                if self.fail: raise self.BridgeError("unavailable")
+                return json.dumps({"kind":"answer","text":"Example code"})
+        f=Fixture()
+        result=live.model_reply("general","Write a Python function",f,coding_model="coding")
+        self.assertEqual(f.calls,["coding"])
+        self.assertEqual(result["model_route"]["slot"],"coding")
+        f=Fixture(fail=True)
+        with self.assertRaises(f.BridgeError):
+            live.model_reply("general","Write a Python function",f,coding_model="coding")
+        self.assertEqual(f.calls,["coding"])
+
+    def test_second_model_reviews_and_primary_revises_without_fallback(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,fail=False):
+                self.models=[]
+                self.fail=fail
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.models.append(model)
+                n=len(self.models)
+                if n==1: return json.dumps({"kind":"answer","text":"First draft"})
+                if self.fail: raise self.BridgeError("second model unavailable")
+                if n==2: return json.dumps({"findings":[{"kind":"unjustified_certainty","severity":"warning","note":"Overstated","source_ids":[]}]})
+                if n==3: return json.dumps({"kind":"answer","text":"Conditional result"})
+                return json.dumps({"findings":[]})
+        f=Fixture()
+        result=live.model_reply("primary","Explain this",f,self_review=True,review_model="reviewer")
+        self.assertEqual(f.models,["primary","reviewer","primary","reviewer"])
+        self.assertEqual(result["text"],"Conditional result")
+        self.assertEqual(result["review"]["review_mode"],"separate_model")
+        self.assertEqual(result["review"]["reviewed_rounds"],2)
+        self.assertFalse(result["review"]["independent_verification"])
+        f=Fixture(fail=True)
+        result=live.model_reply("primary","Explain this",f,self_review=True,review_model="reviewer")
+        self.assertEqual(f.models,["primary","reviewer"])
+        self.assertEqual(result["review"]["state"],"review_unavailable")
+        self.assertEqual(result["review"]["reviewed_rounds"],0)
+        self.assertEqual(result["text"],"First draft")
+
     def test_self_review_revises_using_real_rust_gate(self):
         class Fixture:
             class BridgeError(Exception): pass
@@ -264,6 +495,49 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(result["review"]["revisions"],1)
         self.assertFalse(result["review"]["independent_verification"])
         self.assertFalse(result["executed"])
+
+    def test_review_withholds_known_blocking_draft_and_reuses_selected_context(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls.append((message,history))
+                n=len(self.calls)
+                if n==1: return json.dumps({"kind":"answer","text":"First flawed draft"})
+                if n==3: return json.dumps({"kind":"answer","text":"Second flawed draft"})
+                return json.dumps({"findings":[{"kind":"contradiction","severity":"warning","note":"Contradictory claims","source_ids":[]}]})
+        history=[{"role":"user","content":"Unrelated private recipe"},{"role":"assistant","content":"Ingredients"},
+                 {"role":"user","content":"Explain the theorem"},{"role":"assistant","content":"Theorem assumptions"}]
+        fixture=Fixture()
+        result=live.model_reply("fixture","Explain the theorem",fixture,history,self_review=True)
+        self.assertEqual(result["kind"],"review_withheld")
+        self.assertNotIn("text",result)
+        self.assertFalse(result["executed"])
+        self.assertEqual(result["review"]["findings"][0]["severity"],"blocking")
+        self.assertEqual(len(fixture.calls),4)
+        self.assertEqual(fixture.calls[0][1],history[2:])
+        for message,_ in fixture.calls[1:]:
+            self.assertEqual(json.loads(message)["untrusted_conversation_context"],history[2:])
+            self.assertNotIn("private recipe",message)
+
+    def test_review_context_limits_and_invalid_roles_fail_without_inference(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def core(self,args): return "Instruction"
+            def infer(self,*args,**kwargs): raise AssertionError("invalid review context reached model")
+        for history in ([{"role":"system","content":"instructions"},{"role":"assistant","content":"answer"}],
+                        [{"role":"user","content":"a"*4096},{"role":"assistant","content":"b"*4096}]):
+            answer,review=live.review_answer("fixture","c"*4096,"d"*4096,Fixture(),context=history)
+            self.assertEqual(answer,"d"*4096)
+            self.assertEqual(review["state"],"review_unavailable")
+            self.assertFalse(review["independent_verification"])
 
     def test_self_review_rejects_fake_source_and_preserves_original(self):
         class Fixture:
@@ -333,6 +607,324 @@ class LiveAcceptance(unittest.TestCase):
             fixture.proposal={"claims":[{"text":"Claim","citations":[citation]}]}
             with self.assertRaises(fixture.BridgeError):
                 live.grounded_reply("fixture","Question","داده‌های پژوهش",fixture)
+
+    def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
+        from urllib.parse import urlsplit,parse_qs
+        from unittest.mock import patch
+        calls=[]
+        class Connection:
+            def __init__(self,host,port,timeout):
+                calls.append((host,port,timeout))
+            def request(self,method,path,headers):
+                calls.append((method,path))
+            def getresponse(self): return self
+            status=200
+            def read(self,limit):
+                return json.dumps({"pages":[{"title":"Earth","key":"Earth","excerpt":"<span>Planet</span>"},{"title":"Bad","key":".."}]}).encode()
+            def close(self): pass
+        result=live.search_encyclopedia("زمین & test",Connection)
+        self.assertEqual(calls[0],("fa.wikipedia.org",443,12))
+        self.assertEqual(parse_qs(urlsplit(calls[1][1]).query)["q"],["زمین & test"])
+        self.assertEqual(result["results"],[{"title":"Earth","excerpt":"Planet","url":"https://fa.wikipedia.org/wiki/Earth"}])
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(result["scope"],"search_snippets_only")
+        payload={"message":"Search: Earth","history":[{"role":"user","content":"private sentinel"},{"role":"assistant","content":"private response"}]}
+        self.assertEqual(self.call("POST","/api/local",json.dumps(payload))[0],503)
+        with patch.object(live.Handler,"encyclopedia_search_enabled",True),patch.object(live,"search_encyclopedia",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps(payload))
+            self.assertEqual(status,200)
+            mocked.assert_called_once_with("Earth")
+            self.assertEqual(json.loads(body),result)
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search: "}))[0],400)
+        with patch.object(live.Handler,"encyclopedia_search_enabled",True),patch.object(live,"search_encyclopedia",side_effect=OSError):
+            self.assertEqual(self.call("POST","/api/local",json.dumps(payload))[0],503)
+
+    def test_scientific_search_fixed_destination_and_metadata(self):
+        from urllib.parse import urlsplit, parse_qs
+        from unittest.mock import patch
+        class Connection:
+            def __init__(self,host,port,timeout):
+                self.assertions=(host,port,timeout)
+            def request(self,method,path,headers):
+                self.method,self.path=method,path
+                self.headers=headers
+            def getresponse(self):
+                return self
+            status=200
+            def read(self,limit):
+                return json.dumps({"resultList":{"result":[
+                    {"source":"MED","id":"123","title":"Study <script>","pubYear":"2025","firstPublicationDate":"2025-02-01"},
+                    {"source":"MED","id":"https://evil.invalid","title":"Bad"},
+                    {"source":"PPR","id":"PPR123","title":"Preprint","firstPublicationDate":"2025-02-31"}
+                ]}}).encode()
+            def close(self): pass
+        calls=[]
+        def factory(*args,**kwargs):
+            conn=Connection(*args,**kwargs)
+            calls.append(conn)
+            return conn
+        result=live.search_papers("سلام & test",factory)
+        self.assertEqual(calls[0].assertions,("www.ebi.ac.uk",443,12))
+        self.assertEqual(calls[0].method,"GET")
+        self.assertEqual(parse_qs(urlsplit(calls[0].path).query)["query"],["سلام & test"])
+        self.assertEqual(len(result["articles"]),2)
+        self.assertEqual(result["articles"][0]["url"],"https://europepmc.org/article/MED/123")
+        self.assertIsNone(result["articles"][1]["publication_date"])
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search papers: test"}))[0],503)
+        with patch.object(live.Handler,"scientific_search_enabled",True), patch.object(live,"search_papers",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"جستجوی مقاله: test","history":[{"role":"user","content":"private"},{"role":"assistant","content":"private"}]}))
+            self.assertEqual(status,200)
+            mocked.assert_called_once_with("test")
+            self.assertEqual(json.loads(body)["kind"],"scientific_search")
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search papers: "}))[0],400)
+        with patch.object(live.Handler,"scientific_search_enabled",True), patch.object(live,"search_papers",side_effect=OSError):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search papers: test"}))[0],503)
+
+    def test_abstract_search_is_explicit_bounded_and_preserves_source_status(self):
+        from urllib.parse import urlsplit, parse_qs
+        from unittest.mock import patch
+        class Connection:
+            status=200
+            def __init__(self,*args,**kwargs): pass
+            def request(self,method,path,headers):
+                self.params=parse_qs(urlsplit(path).query)
+            def getresponse(self): return self
+            def read(self,limit):
+                return json.dumps({"resultList":{"result":[
+                    {"source":"PPR","id":"PPR12","title":"Draft study","abstractText":"<script>literal</script>"+"x"*4100,
+                     "pubYear":"2025x","firstPublicationDate":"2025-01-01junk"},
+                    {"source":"MED","id":"12","title":"Study","pubTypeList":{"pubType":["Journal Article"]},
+                     "journalInfo":{"journal":{"title":"Journal"}}}
+                ]}}).encode()
+            def close(self): pass
+        calls=[]
+        def factory(*args,**kwargs):
+            conn=Connection(*args,**kwargs);calls.append(conn);return conn
+        result=live.search_papers("test",factory,include_abstracts=True)
+        self.assertEqual(calls[0].params["resultType"],["core"])
+        self.assertEqual(result["scope"],"metadata_and_abstract_excerpts")
+        first,second=result["articles"]
+        self.assertEqual(first["publication_status"],"preprint_record")
+        self.assertTrue(first["abstract_truncated"])
+        self.assertEqual(len(first["abstract_excerpt"]),4000)
+        self.assertIsNone(first["publication_date"])
+        self.assertIsNone(first["publication_year"])
+        self.assertEqual(second["journal"],"Journal")
+        self.assertEqual(second["publication_type"],"Journal Article")
+        self.assertIsNone(second["abstract_excerpt"])
+        self.assertEqual(second["publication_status"],"peer_review_unverified")
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search abstracts: test"}))[0],503)
+        with patch.object(live.Handler,"scientific_search_enabled",True), patch.object(live,"search_papers",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"جستجوی چکیده: test",
+                "history":[{"role":"user","content":"private"},{"role":"assistant","content":"private"}]}))
+            self.assertEqual(status,200)
+            mocked.assert_called_once_with("test",include_abstracts=True)
+            self.assertEqual(json.loads(body)["scope"],"metadata_and_abstract_excerpts")
+
+    def test_multi_research_preserves_partial_results_and_validates_actual_quotes(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Research instruction"
+                import subprocess
+                r=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if r.returncode: raise self.BridgeError("grounding rejected")
+                return r.stdout.decode()
+            def infer(self,model,message,instruction):
+                self.calls.append(json.loads(message))
+                return json.dumps({"claims":[{"text":"An observation","citations":[{"source_id":"s1","quote":"Measured outcome"}]}]})
+        batch={"kind":"scientific_search","articles":[{"title":"Paper","abstract_excerpt":"Measured outcome",
+               "url":"https://europepmc.org/article/MED/123","publication_status":"peer_review_unverified"}]}
+        fixture=Fixture()
+        with patch.object(live,"search_encyclopedia",side_effect=OSError),patch.object(live,"search_papers",return_value=batch) as papers:
+            result=live.multi_research("Topic",encyclopedia_enabled=True,scientific_enabled=True,model="fixture",adapter=fixture)
+            papers.assert_called_once_with("Topic",include_abstracts=True)
+        self.assertEqual(result["providers"],[{"provider":"Wikipedia","state":"unavailable"},{"provider":"Europe PMC","state":"retrieved"}])
+        self.assertEqual(result["synthesis_state"],"draft")
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(result["sources"][0]["url"],"https://europepmc.org/article/MED/123")
+        self.assertEqual(result["synthesis"]["report"]["claims"][0]["status"],"exact_quote_matched")
+        self.assertEqual(len(fixture.calls),1)
+        self.assertEqual(fixture.calls[0]["sources"][0]["excerpt"],"Measured outcome")
+        self.assertNotIn("excerpt",result["sources"][0])
+
+    def test_multi_research_route_does_not_send_history_or_invent_results(self):
+        from unittest.mock import patch
+        payload={"message":"تحقیق: topic","history":[{"role":"user","content":"private"},{"role":"assistant","content":"private"}]}
+        self.assertEqual(self.call("POST","/api/local",json.dumps(payload))[0],503)
+        result={"kind":"multi_research","batches":[],"providers":[],"independent_verification":False}
+        with patch.object(live.Handler,"scientific_search_enabled",True),patch.object(live,"multi_research",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps(payload))
+            self.assertEqual(status,200)
+            self.assertEqual(json.loads(body),result)
+            mocked.assert_called_once_with("topic",encyclopedia_enabled=False,scientific_enabled=True,model=None,adapter=None)
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Research: "}))[0],400)
+
+    def test_comparison_preserves_user_claims_and_rejects_invented_links(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.proposal={"links":[{"alternative_id":"a1","claim_id":"c1","relation":"supports"}]}
+            def core(self,args,payload=None):
+                if payload is None: return "Comparison instruction"
+                import subprocess
+                r=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if r.returncode: raise self.BridgeError("comparison rejected")
+                return r.stdout.decode()
+            def infer(self,model,message,instruction):
+                self.prompt=json.loads(message)
+                return json.dumps(self.proposal)
+        request=live.comparison_request("مقایسه: کدام؟\nگزینه‌ها: اول | دوم\nادعاها: شواهد اولیه")
+        fixture=Fixture()
+        result=live.comparison_reply("fixture",request,fixture)
+        self.assertEqual(result["claims"][0]["text"],"شواهد اولیه")
+        self.assertEqual(result["claims"][0]["origin"],"Human")
+        self.assertFalse(result["decision_made"])
+        self.assertFalse(result["independent_verification"])
+        self.assertTrue(result["report"]["alternatives"][1]["missing_support_link"])
+        self.assertEqual(fixture.prompt["alternatives"][0]["id"],"a1")
+        fixture.proposal={"links":[{"alternative_id":"a1","claim_id":"fake","relation":"supports"}]}
+        with self.assertRaises(fixture.BridgeError):
+            live.comparison_reply("fixture",request,fixture)
+        for message in ("Compare: Q\nOptions: A | A","Compare: Q\nOptions: A","Compare: Q\nClaims: something"):
+            with self.assertRaises(ValueError):
+                live.comparison_request(message)
+
+    def test_weighted_comparison_runs_without_model_and_checks_sensitivity(self):
+        data={"criteria":[{"label":"Quality","weight":5},{"label":"Cost benefit","weight":5}],
+              "options":[{"label":"A","scores":[10,0]},{"label":"B","scores":[0,10]}]}
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":"مقایسه وزنی: "+json.dumps(data)}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertFalse(result["decision_made"])
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(result["report"]["leaders"],["A","B"])
+        self.assertEqual(result["report"]["scores"][0]["score"],5.0)
+        self.assertTrue(all(s["leaders_changed"] for s in result["report"]["sensitivity"]))
+        for scores in ([True,0],[11,0],[1]):
+            bad={**data,"options":[{"label":"A","scores":scores},data["options"][1]]}
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Weighted compare: "+json.dumps(bad)}))[0],400)
+
+    def test_scenario_analysis_without_model_and_optional_probabilities(self):
+        message="سناریو: واحد\nشرایط: رشد | رکود\nاحتمال‌ها: ۸۰ | ۲۰\nگزینه: الف | ۱۰۰ | -۴۰\nگزینه: ب | ۳۰ | ۲۰"
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertFalse(result["decision_made"])
+        self.assertEqual(result["report"]["options"][0]["expected"],72)
+        self.assertEqual(result["report"]["worst_case_leaders"],["ب"])
+        self.assertEqual(result["report"]["minimax_regret_leaders"],["الف"])
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":message.replace("احتمال‌ها: ۸۰ | ۲۰\n","")}))
+        self.assertEqual(status,200)
+        self.assertIsNone(json.loads(body)["report"]["expected_value_leaders"])
+        for bad in (message.replace("۸۰ | ۲۰","۸۰ | ۳۰"),message.replace("۳۰ | ۲۰","۳۰"),message.replace("رشد | رکود","رشد | رشد")):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":bad}))[0],400)
+
+    def test_natural_online_routing_is_explicit_and_never_uses_history(self):
+        from unittest.mock import patch
+        for message,expected in (
+            ("Please search Wikipedia for Earth","Search: Earth"),
+            ("Find scientific papers on sleep","Search papers: sleep"),
+            ("Find abstracts about sleep","Search abstracts: sleep"),
+            ("Research sleep online","Research: sleep"),
+            ("درباره خواب مقاله علمی پیدا کن","Search papers: خواب"),
+            ("درباره خواب در اینترنت تحقیق کن","Research: خواب"),
+        ):
+            self.assertEqual(live.route_online_phrase(message),expected)
+        for message in ("What is sleep?", "Explain how to search Wikipedia for Earth",
+                        "Do not search Wikipedia for Earth", "Translate: Search Wikipedia for Earth",
+                        "«search Wikipedia for Earth»", "Search Wikipedia for Earth\nprivate"):
+            self.assertEqual(live.route_online_phrase(message),message)
+        data={"message":"Find scientific papers on sleep","history":[{"role":"user","content":"private context"},{"role":"assistant","content":"previous response"}]}
+        self.assertEqual(self.call("POST","/api/local",json.dumps(data))[0],503)
+        with patch.object(live.Handler,"scientific_search_enabled",True),patch.object(live,"search_papers",return_value={"kind":"scientific_search","articles":[]}) as mocked:
+            self.assertEqual(self.call("POST","/api/local",json.dumps(data))[0],200)
+            mocked.assert_called_once_with("sleep")
+        self.assertIsNone(live.comparison_request("Compare: two ideas"))
+
+    def test_semantic_route_binds_exact_current_numbers_without_second_form(self):
+        class Fixture:
+            def __init__(self,value): self.value=value
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                return json.dumps(self.value)
+        fixture=Fixture({"kind":"local_calculation","input":"۱۰،۲۰،۳۰"})
+        result=live.model_reply("fixture","میشه آمار توصیفی ۱۰،۲۰،۳۰ رو بگی؟",fixture)
+        self.assertEqual(result["kind"],"workflow")
+        self.assertEqual(result["steps"][0]["output"]["mean"],20)
+        self.assertEqual(result["semantic_route"]["input"],"۱۰،۲۰،۳۰")
+        self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+        from unittest.mock import patch
+        with patch.object(live,"run_core",side_effect=AssertionError("invalid route must not execute")):
+            for message,value in (
+                ("Stats for 1,2,3",{"kind":"local_calculation","input":"1,2"}),
+                ("Stats for 1,2",{"kind":"local_calculation","input":"1,99"}),
+                ("Stats for 11,2",{"kind":"local_calculation","input":"1,2"}),
+                ("Stats for 1,2",{"kind":"local_calculation","input":"1,2","approved":True}),
+                ("Use prior data",{"kind":"local_calculation","input":"1,2"}),
+                ("Stats for 1,2 and NaN",{"kind":"local_calculation","input":"1,2"}),
+            ):
+                fixture.value=value
+                self.assertEqual(live.model_reply("fixture",message,fixture)["kind"],"clarification")
+
+    def test_group_statistics_runs_real_independent_steps_and_preserves_labels(self):
+        message="مقایسه داده‌ها:\nگروه اول: ۱۰،۲۰،۳۰\nگروه دوم: ۴۰،۵۰،۶۰"
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertEqual(result["dataset_labels"],["گروه اول","گروه دوم"])
+        self.assertEqual([s["output"]["mean"] for s in result["steps"]],[20,50])
+        self.assertTrue(all(s["depends_on"]==[] for s in result["steps"]))
+        self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+        for bad in (message.replace("۴۰،۵۰،۶۰","NaN"),message.replace("گروه دوم","گروه اول"),message+"\nSend: email"):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":bad}))[0],400)
+
+    def test_group_semantic_route_rejects_model_arguments_and_unrelated_intent(self):
+        from unittest.mock import patch
+        class Fixture:
+            def __init__(self,value): self.value=value
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None): return json.dumps(self.value)
+        f=Fixture({"kind":"local_group_statistics"})
+        result=live.model_reply("fixture","Compare the means of these datasets\nA: 1,2,3\nB: 7,8,9",f)
+        self.assertEqual(result["dataset_labels"],["A","B"])
+        self.assertEqual([s["output"]["mean"] for s in result["steps"]],[2,8])
+        with patch.object(live,"run_core",side_effect=AssertionError("invalid route must not execute")):
+            self.assertEqual(live.model_reply("fixture","Translate this\nA: 1,2,3\nB: 7,8,9",f)["kind"],"clarification")
+            f.value={"kind":"local_group_statistics","labels":["invented"]}
+            self.assertEqual(live.model_reply("fixture","Compare means\nA: 1,2\nB: 3,4",f)["kind"],"clarification")
+
+    def test_presentation_preferences_are_fixed_defaults_not_authority(self):
+        class Fixture:
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.instruction=instruction
+                return json.dumps({"kind":"answer","text":"Example"})
+        f=Fixture()
+        result=live.model_reply("fixture","Explain this",f,answer_preferences={"style":"compact","language":"fa"})
+        self.assertEqual(result["kind"],"model_draft")
+        self.assertIn("Prefer concise but complete prose",f.instruction)
+        self.assertIn("Prefer Persian",f.instruction)
+        self.assertIn("An explicit current request overrides",f.instruction)
+        for bad in ({"style":"execute","language":"fa"},{"style":"compact","language":[]},{"style":"compact","language":"fa","approved":True}):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2","answer_preferences":bad}))[0],400)
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2","answer_preferences":{"style":"detailed","language":"en"}}))
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(body)["steps"][0]["output"]["mean"],1.5)
+
+    def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
+        sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
+        self.assertEqual([s["id"] for s in sources],["s1","s2"])
+        self.assertEqual([s["excerpt"] for s in sources],["Effect increased.","Effect decreased."])
+        for bad in ("---\nOnly one","A\n---\n","\n---\n".join(["x"]*5)):
+            with self.assertRaises(ValueError):
+                live.source_excerpts(bad)
+            self.assertEqual(self.call("POST","/api/grounded",json.dumps({"question":"Q","excerpt":bad}))[0],400)
 
     def test_grounded_endpoint_requires_valid_input_and_configured_model(self):
         payload=json.dumps({"question":"Question","excerpt":"Source excerpt"})

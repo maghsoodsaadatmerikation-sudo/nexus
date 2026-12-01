@@ -26,7 +26,16 @@ function parse(message){
   for(const [pattern,type] of patterns){const match=q.match(pattern);if(match){kind=type;body=match[1].trim();break}}
  }
  if(!['analyze','report','document','read'].includes(kind)||!body)fail();
- return {kind,body};
+ let notes=null;
+ if(index>=0&&['analyze','report'].includes(kind)){
+  const marker=/\r?\n[ \t]*(?:notes|یادداشت)[ \t]*[:：]/iu.exec(body);
+  if(marker){
+   notes=body.slice(marker.index+marker[0].length).trim();
+   body=body.slice(0,marker.index).trim();
+   if(!notes||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(notes))fail();
+  }
+ }
+ return {kind,body,notes};
 }
 function statistics(body){
  const parts=normalizeDigits(body).split(/[,،;\s]+/u);
@@ -47,8 +56,29 @@ function artifact(title,body){
  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>'+escapeHtml(title)+'</title><style>body{font:16px/1.6 system-ui;max-width:760px;margin:32px auto;padding:16px}p{white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><h1 dir="auto">'+escapeHtml(title)+'</h1><p dir="auto">'+escapeHtml(body)+'</p></body></html>';
  return {kind:'artifact',artifact:{filename:'document.html',mime:'text/html; charset=utf-8',bytes:Array.from(encoder.encode(html))}};
 }
+// Same explicit labeled-data format as the local server. Validate every
+// dataset before returning any result. No model or network dependency.
+function grouped(message){
+ const lines=message.trim().split(/\r?\n/u);
+ if(!/^(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?$/iu.test(lines[0]))return null;
+ if(lines.length<3||lines.length>7)fail();
+ const labels=[],steps=[];
+ let count=0;
+ for(const line of lines.slice(1)){
+  const m=/^([^:：]{1,120})[:：][ \t]*(.+)$/u.exec(line);
+  if(!m)fail();
+  const label=m[1].trim();
+  if(!label||encoder.encode(label).length>240||/[\u0000-\u001f\u007f-\u009f]/u.test(label)||labels.includes(label))fail();
+  const output=statistics(m[2].trim());
+  count+=output.count;if(count>5000)fail();
+  labels.push(label);
+  steps.push({index:steps.length,intent:'analyze_data',depends_on:[],state:'succeeded',output});
+ }
+ return {kind:'workflow',execution_engine:'browser_deterministic',dataset_labels:labels,steps,summary:{total:steps.length,succeeded:steps.length,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:true}};
+}
 function run(message,history=[]){
  if(typeof message!=='string'||encoder.encode(message).length>MAX)fail();
+ const groups=grouped(message);if(groups)return groups;
  let request;
  if(followups.has(message.trim().toLowerCase().replace(/[؟?! .]+$/u,''))){
   if(!Array.isArray(history)||history.length<2||history.length>16||history.length%2)fail();
@@ -62,10 +92,42 @@ function run(message,history=[]){
  const add=(intent,output,depends_on=[])=>steps.push({index:steps.length,intent,depends_on,state:'succeeded',output});
  if(['analyze','report'].includes(request.kind)){
   const s=statistics(request.body);add('analyze_data',s);
-  if(request.kind==='report')add('document_export',artifact('Data report','Count: '+s.count+'\nMinimum: '+s.min+'\nMaximum: '+s.max+'\nMean: '+s.mean),[0]);
+  const stats='Count: '+s.count+'\nMinimum: '+s.min+'\nMaximum: '+s.max+'\nMean: '+s.mean;
+  if(request.notes!==null){
+   add('read_file',{kind:'text',content:request.notes,bytes:encoder.encode(request.notes).length});
+   if(request.kind==='report')add('document_export',artifact('Data report','Step 1 (AnalyzeData)\n'+stats+'\n\nStep 2 (ReadFile)\n'+request.notes+'\n\n'),[0,1]);
+  }else if(request.kind==='report')add('document_export',artifact('Data report',stats),[0]);
  }else if(request.kind==='document')add('document_export',artifact('Document',request.body));
  else add('read_file',{kind:'text',content:request.body,bytes:encoder.encode(request.body).length});
  return {kind:'workflow',execution_engine:'browser_deterministic',steps,summary:{total:steps.length,succeeded:steps.length,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:true}};
 }
-root.NexusPocket=Object.freeze({run});
+// Narrow browser-first boundary for the shared live shell.
+// Unsupported requests return null; recognized but invalid data throws.
+// Never retry a failed server request here or dispatch an external action.
+function browserFirst(message,history=[]){
+ if(typeof message!=='string')return null;
+ const q=message.trim();
+ const first=q.split(/\r?\n/u,1)[0];
+ const group=/^(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?$/iu.test(first);
+ const numeric=/^(?:analyze|تحلیل)[ \t]*[:：]/iu.test(q);
+ if(!group&&!numeric)return null;
+ // Preserve server-side handling of compound notes and all other intents.
+ if(numeric&&/[\r\n]/u.test(q))return null;
+ return run(q,history);
+}
+async function transport(fetcher,path,options={},timeout=240000,controller=new AbortController()){
+ let expired=false;
+ const timer=setTimeout(()=>{expired=true;controller.abort()},timeout);
+ try{
+  const response=await fetcher(path,{...options,signal:controller.signal});
+  if(!response.ok)throw Error('rejected');
+  try{return await response.json()}catch{throw Error('invalid_response')}
+ }catch(error){
+  if(expired)throw Error('timeout');
+  if(controller.signal.aborted)throw Error('cancelled');
+  if(['rejected','invalid_response'].includes(error?.message))throw error;
+  throw Error('connection');
+ }finally{clearTimeout(timer)}
+}
+root.NexusPocket=Object.freeze({run,browserFirst,transport});
 })(globalThis);
