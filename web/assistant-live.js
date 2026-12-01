@@ -51,6 +51,7 @@ function localize(){
  if(recoveryEnabled)$('notice').textContent+=' '+(lang==='fa'?'فقط نوع و علت خطاهای اخیر تا پاک‌کردن همین برگه نگه داشته می‌شود.':'Only recent error types and reasons stay in this tab until cleared.');
  if(encyclopediaSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی عمومی، «جستجو: موضوع» بنویس؛ فقط عبارت جستجو به ویکی‌پدیا ارسال می‌شود.':'For encyclopedia search, type Search: topic; only the query is sent to Wikipedia.');
  if(scientificSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی آنلاین، «جستجوی مقاله: موضوع» یا «جستجوی چکیده: موضوع» بنویس؛ فقط عبارت جستجو به Europe PMC ارسال می‌شود.':'For online research, type Search papers: topic or Search abstracts: topic; only the query is sent to Europe PMC.');
+ if(scientificSearchEnabled||encyclopediaSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'«تحقیق: موضوع» منابع فعال را جستجو می‌کند و در صورت وجود مدل محلی، گزیده‌های عمومی را برای تحلیل به آن می‌فرستد.':'Research: topic searches enabled providers and, if a local model is configured, sends public excerpts to it for synthesis.');
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
@@ -137,6 +138,32 @@ function showRecovery(recovery){
  return text;
 }
 function show(result){
+ if(result.kind==='multi_research'&&result.independent_verification===false&&Array.isArray(result.providers)&&Array.isArray(result.batches)){
+  const fa=lang==='fa';
+  const labels={retrieved:fa?'بازیابی شد':'Retrieved',disabled:fa?'غیرفعال':'Disabled',unavailable:fa?'در دسترس نبود':'Unavailable'};
+  const lines=[fa?'تحقیق چندمنبعی؛ اعتبار علمی تأیید نشده است.':'Multi-source research; factual validity unverified.',...result.providers.map(p=>p.provider+': '+(labels[p.state]||labels.unavailable))];
+  append(lines.join('\n'),'result');
+  if(result.synthesis_state==='draft'&&result.synthesis?.kind==='grounded_draft'){
+   show(result.synthesis);
+   const div=append(fa?'منابع مورد استفاده در تحلیل':'Sources supplied to synthesis','result');
+   for(const source of result.sources||[]){
+    const item=document.createElement('p');item.dir='auto';item.textContent='['+source.id+'] '+source.label;
+    try{
+     const u=new URL(source.url);
+     if(u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash&&
+       ((['en.wikipedia.org','fa.wikipedia.org'].includes(u.hostname)&&u.pathname.startsWith('/wiki/'))||
+        (u.hostname==='europepmc.org'&&/^\/article\/(?:MED\/[0-9]{1,12}|PMC\/PMC[0-9]{1,12}|PPR\/PPR[0-9]{1,12})$/.test(u.pathname)))){
+      const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';a.textContent=fa?' منبع':' Source';item.append(a);
+     }
+    }catch{}
+    div.append(item);
+   }
+  }else{
+   append(fa?'تحلیل مستند تولید نشد؛ نتایج بازیابی‌شده در ادامه آمده‌اند.':'No grounded synthesis was generated; retrieved results follow.','result');
+  }
+  for(const batch of result.batches)if(['encyclopedia_search','scientific_search'].includes(batch.kind))show(batch);
+  return null;
+ }
  if(result.kind==='encyclopedia_search'&&result.independent_verification===false&&result.scope==='search_snippets_only'&&Array.isArray(result.results)&&result.results.length<=5){
   const fa=lang==='fa',host=result.provider;
   if(!['en.wikipedia.org','fa.wikipedia.org'].includes(host))throw Error('search provider');
@@ -242,7 +269,7 @@ $('composer').onsubmit=async e=>{
  try{
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
-  pending.remove();const answer=show(result);if(excerpt){history=[]}else if(!['scientific_search','encyclopedia_search'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
+  pending.remove();const answer=show(result);if(excerpt){history=[]}else if(!['scientific_search','encyclopedia_search','multi_research'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
  }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };

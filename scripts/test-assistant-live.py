@@ -585,6 +585,48 @@ class LiveAcceptance(unittest.TestCase):
             mocked.assert_called_once_with("test",include_abstracts=True)
             self.assertEqual(json.loads(body)["scope"],"metadata_and_abstract_excerpts")
 
+    def test_multi_research_preserves_partial_results_and_validates_actual_quotes(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Research instruction"
+                import subprocess
+                r=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if r.returncode: raise self.BridgeError("grounding rejected")
+                return r.stdout.decode()
+            def infer(self,model,message,instruction):
+                self.calls.append(json.loads(message))
+                return json.dumps({"claims":[{"text":"An observation","citations":[{"source_id":"s1","quote":"Measured outcome"}]}]})
+        batch={"kind":"scientific_search","articles":[{"title":"Paper","abstract_excerpt":"Measured outcome",
+               "url":"https://europepmc.org/article/MED/123","publication_status":"peer_review_unverified"}]}
+        fixture=Fixture()
+        with patch.object(live,"search_encyclopedia",side_effect=OSError),patch.object(live,"search_papers",return_value=batch) as papers:
+            result=live.multi_research("Topic",encyclopedia_enabled=True,scientific_enabled=True,model="fixture",adapter=fixture)
+            papers.assert_called_once_with("Topic",include_abstracts=True)
+        self.assertEqual(result["providers"],[{"provider":"Wikipedia","state":"unavailable"},{"provider":"Europe PMC","state":"retrieved"}])
+        self.assertEqual(result["synthesis_state"],"draft")
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(result["sources"][0]["url"],"https://europepmc.org/article/MED/123")
+        self.assertEqual(result["synthesis"]["report"]["claims"][0]["status"],"exact_quote_matched")
+        self.assertEqual(len(fixture.calls),1)
+        self.assertEqual(fixture.calls[0]["sources"][0]["excerpt"],"Measured outcome")
+        self.assertNotIn("excerpt",result["sources"][0])
+
+    def test_multi_research_route_does_not_send_history_or_invent_results(self):
+        from unittest.mock import patch
+        payload={"message":"تحقیق: topic","history":[{"role":"user","content":"private"},{"role":"assistant","content":"private"}]}
+        self.assertEqual(self.call("POST","/api/local",json.dumps(payload))[0],503)
+        result={"kind":"multi_research","batches":[],"providers":[],"independent_verification":False}
+        with patch.object(live.Handler,"scientific_search_enabled",True),patch.object(live,"multi_research",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps(payload))
+            self.assertEqual(status,200)
+            self.assertEqual(json.loads(body),result)
+            mocked.assert_called_once_with("topic",encyclopedia_enabled=False,scientific_enabled=True,model=None,adapter=None)
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Research: "}))[0],400)
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])
