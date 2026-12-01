@@ -365,6 +365,33 @@ class LiveAcceptance(unittest.TestCase):
             self.assertIn("Prefer concise but complete prose",instruction)
         self.assertIn("Distinguish observations, assumptions",fixture.instructions[2])
 
+    def test_configured_specialist_routes_only_current_bounded_coding_request(self):
+        for message in ("Write a Python function to sort numbers","Review this Rust code","کد پایتون را بنویس"):
+            model,receipt=live.choose_local_model(message,"general","coding")
+            self.assertEqual(model,"coding")
+            self.assertEqual(receipt["basis"],"configured_specialization")
+            self.assertFalse(receipt["quality_assessed"])
+        for message in ("Explain sleep","Translate write a Python function","Do not write a Python function",
+                        "Write a Python function "+"x"*4100",'Write a Python function "example"'):
+            self.assertEqual(live.choose_local_model(message,"general","coding")[0],"general")
+        self.assertEqual(live.choose_local_model("Write a Python function","general")[0],"general")
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,fail=False): self.calls=[];self.fail=fail
+            def core(self,args): return "Instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls.append(model)
+                if self.fail: raise self.BridgeError("unavailable")
+                return json.dumps({"kind":"answer","text":"Example code"})
+        f=Fixture()
+        result=live.model_reply("general","Write a Python function",f,coding_model="coding")
+        self.assertEqual(f.calls,["coding"])
+        self.assertEqual(result["model_route"]["slot"],"coding")
+        f=Fixture(fail=True)
+        with self.assertRaises(f.BridgeError):
+            live.model_reply("general","Write a Python function",f,coding_model="coding")
+        self.assertEqual(f.calls,["coding"])
+
     def test_second_model_reviews_and_primary_revises_without_fallback(self):
         class Fixture:
             class BridgeError(Exception): pass

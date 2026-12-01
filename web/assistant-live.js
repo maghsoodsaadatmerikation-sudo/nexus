@@ -295,7 +295,9 @@ function show(result){
  if(result.kind==='model_draft'&&result.executed===false&&typeof result.text==='string'){
   const unresolved=result.review&&result.review.state!=='no_blocking_findings';
   const warning=unresolved?(lang==='fa'?'خودنقدی کامل نشده؛ پاسخ بررسی‌نشده است.':'Review incomplete; this answer has not been fully reviewed.')+'\n\n':'';
-  append(warning+t().draft+'\n\n'+result.text,'result');
+  const route=result.model_route?.slot==='coding'&&result.model_route.basis==='configured_specialization'
+   ?(lang==='fa'?'مدل تخصصی کدنویسیِ پیکربندی‌شده · کیفیت مستقل سنجیده نشده':'Configured coding model · quality not independently assessed')+'\n':'';
+  append(warning+route+t().draft+'\n\n'+result.text,'result');
   showReview(result.review);
   // Preserve disclosed limitations in subsequent context instead of silently
   // turning a conditional answer into an unconditional assertion.
