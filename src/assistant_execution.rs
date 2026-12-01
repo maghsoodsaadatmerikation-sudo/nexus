@@ -3,6 +3,7 @@
 use crate::assistant_router::{plan, Boundary, Capability, Intent};
 use crate::assistant_workflow::{Outcome, StepState, Workflow, WorkflowError};
 use serde::Serialize;
+use crate::assistant_science::{paired_sign, PairedResult, ScienceError};
 use crate::assistant_creative::{document, midi, Artifact, CreativeError, Note};
 use crate::assistant_media::{png_header, pcm_wav, MediaError, MediaInfo};
 
@@ -15,6 +16,7 @@ pub enum LocalInput<'a> {
     Text(&'a str),
     /// A finite numeric series selected by the host.
     Numbers(&'a [f64]),
+    Paired { before: &'a [f64], after: &'a [f64] },
     /// User-selected bytes; header inspection only, no vision inference.
     Png(&'a [u8]),
     /// User-selected PCM WAV bytes; metadata only, no transcription.
@@ -29,6 +31,7 @@ pub enum LocalOutput {
     Text { content: String, bytes: usize },
     Statistics { count: usize, min: f64, max: f64, mean: f64 },
     Media { info: MediaInfo },
+    PairedStatistics { result: PairedResult },
     Artifact { artifact: Artifact },
 }
 
@@ -41,6 +44,7 @@ pub enum ToolError {
     InputMismatch,
     InputLimit,
     InvalidNumber,
+    Science(ScienceError),
     Media(MediaError),
     Creative(CreativeError),
     Workflow(WorkflowError),
@@ -103,6 +107,7 @@ impl LocalSession {
             (Intent::ReadFile, Capability::LocalFiles, LocalInput::Png(bytes)) => png_header(bytes).map(|info| LocalOutput::Media { info }).map_err(ToolError::Media),
             (Intent::ReadFile, Capability::LocalFiles, LocalInput::Wav(bytes)) => pcm_wav(bytes).map(|info| LocalOutput::Media { info }).map_err(ToolError::Media),
             (Intent::AnalyzeData, Capability::LocalData, LocalInput::Numbers(values)) => statistics(values),
+            (Intent::AnalyzeData, Capability::LocalData, LocalInput::Paired { before, after }) => paired_sign(before,after).map(|result| LocalOutput::PairedStatistics { result }).map_err(ToolError::Science),
             (Intent::DocumentExport, Capability::DocumentRenderer, LocalInput::Document { title, body }) => document(title,body).map(|artifact| LocalOutput::Artifact { artifact }).map_err(ToolError::Creative),
             (Intent::Music, Capability::MusicLab, LocalInput::Melody { bpm, notes }) => midi(bpm,notes).map(|artifact| LocalOutput::Artifact { artifact }).map_err(ToolError::Creative),
             (Intent::DocumentExport, Capability::DocumentRenderer, _) | (Intent::Music, Capability::MusicLab, _) => Err(ToolError::InputMismatch),
