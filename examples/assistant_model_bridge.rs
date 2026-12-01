@@ -10,7 +10,7 @@ use serde_json::json;
 use nexus_constitutional_core::assistant_research::{ground, Source, RESEARCH_INSTRUCTION};
 use std::io::{self, Read};
 use nexus_constitutional_core::{DecisionWorkspace, Alternative, Claim, ClaimOrigin, Uncertainty};
-use nexus_constitutional_core::assistant_reasoning::{compare, COMPARISON_INSTRUCTION};
+use nexus_constitutional_core::assistant_reasoning::{compare, COMPARISON_INSTRUCTION, weighted_compare, Criterion, ScoredOption};
 
 const MAX_INPUT: usize = 196_608;
 
@@ -125,6 +125,18 @@ fn comparison_report(bytes: &[u8]) -> Result<(), &'static str> {
     Ok(())
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WeightedRequest { criteria: Vec<Criterion>, options: Vec<ScoredOption> }
+
+fn weighted_report(bytes: &[u8]) -> Result<(), &'static str> {
+    let req:WeightedRequest=serde_json::from_slice(bytes).map_err(|_|"invalid weighted input")?;
+    let report=weighted_compare(&req.criteria,&req.options).map_err(|_|"invalid criteria or scores")?;
+    println!("{}",serde_json::to_string(&json!({"kind":"weighted_comparison","report":report,
+        "decision_made":false,"independent_verification":false})).map_err(|_|"output error")?);
+    Ok(())
+}
+
 fn apply(selected: Selection, session: &mut AssistantSession) -> Result<(), InterfaceError> {
     match selected {
                     Selection::Text { step, text } => {
@@ -189,13 +201,14 @@ fn run() -> Result<(), &'static str> {
         println!("{COMPARISON_INSTRUCTION}");
         return Ok(());
     }
+    let weighted=args.len()==1 && args[0]=="--weighted-compare";
     let comparison=args.len()==1 && args[0]=="--compare";
     let research=args.len()==1 && args[0]=="--research";
     let review=args.len()==1 && args[0]=="--review";
     // Host-only opt-in flag; never accepted from a model proposal or HTTP body.
     let recover=args.len()==1 && args[0]=="--recover-local";
     let independent=recover || (args.len()==1 && args[0]=="--continue-independent");
-    if !args.is_empty() && !review && !research && !independent && !comparison { return Err("unsupported arguments"); }
+    if !args.is_empty() && !review && !research && !independent && !comparison && !weighted { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
         .map_err(|_| "input error")?;
@@ -203,6 +216,7 @@ fn run() -> Result<(), &'static str> {
     if review {return review_rounds(&bytes);}
     if research {return research_report(&bytes);}
     if comparison {return comparison_report(&bytes);}
+    if weighted {return weighted_report(&bytes);}
     let req: Request = serde_json::from_slice(&bytes).map_err(|_| "invalid request")?;
     input(&req.user_text).map_err(|_| "invalid user request")?;
     if req.sequence.len() > 32 || req.corrections.len() > 32

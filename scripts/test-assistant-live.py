@@ -657,6 +657,21 @@ class LiveAcceptance(unittest.TestCase):
             with self.assertRaises(ValueError):
                 live.comparison_request(message)
 
+    def test_weighted_comparison_runs_without_model_and_checks_sensitivity(self):
+        data={"criteria":[{"label":"Quality","weight":5},{"label":"Cost benefit","weight":5}],
+              "options":[{"label":"A","scores":[10,0]},{"label":"B","scores":[0,10]}]}
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":"مقایسه وزنی: "+json.dumps(data)}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertFalse(result["decision_made"])
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(result["report"]["leaders"],["A","B"])
+        self.assertEqual(result["report"]["scores"][0]["score"],5.0)
+        self.assertTrue(all(s["leaders_changed"] for s in result["report"]["sensitivity"]))
+        for scores in ([True,0],[11,0],[1]):
+            bad={**data,"options":[{"label":"A","scores":scores},data["options"][1]]}
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Weighted compare: "+json.dumps(bad)}))[0],400)
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])

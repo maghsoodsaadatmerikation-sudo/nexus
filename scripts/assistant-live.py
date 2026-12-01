@@ -556,6 +556,58 @@ def review_answer(model,message,answer,adapter,*,context=None):
     except (ValueError,TypeError,KeyError,OSError,adapter.BridgeError):
         return accepted,{**status,"state":"review_interrupted" if rounds else "review_unavailable"}
 
+def weighted_request(message):
+    # Explicit, deterministic input: every score and weight comes from the user.
+    if not isinstance(message,str):
+        return None
+    match=re.match(r"^[ \t]*(?:weighted compare|مقایسه وزنی|مقایسهٔ وزنی)[ \t]*[:：]",message,re.IGNORECASE)
+    if not match:
+        return None
+    raw=message[match.end():].strip()
+    if not raw or len(raw.encode("utf-8"))>12000:
+        raise ValueError("weighted comparison input limit")
+    def unique_keys(pairs):
+        obj={}
+        for key,value in pairs:
+            if key in obj:
+                raise ValueError("duplicate key")
+            obj[key]=value
+        return obj
+    value=json.loads(raw,object_pairs_hook=unique_keys)
+    if not isinstance(value,dict) or set(value)!={"criteria","options"}:
+        raise ValueError("invalid weighted comparison")
+    criteria,options=value["criteria"],value["options"]
+    if not isinstance(criteria,list) or not 2<=len(criteria)<=8 or not isinstance(options,list) or not 2<=len(options)<=6:
+        raise ValueError("invalid weighted comparison dimensions")
+    for item in criteria:
+        if not isinstance(item,dict) or set(item)!={"label","weight"} or type(item["weight"]) is not int or not 0<=item["weight"]<=1000:
+            raise ValueError("invalid weight")
+    if not any(item["weight"] for item in criteria):
+        raise ValueError("zero total weight")
+    for item in options:
+        if not isinstance(item,dict) or set(item)!={"label","scores"} or not isinstance(item["scores"],list) or len(item["scores"])!=len(criteria) or any(type(v) is not int or not 0<=v<=10 for v in item["scores"]):
+            raise ValueError("invalid scores")
+    for group in (criteria,options):
+        labels=[]
+        for item in group:
+            label=item["label"]
+            if not isinstance(label,str) or not label.strip() or len(label.encode("utf-8"))>512 or any(unicodedata.category(c)=="Cc" for c in label):
+                raise ValueError("invalid label")
+            labels.append(label.strip())
+        if len(set(labels))!=len(labels):
+            raise ValueError("duplicate label")
+    return value
+
+def weighted_reply(request):
+    r=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--","--weighted-compare"],
+        cwd=ROOT,input=json.dumps(request,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+    if r.returncode or len(r.stdout)>65536:
+        raise ValueError("weighted comparison unavailable")
+    result=json.loads(r.stdout)
+    if result.get("kind")!="weighted_comparison" or result.get("decision_made") is not False:
+        raise ValueError("invalid weighted result")
+    return result
+
 def comparison_request(message):
     # Explicit, local-only structured comparison; the user supplies every
     # option and claim. The model may propose relationships, never new IDs.
@@ -839,6 +891,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 failure_hints=validate_failure_hints(data.get("failure_hints",[]))
                 if failure_hints and not (self.recovery_enabled and self.model is not None):
                     raise ValueError("failure hints unavailable")
+                weighted=weighted_request(message)
+                if weighted is not None:
+                    try:
+                        result=weighted_reply(weighted)
+                    except (ValueError,OSError,subprocess.TimeoutExpired):
+                        return self.failure(503,"weighted_comparison_unavailable")
+                    return self.reply(200,json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8"))
                 comparison=comparison_request(message)
                 if comparison is not None:
                     if self.model is None:

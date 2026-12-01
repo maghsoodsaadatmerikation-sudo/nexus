@@ -139,6 +139,18 @@ function showRecovery(recovery){
  return text;
 }
 function show(result){
+ if(result.kind==='weighted_comparison'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.scores)){
+  const fa=lang==='fa',r=result.report;
+  const lines=[fa?'مقایسه وزنی بر اساس امتیازها و اولویت‌های واردشده؛ نه پیش‌بینی یا تصمیم نهایی.':'Weighted comparison using supplied scores and priorities; not a prediction or decision.'];
+  for(const item of r.scores)lines.push(item.label+': '+Number(item.score).toFixed(2)+' / 10');
+  lines.push((fa?'بالاترین امتیاز: ':'Highest score: ')+r.leaders.join(' | '));
+  const changes=r.sensitivity.filter(s=>s.leaders_changed);
+  lines.push(fa?'حساسیت به تغییر نسبی هر وزن به اندازهٔ ۲۰٪:':'Sensitivity to one-at-a-time relative weight changes of 20%:');
+  if(!changes.length)lines.push(fa?'در سناریوهای آزموده‌شده گزینهٔ پیشرو تغییر نکرد.':'Leaders unchanged in tested scenarios.');
+  for(const s of changes)lines.push(s.criterion+' ('+s.weight_change_percent+'%): '+s.leaders.join(' | '));
+  append(lines.join('\n\n'),'result');
+  return lines.join('\n\n');
+ }
  if(result.kind==='comparison_draft'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.alternatives)){
   const fa=lang==='fa',claims=new Map((result.claims||[]).map(c=>[c.id,c.text]));
   const labels={supports:fa?'موافق':'Supports',challenges:fa?'مخالف':'Challenges',inconclusive:fa?'نامشخص':'Inconclusive'};
