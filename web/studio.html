@@ -4441,6 +4441,8 @@ function intent(value){
  const open=/^(?:(?:please\s+)?(?:open|launch)|(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به))\s+(.+)$/is.exec(message);
  if(!open)return null;
  const target=normalize(open[1].replace(/^(?:the\s+)/i,'').replace(/\s+(?:tool|panel)$/i,''));
+ if(target==='github pull requests')return result('github');
+ if(target==='writing canvas')return result('write');
  const matches=routes.filter(row=>[row[0],row[2],row[3],...(row[5]||'').split(' ')].some(name=>name&&normalize(name)===target));
  return matches.length===1?{route:matches[0],query:''}:null;
 }
