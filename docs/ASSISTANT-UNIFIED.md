@@ -135,3 +135,23 @@ passphrase makes the archive inaccessible.
 The Node acceptance suite exercises actual encryption/decryption,
 wrong passwords, tampering and scope/size limits. Physical-device
 browser and hosted public integration remain separate release gates.
+
+## Relevance-filtered conversation context (Stage 26)
+
+The loopback server selects at most three complete prior conversation
+pairs, up to 8 KiB UTF-8 content, before calling the optional model.
+Ranking uses deterministic lexical overlap, with user-authored text
+weighted above assistant text, recency for tie-breaking, Persian
+orthographic normalization and CJK character bigrams. Explicit
+continuation phrases select the latest complete pair; unrelated
+requests receive no prior context. Selected pairs retain chronological
+order. The browser reports the selected and available pair counts.
+
+This is lexical retrieval, not embedding-based semantic understanding.
+The browser still sends its bounded context to the local loopback
+server; project notes remain private and are not submitted. Selection
+is heuristic, not a guarantee of relevance or privacy against a
+network-enabled model daemon. Local numerical follow-ups retain
+their existing deterministic recomputation path. No new dependency,
+persistent storage, external provider or automatic tool execution is
+introduced.
