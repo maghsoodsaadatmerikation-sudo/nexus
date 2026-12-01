@@ -5082,7 +5082,10 @@ function stop(restoreFocus = false) {
  status.textContent = '';
  voices.replaceChildren();
  try { session?.engine.cancel(); } catch {}
- if (restoreFocus && origin?.isConnected) origin.focus({preventScroll:true});
+ if (restoreFocus && origin?.isConnected) {
+  const menu=origin.closest('details');if(menu)menu.open=true;
+  origin.focus({preventScroll:true});
+ }
 }
 function update(session, message) {
  pause.disabled = !(session?.utterance || session?.paused);
