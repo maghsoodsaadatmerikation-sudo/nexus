@@ -15,6 +15,8 @@ struct Request {
     proposal: String,
     #[serde(default)]
     selected: Option<Selection>,
+    #[serde(default)]
+    sequence: Vec<Selection>,
 }
 
 #[derive(Deserialize)]
@@ -24,6 +26,7 @@ enum Selection {
     Numbers { step: usize, values: Vec<f64> },
     Document { step: usize, title: String, body: String },
     Melody { step: usize, bpm: u16, notes: Vec<nexus_constitutional_core::assistant_creative::Note> },
+    ReportFrom { step: usize, source: usize, title: String },
 }
 
 fn run() -> Result<(), &'static str> {
@@ -39,15 +42,19 @@ fn run() -> Result<(), &'static str> {
     if bytes.len() > MAX_INPUT { return Err("input limit"); }
     let req: Request = serde_json::from_slice(&bytes).map_err(|_| "invalid request")?;
     input(&req.user_text).map_err(|_| "invalid user request")?;
+    if req.sequence.len() > 32 || (req.selected.is_some() && !req.sequence.is_empty()) {
+        return Err("invalid local execution sequence");
+    }
     let result = match start(&req.proposal).map_err(|_| "invalid model proposal")? {
         AssistantResponse::Clarification(q) => {
-            if req.selected.is_some() { return Err("clarification cannot execute"); }
+            if req.selected.is_some() || !req.sequence.is_empty() { return Err("clarification cannot execute"); }
             json!({"kind":"clarification","question":q})
         }
         AssistantResponse::Session(mut session) => {
             // Merely proposing a workflow never executes any step.
-            // Only explicit host-selected local input may execute one step.
-            if let Some(selected) = req.selected {
+            // The entire explicit host-selected sequence is supplied separately.
+            // Fail on the first invalid step; do not silently retry or continue.
+            for selected in req.selected.into_iter().chain(req.sequence) {
                 match selected {
                     Selection::Text { step, text } => {
                         session.submit(step, LocalInput::Text(&text)).map_err(|_| "local tool rejected input")?;
@@ -60,6 +67,9 @@ fn run() -> Result<(), &'static str> {
                     }
                     Selection::Melody { step, bpm, notes } => {
                         session.submit(step, LocalInput::Melody {bpm, notes:&notes}).map_err(|_| "local tool rejected input")?;
+                    }
+                    Selection::ReportFrom { step, source, title } => {
+                        session.report_from(step, source, &title).map_err(|_| "local report rejected dependency")?;
                     }
                 }
             }
