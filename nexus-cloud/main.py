@@ -68,12 +68,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.connections_limiter = anyio.CapacityLimiter(4)
         app.state.model_limiter = anyio.CapacityLimiter(4)
         app.state.model_budget = studio_model.create_model_request_budget()
+        app.state.public_free_limiter = anyio.CapacityLimiter(1)
+        app.state.public_free_budget = studio_model.ModelRequestBudget(
+            str(studio_model.PUBLIC_FREE_MAX_ATTEMPTS)
+        )
         app.state.vision_quota = studio_vision.ProcessVisionQuota()
         app.state.gateway_limiter = anyio.CapacityLimiter(MAX_DELEGATED_REQUESTS)
         try:
             yield
         finally:
             app.state.model_budget.close()
+            app.state.public_free_budget.close()
 
 
 app = FastAPI(
