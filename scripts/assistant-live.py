@@ -61,6 +61,15 @@ def request_for(message):
         if not 1 <= len(parts) <= 5000:
             raise ValueError("invalid count")
         if not all(NUMBER.fullmatch(p) for p in parts):
+            # Broad natural phrases such as "analyze this poem" are not
+            # necessarily numeric requests. Offer them to the configured model
+            # as a draft/plan, never as an executable local command.
+            # Explicit colon commands and malformed numeric/mixed requests
+            # still fail closed; do not extract numbers or invoke a tool.
+            if (not sep and re.search(r"[^\W\d_]", body)
+                    and not re.search(r"\d", body)
+                    and not re.search(r"(?<!\w)(?:nan|inf(?:inity)?)(?!\w)", body, re.IGNORECASE)):
+                raise UnknownRequest("natural nonnumeric request")
             raise ValueError("invalid numbers")
         values = [float(p.replace("٫", ".")) for p in parts]
         if not all(math.isfinite(x) for x in values):
@@ -103,7 +112,7 @@ def validate_history(history):
 
 # Bounded lexical retrieval, not embeddings or a source credibility score.
 STOPWORDS = set("the a an and or to of in on for is are was were it this that these those be with from what how please tell me about و یا از به در برای که را این آن با است بود چه چطور لطفا کن بگو من یک".split())
-CONTINUATION = {"continue","go on","next step","continue please","ادامه بده","ادامه","مرحله بعد","قدم بعد","ادامه بده لطفا"}
+CONTINUATION = {"continue","go on","next step","continue please","ادامه بده","ادامه","مرحله بعد","مرحله بعدی","قدم بعد","قدم بعدی","گام بعد","گام بعدی","ادامه بده لطفا","next","weiter","nächster schritt","continúa","siguiente paso","continuez","étape suivante","继续","下一步"}
 def normalized(value):
     value=unicodedata.normalize("NFKC",value).casefold().translate(str.maketrans({"ي":"ی","ى":"ی","ك":"ک","\u200c":"","\u200d":""}))
     return "".join(c for c in value if unicodedata.category(c)!="Mn")
