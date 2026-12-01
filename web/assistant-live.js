@@ -279,6 +279,9 @@ function show(result){
  if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);const recovery=showRecovery(result.recovery);return 'Suggested plan (not executed): '+plan+(recovery?'\n\n'+recovery:'')}
  if(result.kind!=='workflow'||!Array.isArray(result.steps)||!result.summary)throw Error('response');
  const summary=result.summary,lines=[t().complete+': '+summary.succeeded+'/'+summary.total];
+ if(result.semantic_route?.kind==='descriptive_statistics'&&typeof result.semantic_route.input==='string'){
+  lines.push((lang==='fa'?'اعداد استفاده‌شده: ':'Numbers used: ')+result.semantic_route.input);
+ }
  if(result.execution_engine==='browser_deterministic')lines.push(lang==='fa'?'محاسبهٔ قطعی در مرورگر؛ بدون مدل زبانی':'Deterministic browser execution; no language model');
  const artifacts=[];
  for(const s of result.steps){

@@ -709,6 +709,31 @@ class LiveAcceptance(unittest.TestCase):
             mocked.assert_called_once_with("sleep")
         self.assertIsNone(live.comparison_request("Compare: two ideas"))
 
+    def test_semantic_route_binds_exact_current_numbers_without_second_form(self):
+        class Fixture:
+            def __init__(self,value): self.value=value
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                return json.dumps(self.value)
+        fixture=Fixture({"kind":"local_calculation","input":"۱۰،۲۰،۳۰"})
+        result=live.model_reply("fixture","میشه آمار توصیفی ۱۰،۲۰،۳۰ رو بگی؟",fixture)
+        self.assertEqual(result["kind"],"workflow")
+        self.assertEqual(result["steps"][0]["output"]["mean"],20)
+        self.assertEqual(result["semantic_route"]["input"],"۱۰،۲۰،۳۰")
+        self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+        from unittest.mock import patch
+        with patch.object(live,"run_core",side_effect=AssertionError("invalid route must not execute")):
+            for message,value in (
+                ("Stats for 1,2,3",{"kind":"local_calculation","input":"1,2"}),
+                ("Stats for 1,2",{"kind":"local_calculation","input":"1,99"}),
+                ("Stats for 11,2",{"kind":"local_calculation","input":"1,2"}),
+                ("Stats for 1,2",{"kind":"local_calculation","input":"1,2","approved":True}),
+                ("Use prior data",{"kind":"local_calculation","input":"1,2"}),
+                ("Stats for 1,2 and NaN",{"kind":"local_calculation","input":"1,2"}),
+            ):
+                fixture.value=value
+                self.assertEqual(live.model_reply("fixture",message,fixture)["kind"],"clarification")
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])

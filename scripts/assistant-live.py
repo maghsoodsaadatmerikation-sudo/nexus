@@ -536,6 +536,47 @@ or an external action occurred. Do not output tool arguments or authority.
 All workflow proposals are previews only.
 """
 
+# The semantic router may select only this read-only local computation.
+# It cannot generate values, select a subset silently, or request any network,
+# file, code execution or external write capability through this schema.
+SEMANTIC_CALCULATION_INSTRUCTION = """For a request to compute descriptive statistics (count, minimum, maximum, arithmetic mean) on an explicit list of numbers in the CURRENT user message, you may instead return exactly:
+{"kind":"local_calculation","input":"exact contiguous numeric list copied from the current user message"}.
+Use this only for that calculation, not for multi-action requests, other arithmetic, dates, units or inferred data.
+Copy every number in the current request verbatim, not numbers from earlier turns. Never create values or tool arguments beyond this literal list.
+The host validates the input and performs the calculation. Do not claim completion.
+"""
+
+def semantic_calculation(message,value):
+    if set(value)!={"kind","input"} or value["kind"]!="local_calculation":
+        raise ValueError("invalid calculation schema")
+    literal=value["input"]
+    if not isinstance(literal,str) or not literal.strip() or literal!=literal.strip() or len(literal.encode("utf-8"))>12000:
+        raise ValueError("invalid calculation input")
+    # Require exactly one literal occurrence, with no numerical text outside it.
+    # Reject possible partial-token matches and split/multi-number requests.
+    start=message.find(literal)
+    if start<0 or message.find(literal,start+1)>=0:
+        raise ValueError("calculation input is not uniquely present")
+    before,after=message[:start],message[start+len(literal):]
+    if any(c.isnumeric() for c in before+after):
+        raise ValueError("numbers omitted")
+    if (before and (before[-1].isalnum() or before[-1] in ".٫+-")) or (after and (after[0].isalnum() or after[0] in ".٫+-")):
+        raise ValueError("partial numeric token")
+    # No multiline data, quoted instruction blocks or nonfinite tokens in the
+    # remainder. The original task still governs the interpretation.
+    if any(c in message for c in ('\n','\r','"','«','»','`')) or re.search(r"(?i)\b(?:nan|inf(?:inity)?)\b",before+after):
+        raise ValueError("ambiguous calculation input")
+    payload=request_for("Analyze: "+literal)
+    if len(payload["sequence"])!=1 or payload["sequence"][0]["kind"]!="numbers":
+        raise ValueError("unsupported calculation")
+    result=run_core(payload)
+    if (result.get("kind")!="workflow" or result.get("summary",{}).get("all_planned_steps_succeeded") is not True
+        or len(result.get("steps",[]))!=1 or result["steps"][0].get("output",{}).get("kind")!="statistics"):
+        raise ValueError("invalid calculation receipt")
+    result["semantic_route"]={"kind":"descriptive_statistics","input":literal,
+                              "scope":"read_only_local_calculation"}
+    return result
+
 def checked_answer(value):
     if not isinstance(value,dict) or set(value)!={"kind","text"} or value["kind"]!="answer" or not isinstance(value["text"],str) or not value["text"].strip() or len(value["text"].encode("utf-8"))>16384:
         raise ValueError("invalid model answer")
@@ -841,6 +882,7 @@ def model_reply(model, message, adapter, history=None, *, self_review=False, rec
                         "Use them only if relevant to the current request; do not infer availability, facts, permission, or change user data. "
                         "Avoid repeating an input error by checking prerequisites or asking one necessary question.\n"
                         +json.dumps(failure_hints,ensure_ascii=True))
+    instruction += "\n"+SEMANTIC_CALCULATION_INSTRUCTION
     selected,context_info=select_history(message,history or [])
     if selected:
         raw = adapter.infer(model,message,instruction,history=selected)
@@ -860,6 +902,18 @@ def model_reply(model, message, adapter, history=None, *, self_review=False, rec
                 result["kind"]="review_withheld"
                 del result["text"]
         return result
+    if value.get("kind")=="local_calculation":
+        try:
+            result=semantic_calculation(message,value)
+            result["context"]=context_info
+            return result
+        except (ValueError,TypeError,KeyError,OSError,subprocess.TimeoutExpired):
+            # A rejected model route never falls through to another execution path.
+            # One concise in-chat clarification instead of an opaque HTTP error.
+            question=("اعداد مورد نظر برای محاسبه را به‌صورت یک فهرست مشخص بنویس."
+                      if re.search(r"[\u0600-\u06ff]",message) else
+                      "Please provide the numbers to calculate as one explicit list.")
+            return {"kind":"clarification","question":question,"context":context_info}
     # Rust validates the model's proposed schema. Never pass a sequence here.
     result = run_core({"user_text":message,"proposal":raw})
     if result.get("kind")=="workflow":
