@@ -50,7 +50,7 @@ MODULES = (
            ("NexusTable", "NexusLabUI", "NexusStudioUI", "NexusOfficeZip")),
     Module("/*STUDIO_FOCUS_UI*/", "studio-focus-ui.js", "NexusStudioFocus", ("NexusStudioUI", "NexusLocales")),
     Module("/*STUDIO_COMPOSER_UI*/", "studio-composer-ui.js", "NexusStudioCompose",
-           ("NexusStudio", "NexusStudioUI", "NexusStudioFocus", "NexusLocales"), ("NexusStudioConnections",)),
+           ("NexusStudioUI", "NexusStudioFocus", "NexusLocales"), ("NexusStudioConnections",)),
     Module("/*STUDIO_VISION_UI*/", "studio-vision-ui.js", "NexusStudioVision", ("NexusStudioUI", "NexusLocales")),
     Module("/*STUDIO_SPEECH_PLAYBACK*/", "studio-speech-playback.js", "NexusSpeechPlayback"),
     Module("/*STUDIO_VOICE_UI*/", "studio-voice-ui.js", None, ("NexusStudioUI", "NexusSpeechPlayback", "NexusLocales")),
