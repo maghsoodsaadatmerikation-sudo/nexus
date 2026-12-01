@@ -129,6 +129,9 @@ window.addEventListener('load',async()=>{
    'persian-budget-error-without-automatic-retry');
   // Same-chat follow-ups use a single Send action after an explicit initial grant.
   change('language','en');expectedToken='synthetic-operator-access-token-1234567890';
+  fill('gateway-token','');fill('message','Keep my message without credentials');
+  const beforeMissingToken=calls;$('studio-compose-send').click();
+  assert(calls===beforeMissingToken&&$('message').value==='Keep my message without credentials'&&$('request-review').hidden&&$('studio-model-settings').open,'missing-gateway-token-preserves-draft-and-opens-settings');
   fill('gateway-token',expectedToken);$('studio-compose-model-check').click();
   await wait(()=>!NexusStudioUI.uiStatus().busy&&NexusStudioUI.modelAvailability().configured);
   mode='delayed';fill('message','First real-shaped synthetic question');$('studio-compose-send').click();
