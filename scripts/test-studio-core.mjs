@@ -119,6 +119,27 @@ ok(()=>assert.equal(tightCtx.messages.at(-1).content,'orchard question'));
 ok(()=>assert(tightCtx.omitted_messages>0));
 ok(()=>assert(!tightCtx.messages[0].content.includes('Untrusted source passages;') ? tightCtx.citations.length===0 : tightCtx.citations.length>0));
 ok(()=>assert(!tightCtx.messages[0].content.includes('one-turn local-file excerpts') ? tightCtx.attachments_supplied.length===0 : tightCtx.attachments_supplied.length===5));
+// The local route uses a smaller character envelope than the gateway. The
+// runtime's independent tokenizer cap is still authoritative; no inference here.
+let deviceLong=S.thread('Local long chat');
+for(let i=0;i<8;i++){
+ deviceLong=S.append(deviceLong,'user','user-'+i+' '+'question '.repeat(65),'human');
+ deviceLong=S.append(deviceLong,'assistant','reply-'+i+' '+'answer '.repeat(65),'model');
+}
+deviceLong=S.append(deviceLong,'user','Continue from the last answer.','human');
+const savedLocalThread=S.copy(deviceLong);
+const smallCtx=S.context(fullProject,deviceLong,{onDevice:true,memory:true});
+ok(()=>assert(JSON.stringify(smallCtx.messages).length<=6000));
+ok(()=>assert(smallCtx.omitted_messages>0));
+ok(()=>assert.match(smallCtx.messages[0].content,/earlier messages were excluded/));
+ok(()=>assert(smallCtx.messages.some(m=>m.role==='assistant'&&m.content.startsWith('reply-7 '))));
+ok(()=>assert(!smallCtx.messages.some(m=>m.content.startsWith('user-0 '))));
+ok(()=>assert.equal(smallCtx.messages.at(-1).content,'Continue from the last answer.'));
+ok(()=>assert.deepEqual(deviceLong,savedLocalThread));
+ok(()=>assert.equal(smallCtx.memory_review.status,'omitted_budget'));
+ok(()=>assert.equal(S.context(fullProject,deviceLong).omitted_messages,0));
+const tooLong=S.append(S.thread('Long question'),'user','word '.repeat(1400),'human');
+ok(()=>assert.throws(()=>S.context(fullProject,tooLong,{onDevice:true}),/context-capacity/));
 const reminder={title:'مرور، برنامه; '.repeat(9),start:'2028-02-29T09:15',repeat:'weekly',advance:'15'};
 const calendar=globalThis.NexusCalendar.calendarFile(reminder,{uid:'00000000-0000-4000-8000-000000000000',now:new Date('2026-11-20T08:00:00Z')});
 const unfolded=calendar.replace(/\r\n /g,'');
