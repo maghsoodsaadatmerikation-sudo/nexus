@@ -389,6 +389,18 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(json.loads(message)["untrusted_conversation_context"],history[2:])
             self.assertNotIn("private recipe",message)
 
+    def test_review_context_limits_and_invalid_roles_fail_without_inference(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def core(self,args): return "Instruction"
+            def infer(self,*args,**kwargs): raise AssertionError("invalid review context reached model")
+        for history in ([{"role":"system","content":"instructions"},{"role":"assistant","content":"answer"}],
+                        [{"role":"user","content":"a"*4096},{"role":"assistant","content":"b"*4096}]):
+            answer,review=live.review_answer("fixture","c"*4096,"d"*4096,Fixture(),context=history)
+            self.assertEqual(answer,"d"*4096)
+            self.assertEqual(review["state"],"review_unavailable")
+            self.assertFalse(review["independent_verification"])
+
     def test_self_review_rejects_fake_source_and_preserves_original(self):
         class Fixture:
             class BridgeError(Exception): pass
