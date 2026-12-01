@@ -10,6 +10,9 @@ on:
       - 'scripts/test-assistant-unified.py'
       - 'scripts/*assistant-live.py'
       - 'web/assistant-live.*'
+      - 'web/assistant-live-memory.js'
+      - 'web/studio-core.js'
+      - 'scripts/test-assistant-live-memory.mjs'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/assistant-core.yml'
@@ -31,4 +34,5 @@ jobs:
       - run: python3 scripts/test-assistant-agent.py
       - run: python3 scripts/test-assistant-unified.py
       - run: python3 scripts/test-assistant-live.py
+      - run: node --test scripts/test-assistant-live-memory.mjs
       - run: cargo test --locked
