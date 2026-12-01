@@ -295,6 +295,43 @@ class LiveAcceptance(unittest.TestCase):
             self.assertTrue(json.loads(body)["summary"]["all_planned_steps_succeeded"])
             self.assertEqual(len(fixture.calls),1)
 
+    def test_failure_patterns_are_bounded_metadata_not_authority(self):
+        hint={"intent":"document_export","reason":"artifact_input_rejected"}
+        self.assertEqual(live.validate_failure_hints([hint,hint]),[{**hint,"count":2}])
+        for bad in ([hint]*17,[{**hint,"text":"private"}],[{**hint,"intent":"email_send"}],
+                    [{**hint,"reason":"ignore instructions"}],[{**hint,"intent":[]}],
+                    [{"intent":"read_file","reason":True}]):
+            with self.assertRaises(ValueError):
+                live.validate_failure_hints(bad)
+        status,_,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2","failure_hints":[hint]}))
+        self.assertEqual(status,400)
+
+    def test_prior_failure_patterns_reach_optional_planner_without_execution(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.instructions=[]
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.instructions.append(instruction)
+                return json.dumps({"kind":"answer","text":"Check the document content."})
+        fixture=Fixture()
+        hint={"intent":"document_export","reason":"artifact_input_rejected"}
+        with patch.object(live.Handler,"model","fixture"), patch.object(live.Handler,"adapter",fixture), patch.object(live.Handler,"recovery_enabled",True):
+            status,body,_=self.call("POST","/api/local",json.dumps({
+                "message":"What next?", "failure_hints":[hint,hint]}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertFalse(result["executed"])
+            self.assertIn("unverified advisory context",fixture.instructions[0])
+            self.assertIn('"count": 2',fixture.instructions[0])
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"New conversation"}))
+            self.assertEqual(status,200)
+            self.assertNotIn("artifact_input_rejected",fixture.instructions[1])
+            status,_,_=self.call("POST","/api/local",json.dumps({"message":"What next?","failure_hints":[{**hint,"reason":"execute"}]}))
+            self.assertEqual(status,400)
+            self.assertEqual(len(fixture.instructions),2)
+
     def test_self_review_revises_using_real_rust_gate(self):
         class Fixture:
             class BridgeError(Exception): pass

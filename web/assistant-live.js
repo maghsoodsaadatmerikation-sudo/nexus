@@ -15,6 +15,23 @@ const locales={
  fa:{local:'محیط محلی',modelLocal:'مدل اختیاری · جداسازی شبکهٔ مدل را بررسی کن',draft:'پاسخ پیشنهادی مدل · بدون اجرای ابزار',preview:'برنامهٔ پیشنهادی · اجرا نشده',clarification:'پرسش',heading:'چه کاری انجام دهیم؟',description:'داده‌ها را تحلیل کن یا سند و گزارش بساز. درخواست ساده بنویس. مدل اختیاریِ پیکربندی‌شده می‌تواند پاسخ پیشنهادی و پیش‌نمایش برنامه تولید کند.',report:'گزارش داده',document:'ساخت سند',analyze:'تحلیل اعداد',clear:'پاک‌کردن',send:'ارسال',notice:'نشست موقت است؛ تا هشت نوبت در همین برگه می‌ماند و فقط زمینهٔ انتخاب‌شده به مدل اختیاری می‌رسد. پاک‌کردن، زمینه را بازنشانی می‌کند.',placeholder:'گزارش: ۱۰، ۲۰، ۳۰',message:'پیام',conversation:'گفتگو',busy:'در حال پردازش محلی…',failure:'درخواست انجام نشد. از نمونه‌ها استفاده کن یا هستهٔ محلی را بررسی کن.',complete:'مراحل محلی تکمیل‌شده',download:'دانلود فایل',count:'تعداد',min:'کمینه',max:'بیشینه',mean:'میانگین',examples:{report:'گزارش: ۱۰، ۲۰، ۳۰',document:'سند: متن خود را اینجا بنویس.',analyze:'تحلیل: ۱۰، ۲۰، ۳۰'}}
 };
 let lang='en',epoch=0,busy=false,archiveBusy=false,modelEnabled=false,history=[];
+let recoveryEnabled=false,failureHints=[];
+const failureIntents=new Set(['read_file','analyze_data','document_export','code_edit','music']);
+const failureReasons=new Set(['missing_dependency_output','invalid_dependency','unsupported_dependency_output','report_too_large','input_mismatch','input_limit','invalid_number','patch_rejected','scientific_input_rejected','artifact_input_rejected','local_operation_rejected']);
+function rememberFailures(result){
+ if(!recoveryEnabled||result.kind!=='workflow'||!Array.isArray(result.diagnostics)||!Array.isArray(result.steps))return;
+ for(const d of result.diagnostics){
+  if(d.attempt!==1||!Number.isInteger(d.step)||!failureReasons.has(d.reason))continue;
+  const step=result.steps.find(s=>s.index===d.step);
+  if(step?.state==='failed'&&failureIntents.has(step.intent)){
+   failureHints.push({intent:step.intent,reason:d.reason});
+   if(failureHints.length>16)failureHints.shift();
+  }
+ }
+}
+function chatPayload(message){
+ return recoveryEnabled&&failureHints.length?{message,history,failure_hints:failureHints.slice()}:{message,history};
+}
 const memoryLabels={en:{'memory-label':'Project backup','memory-help':'Save recent context and project notes in an encrypted file. No automatic storage. Keep your passphrase separately.','project-label':'Project name','notes-label':'Project notes (not sent to model)','pass-label':'Passphrase (12+ characters)','archive-save':'Save encrypted file','archive-open':'Open and replace context',saved:'Encrypted download requested.',opened:'Context restored. Previous outputs are not re-verified.',failed:'Could not save or open the archive. Check the file and passphrase.'},fa:{'memory-label':'پشتیبان پروژه','memory-help':'زمینهٔ اخیر و یادداشت پروژه را در فایل رمزگذاری‌شده ذخیره کن. ذخیرهٔ خودکار ندارد. گذرواژه را جدا نگه دار.','project-label':'نام پروژه','notes-label':'یادداشت پروژه (برای مدل ارسال نمی‌شود)','pass-label':'گذرواژه (حداقل ۱۲ نویسه)','archive-save':'ذخیرهٔ فایل رمزگذاری‌شده','archive-open':'بازکردن و جایگزینی زمینه',saved:'درخواست دانلود رمزگذاری‌شده ارسال شد.',opened:'زمینه بازیابی شد؛ خروجی‌های پیشین مجدداً اعتبارسنجی نشده‌اند.',failed:'ذخیره یا بازیابی انجام نشد. فایل و گذرواژه را بررسی کن.'}};
 const utf8=new TextEncoder();
 const historySize=turns=>turns.reduce((n,t)=>n+utf8.encode(t.content).length,0);
@@ -31,6 +48,7 @@ function localize(){
  for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
  $('local').textContent=pocket?(lang==='fa'?'ابزارهای آفلاین مرورگر · بدون مدل مولد':'Browser-only offline tools · no generative model'):modelEnabled?t().modelLocal:t().local;
  if(pocket){$('description').textContent=lang==='fa'?'بدون اینترنت تحلیل عددی و سند متنی بساز. این نسخه مدل زبانی ندارد.':'Analyze numbers and create text documents without internet. This edition has no language model.';$('memory-panel').hidden=!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID}
+ if(recoveryEnabled)$('notice').textContent+=' '+(lang==='fa'?'فقط نوع و علت خطاهای اخیر تا پاک‌کردن همین برگه نگه داشته می‌شود.':'Only recent error types and reasons stay in this tab until cleared.');
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'گزیدهٔ منبع همراه پرسش برای مدل پیکربندی‌شده ارسال می‌شود. تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'The excerpt is sent with your question to the configured model. Exact quotes are checked, not factual accuracy.';
@@ -150,7 +168,7 @@ function show(result){
  return lines.join('\n\n')+(recovery?'\n\n'+recovery:'');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
-$('clear').onclick=()=>{epoch++;history=[];$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+$('clear').onclick=()=>{epoch++;history=[];failureHints=[];$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
 for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
@@ -162,9 +180,9 @@ $('composer').onsubmit=async e=>{
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
  append(message,'user');const pending=append(t().busy,'result');
  try{
-  const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:{message,history});
+  const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
-  pending.remove();const answer=show(result);if(excerpt){history=[]}else{remember(message,answer)}
+  pending.remove();const answer=show(result);if(excerpt){history=[]}else{rememberFailures(result);remember(message,answer)}
  }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };
@@ -199,7 +217,7 @@ $('archive-file').onchange=()=>{
   if(file.size>NexusLiveMemory.MAX_FILE)throw Error('limit');
   const opened=await NexusLiveMemory.open(await file.text(),pass);
   if(!current())return;
-  epoch++;history=opened.history;$('source-excerpt').value='';$('source-panel').open=false;
+  epoch++;history=opened.history;failureHints=[];$('source-excerpt').value='';$('source-panel').open=false;
   $('project-title').value=opened.title;$('project-notes').value=opened.notes;
   $('log').replaceChildren();$('message').value='';$('intro').hidden=history.length>0;
   for(const turn of history)append(turn.content,turn.role==='user'?'user':'result');
@@ -207,4 +225,4 @@ $('archive-file').onchange=()=>{
  });
 };
 localize();
-if(!pocket)fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;localize()}).catch(()=>{});
+if(!pocket)fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;recoveryEnabled=modelEnabled&&s?.recovery_enabled===true;localize()}).catch(()=>{});
