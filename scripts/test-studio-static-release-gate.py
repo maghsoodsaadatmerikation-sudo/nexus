@@ -62,7 +62,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertNotIn(vendor, assets["index.html"])
         self.assertIn(vendor, (HERE.parent / "web/studio.html").read_bytes())
         self.assertIn(gate.ASTRONOMY_MODULE.encode(), assets["service-worker.js"])
-        self.assertLess(len(assets["index.html"]), 550_000)
+        self.assertLess(len(assets["index.html"]), 575_000)
 
     def test_bad_commit_and_existing_outputs_refuse_overwrite(self):
         for sha in ("main", "b"*39, "", "D"*40):

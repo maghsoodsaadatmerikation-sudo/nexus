@@ -85,14 +85,13 @@ for(const [id,en,fa,icon,descriptionEn,descriptionFa] of tools){
  button.addEventListener('click',()=>openPanel(id));toolsGrid.append(button);
 }
 let selected='conversation-card',focused=true,manual=false,toolsOpen=false;
-const isFa=()=>document.documentElement.lang==='fa';
-const words=(en,fa)=>isFa()?fa:en;
-const normalize=value=>value.toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').trim();
+const words=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
+const normalize=value=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').trim();
 function filterTools(){
  const query=normalize(search.value).split(/\s+/).filter(Boolean);
  let results=0;
  for(const [index,tool] of tools.entries()){
-  const text=normalize([...tool.slice(1,3),...tool.slice(4)].join(' '));
+  const text=normalize([words(tool[1],tool[2]),words(tool[4],tool[5]),...tool.slice(1,3),...tool.slice(4)].join(' '));
   const visible=query.every(word=>text.includes(word));
   toolsGrid.children[index].hidden=!visible;
   if(visible)results++;
@@ -176,7 +175,7 @@ existingNav.addEventListener('click',event=>{
 const observer=new MutationObserver(()=>refreshOnboarding());
 observer.observe($('projects'),{childList:true});
 observer.observe($('history'),{childList:true});
-$('language').addEventListener('change',()=>queueMicrotask(()=>{refreshLabels();refreshOnboarding()}));
+document.addEventListener('nexus-studio-language',()=>{refreshLabels();refreshOnboarding();filterTools()});
 document.addEventListener('nexus-studio-open-chat',()=>openPanel('conversation-card'));
 document.addEventListener('nexus-studio-open-canvas',()=>{
  if(openPanel('canvas-card'))$('editor').focus({preventScroll:true});
@@ -210,7 +209,7 @@ openLinkedPanel();
 const $=id=>document.getElementById(id),focus=window.NexusStudioFocus;
 if(!focus||!$('studio-focus-top'))return;
 document.documentElement.classList.add('nexus-zen-active');
-const tr=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
+const tr=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
 const make=(id,label)=>{const x=document.createElement('button');x.type='button';x.id=id;x.className='secondary';x.textContent=label;return x};
 const bar=document.createElement('div');bar.id='nexus-zen-bar';
 const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','NEXUS'),newChat=make('nexus-zen-new','✎');
@@ -238,7 +237,7 @@ const settings=document.createElement('details'),settingsTitle=document.createEl
 settings.id='nexus-zen-settings';settings.append(settingsTitle);
 const privacy=document.createElement('details'),privacyTitle=document.createElement('summary');
 privacy.append(privacyTitle);settings.append(privacy);
-const settingsControls=['language','studio-install-card','studio-privacy'].flatMap(id=>{
+const settingsControls=['studio-language-settings','studio-install-card','studio-privacy'].flatMap(id=>{
  const element=$(id);if(!element)return [];
  const anchor=document.createComment(id);element.before(anchor);
  return [{element,anchor,target:id==='studio-privacy'?privacy:settings}];
@@ -324,7 +323,7 @@ document.addEventListener('nexus-studio-private-clear',()=>{
 document.addEventListener('input',refreshSafety);
 document.addEventListener('change',refreshSafety);
 document.addEventListener('nexus-studio-media-state',refreshSafety);
-$('language').addEventListener('change',()=>queueMicrotask(labels));
+document.addEventListener('nexus-studio-language',labels);
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!drawer.hidden){event.preventDefault();dismiss()}
  if(drawer.hidden||event.key!=='Tab')return;
@@ -335,7 +334,7 @@ document.addEventListener('keydown',event=>{
 const more=make('nexus-zen-more','···');$('conversation-card').querySelector('.row').append(more);
 more.setAttribute('aria-expanded','false');
 more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو'));
-$('language').addEventListener('change',()=>more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو')));
+document.addEventListener('nexus-studio-language',()=>more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو')));
 function setChatOptions(open){
  document.documentElement.classList.toggle('nexus-chat-options-open',open);
  more.setAttribute('aria-expanded',String(open));more.textContent=open?'×':'···';

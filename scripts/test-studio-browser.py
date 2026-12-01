@@ -503,7 +503,7 @@ window.addEventListener('load',async()=>{
   };
   fill('gateway','https://synthetic-gateway.example');fill('gateway-token','synthetic-operator-token');
   const draft='Keep this draft while reading the repository';fill('message',draft);
-  assert($('studio-connections-open').textContent==='Connections','connections-shortcut-keeps-its-label');
+  assert($('studio-connections-open').textContent==='Conexiones','connections-shortcut-keeps-its-localized-label');
   $('studio-connections-open').click();
   assert($('studio-connections').open&&requests.length===0,'opening-connections-does-not-contact-gateway');
   $('studio-connections-load').click();
