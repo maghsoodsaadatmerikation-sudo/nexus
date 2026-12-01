@@ -556,6 +556,58 @@ def review_answer(model,message,answer,adapter,*,context=None):
     except (ValueError,TypeError,KeyError,OSError,adapter.BridgeError):
         return accepted,{**status,"state":"review_interrupted" if rounds else "review_unavailable"}
 
+def scenario_request(message):
+    if not isinstance(message,str):
+        return None
+    match=re.match(r"^[ \t]*(?:scenario|سناریو)[ \t]*[:：]",message,re.IGNORECASE)
+    if not match:
+        return None
+    if len(message.encode("utf-8"))>12000:
+        raise ValueError("scenario input limit")
+    lines=message[match.end():].strip().splitlines()
+    if not 4<=len(lines)<=9:
+        raise ValueError("scenario format")
+    unit=lines[0].strip()
+    def fields(line,prefix):
+        m=re.fullmatch(r"[ \t]*(?:"+prefix+r")[ \t]*[:：][ \t]*(.*)",line,re.IGNORECASE)
+        if not m:
+            raise ValueError("scenario field")
+        return [v.strip() for v in m.group(1).split("|")]
+    def integers(values):
+        if any(not re.fullmatch(r"[+-]?\d{1,10}",v) for v in values):
+            raise ValueError("scenario numbers")
+        return [int(v) for v in values]
+    scenarios=fields(lines[1],r"states|شرایط")
+    offset=2
+    probabilities=None
+    if re.match(r"[ \t]*(?:probabilities|احتمال‌ها|احتمال ها)[ \t]*[:：]",lines[offset],re.IGNORECASE):
+        probabilities=integers(fields(lines[offset],r"probabilities|احتمال‌ها|احتمال ها"))
+        offset+=1
+    options=[]
+    for line in lines[offset:]:
+        values=fields(line,r"option|گزینه")
+        options.append({"label":values[0],"outcomes":integers(values[1:])})
+    def labels_valid(labels):
+        return len(set(labels))==len(labels) and all(v and len(v.encode("utf-8"))<=512 and
+            not any(unicodedata.category(c)=="Cc" for c in v) for v in labels)
+    if not labels_valid([unit]) or not 2<=len(scenarios)<=8 or not labels_valid(scenarios) or not 2<=len(options)<=6 or not labels_valid([o["label"] for o in options]):
+        raise ValueError("scenario labels or dimensions")
+    if any(len(o["outcomes"])!=len(scenarios) or any(abs(v)>1_000_000_000 for v in o["outcomes"]) for o in options):
+        raise ValueError("scenario outcomes")
+    if probabilities is not None and (len(probabilities)!=len(scenarios) or any(not 0<=p<=100 for p in probabilities) or sum(probabilities)!=100):
+        raise ValueError("scenario probabilities")
+    return {"unit":unit,"scenarios":scenarios,"options":options,"probabilities":probabilities}
+
+def scenario_reply(request):
+    r=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--","--scenario-analysis"],
+        cwd=ROOT,input=json.dumps(request,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+    if r.returncode or len(r.stdout)>65536:
+        raise ValueError("scenario analysis unavailable")
+    result=json.loads(r.stdout)
+    if result.get("kind")!="scenario_analysis" or result.get("decision_made") is not False:
+        raise ValueError("invalid scenario result")
+    return result
+
 def weighted_request(message):
     # Explicit, deterministic input: every score and weight comes from the user.
     if not isinstance(message,str):
@@ -891,6 +943,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 failure_hints=validate_failure_hints(data.get("failure_hints",[]))
                 if failure_hints and not (self.recovery_enabled and self.model is not None):
                     raise ValueError("failure hints unavailable")
+                scenario=scenario_request(message)
+                if scenario is not None:
+                    try:
+                        result=scenario_reply(scenario)
+                    except (ValueError,OSError,subprocess.TimeoutExpired):
+                        return self.failure(503,"scenario_analysis_unavailable")
+                    return self.reply(200,json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8"))
                 weighted=weighted_request(message)
                 if weighted is not None:
                     try:

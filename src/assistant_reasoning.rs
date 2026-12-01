@@ -203,6 +203,73 @@ pub fn weighted_compare(criteria: &[Criterion], options: &[ScoredOption])
         assumptions:"user_supplied_scores_and_weights; higher_is_better; additive_model; one_at_a_time_relative_weight_changes"})
 }
 
+/// Conditional outcomes in one common unit; larger is preferable.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScenarioOption { pub label: String, pub outcomes: Vec<i64> }
+
+#[derive(Debug, Serialize)]
+pub struct ScenarioMetrics {
+    pub label: String,
+    pub worst: i64,
+    pub best: i64,
+    pub maximum_regret: i64,
+    pub expected: Option<f64>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ScenarioAnalysis {
+    pub unit: String,
+    pub scenarios: Vec<String>,
+    pub probabilities_percent: Option<Vec<u32>>,
+    pub options: Vec<ScenarioMetrics>,
+    pub expected_value_leaders: Option<Vec<String>>,
+    pub worst_case_leaders: Vec<String>,
+    pub minimax_regret_leaders: Vec<String>,
+    pub assumptions: &'static str,
+}
+
+pub fn scenario_analysis(unit: &str, scenarios: &[String], options: &[ScenarioOption],
+    probabilities: Option<&[u32]>) -> Result<ScenarioAnalysis, ReasoningError> {
+    if !valid_labels(std::iter::once(unit)) || !(2..=8).contains(&scenarios.len())
+        || !(2..=6).contains(&options.len())
+        || !valid_labels(scenarios.iter().map(String::as_str))
+        || !valid_labels(options.iter().map(|o|o.label.as_str()))
+        || options.iter().any(|o| o.outcomes.len()!=scenarios.len() ||
+            o.outcomes.iter().any(|&v| !(-1_000_000_000..=1_000_000_000).contains(&v))) {
+        return Err(ReasoningError::InvalidWorkspace);
+    }
+    if let Some(p)=probabilities {
+        if p.len()!=scenarios.len() || p.iter().any(|&v|v>100) ||
+            p.iter().map(|&v|u64::from(v)).sum::<u64>()!=100 {
+            return Err(ReasoningError::InvalidWorkspace);
+        }
+    }
+    let scenario_best:Vec<i64>=(0..scenarios.len()).map(|i|
+        options.iter().map(|o|o.outcomes[i]).max().unwrap_or(0)).collect();
+    let expected_numerators:Option<Vec<i64>>=probabilities.map(|p|
+        options.iter().map(|o|o.outcomes.iter().zip(p)
+            .map(|(&v,&w)|v*i64::from(w)).sum()).collect());
+    let metrics:Vec<ScenarioMetrics>=options.iter().enumerate().map(|(i,o)|ScenarioMetrics{
+        label:o.label.clone(), worst:*o.outcomes.iter().min().unwrap_or(&0),
+        best:*o.outcomes.iter().max().unwrap_or(&0),
+        maximum_regret:o.outcomes.iter().zip(&scenario_best).map(|(&v,&b)|b-v).max().unwrap_or(0),
+        expected:expected_numerators.as_ref().map(|n|n[i] as f64/100.0)
+    }).collect();
+    let max_worst=metrics.iter().map(|m|m.worst).max().unwrap_or(0);
+    let min_regret=metrics.iter().map(|m|m.maximum_regret).min().unwrap_or(0);
+    let worst_case_leaders=metrics.iter().filter(|m|m.worst==max_worst).map(|m|m.label.clone()).collect();
+    let minimax_regret_leaders=metrics.iter().filter(|m|m.maximum_regret==min_regret).map(|m|m.label.clone()).collect();
+    let expected_value_leaders=expected_numerators.as_ref().map(|n|{
+        let best=n.iter().copied().max().unwrap_or(0);
+        options.iter().zip(n).filter(|(_,v)|**v==best).map(|(o,_)|o.label.clone()).collect()
+    });
+    Ok(ScenarioAnalysis{unit:unit.into(),scenarios:scenarios.to_vec(),
+        probabilities_percent:probabilities.map(|p|p.to_vec()),options:metrics,
+        expected_value_leaders,worst_case_leaders,minimax_regret_leaders,
+        assumptions:"conditional_user_inputs; common_unit_higher_is_better; no_estimated_probabilities; not_a_forecast"})
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,6 +287,22 @@ mod tests {
         w
     }
     const RAW:&str=r#"{"links":[{"alternative_id":"a","claim_id":"c1","relation":"supports"},{"alternative_id":"a","claim_id":"c2","relation":"challenges"}]}"#;
+    #[test]
+    fn conditional_scenarios_distinguish_expected_and_robust_choices(){
+        let states=vec!["Growth".into(),"Recession".into()];
+        let options=[ScenarioOption{label:"A".into(),outcomes:vec![100,-40]},
+                     ScenarioOption{label:"B".into(),outcomes:vec![30,20]}];
+        let r=scenario_analysis("units",&states,&options,Some(&[80,20])).unwrap();
+        assert_eq!(r.options[0].expected,Some(72.0));
+        assert_eq!(r.options[0].maximum_regret,60);
+        assert_eq!(r.expected_value_leaders,Some(vec!["A".into()]));
+        assert_eq!(r.worst_case_leaders,vec!["B"]);
+        assert_eq!(r.minimax_regret_leaders,vec!["A"]);
+        let r=scenario_analysis("units",&states,&options,None).unwrap();
+        assert_eq!(r.expected_value_leaders,None);
+        assert!(r.options.iter().all(|o|o.expected.is_none()));
+        assert!(scenario_analysis("units",&states,&options,Some(&[80,30])).is_err());
+    }
     #[test]
     fn weighted_comparison_exact_ties_and_sensitive_leaders(){
         let criteria=[Criterion{label:"Quality".into(),weight:5},Criterion{label:"Cost benefit".into(),weight:5}];

@@ -672,6 +672,21 @@ class LiveAcceptance(unittest.TestCase):
             bad={**data,"options":[{"label":"A","scores":scores},data["options"][1]]}
             self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Weighted compare: "+json.dumps(bad)}))[0],400)
 
+    def test_scenario_analysis_without_model_and_optional_probabilities(self):
+        message="سناریو: واحد\nشرایط: رشد | رکود\nاحتمال‌ها: ۸۰ | ۲۰\nگزینه: الف | ۱۰۰ | -۴۰\nگزینه: ب | ۳۰ | ۲۰"
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertFalse(result["decision_made"])
+        self.assertEqual(result["report"]["options"][0]["expected"],72)
+        self.assertEqual(result["report"]["worst_case_leaders"],["ب"])
+        self.assertEqual(result["report"]["minimax_regret_leaders"],["الف"])
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":message.replace("احتمال‌ها: ۸۰ | ۲۰\n","")}))
+        self.assertEqual(status,200)
+        self.assertIsNone(json.loads(body)["report"]["expected_value_leaders"])
+        for bad in (message.replace("۸۰ | ۲۰","۸۰ | ۳۰"),message.replace("۳۰ | ۲۰","۳۰"),message.replace("رشد | رکود","رشد | رشد")):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":bad}))[0],400)
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])

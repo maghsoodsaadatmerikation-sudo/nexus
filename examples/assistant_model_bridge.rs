@@ -10,7 +10,7 @@ use serde_json::json;
 use nexus_constitutional_core::assistant_research::{ground, Source, RESEARCH_INSTRUCTION};
 use std::io::{self, Read};
 use nexus_constitutional_core::{DecisionWorkspace, Alternative, Claim, ClaimOrigin, Uncertainty};
-use nexus_constitutional_core::assistant_reasoning::{compare, COMPARISON_INSTRUCTION, weighted_compare, Criterion, ScoredOption};
+use nexus_constitutional_core::assistant_reasoning::{compare, COMPARISON_INSTRUCTION, weighted_compare, Criterion, ScoredOption, scenario_analysis, ScenarioOption};
 
 const MAX_INPUT: usize = 196_608;
 
@@ -129,6 +129,22 @@ fn comparison_report(bytes: &[u8]) -> Result<(), &'static str> {
 #[serde(deny_unknown_fields)]
 struct WeightedRequest { criteria: Vec<Criterion>, options: Vec<ScoredOption> }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScenarioRequest {
+    unit: String, scenarios: Vec<String>, options: Vec<ScenarioOption>,
+    probabilities: Option<Vec<u32>>,
+}
+
+fn scenario_report(bytes: &[u8]) -> Result<(), &'static str> {
+    let req:ScenarioRequest=serde_json::from_slice(bytes).map_err(|_|"invalid scenario input")?;
+    let report=scenario_analysis(&req.unit,&req.scenarios,&req.options,req.probabilities.as_deref())
+        .map_err(|_|"invalid scenarios or outcomes")?;
+    println!("{}",serde_json::to_string(&json!({"kind":"scenario_analysis","report":report,
+        "decision_made":false,"independent_verification":false})).map_err(|_|"output error")?);
+    Ok(())
+}
+
 fn weighted_report(bytes: &[u8]) -> Result<(), &'static str> {
     let req:WeightedRequest=serde_json::from_slice(bytes).map_err(|_|"invalid weighted input")?;
     let report=weighted_compare(&req.criteria,&req.options).map_err(|_|"invalid criteria or scores")?;
@@ -201,6 +217,7 @@ fn run() -> Result<(), &'static str> {
         println!("{COMPARISON_INSTRUCTION}");
         return Ok(());
     }
+    let scenario=args.len()==1 && args[0]=="--scenario-analysis";
     let weighted=args.len()==1 && args[0]=="--weighted-compare";
     let comparison=args.len()==1 && args[0]=="--compare";
     let research=args.len()==1 && args[0]=="--research";
@@ -208,7 +225,7 @@ fn run() -> Result<(), &'static str> {
     // Host-only opt-in flag; never accepted from a model proposal or HTTP body.
     let recover=args.len()==1 && args[0]=="--recover-local";
     let independent=recover || (args.len()==1 && args[0]=="--continue-independent");
-    if !args.is_empty() && !review && !research && !independent && !comparison && !weighted { return Err("unsupported arguments"); }
+    if !args.is_empty() && !review && !research && !independent && !comparison && !weighted && !scenario { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
         .map_err(|_| "input error")?;
@@ -217,6 +234,7 @@ fn run() -> Result<(), &'static str> {
     if research {return research_report(&bytes);}
     if comparison {return comparison_report(&bytes);}
     if weighted {return weighted_report(&bytes);}
+    if scenario {return scenario_report(&bytes);}
     let req: Request = serde_json::from_slice(&bytes).map_err(|_| "invalid request")?;
     input(&req.user_text).map_err(|_| "invalid user request")?;
     if req.sequence.len() > 32 || req.corrections.len() > 32

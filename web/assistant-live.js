@@ -139,6 +139,15 @@ function showRecovery(recovery){
  return text;
 }
 function show(result){
+ if(result.kind==='scenario_analysis'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.options)){
+  const fa=lang==='fa',r=result.report;
+  const lines=[fa?'تحلیل مشروط به داده‌های ورودی؛ پیش‌بینی قطعی نیست. مقدار بیشتر بهتر است.':'Conditional analysis of supplied inputs, not a forecast. Higher outcomes are better.'];
+  for(const o of r.options)lines.push(o.label+' — '+(fa?'کمینه: ':'Worst: ')+o.worst+'; '+(fa?'بیشینه: ':'Best: ')+o.best+'; '+(fa?'حداکثر فاصله از بهترین نتیجه: ':'Maximum regret: ')+o.maximum_regret+' '+r.unit+(o.expected===null?'':'; '+(fa?'ارزش مورد انتظار: ':'Expected: ')+o.expected));
+  lines.push((fa?'بهترین کمینه: ':'Best worst-case: ')+r.worst_case_leaders.join(' | '));
+  lines.push((fa?'کمترین حداکثر پشیمانی: ':'Minimax regret: ')+r.minimax_regret_leaders.join(' | '));
+  lines.push(r.expected_value_leaders===null?(fa?'احتمال‌ها داده نشده‌اند؛ ارزش مورد انتظار محاسبه نشد.':'Probabilities not supplied; expected value not calculated.'):(fa?'بیشترین ارزش مورد انتظار: ':'Highest expected value: ')+r.expected_value_leaders.join(' | '));
+  append(lines.join('\n\n'),'result');return lines.join('\n\n');
+ }
  if(result.kind==='weighted_comparison'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.scores)){
   const fa=lang==='fa',r=result.report;
   const lines=[fa?'مقایسه وزنی بر اساس امتیازها و اولویت‌های واردشده؛ نه پیش‌بینی یا تصمیم نهایی.':'Weighted comparison using supplied scores and priorities; not a prediction or decision.'];
