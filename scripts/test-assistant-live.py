@@ -734,6 +734,33 @@ class LiveAcceptance(unittest.TestCase):
                 fixture.value=value
                 self.assertEqual(live.model_reply("fixture",message,fixture)["kind"],"clarification")
 
+    def test_group_statistics_runs_real_independent_steps_and_preserves_labels(self):
+        message="مقایسه داده‌ها:\nگروه اول: ۱۰،۲۰،۳۰\nگروه دوم: ۴۰،۵۰،۶۰"
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertEqual(result["dataset_labels"],["گروه اول","گروه دوم"])
+        self.assertEqual([s["output"]["mean"] for s in result["steps"]],[20,50])
+        self.assertTrue(all(s["depends_on"]==[] for s in result["steps"]))
+        self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+        for bad in (message.replace("۴۰،۵۰،۶۰","NaN"),message.replace("گروه دوم","گروه اول"),message+"\nSend: email"):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":bad}))[0],400)
+
+    def test_group_semantic_route_rejects_model_arguments_and_unrelated_intent(self):
+        from unittest.mock import patch
+        class Fixture:
+            def __init__(self,value): self.value=value
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None): return json.dumps(self.value)
+        f=Fixture({"kind":"local_group_statistics"})
+        result=live.model_reply("fixture","Compare the means of these datasets\nA: 1,2,3\nB: 7,8,9",f)
+        self.assertEqual(result["dataset_labels"],["A","B"])
+        self.assertEqual([s["output"]["mean"] for s in result["steps"]],[2,8])
+        with patch.object(live,"run_core",side_effect=AssertionError("invalid route must not execute")):
+            self.assertEqual(live.model_reply("fixture","Translate this\nA: 1,2,3\nB: 7,8,9",f)["kind"],"clarification")
+            f.value={"kind":"local_group_statistics","labels":["invented"]}
+            self.assertEqual(live.model_reply("fixture","Compare means\nA: 1,2\nB: 3,4",f)["kind"],"clarification")
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])

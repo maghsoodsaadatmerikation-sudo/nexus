@@ -546,6 +546,62 @@ Copy every number in the current request verbatim, not numbers from earlier turn
 The host validates the input and performs the calculation. Do not claim completion.
 """
 
+# Multiple explicit datasets: a local-only, bounded fan-out. The model
+# may choose this route but may neither supply nor edit dataset content.
+SEMANTIC_GROUP_INSTRUCTION = """For a request to compare descriptive statistics of multiple labeled datasets, where the CURRENT message contains separate lines of the form Label: 1,2,3 (or Label: ۱،۲،۳), you may return exactly {"kind":"local_group_statistics"}. The host parses those lines from the original message. Do not output labels, numbers or arguments. Never select this route for paired statistical tests or other analyses; descriptive statistics only."""
+
+def group_statistics_request(message, *, semantic=False):
+    if not isinstance(message,str) or len(message.encode("utf-8"))>16384:
+        if semantic:
+            raise ValueError("invalid group input")
+        return None
+    lines=message.strip().splitlines()
+    if not lines:
+        return None
+    explicit=bool(re.fullmatch(r"[ \t]*(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?",lines[0],re.IGNORECASE))
+    if not explicit and not semantic:
+        return None
+    if not 3<=len(lines)<=7:
+        raise ValueError("provide two to six labeled datasets")
+    if semantic and not explicit:
+        # A model cannot convert arbitrary prose or quoted instructions into
+        # a calculation. Require a clear, read-only statistics request.
+        intro=lines[0].strip()
+        if not re.fullmatch(r"(?:please\s+)?(?:compare|calculate|show) (?:the )?(?:descriptive )?(?:statistics|means|averages)(?: of (?:these|the following) datasets)?[؟?!:.：]?",intro,re.IGNORECASE) and not re.fullmatch(r"(?:لطفا\s+|لطفاً\s+)?(?:آمار توصیفی|میانگین)[ \t]+(?:این داده‌ها|این داده ها|گروه‌ها|گروه ها|این گروه‌ها|این گروه ها)[ \t]+(?:را مقایسه کن|را حساب کن|رو حساب کن|رو مقایسه کن)[؟?!:.：]?",intro):
+            raise ValueError("ambiguous group intent")
+    labels=[]
+    sequence=[]
+    total=0
+    for i,line in enumerate(lines[1:]):
+        match=re.fullmatch(r"([^:：]{1,120})[:：][ \t]*(.+)",line)
+        if not match:
+            raise ValueError("invalid labeled dataset")
+        label,literal=(v.strip() for v in match.groups())
+        if not label or len(label.encode("utf-8"))>240 or any(unicodedata.category(c)=="Cc" for c in label) or label in labels:
+            raise ValueError("invalid dataset label")
+        parts=re.split(r"[,،;\s]+",literal)
+        if not 1<=len(parts)<=5000 or not all(NUMBER.fullmatch(p) for p in parts):
+            raise ValueError("invalid dataset numbers")
+        values=[float(p.replace("٫",".")) for p in parts]
+        total+=len(values)
+        if total>5000 or not all(math.isfinite(v) for v in values):
+            raise ValueError("dataset limit")
+        labels.append(label)
+        sequence.append({"kind":"numbers","step":i,"values":values})
+    steps=[{"intent":"analyze_data","depends_on":[]} for _ in sequence]
+    return labels,{"user_text":message,"proposal":json.dumps({"kind":"workflow","steps":steps}),"sequence":sequence}
+
+def group_statistics_reply(request):
+    labels,payload=request
+    result=run_core(payload)
+    steps=result.get("steps",[])
+    if (result.get("kind")!="workflow" or result.get("summary",{}).get("all_planned_steps_succeeded") is not True
+        or len(steps)!=len(labels) or any(s.get("index")!=i or s.get("output",{}).get("kind")!="statistics" for i,s in enumerate(steps))):
+        raise ValueError("invalid group receipt")
+    result["dataset_labels"]=labels
+    result["semantic_route"]={"kind":"group_statistics","scope":"read_only_local_calculation"}
+    return result
+
 def semantic_calculation(message,value):
     if set(value)!={"kind","input"} or value["kind"]!="local_calculation":
         raise ValueError("invalid calculation schema")
@@ -882,7 +938,7 @@ def model_reply(model, message, adapter, history=None, *, self_review=False, rec
                         "Use them only if relevant to the current request; do not infer availability, facts, permission, or change user data. "
                         "Avoid repeating an input error by checking prerequisites or asking one necessary question.\n"
                         +json.dumps(failure_hints,ensure_ascii=True))
-    instruction += "\n"+SEMANTIC_CALCULATION_INSTRUCTION
+    instruction += "\n"+SEMANTIC_CALCULATION_INSTRUCTION+"\n"+SEMANTIC_GROUP_INSTRUCTION
     selected,context_info=select_history(message,history or [])
     if selected:
         raw = adapter.infer(model,message,instruction,history=selected)
@@ -902,6 +958,18 @@ def model_reply(model, message, adapter, history=None, *, self_review=False, rec
                 result["kind"]="review_withheld"
                 del result["text"]
         return result
+    if value.get("kind")=="local_group_statistics":
+        try:
+            if set(value)!={"kind"}:
+                raise ValueError("unexpected group route fields")
+            result=group_statistics_reply(group_statistics_request(message,semantic=True))
+            result["context"]=context_info
+            return result
+        except (ValueError,TypeError,KeyError,OSError,subprocess.TimeoutExpired):
+            question=("برای مقایسه، هر مجموعه عدد را در خط جداگانه با نام آن وارد کن."
+                      if re.search(r"[\u0600-\u06ff]",message) else
+                      "Please provide each named numeric dataset on a separate line.")
+            return {"kind":"clarification","question":question,"context":context_info}
     if value.get("kind")=="local_calculation":
         try:
             result=semantic_calculation(message,value)
@@ -1025,6 +1093,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 failure_hints=validate_failure_hints(data.get("failure_hints",[]))
                 if failure_hints and not (self.recovery_enabled and self.model is not None):
                     raise ValueError("failure hints unavailable")
+                groups=group_statistics_request(message)
+                if groups is not None:
+                    try:
+                        result=group_statistics_reply(groups)
+                    except (ValueError,OSError,subprocess.TimeoutExpired):
+                        return self.failure(503,"group_statistics_unavailable")
+                    return self.reply(200,json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8"))
                 scenario=scenario_request(message)
                 if scenario is not None:
                     try:

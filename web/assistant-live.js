@@ -286,7 +286,10 @@ function show(result){
  const artifacts=[];
  for(const s of result.steps){
   const o=s.output;if(!o)continue;
-  if(o.kind==='statistics')lines.push(t().count+': '+o.count+'\n'+t().min+': '+o.min+'\n'+t().max+': '+o.max+'\n'+t().mean+': '+o.mean);
+  if(o.kind==='statistics'){
+   const label=Array.isArray(result.dataset_labels)&&typeof result.dataset_labels[s.index]==='string'?result.dataset_labels[s.index]+'\n':'';
+   lines.push(label+t().count+': '+o.count+'\n'+t().min+': '+o.min+'\n'+t().max+': '+o.max+'\n'+t().mean+': '+o.mean);
+  }
   else if(o.kind==='text')lines.push(o.content);
   else if(o.kind==='artifact')artifacts.push(o.artifact);
  }
