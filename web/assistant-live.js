@@ -1,15 +1,16 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const locales={
- en:{local:'Local workspace · no cloud',heading:'What would you like to work on?',description:'Run local analysis, make a report or create a document. This interface uses explicit commands, not a generative model.',report:'Data report',document:'Create document',analyze:'Analyze numbers',clear:'Clear',send:'Send',notice:'Temporary session. Nothing is saved automatically. Downloads are explicit.',placeholder:'Report: 10, 20, 30',message:'Message',conversation:'Conversation',busy:'Working locally…',failure:'Could not complete the request. Use an example or check the local core.',complete:'Completed local steps',download:'Download file',count:'Count',min:'Minimum',max:'Maximum',mean:'Mean',examples:{report:'Report: 10, 20, 30',document:'Document: Write your text here.',analyze:'Analyze: 10, 20, 30'}},
- fa:{local:'محیط محلی · بدون ابر',heading:'چه کاری انجام دهیم؟',description:'داده‌ها را تحلیل کن یا سند و گزارش بساز. این رابط از دستورهای مشخص استفاده می‌کند، نه مدل مولد.',report:'گزارش داده',document:'ساخت سند',analyze:'تحلیل اعداد',clear:'پاک‌کردن',send:'ارسال',notice:'نشست موقت است. ذخیرهٔ خودکار ندارد. دانلود با انتخاب تو انجام می‌شود.',placeholder:'گزارش: ۱۰، ۲۰، ۳۰',message:'پیام',conversation:'گفتگو',busy:'در حال پردازش محلی…',failure:'درخواست انجام نشد. از نمونه‌ها استفاده کن یا هستهٔ محلی را بررسی کن.',complete:'مراحل محلی تکمیل‌شده',download:'دانلود فایل',count:'تعداد',min:'کمینه',max:'بیشینه',mean:'میانگین',examples:{report:'گزارش: ۱۰، ۲۰، ۳۰',document:'سند: متن خود را اینجا بنویس.',analyze:'تحلیل: ۱۰، ۲۰، ۳۰'}}
+ en:{local:'Local workspace',modelLocal:'Optional model · verify daemon isolation',draft:'Model draft · no tool execution',preview:'Suggested plan · not executed',clarification:'Question',heading:'What would you like to work on?',description:'Run local analysis, make a report or create a document. Use simple requests for local tools. An optional configured model can draft answers and preview plans.',report:'Data report',document:'Create document',analyze:'Analyze numbers',clear:'Clear',send:'Send',notice:'Temporary session. Nothing is saved automatically. Downloads are explicit.',placeholder:'Report: 10, 20, 30',message:'Message',conversation:'Conversation',busy:'Working locally…',failure:'Could not complete the request. Use an example or check the local core.',complete:'Completed local steps',download:'Download file',count:'Count',min:'Minimum',max:'Maximum',mean:'Mean',examples:{report:'Report: 10, 20, 30',document:'Document: Write your text here.',analyze:'Analyze: 10, 20, 30'}},
+ fa:{local:'محیط محلی',modelLocal:'مدل اختیاری · جداسازی شبکهٔ مدل را بررسی کن',draft:'پاسخ پیشنهادی مدل · بدون اجرای ابزار',preview:'برنامهٔ پیشنهادی · اجرا نشده',clarification:'پرسش',heading:'چه کاری انجام دهیم؟',description:'داده‌ها را تحلیل کن یا سند و گزارش بساز. درخواست ساده بنویس. مدل اختیاریِ پیکربندی‌شده می‌تواند پاسخ پیشنهادی و پیش‌نمایش برنامه تولید کند.',report:'گزارش داده',document:'ساخت سند',analyze:'تحلیل اعداد',clear:'پاک‌کردن',send:'ارسال',notice:'نشست موقت است. ذخیرهٔ خودکار ندارد. دانلود با انتخاب تو انجام می‌شود.',placeholder:'گزارش: ۱۰، ۲۰، ۳۰',message:'پیام',conversation:'گفتگو',busy:'در حال پردازش محلی…',failure:'درخواست انجام نشد. از نمونه‌ها استفاده کن یا هستهٔ محلی را بررسی کن.',complete:'مراحل محلی تکمیل‌شده',download:'دانلود فایل',count:'تعداد',min:'کمینه',max:'بیشینه',mean:'میانگین',examples:{report:'گزارش: ۱۰، ۲۰، ۳۰',document:'سند: متن خود را اینجا بنویس.',analyze:'تحلیل: ۱۰، ۲۰، ۳۰'}}
 };
-let lang='en',epoch=0,busy=false;
+let lang='en',epoch=0,busy=false,modelEnabled=false;
 const t=()=>locales[lang];
 function localize(){
  document.documentElement.lang=lang;
  document.documentElement.dir=lang==='fa'?'rtl':'ltr';
  for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
+ $('local').textContent=modelEnabled?t().modelLocal:t().local;
  $('language').textContent=lang==='en'?'فارسی':'English';
  $('message').placeholder=t().placeholder;
  $('message').setAttribute('aria-label',t().message);
@@ -33,6 +34,9 @@ function artifactButton(div,artifact){
  div.append(button);
 }
 function show(result){
+ if(result.kind==='model_draft'&&result.executed===false&&typeof result.text==='string'){append(t().draft+'\n\n'+result.text,'result');return}
+ if(result.kind==='clarification'&&typeof result.question==='string'){append(t().clarification+'\n'+result.question,'result');return}
+ if(result.kind==='model_plan'&&Array.isArray(result.steps)){append(t().preview+'\n'+result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n'),'result');return}
  if(result.kind!=='workflow'||!Array.isArray(result.steps)||!result.summary)throw Error('response');
  const summary=result.summary,lines=[t().complete+': '+summary.succeeded+'/'+summary.total];
  const artifacts=[];
@@ -64,3 +68,4 @@ $('composer').onsubmit=async e=>{
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };
 localize();
+fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;localize()}).catch(()=>{});
