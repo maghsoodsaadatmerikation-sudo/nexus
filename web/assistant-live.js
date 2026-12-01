@@ -293,7 +293,11 @@ function show(result){
   const warning=unresolved?(lang==='fa'?'خودنقدی کامل نشده؛ پاسخ بررسی‌نشده است.':'Review incomplete; this answer has not been fully reviewed.')+'\n\n':'';
   append(warning+t().draft+'\n\n'+result.text,'result');
   showReview(result.review);
-  return 'Model draft (not executed): '+warning+result.text
+  // Preserve disclosed limitations in subsequent context instead of silently
+  // turning a conditional answer into an unconditional assertion.
+  const limitations=result.review?.independent_verification===false&&Array.isArray(result.review.findings)
+   ?result.review.findings.filter(f=>f.severity==='warning'&&typeof f.note==='string').map(f=>f.note):[];
+  return 'Model draft (not executed): '+warning+result.text+(limitations.length?'\n\nSelf-review limitations (not independently verified):\n'+limitations.join('\n'):'')
  }
  if(result.kind==='clarification'&&typeof result.question==='string'){append(t().clarification+'\n'+result.question,'result');return 'Clarification: '+result.question}
  if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);const recovery=showRecovery(result.recovery);return 'Suggested plan (not executed): '+plan+(recovery?'\n\n'+recovery:'')}

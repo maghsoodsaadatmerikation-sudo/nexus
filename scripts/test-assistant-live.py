@@ -332,6 +332,39 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(status,400)
             self.assertEqual(len(fixture.instructions),2)
 
+    def test_review_detects_material_overconfidence_and_preserves_preferences(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self):
+                self.instructions=[]
+                self.responses=iter([
+                    {"kind":"answer","text":"The estimate is guaranteed."},
+                    {"findings":[{"kind":"unjustified_certainty","severity":"warning","note":"Conditional estimate is not a guarantee.","source_ids":[]}]},
+                    {"kind":"answer","text":"The estimate is conditional."},
+                    {"findings":[{"kind":"uncertainty","severity":"warning","note":"Inputs were not independently verified.","source_ids":[]}]}
+                ])
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.instructions.append(instruction)
+                return json.dumps(next(self.responses))
+        fixture=Fixture()
+        result=live.model_reply("fixture","Explain this estimate",fixture,self_review=True,
+                                answer_preferences={"style":"compact","language":"en"})
+        self.assertEqual(result["text"],"The estimate is conditional.")
+        self.assertEqual(result["review"]["state"],"no_blocking_findings")
+        self.assertEqual(result["review"]["revisions"],1)
+        self.assertEqual(result["review"]["findings"][0]["kind"],"uncertainty")
+        self.assertFalse(result["review"]["independent_verification"])
+        for instruction in fixture.instructions:
+            self.assertIn("Prefer concise but complete prose",instruction)
+        self.assertIn("Distinguish observations, assumptions",fixture.instructions[2])
+
     def test_self_review_revises_using_real_rust_gate(self):
         class Fixture:
             class BridgeError(Exception): pass
