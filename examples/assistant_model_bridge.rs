@@ -1,6 +1,7 @@
 //! Local CLI bridge to the assistant core. No model or network dependency here.
 use nexus_constitutional_core::assistant_execution::LocalInput;
-use nexus_constitutional_core::assistant_interface::{start, AssistantResponse};
+use nexus_constitutional_core::assistant_interface::{start, AssistantResponse, AssistantSession, InterfaceError};
+use nexus_constitutional_core::assistant_execution::ToolError;
 use nexus_constitutional_core::assistant_workflow::StepState;
 use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
 use serde::Deserialize;
@@ -20,6 +21,8 @@ struct Request {
     selected: Option<Selection>,
     #[serde(default)]
     sequence: Vec<Selection>,
+    #[serde(default)]
+    corrections: Vec<Selection>,
 }
 
 #[derive(Deserialize)]
@@ -85,6 +88,52 @@ fn research_report(bytes: &[u8]) -> Result<(), &'static str> {
     Ok(())
 }
 
+fn apply(selected: Selection, session: &mut AssistantSession) -> Result<(), InterfaceError> {
+    match selected {
+                    Selection::Text { step, text } => {
+                        session.submit(step, LocalInput::Text(&text)).map(|_| ())
+                    }
+                    Selection::Numbers { step, values } => {
+                        session.submit(step, LocalInput::Numbers(&values)).map(|_| ())
+                    }
+                    Selection::Paired { step, before, after } => {
+                        session.submit(step, LocalInput::Paired { before:&before, after:&after }).map(|_| ())
+                    }
+                    Selection::Document { step, title, body } => {
+                        session.submit(step, LocalInput::Document {title:&title, body:&body}).map(|_| ())
+                    }
+                    Selection::Melody { step, bpm, notes } => {
+                        session.submit(step, LocalInput::Melody {bpm, notes:&notes}).map(|_| ())
+                    }
+                    Selection::CodePatch { step, original, edits } => {
+                        session.submit(step, LocalInput::CodePatch {original:&original,edits:&edits}).map(|_| ())
+                    }
+                    Selection::ReportFrom { step, source, title } => {
+                        session.report_from(step, source, &title).map(|_| ())
+                    }
+                    Selection::ReportAll { step, title } => {
+                        session.report_all(step, &title).map(|_| ())
+                    }
+    }
+}
+
+// Stable, content-free diagnostics. Never echo user data or adapter internals.
+fn error_code(error: &InterfaceError) -> &'static str {
+    match error {
+        InterfaceError::MissingDependencyOutput => "missing_dependency_output",
+        InterfaceError::InvalidDependency => "invalid_dependency",
+        InterfaceError::UnsupportedDependencyOutput => "unsupported_dependency_output",
+        InterfaceError::CombinedReportTooLarge => "report_too_large",
+        InterfaceError::Tool(ToolError::InputMismatch) => "input_mismatch",
+        InterfaceError::Tool(ToolError::InputLimit) => "input_limit",
+        InterfaceError::Tool(ToolError::InvalidNumber) => "invalid_number",
+        InterfaceError::Tool(ToolError::Patch(_)) => "patch_rejected",
+        InterfaceError::Tool(ToolError::Science(_)) => "scientific_input_rejected",
+        InterfaceError::Tool(ToolError::Creative(_)) => "artifact_input_rejected",
+        _ => "local_operation_rejected",
+    }
+}
+
 fn run() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.len() == 1 && args[0] == "--instruction" {
@@ -102,7 +151,8 @@ fn run() -> Result<(), &'static str> {
     let research=args.len()==1 && args[0]=="--research";
     let review=args.len()==1 && args[0]=="--review";
     // Host-only opt-in flag; never accepted from a model proposal or HTTP body.
-    let independent=args.len()==1 && args[0]=="--continue-independent";
+    let recover=args.len()==1 && args[0]=="--recover-local";
+    let independent=recover || (args.len()==1 && args[0]=="--continue-independent");
     if !args.is_empty() && !review && !research && !independent { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
@@ -112,12 +162,14 @@ fn run() -> Result<(), &'static str> {
     if research {return research_report(&bytes);}
     let req: Request = serde_json::from_slice(&bytes).map_err(|_| "invalid request")?;
     input(&req.user_text).map_err(|_| "invalid user request")?;
-    if req.sequence.len() > 32 || (req.selected.is_some() && !req.sequence.is_empty()) {
+    if req.sequence.len() > 32 || req.corrections.len() > 32
+        || (!recover && !req.corrections.is_empty())
+        || (req.selected.is_some() && !req.sequence.is_empty()) {
         return Err("invalid local execution sequence");
     }
     let result = match start(&req.proposal).map_err(|_| "invalid model proposal")? {
         AssistantResponse::Clarification(q) => {
-            if req.selected.is_some() || !req.sequence.is_empty() { return Err("clarification cannot execute"); }
+            if req.selected.is_some() || !req.sequence.is_empty() || !req.corrections.is_empty() { return Err("clarification cannot execute"); }
             json!({"kind":"clarification","question":q})
         }
         AssistantResponse::Session(mut session) => {
@@ -134,6 +186,19 @@ fn run() -> Result<(), &'static str> {
                     return Err("invalid or duplicate selected step");
                 }
             }
+            // Corrections are supplied by the trusted host, not inferred from a
+            // model's workflow. Only one same-operation correction per step.
+            let mut corrections = std::collections::BTreeMap::new();
+            for correction in req.corrections {
+                let index = correction.index();
+                let original = selections.iter().find(|s| s.index()==index)
+                    .ok_or("correction without original selection")?;
+                if std::mem::discriminant(original) != std::mem::discriminant(&correction)
+                    || corrections.insert(index, correction).is_some() {
+                    return Err("invalid or duplicate correction");
+                }
+            }
+            let mut diagnostics = Vec::new();
             for selected in selections {
                 let index = selected.index();
                 if independent {
@@ -142,43 +207,33 @@ fn run() -> Result<(), &'static str> {
                     // Unavailable/external tools never receive their supplied input.
                     if state != StepState::ReadyForReview { continue; }
                 }
-                let attempt = match selected {
-                    Selection::Text { step, text } => {
-                        session.submit(step, LocalInput::Text(&text)).map(|_| ()).map_err(|_| "local tool rejected input")
+                let attempt = apply(selected, &mut session);
+                if let Err(error) = attempt {
+                    let reason = error_code(&error);
+                    if !independent { return Err(reason); }
+                    // A retry is possible only before the rejected step has
+                    // been marked failed, and only with explicitly supplied input.
+                    let mut corrected = false;
+                    if let Some(correction) = corrections.remove(&index) {
+                        match apply(correction, &mut session) {
+                            Ok(()) => corrected = true,
+                            Err(second) => diagnostics.push(json!({"step":index,"attempt":2,"reason":error_code(&second)})),
+                        }
                     }
-                    Selection::Numbers { step, values } => {
-                        session.submit(step, LocalInput::Numbers(&values)).map(|_| ()).map_err(|_| "local tool rejected input")
+                    diagnostics.push(json!({"step":index,"attempt":1,"reason":reason,"corrected":corrected}));
+                    if !corrected {
+                        session.abandon(index).map_err(|_| "could not record failed step")?;
                     }
-                    Selection::Paired { step, before, after } => {
-                        session.submit(step, LocalInput::Paired { before:&before, after:&after }).map(|_| ()).map_err(|_| "paired analysis rejected input")
-                    }
-                    Selection::Document { step, title, body } => {
-                        session.submit(step, LocalInput::Document {title:&title, body:&body}).map(|_| ()).map_err(|_| "local tool rejected input")
-                    }
-                    Selection::Melody { step, bpm, notes } => {
-                        session.submit(step, LocalInput::Melody {bpm, notes:&notes}).map(|_| ()).map_err(|_| "local tool rejected input")
-                    }
-                    Selection::CodePatch { step, original, edits } => {
-                        session.submit(step, LocalInput::CodePatch {original:&original,edits:&edits}).map(|_| ()).map_err(|_| "source patch rejected")
-                    }
-                    Selection::ReportFrom { step, source, title } => {
-                        session.report_from(step, source, &title).map(|_| ()).map_err(|_| "local report rejected dependency")
-                    }
-                    Selection::ReportAll { step, title } => {
-                        session.report_all(step, &title).map(|_| ()).map_err(|_| "combined report rejected dependencies")
-                    }
-                };
-                if let Err(message) = attempt {
-                    if !independent { return Err(message); }
-                    // A rejected local operation has no successful output.
-                    // Mark it failed; the graph blocks descendants automatically.
-                    // Never retry, substitute a tool, or grant authority.
-                    session.abandon(index).map_err(|_| "could not record failed step")?;
                 }
             }
             let view = session.view().map_err(|_| "invalid workflow state")?;
             let summary = session.summary().map_err(|_| "invalid workflow summary")?;
-            json!({"kind":"workflow","steps":view,"summary":summary})
+            let mut result = json!({"kind":"workflow","steps":view,"summary":summary});
+            if independent {
+                result["diagnostics"] = json!(diagnostics);
+                result["unused_corrections"] = json!(corrections.keys().collect::<Vec<_>>());
+            }
+            result
         }
     };
     println!("{}", serde_json::to_string(&result).map_err(|_| "output error")?);

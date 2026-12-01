@@ -4,13 +4,18 @@ import json
 import subprocess
 import unittest
 
-def run(steps, sequence, independent=False):
+def run(steps, sequence, independent=False, corrections=None):
     args=["cargo", "run", "--locked", "--quiet", "--example", "assistant_model_bridge"]
-    if independent:
+    if corrections is not None:
+        args += ["--", "--recover-local"]
+    elif independent:
         args += ["--", "--continue-independent"]
+    payload={"user_text":"Local project", "proposal":json.dumps({"kind":"workflow","steps":steps}),"sequence":sequence}
+    if corrections is not None:
+        payload["corrections"]=corrections
     result = subprocess.run(
         args,
-        input=json.dumps({"user_text":"Local project", "proposal":json.dumps({"kind":"workflow","steps":steps}),"sequence":sequence}),
+        input=json.dumps(payload),
         text=True, capture_output=True, timeout=120
     )
     return result
@@ -108,6 +113,29 @@ class UnifiedAcceptance(unittest.TestCase):
         self.assertEqual([s["state"] for s in out["steps"]],
                          ["ready_for_review","waiting_for_dependencies","succeeded"])
         self.assertFalse(out["summary"]["all_planned_steps_succeeded"])
+
+    def test_host_supplied_correction_recovers_once_and_unlocks_dependencies(self):
+        plan=[step("code_edit"),step("document_export",[0])]
+        bad={"kind":"code_patch","step":0,"original":"x=1",
+             "edits":[{"start":2,"end":3,"expected":"9","replacement":"2"}]}
+        good={**bad,"edits":[{"start":2,"end":3,"expected":"1","replacement":"2"}]}
+        sequence=[bad,{"kind":"report_from","step":1,"source":0,"title":"Patch"}]
+        r=run(plan,sequence,corrections=[good])
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertTrue(out["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual(out["diagnostics"],[{"step":0,"attempt":1,"reason":"patch_rejected","corrected":True}])
+        self.assertEqual(out["steps"][0]["output"]["result"]["source"],"x=2")
+        r=run(plan,sequence,corrections=[bad])
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertEqual([s["state"] for s in out["steps"]],["failed","blocked_by_dependency"])
+        self.assertEqual(len(out["diagnostics"]),2)
+        for corrections in ([good,good],[{"kind":"text","step":0,"text":"not a patch"}]):
+            self.assertNotEqual(run(plan,sequence,corrections=corrections).returncode,0)
+        out=json.loads(run(plan,[good,sequence[1]],corrections=[bad]).stdout)
+        self.assertEqual(out["unused_corrections"],[0])
+        self.assertEqual(out["diagnostics"],[])
 
     def test_stale_edit_fails_closed(self):
         r=run([step("code_edit")],[{"kind":"code_patch","step":0,"original":"x=1",

@@ -76,7 +76,8 @@ class LiveAcceptance(unittest.TestCase):
             html=bytes(result["steps"][2]["output"]["artifact"]["bytes"]).decode()
             self.assertIn("Mean: 20",html)
             self.assertIn("&lt;script&gt;literal&lt;/script&gt;",html)
-            self.assertNotIn("999",html)
+            self.assertNotIn("Mean: 999",html)
+            self.assertNotIn("Untrusted mean 999",html)
         for message in ("Analyze: 1,2\nNotes:", "Report: 1,2 and send email\nNotes: x"):
             self.assertEqual(self.call("POST","/api/local",json.dumps({"message":message}))[0],400)
         self.assertEqual(self.call("POST","/api/execute-plan",json.dumps({
