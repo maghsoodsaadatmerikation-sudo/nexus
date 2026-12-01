@@ -22,6 +22,8 @@ struct Request {
 enum Selection {
     Text { step: usize, text: String },
     Numbers { step: usize, values: Vec<f64> },
+    Document { step: usize, title: String, body: String },
+    Melody { step: usize, bpm: u16, notes: Vec<nexus_constitutional_core::assistant_creative::Note> },
 }
 
 fn run() -> Result<(), &'static str> {
@@ -52,6 +54,12 @@ fn run() -> Result<(), &'static str> {
                     }
                     Selection::Numbers { step, values } => {
                         session.submit(step, LocalInput::Numbers(&values)).map_err(|_| "local tool rejected input")?;
+                    }
+                    Selection::Document { step, title, body } => {
+                        session.submit(step, LocalInput::Document {title:&title, body:&body}).map_err(|_| "local tool rejected input")?;
+                    }
+                    Selection::Melody { step, bpm, notes } => {
+                        session.submit(step, LocalInput::Melody {bpm, notes:&notes}).map_err(|_| "local tool rejected input")?;
                     }
                 }
             }
