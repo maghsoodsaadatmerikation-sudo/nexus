@@ -74,3 +74,23 @@ Run `python3 scripts/test-assistant-live.py` after building the example.
 The test exercises actual loopback HTTP and Rust output, not a physical
 Android device or browser DOM interaction. The public Studio remains
 unchanged; do not expose this development server to the internet.
+
+## Optional conversational model (Stage 23)
+
+The local browser supports a small, deterministic English/Persian grammar,
+for example `Calculate the mean of 10, 20, 30` and
+`از ۱۰، ۲۰، ۳۰ گزارش بساز`. It validates the entire numeric input.
+Unrecognized requests can be routed to an optional installed Ollama model:
+
+```sh
+python3 scripts/assistant-live.py --model YOUR_INSTALLED_MODEL
+```
+
+This is disabled by default. Configure the Ollama daemon for local-only
+operation and enforce network isolation independently before enabling it.
+Loopback does not establish that the daemon will never use a network.
+No automatic model download or cloud fallback is implemented by this script.
+Model answers are labeled drafts; model-proposed workflows are validated
+by Rust and displayed without running any tool. The current model request
+contains only the current message, not conversation history. The tests
+use synthetic model responses, not evidence of live inference quality.
