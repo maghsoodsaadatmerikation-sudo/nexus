@@ -1,0 +1,5 @@
+# Model quality: reject contradictory evidence and ambiguous JSON
+
+The fixed evaluator previously accepted a correct identifier alongside an unrelated wrong identifier, swapped source attributions, and duplicate JSON fields whose last value happened to match. This patch makes these cases fail. It retains the existing 15 prompts, aggregate and critical thresholds, with no additional provider calls. Source attribution remains a conservative English heuristic for the fictional probe, not general semantic verification. A valid but differently worded answer may require human review. Live model accuracy, integration of the Rust assistant core into public Studio, physical Android performance, and scalable zero-cost inference remain independent limitations.
+
+Run `uv run --frozen --project nexus-cloud pytest -q nexus-cloud/tests/test_model_quality_guard_regressions.py nexus-cloud/tests/test_model_quality_eval.py` and the evaluator self-test before promotion. No provider keys, budgets, or deployment settings are changed.
