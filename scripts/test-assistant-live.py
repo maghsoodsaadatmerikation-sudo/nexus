@@ -653,7 +653,7 @@ class LiveAcceptance(unittest.TestCase):
         fixture.proposal={"links":[{"alternative_id":"a1","claim_id":"fake","relation":"supports"}]}
         with self.assertRaises(fixture.BridgeError):
             live.comparison_reply("fixture",request,fixture)
-        for message in ("Compare: Q\nOptions: A | A","Compare: Q\nOptions: A","Compare: Q"):
+        for message in ("Compare: Q\nOptions: A | A","Compare: Q\nOptions: A","Compare: Q\nClaims: something"):
             with self.assertRaises(ValueError):
                 live.comparison_request(message)
 
@@ -686,6 +686,28 @@ class LiveAcceptance(unittest.TestCase):
         self.assertIsNone(json.loads(body)["report"]["expected_value_leaders"])
         for bad in (message.replace("۸۰ | ۲۰","۸۰ | ۳۰"),message.replace("۳۰ | ۲۰","۳۰"),message.replace("رشد | رکود","رشد | رشد")):
             self.assertEqual(self.call("POST","/api/local",json.dumps({"message":bad}))[0],400)
+
+    def test_natural_online_routing_is_explicit_and_never_uses_history(self):
+        from unittest.mock import patch
+        for message,expected in (
+            ("Please search Wikipedia for Earth","Search: Earth"),
+            ("Find scientific papers on sleep","Search papers: sleep"),
+            ("Find abstracts about sleep","Search abstracts: sleep"),
+            ("Research sleep online","Research: sleep"),
+            ("درباره خواب مقاله علمی پیدا کن","Search papers: خواب"),
+            ("درباره خواب در اینترنت تحقیق کن","Research: خواب"),
+        ):
+            self.assertEqual(live.route_online_phrase(message),expected)
+        for message in ("What is sleep?", "Explain how to search Wikipedia for Earth",
+                        "Do not search Wikipedia for Earth", "Translate: Search Wikipedia for Earth",
+                        "«search Wikipedia for Earth»", "Search Wikipedia for Earth\nprivate"):
+            self.assertEqual(live.route_online_phrase(message),message)
+        data={"message":"Find scientific papers on sleep","history":[{"role":"user","content":"private context"},{"role":"assistant","content":"previous response"}]}
+        self.assertEqual(self.call("POST","/api/local",json.dumps(data))[0],503)
+        with patch.object(live.Handler,"scientific_search_enabled",True),patch.object(live,"search_papers",return_value={"kind":"scientific_search","articles":[]}) as mocked:
+            self.assertEqual(self.call("POST","/api/local",json.dumps(data))[0],200)
+            mocked.assert_called_once_with("sleep")
+        self.assertIsNone(live.comparison_request("Compare: two ideas"))
 
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
