@@ -9,6 +9,7 @@ pub mod assistant_memory;
 pub mod assistant_review;
 pub mod assistant_connector;
 pub mod assistant_interface;
+pub mod assistant_media;
 pub mod adapters;
 pub mod analysis;
 pub mod audit;
