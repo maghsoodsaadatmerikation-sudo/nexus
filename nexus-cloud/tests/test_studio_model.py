@@ -913,3 +913,41 @@ def test_budget_io_runs_outside_asgi_event_loop(monkeypatch):
         assert client.get("/studio-api/operator-readiness", headers=AUTH).status_code == 200
         assert client.post("/studio-api/respond", json=BODY, headers=AUTH).status_code == 200
         assert calls == ["snapshot", "reserve"]
+
+
+def test_dialogue_continuity_policy_and_reviewed_multilingual_history(monkeypatch):
+    # Synthetic multi-turn history; no real user content or live provider.
+    history = [
+        {"role": "user", "content": "Write in Persian, keep it short, and do not spend money."},
+        {"role": "assistant", "content": "پیشنهاد اول؛ هنوز اجرا نشده است."},
+        {"role": "user", "content": "گام بعدی را ادامه بده."},
+    ]
+    seen = []
+
+    def handler(req):
+        payload = json.loads(req.content)
+        seen.append(payload)
+        assert payload["messages"][0] == {"role": "system", "content": model.POLICY}
+        assert payload["messages"][1:] == history
+        for requirement in (
+            "latest user message as the active request",
+            "Carry forward unchanged constraints",
+            "explicit correction supersedes",
+            "earlier assistant assertions as verified evidence",
+            "advance the next supported step",
+            "readable chat text",
+        ):
+            assert requirement in model.POLICY
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": "گام بعدی: آزمون محلی رایگان."},
+            "finish_reason": "stop",
+        }]})
+
+    with configured(monkeypatch, handler) as client:
+        response = client.post("/studio-api/respond", json={
+            **BODY, "messages": history,
+        }, headers=AUTH)
+        assert response.status_code == 200
+        assert response.json()["text"] == "گام بعدی: آزمون محلی رایگان."
+        assert response.json()["authority"] == "none"
+    assert len(seen) == 1
