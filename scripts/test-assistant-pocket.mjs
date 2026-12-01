@@ -33,3 +33,35 @@ test('literal content is escaped and dangerous or unsupported inputs reject',()=
  assert.equal(P.run('Read: /etc/passwd').steps[0].output.content,'/etc/passwd');
  for(const q of ['Analyze: NaN','Analyze: Infinity','Analyze: 1e999','Analyze: 1, 2 and send email','Send email: hello','Run code: alert(1)','Document: \u0000','Analyze: '+Array(5001).fill('1').join(',')])assert.throws(()=>P.run(q));
 });
+
+// Exercise the actual live composer in a small DOM fixture, without network.
+test('failed ordinary request retains prior turns and restores the unsent draft', async()=>{
+ const live=await readFile(new URL('../web/assistant-live.js',import.meta.url),'utf8');
+ const fields=new Map();
+ function element(){
+  return {value:'',textContent:'',hidden:false,open:false,disabled:false,
+   append(){},remove(){},focus(){},setAttribute(){},querySelectorAll(){return []}};
+ }
+ const calls=[];
+ const document={documentElement:{},getElementById(id){
+  if(!fields.has(id))fields.set(id,element());
+  return fields.get(id);
+ },querySelectorAll(){return []},createElement:element};
+ const pocket={run(message,history){
+  calls.push({message,history:JSON.parse(JSON.stringify(history))});
+  if(message==='Retry this')throw Error('fixture failure');
+  return {kind:'workflow',steps:[{output:{kind:'text',content:'Completed'}}],
+   summary:{succeeded:1,total:1,all_planned_steps_succeeded:true}};
+ }};
+ vm.runInNewContext(live,{document,NexusPocket:pocket,TextEncoder});
+ const field=document.getElementById('message'),form=document.getElementById('composer');
+ const send=async message=>{field.value=message;await form.onsubmit({preventDefault(){}})};
+ await send('First request');
+ await send('Retry this');
+ assert.equal(field.value,'Retry this');
+ await send('Continue');
+ assert.equal(calls[2].history.length,2);
+ assert.equal(calls[2].history[0].content,'First request');
+ assert.equal(calls[2].history[1].role,'assistant');
+ assert.equal(document.getElementById('send').disabled,false);
+});

@@ -85,7 +85,7 @@ function planInput(div,result){
    append(output.input_message,'user');
    const answer=show(output);remember(output.input_message,answer);
   }catch{
-   if(current===epoch){pending.remove();append(t().failure,'error');history=[]}
+   if(current===epoch){pending.remove();append(t().failure,'error')}
   }finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
  };
 }
@@ -145,12 +145,22 @@ $('composer').onsubmit=async e=>{
  const current=++epoch;
  for(const field of $('log').querySelectorAll('textarea,button[data-local-run]'))field.disabled=true;
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
- append(message,'user');const pending=append(t().busy,'result');
+ const user=append(message,'user');const pending=append(t().busy,'result');
  try{
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:{message,history});
   if(current!==epoch)return;
   pending.remove();const answer=show(result);if(excerpt){history=[]}else{remember(message,answer)}
- }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
+ }catch{if(current===epoch){
+  pending.remove();
+  // A failed request adds no completed turn and must not erase prior context.
+  // Restore ordinary drafts only when the user has not started another message.
+  // Never silently reattach a source excerpt after a failed source request.
+  if(!excerpt&&!$('message').value){
+   $('message').value=message;
+   user.remove();
+   append(lang==='fa'?'پاسخ دریافت نشد؛ متن پیام و زمینهٔ قبلی حفظ شد. در صورت نیاز دوباره ارسال کن.':'No answer received. Your draft and earlier context are retained. Send again if needed.','error');
+  }else append(t().failure,'error');
+ }}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };
 function memoryBusy(value){
