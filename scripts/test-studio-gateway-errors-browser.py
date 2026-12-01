@@ -44,6 +44,7 @@ window.addEventListener('load',async()=>{
   if(mode==='blank')return Response.json({text:'   ',origin:'model',model,authority:'none',model_slot:'primary',configuration_id:fingerprint});
   if(mode==='network')throw new TypeError(privateMarker);
   if(mode==='abort')throw new DOMException(privateMarker,'AbortError');
+  if(mode.startsWith('frame:'))return new Response(JSON.stringify({type:'error',reason:mode.slice(6)})+'\n',{headers:{'content-type':'application/x-ndjson'}});
   if(mode==='malformed'){
    return new Response(streaming?'{"type":"error","reason":"incomplete"}\n':'{not-json',
     {status:200,headers:{'content-type':streaming?'application/x-ndjson':'application/json'}});
@@ -112,6 +113,10 @@ window.addEventListener('load',async()=>{
   mode='malformed';await attempt();
   assert($('status').textContent.includes('Incomplete or invalid model reply'),
    'stream-malformed-reply-is-rejected');
+  for(const [reason,phrase] of [['busy','Gateway busy'],['provider_unavailable','Gateway or provider unavailable'],['provider_rejected','Gateway/provider error'],['timeout','Gateway/provider error']]){
+   mode='frame:'+reason;await attempt();
+   assert($('status').textContent.includes(phrase),'stream-frame-'+reason+'-is-actionable');
+  }
   // Changing UI language affects only the explanation, not consent or data.
   change('language','fa');streaming=false;
   $('studio-compose-model-check').click();

@@ -543,7 +543,14 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
                 "POST", endpoint, headers={**headers, "accept": "text/event-stream"},
                 follow_redirects=False, json=payload,
             ))
-        if upstream.status_code != 200 or not is_model_event_stream(upstream.headers):
+        if upstream.status_code in {429, 503, 529}:
+            # Do not expose provider bodies or automatically replay the prompt.
+            yield stream_frame("error", reason="provider_unavailable")
+            return
+        if upstream.status_code != 200:
+            yield stream_frame("error", reason="provider_rejected")
+            return
+        if not is_model_event_stream(upstream.headers):
             raise ValueError("invalid upstream stream")
         answer = ModelAnswerStream()
         chunks = upstream.aiter_bytes()
@@ -558,7 +565,11 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
         yield stream_frame("done", origin="model", model=payload["model"],
                            truncated=answer.truncated, authority="none",
                            **(receipt or {}))
-    except (TimeoutError, httpx.RequestError, KeyError, TypeError, ValueError, RecursionError):
+    except (TimeoutError, httpx.TimeoutException):
+        yield stream_frame("error", reason="timeout")
+    except httpx.RequestError:
+        yield stream_frame("error", reason="provider_unavailable")
+    except (KeyError, TypeError, ValueError, RecursionError):
         yield stream_frame("error", reason="incomplete")
     finally:
         try:
