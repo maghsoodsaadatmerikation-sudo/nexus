@@ -5,6 +5,7 @@ use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
 use serde::Deserialize;
 use nexus_constitutional_core::assistant_review::{ReviewSession, REVIEW_INSTRUCTION};
 use serde_json::json;
+use nexus_constitutional_core::assistant_research::{ground, Source, RESEARCH_INSTRUCTION};
 use std::io::{self, Read};
 
 const MAX_INPUT: usize = 196_608;
@@ -54,6 +55,23 @@ fn review_rounds(bytes: &[u8]) -> Result<(), &'static str> {
     Ok(())
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ResearchSource { id: String, label: String, excerpt: String }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ResearchRequest { sources: Vec<ResearchSource>, proposal: String }
+
+fn research_report(bytes: &[u8]) -> Result<(), &'static str> {
+    let req: ResearchRequest=serde_json::from_slice(bytes).map_err(|_|"invalid research request")?;
+    let sources: Vec<_>=req.sources.iter().map(|s|Source{id:&s.id,label:&s.label,excerpt:&s.excerpt}).collect();
+    let report=ground(&sources,&req.proposal).map_err(|_|"invalid research citations")?;
+    let result=json!({"kind":"grounded_draft","report":report,"independent_verification":false});
+    println!("{}",serde_json::to_string(&result).map_err(|_|"output error")?);
+    Ok(())
+}
+
 fn run() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.len() == 1 && args[0] == "--instruction" {
@@ -64,13 +82,19 @@ fn run() -> Result<(), &'static str> {
         println!("{REVIEW_INSTRUCTION}");
         return Ok(());
     }
+    if args.len()==1 && args[0]=="--research-instruction" {
+        println!("{RESEARCH_INSTRUCTION}");
+        return Ok(());
+    }
+    let research=args.len()==1 && args[0]=="--research";
     let review=args.len()==1 && args[0]=="--review";
-    if !args.is_empty() && !review { return Err("unsupported arguments"); }
+    if !args.is_empty() && !review && !research { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
         .map_err(|_| "input error")?;
     if bytes.len() > MAX_INPUT { return Err("input limit"); }
     if review {return review_rounds(&bytes);}
+    if research {return research_report(&bytes);}
     let req: Request = serde_json::from_slice(&bytes).map_err(|_| "invalid request")?;
     input(&req.user_text).map_err(|_| "invalid user request")?;
     if req.sequence.len() > 32 || (req.selected.is_some() && !req.sequence.is_empty()) {
