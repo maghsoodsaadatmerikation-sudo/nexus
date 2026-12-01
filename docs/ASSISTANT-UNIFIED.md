@@ -94,3 +94,20 @@ Model answers are labeled drafts; model-proposed workflows are validated
 by Rust and displayed without running any tool. The current model request
 contains only the current message, not conversation history. The tests
 use synthetic model responses, not evidence of live inference quality.
+
+## Conversation continuity (Stage 24)
+
+The local browser keeps up to eight complete recent user/assistant pairs
+in tab memory, within 16 KiB total UTF-8 content and 4 KiB per message.
+It sends this bounded context with the next request. Clear resets it;
+failed requests or oversized turns reset context. No artifact bytes,
+persistent storage, cross-tab history or server-side conversation store
+are introduced.
+
+A follow-up such as `از همین داده‌ها گزارش بساز` after a supported
+numeric request recomputes from the immediately previous user message.
+It never treats an earlier assistant message as evidence of calculation.
+The optional model receives prior messages as untrusted user/assistant
+context, with no tool execution authority. No durable project memory or
+general cross-session continuation is implied. Model quality and Android
+operation still require live testing.

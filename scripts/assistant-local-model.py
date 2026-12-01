@@ -22,11 +22,25 @@ MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}\Z")
 class BridgeError(Exception):
     pass
 
-def infer(model, question, instruction, connection_factory=http.client.HTTPConnection):
+def infer(model, question, instruction, connection_factory=http.client.HTTPConnection, *, history=None):
     if not MODEL_RE.fullmatch(model):
         raise BridgeError("invalid local model name")
     if not question.strip() or len(question.encode("utf-8")) > MAX_REQUEST:
         raise BridgeError("invalid request size")
+    history = [] if history is None else history
+    if not isinstance(history,list) or len(history)>16 or len(history)%2:
+        raise BridgeError("invalid history")
+    total=0
+    for i,turn in enumerate(history):
+        if not isinstance(turn,dict) or set(turn)!={"role","content"} or turn["role"]!=("user" if i%2==0 else "assistant"):
+            raise BridgeError("invalid history role")
+        content=turn["content"]
+        if not isinstance(content,str) or not content.strip():
+            raise BridgeError("invalid history content")
+        n=len(content.encode("utf-8"))
+        total+=n
+        if n>4096 or total>16384:
+            raise BridgeError("history limit")
     # Fixed loopback endpoint. No proxy, redirects, provider token or remote URL.
     conn = connection_factory("127.0.0.1", 11434, timeout=90)
     try:
@@ -34,6 +48,7 @@ def infer(model, question, instruction, connection_factory=http.client.HTTPConne
             "model": model, "stream": False, "format": "json",
             "messages": [
                 {"role": "system", "content": instruction},
+                *history,
                 {"role": "user", "content": question},
             ],
             "options": {"temperature": 0, "num_predict": 1024},
