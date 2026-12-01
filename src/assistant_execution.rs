@@ -47,6 +47,7 @@ pub enum ToolError {
     InputMismatch,
     InputLimit,
     InvalidNumber,
+    InvalidOutput,
     Science(ScienceError),
     Patch(PatchError),
     Media(MediaError),
@@ -124,6 +125,7 @@ impl LocalSession {
         // Input or adapter errors do not advance the workflow. A host can
         // correct the input or explicitly abandon the current step.
         let result = result?;
+        validate_output(&result)?;
         self.outputs[index] = Some(result);
         self.outcomes[index] = Outcome::Succeeded;
         self.outputs[index].as_ref().ok_or(ToolError::NotReady)
@@ -153,9 +155,58 @@ fn statistics(values: &[f64]) -> Result<LocalOutput, ToolError> {
     let scale = min.abs().max(max.abs());
     let mean = if scale == 0.0 { 0.0 } else {
         let normalized = values.iter().map(|v| v / scale).sum::<f64>() / values.len() as f64;
-        normalized.clamp(-1.0, 1.0) * scale
+        (normalized.clamp(-1.0, 1.0) * scale).clamp(min, max)
     };
     Ok(LocalOutput::Statistics { count: values.len(), min, max, mean })
+}
+
+/// Structural sanity checks, not independent validation of factual accuracy.
+fn validate_output(output: &LocalOutput) -> Result<(), ToolError> {
+    let valid = match output {
+        LocalOutput::Text {content, bytes} => content.len()==*bytes && *bytes<=MAX_TEXT_BYTES,
+        LocalOutput::Statistics {count,min,max,mean} => (1..=MAX_VALUES).contains(count)
+            && min.is_finite() && max.is_finite() && mean.is_finite() && min<=mean && mean<=max,
+        LocalOutput::PairedStatistics {result:r} => {
+            let counts=r.positive.checked_add(r.negative).and_then(|n|n.checked_add(r.ties));
+            let nonzero=r.positive.checked_add(r.negative);
+            let finite_probability=|v:f64| v.is_finite() && (0.0..=1.0).contains(&v);
+            let signs=match (nonzero,r.p_value,r.positive_fraction_nonzero) {
+                (Some(0),None,None)=>true,
+                (Some(n),Some(p),Some(f)) if n>0 => finite_probability(p) && p>0.0
+                    && finite_probability(f) && f==r.positive as f64/n as f64,
+                _=>false,
+            };
+            let interval=r.median_interval.as_ref().map_or(true,|ci|
+                ci.lower.is_finite() && ci.upper.is_finite() && ci.lower<=r.median_difference
+                && r.median_difference<=ci.upper && ci.nominal_coverage==0.95
+                && finite_probability(ci.continuous_model_coverage)
+                && ci.continuous_model_coverage>=ci.nominal_coverage);
+            (1..=512).contains(&r.pairs) && counts==Some(r.pairs)
+                && r.median_difference.is_finite() && signs && interval
+        },
+        LocalOutput::Media {info} => match info {
+            MediaInfo::PngHeader {width,height,..} => *width>0 && *height>0
+                && *width<=4096 && *height<=4096 && u64::from(*width)*u64::from(*height)<=8_000_000,
+            MediaInfo::PcmWav {channels,sample_rate,frames,duration_seconds,..} =>
+                (1..=8).contains(channels) && (8000..=192000).contains(sample_rate)
+                && *frames>0 && duration_seconds.is_finite() && *duration_seconds>0.0
+                && *duration_seconds==*frames as f64 / f64::from(*sample_rate),
+        },
+        LocalOutput::Artifact {artifact:a} => match (a.filename,a.mime) {
+            ("document.html","text/html; charset=utf-8") => a.bytes.starts_with(b"<!doctype html>")
+                && a.bytes.ends_with(b"</html>") && std::str::from_utf8(&a.bytes).is_ok(),
+            ("melody.mid","audio/midi") => a.bytes.len()>=26
+                && a.bytes.starts_with(b"MThd\0\0\0\x06\0\0\0\x01\x01\xe0")
+                && &a.bytes[14..18]==b"MTrk"
+                && u32::from_be_bytes([a.bytes[18],a.bytes[19],a.bytes[20],a.bytes[21]]) as usize==a.bytes.len()-22
+                && a.bytes.ends_with(&[0,255,47,0]),
+            _=>false,
+        },
+        LocalOutput::CodePatch {result:r} => r.edits_applied>0 && r.edits_applied<=32
+            && r.original_bytes<=MAX_TEXT_BYTES && r.result_bytes==r.source.len()
+            && r.result_bytes<=MAX_TEXT_BYTES && !r.compilation_verified && !r.tests_verified,
+    };
+    if valid {Ok(())} else {Err(ToolError::InvalidOutput)}
 }
 
 #[cfg(test)]
@@ -222,6 +273,31 @@ mod tests {
         let mut s=session(&[(Intent::Write,vec![])],&caps);
         assert_eq!(s.execute(0,Capability::LocalModel,LocalInput::Text("write"),&caps),Err(ToolError::UnsupportedAdapter));
         assert!(s.output(0).is_none());
+    }
+
+    #[test]
+    fn inconsistent_outputs_fail_structural_validation() {
+        assert_eq!(validate_output(&LocalOutput::Text{content:"نور".into(),bytes:3}),Err(ToolError::InvalidOutput));
+        assert_eq!(validate_output(&LocalOutput::Statistics{count:3,min:1.,max:3.,mean:4.}),Err(ToolError::InvalidOutput));
+        assert_eq!(validate_output(&LocalOutput::Statistics{count:1,min:1.,max:1.,mean:f64::NAN}),Err(ToolError::InvalidOutput));
+        assert_eq!(validate_output(&LocalOutput::Artifact{artifact:Artifact{filename:"melody.mid",mime:"audio/midi",bytes:b"MThd".to_vec()}}),Err(ToolError::InvalidOutput));
+        let mut result=paired_sign(&[0.;6],&[1.,2.,3.,4.,5.,6.]).unwrap();
+        result.p_value=Some(2.);
+        assert_eq!(validate_output(&LocalOutput::PairedStatistics{result}),Err(ToolError::InvalidOutput));
+        let mut result=patch("x",&[Edit{start:0,end:1,expected:"x".into(),replacement:"y".into()}]).unwrap();
+        result.tests_verified=true;
+        assert_eq!(validate_output(&LocalOutput::CodePatch{result}),Err(ToolError::InvalidOutput));
+    }
+
+    #[test]
+    fn actual_outputs_pass_structural_validation() {
+        for values in [&[0.1,0.1,0.1][..], &[f64::MAX,f64::MAX][..], &[-1.,2.,3.][..]] {
+            assert_eq!(validate_output(&statistics(values).unwrap()),Ok(()));
+        }
+        let notes=[Note{pitch:60,velocity:80,duration_ticks:480,rest_ticks:0}];
+        assert_eq!(validate_output(&LocalOutput::Artifact{artifact:midi(120,&notes).unwrap()}),Ok(()));
+        assert_eq!(validate_output(&LocalOutput::Artifact{artifact:document("Title","Text").unwrap()}),Ok(()));
+        assert_eq!(validate_output(&LocalOutput::PairedStatistics{result:paired_sign(&[1.;6],&[1.;6]).unwrap()}),Ok(()));
     }
 
     #[test]

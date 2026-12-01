@@ -25,6 +25,8 @@ class AgentAcceptance(unittest.TestCase):
         result=json.loads(r.stdout)
         self.assertEqual([s["state"] for s in result["steps"]],["succeeded","succeeded"])
         self.assertEqual(result["steps"][1]["depends_on"],[0])
+        self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual(result["summary"]["succeeded"],2)
         html=bytes(result["steps"][1]["output"]["artifact"]["bytes"]).decode()
         self.assertIn("Mean: 20",html)
         self.assertIn("Count: 3",html)
@@ -37,7 +39,10 @@ class AgentAcceptance(unittest.TestCase):
     def test_plan_alone_is_not_execution(self):
         r=run([])
         self.assertEqual(r.returncode,0,r.stderr)
-        steps=json.loads(r.stdout)["steps"]
+        result=json.loads(r.stdout)
+        self.assertFalse(result["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual(result["summary"]["succeeded"],0)
+        steps=result["steps"]
         self.assertTrue(all(s["output"] is None for s in steps))
         self.assertEqual([s["state"] for s in steps],["ready_for_review","waiting_for_dependencies"])
 

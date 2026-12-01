@@ -82,7 +82,8 @@ fn run() -> Result<(), &'static str> {
                 }
             }
             let view = session.view().map_err(|_| "invalid workflow state")?;
-            json!({"kind":"workflow","steps":view})
+            let summary = session.summary().map_err(|_| "invalid workflow summary")?;
+            json!({"kind":"workflow","steps":view,"summary":summary})
         }
     };
     println!("{}", serde_json::to_string(&result).map_err(|_| "output error")?);

@@ -43,6 +43,19 @@ pub struct StepView<'a> {
     pub output: Option<&'a LocalOutput>,
 }
 
+/// Content-free summary of actual local execution, not goal satisfaction.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct ExecutionSummary {
+    pub total: usize,
+    pub succeeded: usize,
+    pub failed: usize,
+    pub unavailable: usize,
+    pub blocked: usize,
+    pub ready: usize,
+    pub waiting: usize,
+    pub all_planned_steps_succeeded: bool,
+}
+
 /// Only actual implemented local capabilities are advertised, not a model's
 /// assertion that a provider exists. Unsupported steps remain unavailable.
 pub fn start(proposal: &str) -> Result<AssistantResponse, InterfaceError> {
@@ -66,6 +79,23 @@ impl AssistantSession {
             index, intent: self.intents[index], state, output: self.local.output(index),
             depends_on: self.local.dependencies(index).unwrap_or(&[]),
         }).collect())
+    }
+
+    pub fn summary(&self) -> Result<ExecutionSummary, InterfaceError> {
+        let states=self.local.states().map_err(InterfaceError::Tool)?;
+        let mut result=ExecutionSummary {total:states.len(),succeeded:0,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:false};
+        for state in states {
+            match state {
+                StepState::Succeeded=>result.succeeded+=1,
+                StepState::Failed=>result.failed+=1,
+                StepState::Unavailable=>result.unavailable+=1,
+                StepState::BlockedByDependency=>result.blocked+=1,
+                StepState::ReadyForReview=>result.ready+=1,
+                StepState::WaitingForDependencies=>result.waiting+=1,
+            }
+        }
+        result.all_planned_steps_succeeded=result.total>0 && result.succeeded==result.total;
+        Ok(result)
     }
 
     /// The host supplies user-selected data separately from the model proposal.
@@ -263,6 +293,24 @@ mod tests {
         let html=std::str::from_utf8(&artifact.bytes).unwrap();
         assert!(html.contains("x=2")&&html.contains("not been verified"));
         assert_eq!(s.view().unwrap()[2].state,StepState::Unavailable);
+    }
+
+    #[test]
+    fn completion_summary_cannot_hide_missing_or_failed_work() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"document_export","depends_on":[0]},{"intent":"email_send","depends_on":[]},{"intent":"read_file","depends_on":[2]}]}"#);
+        let x=s.summary().unwrap();
+        assert_eq!((x.total,x.ready,x.waiting,x.unavailable,x.blocked),(4,1,1,1,1));
+        assert!(!x.all_planned_steps_succeeded);
+        s.abandon(0).unwrap();
+        let x=s.summary().unwrap();
+        assert_eq!((x.failed,x.blocked,x.succeeded),(1,2,0));
+        assert!(!x.all_planned_steps_succeeded);
+        let mut s=session(PLAN);
+        s.submit(0,LocalInput::Text("private")).unwrap();
+        assert!(!s.summary().unwrap().all_planned_steps_succeeded);
+        s.submit(1,LocalInput::Numbers(&[1.,2.])).unwrap();
+        assert!(s.summary().unwrap().all_planned_steps_succeeded);
+        assert!(!serde_json::to_string(&s.summary().unwrap()).unwrap().contains("private"));
     }
 
     #[test]
