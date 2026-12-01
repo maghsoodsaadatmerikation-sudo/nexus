@@ -1105,6 +1105,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         files={"/":("assistant-live.html","text/html; charset=utf-8"),
                "/assistant-live.js":("assistant-live.js","text/javascript; charset=utf-8"),
                "/assistant-live-memory.js":("assistant-live-memory.js","text/javascript; charset=utf-8"),
+               "/assistant-pocket.js":("assistant-pocket.js","text/javascript; charset=utf-8"),
                "/studio-core.js":("studio-core.js","text/javascript; charset=utf-8")}
         if self.path not in files:
             return self.failure(404,"not_found")

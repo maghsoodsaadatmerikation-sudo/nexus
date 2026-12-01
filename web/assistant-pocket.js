@@ -101,5 +101,19 @@ function run(message,history=[]){
  else add('read_file',{kind:'text',content:request.body,bytes:encoder.encode(request.body).length});
  return {kind:'workflow',execution_engine:'browser_deterministic',steps,summary:{total:steps.length,succeeded:steps.length,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:true}};
 }
-root.NexusPocket=Object.freeze({run});
+// Narrow browser-first boundary for the shared live shell.
+// Unsupported requests return null; recognized but invalid data throws.
+// Never retry a failed server request here or dispatch an external action.
+function browserFirst(message,history=[]){
+ if(typeof message!=='string')return null;
+ const q=message.trim();
+ const first=q.split(/\r?\n/u,1)[0];
+ const group=/^(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?$/iu.test(first);
+ const numeric=/^(?:analyze|تحلیل)[ \t]*[:：]/iu.test(q);
+ if(!group&&!numeric)return null;
+ // Preserve server-side handling of compound notes and all other intents.
+ if(numeric&&/[\r\n]/u.test(q))return null;
+ return run(q,history);
+}
+root.NexusPocket=Object.freeze({run,browserFirst});
 })(globalThis);

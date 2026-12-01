@@ -61,3 +61,12 @@ test('offline grouped statistics match labeled input without creating files',()=
  assert.deepEqual(P.run('Compare datasets:\nA: 1,2\nB: 3,4').steps.map(s=>s.output.mean),[1.5,3.5]);
  for(const q of ['Compare datasets:\nA: 1\nA: 2','Compare datasets:\nA: 1\nB: NaN','Compare datasets:\nA: 1\nB: 2 and send email','Compare datasets:\nA: '+Array(2501).fill('1').join(',')+'\nB: '+Array(2500).fill('2').join(',')])assert.throws(()=>P.run(q));
 });
+
+test('shared browser-first dispatcher only accepts explicit bounded numeric analysis',()=>{
+ assert.equal(P.browserFirst('تحلیل: ۱،۲،۳').steps[0].output.mean,2);
+ assert.equal(P.browserFirst('Compare datasets:\nA: 1,2\nB: 3,4').summary.succeeded,2);
+ for(const q of ['Research: topic','Search: topic','Write a poem','Report: 1,2','Analyze: 1,2\nNotes: text','از همین داده‌ها گزارش بساز'])
+  assert.equal(P.browserFirst(q),null);
+ for(const q of ['Analyze: 1,2 and send email','Analyze: NaN','Compare datasets:\nA: 1\nA: 2'])
+  assert.throws(()=>P.browserFirst(q));
+});

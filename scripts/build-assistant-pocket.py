@@ -12,7 +12,7 @@ MAX_BYTES=100_000
 
 def build():
     html=(ROOT/"web/assistant-live.html").read_text(encoding="utf-8")
-    old=''.join(f'<script src="/{name}"></script>' for name in SCRIPTS if name!="assistant-pocket.js")
+    old=''.join(f'<script src="/{name}"></script>' for name in SCRIPTS)
     if html.count(old)!=1:
         raise ValueError("unexpected shell script contract")
     scripts=[]
@@ -27,6 +27,9 @@ def build():
     meta='<meta http-equiv="Content-Security-Policy" content="'+policy+'">'
     if html.count("<head>")!=1:
         raise ValueError("unexpected head")
+    if html.count('<html lang="en" dir="ltr">')!=1:
+        raise ValueError("unexpected execution marker")
+    html=html.replace('<html lang="en" dir="ltr">','<html lang="en" dir="ltr" data-execution="offline">')
     html=html.replace("<head>","<head>"+meta).replace(old,"".join(scripts))
     html=html.replace("<title>NEXUS Local Workspace</title>","<title>NEXUS Pocket — offline toolkit</title>")
     result=html.encode("utf-8")

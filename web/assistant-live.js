@@ -1,10 +1,17 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const pocket=globalThis.NexusPocket||null;
+const browserTools=globalThis.NexusPocket||null;
+// The portable build marks itself explicitly; loading browser tools alone
+// does not disable the local server or enabled online research routes.
+const pocket=document.documentElement.dataset.execution==='offline'?browserTools:null;
 async function request(path,payload){
  if(pocket){
   if(path==='/api/local')return pocket.run(payload.message,payload.history);
   throw Error('unavailable in pocket edition');
+ }
+ if(path==='/api/local'&&browserTools){
+  const local=browserTools.browserFirst(payload.message,payload.history);
+  if(local!==null)return local;
  }
  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
  if(!response.ok)throw Error('failed');
@@ -65,6 +72,7 @@ function localize(){
  for(const id of ['local','heading','description','clear','send','notice'])$(id).textContent=t()[id];
  $('local').textContent=pocket?(lang==='fa'?'ابزارهای آفلاین مرورگر · بدون مدل مولد':'Browser-only offline tools · no generative model'):modelEnabled?t().modelLocal:t().local;
  if(pocket){$('description').textContent=lang==='fa'?'بدون اینترنت داده‌ها را تحلیل و مقایسه کن یا سند متنی بساز. این نسخه مدل زبانی ندارد.':'Analyze and compare numeric datasets or create text documents without internet. This edition has no language model.';$('memory-panel').hidden=!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID}
+ if(!pocket&&browserTools)$('notice').textContent+=' '+(lang==='fa'?'تحلیل عددی صریح در خود مرورگر اجرا می‌شود؛ سایر درخواست‌ها به سرور محلی می‌رسند.':'Explicit numeric analysis runs in your browser; other requests use the local server.');
  if(recoveryEnabled)$('notice').textContent+=' '+(lang==='fa'?'فقط نوع و علت خطاهای اخیر تا پاک‌کردن همین برگه نگه داشته می‌شود.':'Only recent error types and reasons stay in this tab until cleared.');
  if(encyclopediaSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'می‌توانی مستقیماً بخواهی موضوعی را در ویکی‌پدیا جست‌وجو کند؛ فقط عبارت جستجو ارسال می‌شود.':'Ask to search Wikipedia for a topic; only the search phrase is sent to Wikipedia.');
  if(scientificSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی آنلاین، «جستجوی مقاله: موضوع» یا «جستجوی چکیده: موضوع» بنویس؛ فقط عبارت جستجو به Europe PMC ارسال می‌شود.':'For online research, type Search papers: topic or Search abstracts: topic; only the query is sent to Europe PMC.');

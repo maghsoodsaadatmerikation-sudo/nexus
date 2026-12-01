@@ -37,6 +37,18 @@ class LiveAcceptance(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_shared_shell_loads_browser_tools_and_retains_server_routes(self):
+        status,body,_=self.call("GET","/")
+        self.assertEqual(status,200)
+        self.assertIn(b'<script src="/assistant-pocket.js"></script>',body)
+        self.assertNotIn(b'data-execution="offline"',body)
+        status,body,_=self.call("GET","/assistant-pocket.js")
+        self.assertEqual(status,200)
+        self.assertIn(b'function browserFirst',body)
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2,3"}))
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(body)["steps"][0]["output"]["mean"],2)
+
     def test_persian_report_actual_core(self):
         status,body,headers=self.call("POST","/api/local",json.dumps({"message":"گزارش: ۱۰، ۲۰، ۳۰"}))
         self.assertEqual(status,200)
