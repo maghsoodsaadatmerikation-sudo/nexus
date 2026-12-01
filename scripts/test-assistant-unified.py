@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Cumulative acceptance for actual local outputs through the unified CLI."""
+import json
+import subprocess
+import unittest
+
+def run(steps, sequence):
+    result = subprocess.run(
+        ["cargo", "run", "--locked", "--quiet", "--example", "assistant_model_bridge"],
+        input=json.dumps({"user_text":"Local project", "proposal":json.dumps({"kind":"workflow","steps":steps}),"sequence":sequence}),
+        text=True, capture_output=True, timeout=120
+    )
+    return result
+
+def step(intent, deps=()):
+    return {"intent":intent,"depends_on":list(deps)}
+
+class UnifiedAcceptance(unittest.TestCase):
+    def test_science_patch_music_and_report_in_one_session(self):
+        r=run([step("analyze_data"),step("document_export",[0]),
+               step("code_edit"),step("music"),step("document_export",[2])], [
+            {"kind":"paired","step":0,"before":[0]*6,"after":[1,2,3,4,5,6]},
+            {"kind":"report_from","step":1,"source":0,"title":"Paired analysis"},
+            {"kind":"code_patch","step":2,"original":"x=1","edits":[{"start":2,"end":3,"expected":"1","replacement":"2"}]},
+            {"kind":"melody","step":3,"bpm":120,"notes":[{"pitch":60,"velocity":80,"duration_ticks":480,"rest_ticks":0}]},
+            {"kind":"report_from","step":4,"source":2,"title":"Patch report"},
+        ])
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertEqual(out["summary"]["succeeded"],5)
+        self.assertTrue(out["summary"]["all_planned_steps_succeeded"])
+        outputs=[s["output"] for s in out["steps"]]
+        self.assertEqual(outputs[0]["result"]["p_value"],0.03125)
+        self.assertIn("0.03125",bytes(outputs[1]["artifact"]["bytes"]).decode())
+        self.assertEqual(outputs[2]["result"]["source"],"x=2")
+        self.assertFalse(outputs[2]["result"]["compilation_verified"])
+        self.assertFalse(outputs[2]["result"]["tests_verified"])
+        self.assertTrue(bytes(outputs[3]["artifact"]["bytes"]).startswith(b"MThd"))
+        self.assertIn("not been verified",bytes(outputs[4]["artifact"]["bytes"]).decode())
+
+    def test_partial_execution_never_appears_complete(self):
+        r=run([step("read_file"),step("email_send",[0]),step("document_export",[1])],
+              [{"kind":"text","step":0,"text":"local text"}])
+        self.assertEqual(r.returncode,0,r.stderr)
+        out=json.loads(r.stdout)
+        self.assertFalse(out["summary"]["all_planned_steps_succeeded"])
+        self.assertEqual((out["summary"]["succeeded"],out["summary"]["unavailable"],out["summary"]["blocked"]),(1,1,1))
+        self.assertIsNone(out["steps"][1]["output"])
+
+    def test_stale_edit_fails_closed(self):
+        r=run([step("code_edit")],[{"kind":"code_patch","step":0,"original":"x=1",
+            "edits":[{"start":2,"end":3,"expected":"9","replacement":"2"}]}])
+        self.assertNotEqual(r.returncode,0)
+        self.assertEqual(r.stdout,"")
+
+if __name__=="__main__":
+    unittest.main()
