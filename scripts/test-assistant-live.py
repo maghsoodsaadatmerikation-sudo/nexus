@@ -470,6 +470,15 @@ class LiveAcceptance(unittest.TestCase):
             with self.assertRaises(fixture.BridgeError):
                 live.grounded_reply("fixture","Question","داده‌های پژوهش",fixture)
 
+    def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
+        sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
+        self.assertEqual([s["id"] for s in sources],["s1","s2"])
+        self.assertEqual([s["excerpt"] for s in sources],["Effect increased.","Effect decreased."])
+        for bad in ("---\nOnly one","A\n---\n","\n---\n".join(["x"]*5)):
+            with self.assertRaises(ValueError):
+                live.source_excerpts(bad)
+            self.assertEqual(self.call("POST","/api/grounded",json.dumps({"question":"Q","excerpt":bad}))[0],400)
+
     def test_grounded_endpoint_requires_valid_input_and_configured_model(self):
         payload=json.dumps({"question":"Question","excerpt":"Source excerpt"})
         self.assertEqual(self.call("POST","/api/grounded",payload)[0],503)

@@ -304,13 +304,23 @@ def review_answer(model,message,answer,adapter,*,context=None):
     except (ValueError,TypeError,KeyError,OSError,adapter.BridgeError):
         return accepted,{**status,"state":"review_interrupted" if rounds else "review_unavailable"}
 
+def source_excerpts(excerpt):
+    # Explicit separator on its own line. No fetching or source identity claims.
+    if not isinstance(excerpt,str) or not excerpt.strip() or len(excerpt.encode("utf-8"))>10000:
+        raise ValueError("invalid excerpt")
+    parts=re.split(r"(?m)^[ \t]*---[ \t]*\r?$",excerpt)
+    if not 1<=len(parts)<=4 or any(not part.strip() for part in parts):
+        raise ValueError("invalid source sections")
+    return [{"id":f"s{i+1}","label":f"User-supplied excerpt {i+1}","excerpt":part.strip() if len(parts)>1 else part}
+            for i,part in enumerate(parts)]
+
 def grounded_reply(model, question, excerpt, adapter):
     # A user-supplied excerpt is not independently authenticated evidence.
     if not isinstance(question,str) or not question.strip() or len(question.encode("utf-8"))>4096:
         raise ValueError("invalid question")
     if not isinstance(excerpt,str) or not excerpt.strip() or len(excerpt.encode("utf-8"))>10000:
         raise ValueError("invalid excerpt")
-    sources=[{"id":"s1","label":"User-supplied excerpt","excerpt":excerpt}]
+    sources=source_excerpts(excerpt)
     prompt=json.dumps({"question":question,"sources":sources},ensure_ascii=False)
     if len(prompt.encode("utf-8"))>16384:
         raise ValueError("grounding input limit")
@@ -523,6 +533,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError("invalid question")
                 if not isinstance(excerpt,str) or not excerpt.strip() or len(excerpt.encode("utf-8"))>10000:
                     raise ValueError("invalid excerpt")
+                source_excerpts(excerpt)
                 payload=None
             elif self.path=="/api/execute-plan":
                 if not isinstance(data,dict) or set(data)!={"steps","input"}:

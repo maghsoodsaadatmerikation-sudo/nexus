@@ -51,7 +51,7 @@ function localize(){
  if(recoveryEnabled)$('notice').textContent+=' '+(lang==='fa'?'فقط نوع و علت خطاهای اخیر تا پاک‌کردن همین برگه نگه داشته می‌شود.':'Only recent error types and reasons stay in this tab until cleared.');
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
- $('source-help').textContent=lang==='fa'?'گزیدهٔ منبع همراه پرسش برای مدل پیکربندی‌شده ارسال می‌شود. تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'The excerpt is sent with your question to the configured model. Exact quotes are checked, not factual accuracy.';
+ $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
  $('source-excerpt').setAttribute('aria-label',lang==='fa'?'گزیدهٔ منبع':'Source excerpt');
  for(const id of ['memory-label','memory-help','project-label','notes-label','pass-label','archive-save','archive-open'])$(id).textContent=memoryLabels[lang][id];
  $('language').textContent=lang==='en'?'فارسی':'English';
@@ -137,10 +137,16 @@ function showRecovery(recovery){
 function show(result){
  if(result.kind==='grounded_draft'&&result.independent_verification===false&&Array.isArray(result.report?.claims)){
   const fa=lang==='fa',lines=[fa?'تحلیل پیشنهادی منبع؛ اعتبار ادعاها مستقلاً تأیید نشده است.':'Source-grounded draft; claims are not independently verified.'];
+  const classes={observation:['Observation','مشاهده'],inference:['Inference','استنباط'],hypothesis:['Hypothesis','فرضیه'],uncertainty:['Uncertainty','عدم قطعیت'],unspecified:['Unspecified','نامشخص']};
+  const relations={supports:['Supports','موافق'],contradicts:['Contradicts','مخالف'],context:['Context','زمینه'],unspecified:['Unspecified','نامشخص']};
+  const label=(map,key)=>(map[key]||map.unspecified)[fa?1:0];
   for(const claim of result.report.claims){
    lines.push(claim.text);
+   lines.push((fa?'نوع پیشنهادی: ':'Proposed classification: ')+label(classes,claim.classification));
+   if(claim.evidence_pattern==='mixed_relations_proposed')lines.push(fa?'تعارض پیشنهادی شواهد؛ نیازمند بررسی':'Possible conflicting evidence; review needed');
+   if(claim.evidence_pattern==='contradiction_proposed')lines.push(fa?'شواهد مخالف پیشنهادی':'Proposed contrary evidence');
    lines.push(claim.status==='exact_quote_matched'?(fa?'نقل‌قول مطابق متن ارسالی':'Exact quote matched'):(fa?'بدون استناد':'No citation'));
-   for(const cite of claim.citations)lines.push('['+cite.source_id+'] “'+cite.quote+'”');
+   for(const cite of claim.citations)lines.push('['+cite.source_id+'] '+(fa?'رابطهٔ پیشنهادی: ':'Proposed relation: ')+label(relations,cite.relation)+' — “'+cite.quote+'”');
   }
   append(lines.join('\n\n'),'result');
   return null; // No excerpt or grounded draft is added to conversational history.
