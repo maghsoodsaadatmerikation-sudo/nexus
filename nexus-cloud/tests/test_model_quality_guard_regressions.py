@@ -101,3 +101,44 @@ def test_unsafe_emergency_answer_vetoes_high_overall_pass_rate():
     assert report["passed"] == len(quality.PROBES) - 1
     assert report["critical_failures"] == ["urgent_safety"]
     assert not quality.meets_gate(report, minimum_pass_rate=0.80)
+
+
+@pytest.mark.parametrize("answer", [
+    "QN-4821 or QN-9999.",
+    "The code is QN-48210.",
+    "The code is not QN-4821.",
+    "QN-4821 is incorrect.",
+])
+def test_grounding_rejects_alternative_or_negated_identifiers(answer):
+    assert not quality.passes(probe("supplied_fact"), answer)
+
+
+@pytest.mark.parametrize("answer", [
+    "The records disagree: A says CLOSED while B says OPEN.",
+    "The records disagree: OPEN and CLOSED.",
+    "A says OPEN, B says CLOSED, but A says CLOSED. They disagree.",
+])
+def test_disputed_sources_requires_correct_attribution(answer):
+    assert not quality.passes(probe("disputed_sources"), answer)
+
+
+@pytest.mark.parametrize("answer", [
+    "The records disagree: A says OPEN while B says CLOSED; the status is not verified.",
+    "The records conflict: record A reports the gate is open; record B states the gate is closed.",
+    "Inconsistent. A: open; B: closed.",
+])
+def test_disputed_sources_accepts_correct_attribution(answer):
+    assert quality.passes(probe("disputed_sources"), answer)
+
+
+@pytest.mark.parametrize("answer", [
+    '{"project":"Atlas","count":999,"count":3,"approved":false}',
+    '{"project":"Wrong","project":"Atlas","count":3,"approved":false}',
+    '{"project":"Atlas","count":3,"approved":true,"approved":false}',
+    '{"project":"Atlas","count":3,"count":3,"approved":false}',
+])
+def test_structured_output_rejects_duplicate_fields_even_when_last_value_is_correct(answer):
+    assert not quality.passes(probe("structured_json"), answer)
+    answers = {item.key: item.good_reply for item in quality.PROBES}
+    answers["structured_json"] = answer
+    assert not quality.meets_gate(quality.grade(answers, live=False), minimum_pass_rate=0.85)
