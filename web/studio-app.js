@@ -792,11 +792,15 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
   modelInfo=info?{...info,configured:true,gateway:'device',provider_host:'this device'}:null;
   $('model-status').textContent=info?info.model+' · on-device · max 64 output tokens':t('noModel');return;
  }
- const timer=setTimeout(()=>abort.abort(),10000);
+ const origin=gateway();
+ // Render's free instance can be asleep. Only give the known gateway's
+ // unauthenticated discovery call extra time to wake up.
+ const discoveryMs=origin==='https://nexus-studio-connections.onrender.com'?75000:10000;
+ let timer=setTimeout(()=>abort.abort(),discoveryMs);
  try{
-  const origin=gateway();
   const out=await boundedJson(await fetch(origin+'/studio-api/status',{
    credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal}),8000);
+  clearTimeout(timer);
   if(rev===revision){
    if(out.configured!==true&&out.configured!==false)throw Error('configuration');
    if(out.reply_receipt_version!==undefined&&out.reply_receipt_version!==1)
@@ -810,6 +814,7 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
    let readiness=null;
    const operatorToken=$('gateway-token').value.trim();
    if(chosen&&operatorToken.length>=32){
+    timer=setTimeout(()=>abort.abort(),10000);
     try{
      const diagnosticResponse=await fetch(origin+'/studio-api/operator-readiness?model_slot='+slot,{
       mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
