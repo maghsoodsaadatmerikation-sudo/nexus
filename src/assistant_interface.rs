@@ -1,13 +1,13 @@
 //! A single local assistant entry point for host/UI adapters.
 //! This accepts a model *proposal*, not an authenticated user command.
-//! Only the two implemented pure in-memory tools can execute; no external I/O.
+//! Only implemented pure in-memory tools can execute; no external I/O.
 use crate::assistant_execution::{LocalInput, LocalOutput, LocalSession, ToolError};
 use crate::assistant_language::{validate_response, PlanningError, PlanningResult};
 use crate::assistant_router::{Capability, Intent};
 use crate::assistant_workflow::StepState;
 use serde::Serialize;
 
-const CAPS: &[Capability] = &[Capability::LocalFiles, Capability::LocalData];
+const CAPS: &[Capability] = &[Capability::LocalFiles, Capability::LocalData, Capability::DocumentRenderer, Capability::MusicLab];
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum InterfaceError {
@@ -69,6 +69,8 @@ impl AssistantSession {
         let cap = match self.intents.get(index).copied().ok_or(InterfaceError::UnknownStep)? {
             Intent::ReadFile => Capability::LocalFiles,
             Intent::AnalyzeData => Capability::LocalData,
+            Intent::DocumentExport => Capability::DocumentRenderer,
+            Intent::Music => Capability::MusicLab,
             _ => return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter)),
         };
         self.local.execute(index, cap, input, CAPS).map_err(InterfaceError::Tool)
@@ -126,6 +128,15 @@ mod tests {
             AssistantResponse::Clarification(q) => assert_eq!(q,"کدام فایل؟"),
             _ => panic!("expected clarification"),
         }
+    }
+
+    #[test]
+    fn creative_artifacts_are_real_and_local() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"document_export","depends_on":[]},{"intent":"music","depends_on":[0]}]}"#);
+        assert!(matches!(s.submit(0, LocalInput::Document {title:"نور",body:"متن"}).unwrap(), LocalOutput::Artifact {artifact} if artifact.filename=="document.html" && artifact.bytes.starts_with(b"<!doctype html>")));
+        let notes=[crate::assistant_creative::Note{pitch:60,velocity:80,duration_ticks:480,rest_ticks:0}];
+        assert!(matches!(s.submit(1, LocalInput::Melody {bpm:120,notes:&notes}).unwrap(), LocalOutput::Artifact {artifact} if artifact.filename=="melody.mid" && artifact.bytes.starts_with(b"MThd")));
+        assert!(s.view().unwrap().iter().all(|v| v.state==StepState::Succeeded));
     }
 
     #[test]
