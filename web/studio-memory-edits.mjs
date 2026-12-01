@@ -82,6 +82,8 @@ export function reviewPreference(notes,message,{enabled=false,isolated=false,ori
  // Origin must come from the trusted host, not from message text.
  if(origin!=='human')return {status:'ignored-origin'};
  if(typeof message!=='string'||message.length>24000)throw Error('invalid-message');
+ // Compare orthographic variants without altering the user's displayed note.
+ const matchKey=s=>s.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'');
  const parse=s=>{
   const m=/^\[preference\] ([\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,79}) = ([^\r\n]+)$/u.exec(s);
   if(!m||!m[2].trim())return null;
@@ -100,7 +102,7 @@ export function reviewPreference(notes,message,{enabled=false,isolated=false,ori
   const old=notes[index];
   if(typeof old!=='string'||!old.trim()||old.length>500)throw Error('invalid-memory-note');
   const p=parse(old);
-  if(p?.key===candidate.key)matches.push({index,value:p.value});
+  if(p&&matchKey(p.key)===matchKey(candidate.key))matches.push({index,value:p.value});
  }
  if(matches.length>1)return {status:'ambiguous',indices:matches.map(m=>m.index)};
  if(matches.length===1){

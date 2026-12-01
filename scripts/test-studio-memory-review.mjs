@@ -75,3 +75,11 @@ function testContinuity(review){
  return checks;
 }
 console.log('PROJECT CONTINUITY REVIEW: PASS ('+testContinuity(reviewProjectContinuity)+' checks)');
+
+
+// Orthographic variants should match without conflating different values.
+assert.deepEqual(reviewMemory(['برنامه‌ریزی موسیقی','گیتار'],'برنامهریزی',{enabled:true}).matches,[{index:0,score:1}]);
+assert.deepEqual(rankMemoryContext(['برنامه‌ریزی موسیقی','گیتار'],'برنامهریزی',{enabled:true}).matches.map(m=>m.index),[0]);
+assert.deepEqual(reviewMemoryConflicts(['[fact] كتاب = الف','[fact] کتاب = ب'],{enabled:true}).groups,[{alternatives:[[0],[1]]}]);
+assert.deepEqual(reviewMemoryConflicts(['[fact] city = A','[fact] City = B'],{enabled:true}).groups,[]);
+assert.deepEqual(reviewMemoryConflicts(['[fact] كتاب = الف','[fact] کتاب = الف'],{enabled:true}).groups,[]);
