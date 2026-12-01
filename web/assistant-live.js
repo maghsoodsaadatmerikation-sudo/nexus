@@ -149,6 +149,10 @@ function show(result){
   const info=result.context;
   append(lang==='fa'?'زمینهٔ انتخاب‌شده برای مدل: '+info.selected_turns+' از '+info.available_turns+' نوبت':'Selected model context: '+info.selected_turns+' of '+info.available_turns+' turns','result');
  }
+ if(result.kind==='review_withheld'&&result.executed===false){
+  const message=lang==='fa'?'پاسخ به‌دلیل ایراد حل‌نشده نمایش داده نشد.':'The draft was withheld because a blocking defect remained.';
+  append(message,'result');showReview(result.review);return message;
+ }
  if(result.kind==='model_draft'&&result.executed===false&&typeof result.text==='string'){append(t().draft+'\n\n'+result.text,'result');showReview(result.review);return 'Model draft (not executed): '+result.text}
  if(result.kind==='clarification'&&typeof result.question==='string'){append(t().clarification+'\n'+result.question,'result');return 'Clarification: '+result.question}
  if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);const recovery=showRecovery(result.recovery);return 'Suggested plan (not executed): '+plan+(recovery?'\n\n'+recovery:'')}

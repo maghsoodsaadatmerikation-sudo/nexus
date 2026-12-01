@@ -358,6 +358,37 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(result["review"]["independent_verification"])
         self.assertFalse(result["executed"])
 
+    def test_review_withholds_known_blocking_draft_and_reuses_selected_context(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls.append((message,history))
+                n=len(self.calls)
+                if n==1: return json.dumps({"kind":"answer","text":"First flawed draft"})
+                if n==3: return json.dumps({"kind":"answer","text":"Second flawed draft"})
+                return json.dumps({"findings":[{"kind":"contradiction","severity":"warning","note":"Contradictory claims","source_ids":[]}]})
+        history=[{"role":"user","content":"Unrelated private recipe"},{"role":"assistant","content":"Ingredients"},
+                 {"role":"user","content":"Explain the theorem"},{"role":"assistant","content":"Theorem assumptions"}]
+        fixture=Fixture()
+        result=live.model_reply("fixture","Explain the theorem",fixture,history,self_review=True)
+        self.assertEqual(result["kind"],"review_withheld")
+        self.assertNotIn("text",result)
+        self.assertFalse(result["executed"])
+        self.assertEqual(result["review"]["findings"][0]["severity"],"blocking")
+        self.assertEqual(len(fixture.calls),4)
+        self.assertEqual(fixture.calls[0][1],history[2:])
+        for message,_ in fixture.calls[1:]:
+            self.assertEqual(json.loads(message)["untrusted_conversation_context"],history[2:])
+            self.assertNotIn("private recipe",message)
+
     def test_self_review_rejects_fake_source_and_preserves_original(self):
         class Fixture:
             class BridgeError(Exception): pass
