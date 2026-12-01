@@ -46,3 +46,31 @@ The optional Ollama bridge requires an already installed model and a local
 compatible host; the browser device model is separate. Real model quality,
 physical Android operation and live public deployment remain unverified.
 There are no new paid dependencies.
+
+## Local browser workspace (Stage 22)
+
+After building the Rust example with dependencies available, start:
+
+```sh
+cargo build --locked --example assistant_model_bridge
+python3 scripts/assistant-live.py
+```
+
+Open http://127.0.0.1:8765/ in a browser on the same host. English is
+the default; Persian/RTL is available. The chat composer accepts explicit
+commands such as `Report: 10, 20, 30`, `Analyze: 1, 2, 3`,
+`Document: Your text`, and `Read: Your text`, with Persian equivalents.
+Results are computed by the Rust assistant, and HTML files can be downloaded
+on explicit user action. No model or cloud service is called.
+
+The server binds only to loopback, rejects unexpected Host/Origin,
+does not expose arbitrary files, does not log requests and uses bounded
+inputs and subprocess timeouts. This is a local development interface,
+not a hardened production gateway. Local processes on the same machine
+are not isolated from each other. Clear removes the visible transcript;
+it is not secure memory erasure and does not cancel an in-flight computation.
+
+Run `python3 scripts/test-assistant-live.py` after building the example.
+The test exercises actual loopback HTTP and Rust output, not a physical
+Android device or browser DOM interaction. The public Studio remains
+unchanged; do not expose this development server to the internet.
