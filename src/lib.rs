@@ -4,6 +4,7 @@ pub mod actions;
 pub mod assistant_router;
 pub mod assistant_workflow;
 pub mod assistant_language;
+pub mod assistant_execution;
 pub mod adapters;
 pub mod analysis;
 pub mod audit;
