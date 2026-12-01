@@ -4,6 +4,7 @@ const browserTools=globalThis.NexusPocket||null;
 // The portable build marks itself explicitly; loading browser tools alone
 // does not disable the local server or enabled online research routes.
 const pocket=document.documentElement.dataset.execution==='offline'?browserTools:null;
+let activeRequest=null;
 async function request(path,payload){
  if(pocket){
   if(path==='/api/local')return pocket.run(payload.message,payload.history);
@@ -13,9 +14,11 @@ async function request(path,payload){
   const local=browserTools.browserFirst(payload.message,payload.history);
   if(local!==null)return local;
  }
- const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
- if(!response.ok)throw Error('failed');
- return response.json();
+ const controller=new AbortController();activeRequest=controller;
+ try{
+  return await browserTools.transport(fetch,path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'},480000,controller);
+ }finally{if(activeRequest===controller)activeRequest=null}
+
 }
 const locales={
  en:{local:'Local workspace',modelLocal:'Optional model · verify daemon isolation',draft:'Model draft · no tool execution',preview:'Suggested plan · not executed',clarification:'Question',heading:'What would you like to work on?',description:'Run local analysis, make a report or create a document. Use simple requests for local tools. An optional configured model can draft answers and preview plans.',report:'Data report',document:'Create document',analyze:'Analyze numbers',clear:'Clear',send:'Send',notice:'Temporary session. Up to eight recent turns stay in this tab; the optional model receives selected context only. Clear resets context.',placeholder:'Report: 10, 20, 30',message:'Message',conversation:'Conversation',busy:'Working locally…',failure:'Could not complete the request. Use an example or check the local core.',complete:'Completed local steps',download:'Download file',count:'Count',min:'Minimum',max:'Maximum',mean:'Mean',examples:{report:'Report: 10, 20, 30',document:'Document: Write your text here.',analyze:'Analyze: 10, 20, 30'}},
@@ -108,9 +111,18 @@ function artifactButton(div,artifact){
  };
  div.append(button);
 }
+function failureMessage(error){
+ const fa=lang==='fa';
+ switch(error?.message){
+  case 'timeout':return fa?'مهلت دریافت پاسخ تمام شد؛ وضعیت اجرای سرور نامشخص است. ارسال مجدد خودکار انجام نشد.':'Response timed out; server completion is unknown. Nothing was automatically resent.';
+  case 'connection':return fa?'ارتباط قطع شد؛ نتیجهٔ درخواست تأیید نشده است. ارسال مجدد خودکار انجام نشد.':'Connection interrupted; result unconfirmed. Nothing was automatically resent.';
+  case 'invalid_response':return fa?'پاسخ سرور قابل خواندن نبود؛ نتیجه تأیید نشده است.':'Server response could not be read; result unconfirmed.';
+  default:return t().failure;
+ }
+}
 function planInput(div,result){
  if(!Array.isArray(result.local_plan)||!['text','numbers'].includes(result.local_input_kind))return;
- const generation=epoch;
+ let generation=epoch;
  const label=document.createElement('label');
  label.textContent=result.local_input_kind==='numbers'
   ?(lang==='fa'?'اعداد مورد تحلیل را وارد کن':'Enter the numbers to analyze')
@@ -134,8 +146,12 @@ function planInput(div,result){
    label.remove();run.remove();
    append(output.input_message,'user');
    const answer=show(output);remember(output.input_message,answer);
-  }catch{
-   if(current===epoch){pending.remove();append(t().failure,'error');history=[]}
+  }catch(error){
+   if(current===epoch){
+    pending.remove();append(failureMessage(error),'error');
+    // Keep the reviewed input and earlier conversation. Retry requires a click.
+    generation=epoch;run.disabled=false;input.disabled=false;
+   }
   }finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
  };
 }
@@ -349,7 +365,7 @@ function show(result){
  return lines.join('\n\n')+(recovery?'\n\n'+recovery:'');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
-$('clear').onclick=()=>{epoch++;history=[];failureHints=[];pendingWork=null;answerPreferences={style:'standard',language:'auto'};answerFeedback=[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
+$('clear').onclick=()=>{epoch++;activeRequest?.abort();history=[];failureHints=[];pendingWork=null;answerPreferences={style:'standard',language:'auto'};answerFeedback=[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
 for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus()};
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
@@ -408,7 +424,7 @@ $('composer').onsubmit=async e=>{
  const current=++epoch;
  for(const field of $('log').querySelectorAll('textarea,button[data-local-run]'))field.disabled=true;
  busy=true;$('send').disabled=true;$('intro').hidden=true;$('message').value='';
- append(message,'user');const pending=append(t().busy,'result');
+ const submitted=append(message,'user');const pending=append(t().busy,'result');
  try{
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:recall?.query||message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
@@ -421,10 +437,20 @@ $('composer').onsubmit=async e=>{
    pendingWork={draft:message,summary:boundedSummary(answer)};
   }else if(!excerpt&&pendingWork?.draft===message){pendingWork=null}
   if(excerpt){/* Keep prior context; never add source-derived text to history. */}else if(!['scientific_search','encyclopedia_search','multi_research','comparison_draft'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
- }catch{if(current===epoch){
-  pending.remove();append(t().failure,'error');
-  // Preserve previous context; an unfinished request can be edited and saved.
-  if(!excerpt){pendingWork={draft:message,summary:t().failure};if(!$('message').value)$('message').value=message}
+ }catch(error){if(current===epoch){
+  pending.remove();const reason=failureMessage(error);append(reason,'error');
+  // Restore the exact unsent/unconfirmed draft when the user has not started
+  // typing another message. Source text stays in this tab, not checkpoints.
+  if(!excerpt)pendingWork={draft:message,summary:reason};
+  if(!$('message').value.trim()){
+   $('message').value=message;submitted.remove();
+   if(excerpt&&!recall&&!$('source-excerpt').value.trim()){
+    $('source-excerpt').value=excerpt;$('source-panel').open=true;
+   }
+  }else if(excerpt){
+   append(lang==='fa'?'منبع درخواست ناموفق به پیام جدید پیوست نشد؛ برای ارسال دوباره منبع را انتخاب کن.':'The failed source was not attached to your new draft; select the source again to retry.','result');
+  }
+  if(error?.message==='connection'||error?.message==='timeout')refreshStatus();
  }}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };
@@ -470,5 +496,22 @@ $('archive-file').onchange=()=>{
   $('memory-status').textContent=memoryLabels[lang].opened+(pendingWork?(lang==='fa'?' درخواست ناتمام در کادر پیام بازیابی شد؛ خودکار اجرا نمی‌شود.':' Unfinished request restored to composer; nothing was replayed.'):'');
  });
 };
+let statusGeneration=0;
+async function refreshStatus(){
+ if(pocket||!browserTools)return;
+ const generation=++statusGeneration;
+ try{
+  const s=await browserTools.transport(fetch,'/api/status',{cache:'no-store'},5000);
+  if(generation!==statusGeneration||!s||typeof s.model_enabled!=='boolean')return;
+  modelEnabled=s.model_enabled;
+  recoveryEnabled=modelEnabled&&s.recovery_enabled===true;
+  scientificSearchEnabled=s.scientific_search_enabled===true;
+  encyclopediaSearchEnabled=s.encyclopedia_search_enabled===true;
+  localize();
+ }catch{/* Keep last known capabilities; do not resend user input. */}
+}
 localize();
-if(!pocket)fetch('/api/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{modelEnabled=s?.model_enabled===true;recoveryEnabled=modelEnabled&&s?.recovery_enabled===true;scientificSearchEnabled=s?.scientific_search_enabled===true;encyclopediaSearchEnabled=s?.encyclopedia_search_enabled===true;localize()}).catch(()=>{});
+if(!pocket){
+ refreshStatus();
+ globalThis.addEventListener('online',refreshStatus);
+}

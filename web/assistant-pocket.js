@@ -115,5 +115,19 @@ function browserFirst(message,history=[]){
  if(numeric&&/[\r\n]/u.test(q))return null;
  return run(q,history);
 }
-root.NexusPocket=Object.freeze({run,browserFirst});
+async function transport(fetcher,path,options={},timeout=240000,controller=new AbortController()){
+ let expired=false;
+ const timer=setTimeout(()=>{expired=true;controller.abort()},timeout);
+ try{
+  const response=await fetcher(path,{...options,signal:controller.signal});
+  if(!response.ok)throw Error('rejected');
+  try{return await response.json()}catch{throw Error('invalid_response')}
+ }catch(error){
+  if(expired)throw Error('timeout');
+  if(controller.signal.aborted)throw Error('cancelled');
+  if(['rejected','invalid_response'].includes(error?.message))throw error;
+  throw Error('connection');
+ }finally{clearTimeout(timer)}
+}
+root.NexusPocket=Object.freeze({run,browserFirst,transport});
 })(globalThis);

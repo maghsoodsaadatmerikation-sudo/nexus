@@ -70,3 +70,23 @@ test('shared browser-first dispatcher only accepts explicit bounded numeric anal
  for(const q of ['Analyze: 1,2 and send email','Analyze: NaN','Compare datasets:\nA: 1\nA: 2'])
   assert.throws(()=>P.browserFirst(q));
 });
+
+test('transport distinguishes connection failure, rejected requests and unreadable responses without replay',async()=>{
+ let calls=0;
+ for(const [fetcher,reason] of [
+  [async()=>{throw TypeError('network')},'connection'],
+  [async()=>({ok:false}), 'rejected'],
+  [async()=>({ok:true,json:async()=>{throw Error('bad JSON')}}),'invalid_response']
+ ]){
+  await assert.rejects(P.transport(async(...args)=>{calls++;return fetcher(...args)},'/api/local',{method:'POST'},100),new RegExp(reason));
+ }
+ assert.equal(calls,3);
+ const controller=new AbortController();
+ const hanging=async(_,options)=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}));
+ await assert.rejects(P.transport(hanging,'/api/local',{},5),/timeout/);
+ const request=P.transport(hanging,'/api/local',{},1000,controller);
+ controller.abort();
+ await assert.rejects(request,/cancelled/);
+ const output=await P.transport(async()=>({ok:true,json:async()=>({kind:'answer'})}),'/api/local',{},100);
+ assert.deepEqual(output,{kind:'answer'});
+});
