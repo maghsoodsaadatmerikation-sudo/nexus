@@ -556,6 +556,42 @@ def review_answer(model,message,answer,adapter,*,context=None):
     except (ValueError,TypeError,KeyError,OSError,adapter.BridgeError):
         return accepted,{**status,"state":"review_interrupted" if rounds else "review_unavailable"}
 
+def comparison_request(message):
+    # Explicit, local-only structured comparison; the user supplies every
+    # option and claim. The model may propose relationships, never new IDs.
+    if not isinstance(message,str):
+        return None
+    match=re.fullmatch(r"[ \t]*(?:compare|مقایسه)[ \t]*[:：][ \t]*([^\r\n]*)\r?\n[ \t]*(?:options|گزینه‌ها|گزینه ها)[ \t]*[:：][ \t]*([^\r\n]*)(?:\r?\n[ \t]*(?:claims|ادعاها)[ \t]*[:：][ \t]*([^\r\n]*))?",message,re.IGNORECASE)
+    if not match:
+        if re.match(r"[ \t]*(?:compare|مقایسه)[ \t]*[:：]",message,re.IGNORECASE):
+            raise ValueError("invalid comparison format")
+        return None
+    question=match.group(1).strip()
+    options=[v.strip() for v in match.group(2).split("|")]
+    claims=[v.strip() for v in match.group(3).split("|")] if match.group(3) else []
+    def valid(value,limit):
+        return bool(value) and len(value.encode("utf-8"))<=limit and not any(unicodedata.category(c)=="Cc" for c in value)
+    if (not valid(question,2048) or not 2<=len(options)<=6 or len(set(options))!=len(options)
+        or len(claims)>12 or not all(valid(v,512) for v in options)
+        or not all(valid(v,1024) for v in claims)):
+        raise ValueError("invalid comparison input")
+    return {"question":question,"alternatives":options,"claims":claims}
+
+def comparison_reply(model, request, adapter):
+    # Only explicit user-provided claims are passed; no history or network.
+    context={"question":request["question"],
+             "alternatives":[{"id":f"a{i+1}","label":v} for i,v in enumerate(request["alternatives"])],
+             "claims":[{"id":f"c{i+1}","text":v} for i,v in enumerate(request["claims"])]}
+    prompt=json.dumps(context,ensure_ascii=False)
+    if len(prompt.encode("utf-8"))>16384:
+        raise ValueError("comparison prompt limit")
+    instruction=adapter.core(("--comparison-instruction",))
+    raw=adapter.infer(model,prompt,instruction+"\nAll claims are user-supplied and unverified. No score, winner or new claim is permitted.")
+    result=json.loads(adapter.core(("--compare",),payload={**request,"proposal":raw}))
+    if result.get("kind")!="comparison_draft" or result.get("decision_made") is not False or result.get("independent_verification") is not False:
+        raise ValueError("invalid comparison result")
+    return result
+
 def source_excerpts(excerpt):
     # Explicit separator on its own line. No fetching or source identity claims.
     if not isinstance(excerpt,str) or not excerpt.strip() or len(excerpt.encode("utf-8"))>10000:
@@ -803,6 +839,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 failure_hints=validate_failure_hints(data.get("failure_hints",[]))
                 if failure_hints and not (self.recovery_enabled and self.model is not None):
                     raise ValueError("failure hints unavailable")
+                comparison=comparison_request(message)
+                if comparison is not None:
+                    if self.model is None:
+                        return self.failure(503,"model_unavailable")
+                    try:
+                        result=comparison_reply(self.model,comparison,self.adapter)
+                    except (ValueError,OSError,self.adapter.BridgeError):
+                        return self.failure(503,"comparison_unavailable")
+                    return self.reply(200,json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8"))
                 research=multi_research_query(message)
                 if research is not None:
                     if not (self.encyclopedia_search_enabled or self.scientific_search_enabled):

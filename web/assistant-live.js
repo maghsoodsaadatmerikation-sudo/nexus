@@ -52,6 +52,7 @@ function localize(){
  if(encyclopediaSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی عمومی، «جستجو: موضوع» بنویس؛ فقط عبارت جستجو به ویکی‌پدیا ارسال می‌شود.':'For encyclopedia search, type Search: topic; only the query is sent to Wikipedia.');
  if(scientificSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای جستجوی آنلاین، «جستجوی مقاله: موضوع» یا «جستجوی چکیده: موضوع» بنویس؛ فقط عبارت جستجو به Europe PMC ارسال می‌شود.':'For online research, type Search papers: topic or Search abstracts: topic; only the query is sent to Europe PMC.');
  if(scientificSearchEnabled||encyclopediaSearchEnabled)$('notice').textContent+=' '+(lang==='fa'?'«تحقیق: موضوع» منابع فعال را جستجو می‌کند و در صورت وجود مدل محلی، گزیده‌های عمومی را برای تحلیل به آن می‌فرستد.':'Research: topic searches enabled providers and, if a local model is configured, sends public excerpts to it for synthesis.');
+ if(modelEnabled)$('notice').textContent+=' '+(lang==='fa'?'برای مقایسه، «مقایسه: پرسش» و در خطوط بعد «گزینه‌ها: الف | ب» و «ادعاها: ...» را بنویس.':'Compare: question, followed by Options: A | B and optional Claims: ... on separate lines.');
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
@@ -138,6 +139,22 @@ function showRecovery(recovery){
  return text;
 }
 function show(result){
+ if(result.kind==='comparison_draft'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.alternatives)){
+  const fa=lang==='fa',claims=new Map((result.claims||[]).map(c=>[c.id,c.text]));
+  const labels={supports:fa?'موافق':'Supports',challenges:fa?'مخالف':'Challenges',inconclusive:fa?'نامشخص':'Inconclusive'};
+  const lines=[fa?'مقایسهٔ پیشنهادی؛ ادعاها تأیید نشده‌اند و تصمیمی گرفته نشده است.':'Proposed comparison; claims unverified; no decision made.'];
+  for(const a of result.report.alternatives){
+   lines.push(a.label);
+   for(const link of a.proposed_links)lines.push((labels[link.relation]||labels.inconclusive)+': '+(claims.get(link.claim_id)||link.claim_id));
+   if(a.missing_support_link)lines.push(fa?'رابطهٔ موافق پیشنهاد نشده است.':'No supporting link proposed.');
+   if(a.missing_challenge_link)lines.push(fa?'رابطهٔ مخالف پیشنهاد نشده است.':'No challenging link proposed.');
+   if(a.competing_links)lines.push(fa?'روابط موافق و مخالف هر دو پیشنهاد شده‌اند.':'Both supporting and challenging links proposed.');
+  }
+  const unlinked=result.report.unlinked_claim_ids||[];
+  if(unlinked.length)lines.push((fa?'ادعاهای بدون رابطهٔ پیشنهادی: ':'Unlinked claims: ')+unlinked.map(id=>claims.get(id)||id).join(' | '));
+  append(lines.join('\n\n'),'result');
+  return null;
+ }
  if(result.kind==='multi_research'&&result.independent_verification===false&&Array.isArray(result.providers)&&Array.isArray(result.batches)){
   const fa=lang==='fa';
   const labels={retrieved:fa?'بازیابی شد':'Retrieved',disabled:fa?'غیرفعال':'Disabled',unavailable:fa?'در دسترس نبود':'Unavailable'};
@@ -269,7 +286,7 @@ $('composer').onsubmit=async e=>{
  try{
   const result=await request(excerpt?'/api/grounded':'/api/local',excerpt?{question:message,excerpt}:chatPayload(message));
   if(current!==epoch)return;
-  pending.remove();const answer=show(result);if(excerpt){history=[]}else if(!['scientific_search','encyclopedia_search','multi_research'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
+  pending.remove();const answer=show(result);if(excerpt){history=[]}else if(!['scientific_search','encyclopedia_search','multi_research','comparison_draft'].includes(result.kind)){rememberFailures(result);remember(message,answer)}
  }catch{if(current===epoch){history=[];pending.remove();append(t().failure,'error')}}
  finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
 };

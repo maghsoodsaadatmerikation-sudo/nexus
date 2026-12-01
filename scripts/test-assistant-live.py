@@ -627,6 +627,36 @@ class LiveAcceptance(unittest.TestCase):
             mocked.assert_called_once_with("topic",encyclopedia_enabled=False,scientific_enabled=True,model=None,adapter=None)
             self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Research: "}))[0],400)
 
+    def test_comparison_preserves_user_claims_and_rejects_invented_links(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.proposal={"links":[{"alternative_id":"a1","claim_id":"c1","relation":"supports"}]}
+            def core(self,args,payload=None):
+                if payload is None: return "Comparison instruction"
+                import subprocess
+                r=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if r.returncode: raise self.BridgeError("comparison rejected")
+                return r.stdout.decode()
+            def infer(self,model,message,instruction):
+                self.prompt=json.loads(message)
+                return json.dumps(self.proposal)
+        request=live.comparison_request("مقایسه: کدام؟\nگزینه‌ها: اول | دوم\nادعاها: شواهد اولیه")
+        fixture=Fixture()
+        result=live.comparison_reply("fixture",request,fixture)
+        self.assertEqual(result["claims"][0]["text"],"شواهد اولیه")
+        self.assertEqual(result["claims"][0]["origin"],"Human")
+        self.assertFalse(result["decision_made"])
+        self.assertFalse(result["independent_verification"])
+        self.assertTrue(result["report"]["alternatives"][1]["missing_support_link"])
+        self.assertEqual(fixture.prompt["alternatives"][0]["id"],"a1")
+        fixture.proposal={"links":[{"alternative_id":"a1","claim_id":"fake","relation":"supports"}]}
+        with self.assertRaises(fixture.BridgeError):
+            live.comparison_reply("fixture",request,fixture)
+        for message in ("Compare: Q\nOptions: A | A","Compare: Q\nOptions: A","Compare: Q"):
+            with self.assertRaises(ValueError):
+                live.comparison_request(message)
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])
