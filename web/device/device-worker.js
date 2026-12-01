@@ -6,6 +6,23 @@ const nativeFetch=globalThis.fetch.bind(globalThis),urls=[];
 const CACHE='nexus-device-artifacts-v1';
 const hex=bytes=>crypto.subtle.digest('SHA-256',bytes).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join(''));
 function fail(code){const e=Error(code);e.code=code;throw e}
+// Allocate the pinned size once; do not retain all chunks and then copy them.
+async function collectPinned(reader,asset){
+ let size=0,bytes;
+ try{
+  if(!Number.isSafeInteger(asset.bytes)||asset.bytes<1||asset.bytes>180000000)fail('artifact-size');
+  bytes=new Uint8Array(asset.bytes);
+  const file=new URL(asset.url).pathname.split('/').at(-1);
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   if(!(value instanceof Uint8Array)||value.byteLength>asset.bytes-size)fail('artifact-size');
+   bytes.set(value,size);size+=value.byteLength;
+   postMessage({type:'download',file,loaded:size,total:asset.bytes});
+  }
+ }finally{await reader.cancel().catch(()=>{})}
+ if(size!==asset.bytes)fail('artifact-size');
+ return bytes;
+}
 async function checked(asset,{persist=true}={}){
  const cache=persist?await caches.open(CACHE):null;
  const saved=await cache?.match(asset.url);
@@ -14,9 +31,7 @@ async function checked(asset,{persist=true}={}){
  const response=await nativeFetch(asset.url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(180000)});
  if(!response.ok||!response.body)fail('artifact-unavailable');
  const declared=response.headers.get('content-length');if(declared&&Number(declared)>asset.bytes)fail('artifact-size');
- const reader=response.body.getReader(),chunks=[];let size=0;
- try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>asset.bytes)fail('artifact-size');chunks.push(value);postMessage({type:'download',file:new URL(asset.url).pathname.split('/').at(-1),loaded:size,total:asset.bytes})}}finally{await reader.cancel().catch(()=>{})}
- if(size!==asset.bytes)fail('artifact-size');const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+ const bytes=await collectPinned(response.body.getReader(),asset);
  postMessage({type:'phase',stage:'verify:'+new URL(asset.url).pathname.split('/').at(-1)});if(await hex(bytes)!==asset.sha256)fail('artifact-integrity');
  if(cache){postMessage({type:'phase',stage:'cache:'+new URL(asset.url).pathname.split('/').at(-1)});await cache.put(asset.url,new Response(bytes))}postMessage({type:'phase',stage:'ready:'+new URL(asset.url).pathname.split('/').at(-1)});return bytes.buffer;
 }
