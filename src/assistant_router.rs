@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 pub enum Intent {
     Chat, Write, Translate, Study, Research, AnalyzeData, Code, RunCode,
     ReadFile, ImageUnderstanding, ImageGeneration, Music, Voice,
-    CalendarDraft, CalendarWrite, EmailDraft, EmailSend, WebPublish, DeleteData,
+    CalendarDraft, CalendarWrite, EmailDraft, EmailSend, WebPublish, DeleteData, DocumentExport,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -16,7 +16,7 @@ pub enum Capability {
     LocalGuide, LocalModel, RemoteModel, LocalFiles, LocalResearch,
     LocalData, IsolatedCode, VisionModel, ImageGenerator, MusicLab,
     LocalVoice, CalendarExport, CalendarConnector, EmailConnector,
-    PublishingConnector, StorageDeletion,
+    PublishingConnector, StorageDeletion, DocumentRenderer,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,6 +55,7 @@ fn options(intent: Intent) -> &'static [(Capability, Boundary)] {
         ImageUnderstanding => &[(VisionModel, ExternalModelReview)],
         ImageGeneration => &[(ImageGenerator, ExternalModelReview)],
         Music => &[(MusicLab, LocalDraft)],
+        DocumentExport => &[(DocumentRenderer, LocalDraft)],
         Voice => &[(LocalVoice, LocalDraft)],
         CalendarDraft => &[(CalendarExport, LocalDraft)],
         CalendarWrite => &[(CalendarConnector, ExternalWriteApproval)],
