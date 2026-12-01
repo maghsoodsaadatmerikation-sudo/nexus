@@ -262,8 +262,7 @@ function toolLifecycle(phase){
 const privacyPanel=el('div',''),privacyDetails=el('p',''),privacyLabel=el('label',''),
  privacyAck=el('input',''),privacyLabelText=el('span','');
 let privacyKinds=[],directChatGrant=null,activeAnswer=null,answerNotice=null;
-// Transient display only: the authoritative transcript is committed only after
-// a validated complete answer. The original composer draft remains recoverable.
+// Pending turns are display-only.
 const outgoingTurn=el('article',''),outgoingLabel=el('strong',''),outgoingBody=el('div','');
 outgoingTurn.id='studio-outgoing-turn';outgoingTurn.className='message user';outgoingTurn.hidden=true;
 outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoingLabel,outgoingBody);
@@ -290,7 +289,7 @@ function showAnswerProgress(request){
  $('model-stream-text').textContent=NexusLocales.label(language,'Waiting for the answer…','در انتظار پاسخ…');
  $('model-stream-preview').hidden=false;
  refreshAnswerNotice();
- requestAnimationFrame(()=>{$('model-stream-preview').scrollIntoView({block:'nearest',behavior:'instant'})});
+ requestAnimationFrame(()=>{if(activeAnswer)$('model-stream-preview').scrollIntoView({block:'nearest'})});
 }
 function finishAnswerProgress(notice=null){
  activeAnswer=null;answerNotice=notice;
@@ -302,9 +301,7 @@ const directChatButton=el('button','');
 directChatButton.id='studio-direct-chat-enable';directChatButton.type='button';
 directChatButton.className='secondary';directChatButton.hidden=true;
 $('send-model').after(directChatButton);
-// A grant is tab-local and conversation/model scoped. It authorizes only
-// ordinary text; new attachments, private context, branches and warnings
-// always fall back to the existing exact-context review.
+// Tab-local ordinary-text grant; extra context requires review.
 function directChatKey(){
  if(!chat()||chat().archived||branchBase!==undefined||selectedModelEngine()!=='gateway'||
     !modelInfo?.configured||!p()||p().instructions.trim()||profileDirty||
@@ -336,7 +333,6 @@ function refreshDirectChat(){
 }
 directChatButton.onclick=()=>{
  if(!directEligible())return;
- // Explicit human action only; no persisted authorization.
  if(!confirm(directChatButton.title))return;
  directChatGrant=pending.directKey;
  $('send-model').click();
@@ -847,8 +843,7 @@ $('send-model').onclick=async()=>{
    {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
   busy=false;
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
-  // Validate append before clearing the pending preview. A failed append or
-  // failed state commit must keep the original message available.
+  // Validate before committing.
   const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
   finishAnswerProgress();
   const installed=installThread(next);

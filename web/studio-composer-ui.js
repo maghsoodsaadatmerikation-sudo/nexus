@@ -491,7 +491,7 @@ function refresh(){
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');
  attach.disabled=state.busy||state.attachmentLoading||state.archived;
- $('stop').hidden=!state.busy||state.answering;
+ $('stop').hidden=!state.busy||(state.answering&&window.NexusStudioFocus?.isFocused());
  heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response mode','روش پاسخ');
  box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
  selectLabel.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));

@@ -407,12 +407,10 @@ html.studio-focus-mode{
 .studio-masthead #studio-language-settings { max-width: 24rem; width: 100%; }
 .studio-masthead #studio-language-settings #language { width: 100%; }
 
-/* Native chat: bounded live preview and visible recovery, not an export. */
-#studio-outgoing-turn[hidden],#studio-answer-notice[hidden]{display:none!important}
+/* Live chat */
 #conversation-card[data-answering="true"] #request-review{display:none}
 #conversation-card[data-answering="true"] #message{opacity:.7}
-#studio-outgoing-turn,#model-stream-preview{overflow-wrap:anywhere;white-space:pre-wrap}
-#studio-outgoing-turn .body,#model-stream-preview .body{max-height:28vh;overflow:auto;white-space:pre-wrap}
+#studio-outgoing-turn .body,#model-stream-preview .body{max-height:28vh;overflow:auto}
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
 #messages .chat-answer-more[open]{display:block;margin:6px 0}
