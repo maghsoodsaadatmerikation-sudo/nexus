@@ -29,11 +29,13 @@ window.addEventListener('load',async()=>{
    configuration_id:streaming?streamFingerprint:fingerprint,provider_host:'synthetic.invalid',
    authority:'none',reply_receipt_version:1,...(streaming?{streaming:true}:{})
   });
+  if(address.includes('/studio-api/operator-readiness?'))return Response.json({}, {status:404});
   assert(address.endsWith(streaming?'/studio-api/respond-stream':'/studio-api/respond')&&
    options.method==='POST'&&options.credentials==='omit'&&options.redirect==='error'&&
    options.headers.authorization==='Bearer '+expectedToken,
    'only-explicit-consented-request-hits-synthetic-gateway');
   const body=JSON.parse(options.body);
+  if(body.messages.at(-1).content==='Follow-up in the same chat')assert(body.messages.some(m=>m.role==='assistant'&&m.content==='Synthetic inline reply')&&body.messages.some(m=>m.role==='user'&&m.content==='First real-shaped synthetic question'),'follow-up-includes-actual-history');
   assert(body.consent===true&&body.configuration_id===(streaming?streamFingerprint:fingerprint),
    'every-request-preserves-reviewed-fingerprint');
   calls++;

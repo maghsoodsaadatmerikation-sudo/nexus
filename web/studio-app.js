@@ -828,6 +828,7 @@ $('send-model').onclick=async()=>{
     if(preview.hidden){preview.hidden=false;preview.scrollIntoView({block:'nearest'})}
    }):await boundedJson(response);
   }
+  if(timedOut)throw Error('gateway-timeout');
   if(!current())return;
   if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==modelInfo?.model)throw Error('model-response');
   const gatewayReply=request.destination==='gateway';

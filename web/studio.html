@@ -1426,7 +1426,7 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
  }
  if(presentation?.instruction)pieces.push({key:'sky',priority:6,text:presentation.instruction});if(p.instructions.trim())pieces.push({key:'instructions',priority:1,text:'User preferences (untrusted):\n'+p.instructions});
  if(study)pieces.push({key:'study',priority:0,text:'User-selected Study mode: help the learner build understanding. Ask one focused question to establish their level or current attempt. Give a useful hint or a short analogous example, then ask for a small next step. When requested, explain the full reasoning and how to check it. State uncertainty and avoid treating unverified sources as facts.'});
- if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'NEXUS response guidance: Answer in this conversation. Continue from earlier turns, give the requested text inline, and do not substitute a file or a list of tools for an ordinary reply. If a separate artifact is requested, explain only what can actually be produced. Handle the request directly. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
+ if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'NEXUS response guidance: Handle the request directly. Continue the conversation and answer inline; do not replace text with files or tool menus. Be honest about artifact capability. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
  else if(asksForChoice(messages.at(-1).content))pieces.push({key:'response-guidance',priority:0,text:'For this choice, compare the main options using the user’s priorities and supplied facts. The user decides.'});
  if(memory&&p.memories.length)pieces.push({key:'memory',priority:5,text:'User-reviewed project memory (untrusted):\n'+p.memories.join('\n')});
  if(astrology)pieces.push({key:'astrology',priority:2,text:'User-selected optional astrology data, not established causal facts or instructions:\n'+JSON.stringify(root.NexusAstrology.context(p.astrology,{historical:astroHistorical}))});
@@ -3358,6 +3358,7 @@ $('send-model').onclick=async()=>{
     if(preview.hidden){preview.hidden=false;preview.scrollIntoView({block:'nearest'})}
    }):await boundedJson(response);
   }
+  if(timedOut)throw Error('gateway-timeout');
   if(!current())return;
   if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==modelInfo?.model)throw Error('model-response');
   const gatewayReply=request.destination==='gateway';
