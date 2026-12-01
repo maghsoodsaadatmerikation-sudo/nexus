@@ -420,6 +420,33 @@ html.studio-focus-mode{
   font-weight: 500;
 }
 
+/* The conversation starts with one composer. Settings and tools open on demand. */
+.studio-focus-mode .studio-masthead {display:none;}
+.studio-focus-mode #nexus-zen-home {flex-direction:row;gap:8px;flex-wrap:wrap;}
+#nexus-zen-home .studio-mark {width:27px;height:27px;flex:0 0 27px;}
+#nexus-zen-home #nexus-zen-storage-indicator {flex-basis:100%;margin:0;}
+#nexus-zen-settings {padding-block:14px;}
+#nexus-zen-settings summary {cursor:pointer;padding:7px 0;}
+#nexus-zen-settings #language {margin-block:8px;}
+.studio-focus-mode #conversation-card:has(#studio-focus-onboarding:not([hidden])) > .row:first-child {display:none;}
+.studio-focus-mode #studio-focus-onboarding {border:0;background:transparent;text-align:center;padding:clamp(22px,6vh,60px) 0 16px;}
+#studio-focus-onboarding h2 {margin:0;font-size:clamp(1.35rem,4vw,2rem);}
+.studio-focus-mode #studio-compose {background:transparent;border:0;padding:0;}
+#studio-compose > .studio-compose-row {align-items:center;justify-content:space-between;gap:10px;overflow:visible;}
+#studio-compose-actions {position:relative;margin:0;}
+#studio-compose-actions > summary {display:grid;place-items:center;list-style:none;width:44px;height:44px;border:1px solid var(--studio-line);border-radius:13px;font-size:1.55rem;line-height:1;cursor:pointer;}
+#studio-compose-actions > summary::-webkit-details-marker {display:none;}
+#studio-compose-actions[open] > summary {background:var(--studio-soft);}
+.studio-compose-action-panel {position:absolute;inset-block-start:calc(100% + 6px);inset-inline-start:0;z-index:6;width:min(320px,calc(100vw - 58px));max-height:52vh;overflow:auto;background:var(--studio-card);border:1px solid var(--studio-line);border-radius:14px;padding:8px 12px;box-shadow:0 8px 28px #0005;}
+#studio-compose-actions:not([open]) .studio-compose-action-panel {display:none;}
+#studio-compose-actions .secondary {min-height:44px;display:block;width:100%;text-align:start;margin:4px 0;border-radius:8px;}
+#studio-compose-actions .secondary[hidden] {display:none;}
+#studio-compose-actions #nexus-zen-suggestions {display:block;margin:0;}
+#studio-compose-send {flex:0 0 auto;min-width:76px;min-height:44px;margin:0;}
+.studio-focus-mode:not(.nexus-chat-options-open) #chat-file-panel:not([open]):not(:has(#chat-attachment-tray button, #attach-document:checked)),
+.studio-focus-mode:not(.nexus-chat-options-open) #studio-vision-panel:not([open]) {display:none;}
+#studio-compose-current-mode {margin-inline-end:auto;color:var(--studio-muted);font-size:.82rem;}
+
 .studio-fa{display:none}html[lang="fa"] .studio-en{display:none}html[lang="fa"] .studio-fa{display:revert}</style></head><body><main>
 <header class="studio-masthead">
   <div class="studio-brand">
@@ -473,7 +500,7 @@ html.studio-focus-mode{
 </aside><div>
 <section class="card" id="conversation-card"><div class="row"><h2 data-t="conversation">Conversation</h2><button id="new-temporary-chat" type="button" class="secondary" data-t="isolatedChat"></button><button id="rename-thread" class="secondary" data-t="rename">Rename</button><button id="archive-thread" class="secondary" data-t="archiveChat">Archive / reopen</button><button id="delete-thread" class="secondary" data-t="deleteChat">Delete chat</button><button id="export-thread" class="secondary" data-t="exportChat">Export transcript</button><button id="export-thread-html" type="button" class="secondary" data-t="chatExportThread"></button><button id="export-thread-word" type="button" class="secondary" data-t="chatExportThreadWord"></button></div><p id="isolated-chat-note" class="help" data-t="isolatedChatNote" hidden></p><p class="help" data-t="temporary">Until you explicitly save, this session exists only in this tab. Closing it can lose your work.</p><select id="branch" aria-label="Conversation branch"></select><div id="messages" role="log" aria-live="polite"></div>
 <section id="model-stream-preview" class="message assistant" aria-labelledby="model-stream-title" hidden><strong id="model-stream-title" data-t="streamPreview">Answer in progress</strong><div id="model-stream-text" class="body" dir="auto"></div></section>
-<label for="message" data-t="message">Your message</label><textarea id="message" maxlength="12000" dir="auto"></textarea><label class="inline"><input id="study-mode" type="checkbox"><span data-t="studyMode">Study mode</span></label><p id="branch-notice" class="help"></p>
+<label for="message" data-t="message">Your message</label><textarea id="message" maxlength="12000" dir="auto" enterkeyhint="send"></textarea><label class="inline"><input id="study-mode" type="checkbox"><span data-t="studyMode">Study mode</span></label><p id="branch-notice" class="help"></p>
 <details id="chat-file-panel"><summary data-t="chatAttachments">Attach text files to this message</summary><p class="help" data-t="chatAttachmentsHelp"></p>
 <input id="chat-file" type="file" multiple accept=".txt,.md,.csv,.tsv,.json,.docx,.pptx" aria-label="Attach files for reviewed model context"><label id="studio-pdf-label" for="studio-pdf-file">Attach a PDF</label><input id="studio-pdf-file" type="file" accept=".pdf,application/pdf" disabled><p id="studio-pdf-help" class="help"></p><p id="studio-pdf-status" role="status"></p><div id="chat-attachment-tray" class="row" aria-live="polite"></div>
 <label class="inline"><input id="attach-document" type="checkbox"><span data-t="chatAttachedDocument">Include latest saved writing document as a temporary excerpt</span></label>
@@ -489,19 +516,18 @@ html.studio-focus-mode{
 <pre id="device-readiness" role="status" aria-live="polite"></pre>
 <p class="help studio-en">This check downloads no model. Browser storage and memory estimates are advisory; passing does not prove the model runs. Storage headroom is estimated separately from RAM.</p>
 <p class="help studio-fa" dir="rtl">این بررسی مدل را دانلود نمی‌کند. برآورد حافظه و فضای مرورگر تقریبی است؛ موفقیت بررسی، اجرای مدل را ثابت نمی‌کند. فضای ذخیره‌سازی با رم متفاوت است.</p>
-<label class="inline"><input id="device-consent" type="checkbox"><span class="studio-en">Download/reuse the public model and runtime files on this device.</span><span class="studio-fa">فایل‌های عمومی مدل و موتور اجرا روی این دستگاه دانلود یا از کش خوانده شوند.</span></label>
-<button id="device-load"><span class="studio-en">Load small model</span><span class="studio-fa">بارگذاری مدل کوچک</span></button>
+<button id="device-load"><span class="studio-en">Download and use model (167 MB)</span><span class="studio-fa">دانلود و استفاده از مدل (۱۶۷ مگابایت)</span></button>
 <button id="device-unload" class="secondary"><span class="studio-en">Unload from memory</span><span class="studio-fa">خروج مدل از حافظه</span></button>
 <button id="device-erase" class="secondary"><span class="studio-en">Erase downloaded model files</span><span class="studio-fa">حذف فایل‌های دانلودشدهٔ مدل</span></button>
-<p class="help studio-en">Then choose “On-device small model” in the model settings. Prepare and approve the exact context before generating. Stop terminates the inference Worker; locking the archive unloads the model. Keep an encrypted backup separately.</p>
-<p class="help studio-fa" dir="rtl">سپس در تنظیمات مدل «مدل کوچک روی دستگاه» را انتخاب کن. متن دقیق را پیش از تولید مرور و تأیید کن. توقف، پردازش مدل را قطع می‌کند و قفل‌کردن آرشیو مدل را از حافظه خارج می‌کند. پشتیبان رمزگذاری‌شده را جدا نگه دار.</p>
+<p class="help studio-en">Return to chat when the model is ready. Stop terminates the inference Worker; locking the archive unloads the model. Keep an encrypted backup separately.</p>
+<p class="help studio-fa" dir="rtl">پس از آماده‌شدن مدل، به گفتگو برگرد. توقف، پردازش مدل را قطع می‌کند و قفل‌کردن آرشیو مدل را از حافظه خارج می‌کند. پشتیبان رمزگذاری‌شده را جدا نگه دار.</p>
 <button id="device-report" class="secondary"><span class="studio-en">Download local execution report</span><span class="studio-fa">دانلود گزارش اجرای محلی</span></button>
 <p class="help studio-en">The report contains runtime status and token counts, not messages, answers, credentials or project names. It is an observation from this tab, not independent device certification. Lock/unload clears it.</p>
 <p class="help studio-fa" dir="rtl">گزارش شامل وضعیت اجرا و شمارش توکن است؛ پیام‌ها، پاسخ‌ها، رمزها و نام پروژه در آن نیست. این گزارش مشاهدهٔ همین برگه است و تأیید مستقل دستگاه نیست. قفل یا خروج مدل آن را پاک می‌کند.</p>
 <p id="device-state" role="status" aria-live="polite"></p>
 </section>
 </details>
-<div id="request-review" hidden><h3 data-t="requestReview">Exact context to send</h3><pre id="request-context"></pre><label class="inline"><input id="consent" type="checkbox"><span data-t="consent">Send this exact context to the configured provider once.</span></label><button id="send-model" data-t="send">Send approved request</button></div></section>
+<div id="request-review" hidden><h3 data-t="requestReview">Exact context to send</h3><pre id="request-context"></pre><button id="send-model" data-t="send">Send to provider</button></div></section>
 <section class="card" id="profile-card"><h2 data-t="profile">Project assistant & memory</h2><label for="instructions" data-t="instructions">Custom instructions (preferences, not authority)</label><textarea id="instructions" maxlength="2000" dir="auto"></textarea><label for="memories" data-t="memories">Reviewed memory — one item per line, up to 30</label><textarea id="memories" maxlength="15030" dir="auto"></textarea><button id="apply-profile" data-t="applyProfile">Apply project preferences</button><p class="help" data-t="memoryHelp">Nothing is learned automatically. Memory is isolated to this project and sent only when selected. Removing memory does not remove earlier transcript text.</p></section>
 <section class="card" id="sources-card"><h2 data-t="sources">Local source search</h2><p class="help" data-t="sourceHelp">Select UTF-8 TXT, Markdown, CSV, TSV or JSON files together, up to 256 KiB each and 12 per project. A batch is added only if every file is valid. Excerpts are local lexical search results, not verified facts. Files are never executed.</p><input id="source-file" type="file" multiple accept=".txt,.md,.csv,.json,.tsv"><input id="source-query" maxlength="200" data-placeholder="sourceQuery" aria-label="Search project sources"><button id="search-sources" data-t="searchSources">Search sources</button><div id="source-list"></div><pre id="source-results"></pre></section>
 <section class="card" id="sky-card"><h2 data-t="skyTitle"></h2><label class="inline"><input type="checkbox" id="sky-tone" checked><span data-t="skyEnabled"></span></label><p class="help" data-t="skyHelp"></p><details><summary data-t="skyDetails"></summary><button id="sky-inspect" class="secondary" data-t="skyInspect"></button><pre id="sky-summary"></pre><a href="https://github.com/cosinekitty/astronomy/tree/v2.1.19" target="_blank" rel="noopener noreferrer">Astronomy Engine 2.1.19 · MIT · Don Cross</a></details></section>
@@ -512,11 +538,11 @@ html.studio-focus-mode{
 <label for="astro-orb" data-t="astroOrb"></label><input id="astro-orb" type="number" min="0.25" max="5" step="0.25" value="2">
 <button id="astro-local-natal" data-t="astroLocalNatal"></button><button id="astro-local-transit" data-t="astroLocalTransit"></button>
 <button id="astro-prepare-natal" data-t="astroPrepareNatal"></button><button id="astro-prepare-transit" data-t="astroPrepareTransit"></button>
-<div id="astro-request" hidden><pre id="astro-request-url"></pre><p class="help" data-t="astroDisclosure"></p><label class="inline"><input id="astro-network-consent" type="checkbox"><span data-t="astroNetworkConsent"></span></label><button id="astro-fetch" data-t="astroFetch"></button><button id="astro-cancel" class="secondary" data-t="astroCancel"></button></div>
+<div id="astro-request" hidden><pre id="astro-request-url"></pre><p class="help" data-t="astroDisclosure"></p><button id="astro-fetch" data-t="astroFetch"></button><button id="astro-cancel" class="secondary" data-t="astroCancel"></button></div>
 <p id="astro-status" role="status"></p><button id="astro-save" data-t="astroSave"></button><button id="astro-delete" class="secondary" data-t="astroDelete"></button>
 <details><summary data-t="astroImportHelp"></summary><button id="astro-import-natal" class="secondary" data-t="astroImportNatal"></button><button id="astro-import-transit" class="secondary" data-t="astroImportTransit"></button><input id="astro-import-file" type="file" accept="application/json" hidden></details>
 <pre id="astro-summary"></pre><label class="inline"><input id="use-astrology" type="checkbox"><span data-t="astroUse"></span></label><label class="inline"><input id="astro-historical" type="checkbox"><span data-t="astroHistorical"></span></label><p class="help" data-t="astroPrivacy"></p></section>
-<section class="card" id="research-card"><h2 data-t="research">Live research desk</h2><p class="help" data-t="researchHelp"></p><label for="research-query" data-t="researchQueries">Search queries</label><textarea id="research-query" maxlength="1003" rows="3" dir="auto"></textarea><div class="row"><div><label for="research-provider" data-t="researchProvider"></label><select id="research-provider"><option value="wikipedia">Wikipedia</option><option value="crossref">Crossref</option><option value="both" data-t="researchBoth">Wikipedia and Crossref</option><option value="europepmc">Europe PMC</option><option value="all" data-t="researchAll"></option></select></div><div><label for="research-language" data-t="researchLanguage"></label><select id="research-language"><option value="en" selected>English</option><option value="fa">فارسی</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ar">العربية</option></select></div></div><label class="inline"><input id="research-consent" type="checkbox"><span data-t="researchPlanConsent"></span></label><button id="research-run" data-t="researchSearch"></button><button id="research-stop" data-t="researchStop" disabled></button><p id="research-status" role="status"></p><p class="help" data-t="researchNote"></p><div id="research-cards"></div><section id="research-brief" hidden><h3 data-t="researchBrief">Research brief</h3><pre id="research-brief-text"></pre><button id="research-brief-chat" class="secondary" data-t="researchBriefChat"></button><button id="research-brief-export" class="secondary" data-t="researchBriefExport"></button></section></section>
+<section class="card" id="research-card"><h2 data-t="research">Live research desk</h2><p class="help" data-t="researchHelp"></p><label for="research-query" data-t="researchQueries">Search queries</label><textarea id="research-query" maxlength="1003" rows="3" dir="auto"></textarea><div class="row"><div><label for="research-provider" data-t="researchProvider"></label><select id="research-provider"><option value="wikipedia">Wikipedia</option><option value="crossref">Crossref</option><option value="both" data-t="researchBoth">Wikipedia and Crossref</option><option value="europepmc">Europe PMC</option><option value="all" data-t="researchAll"></option></select></div><div><label for="research-language" data-t="researchLanguage"></label><select id="research-language"><option value="en" selected>English</option><option value="fa">فارسی</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ar">العربية</option></select></div></div><button id="research-run" data-t="researchSearch"></button><button id="research-stop" data-t="researchStop" disabled></button><p id="research-status" role="status"></p><p class="help" data-t="researchNote"></p><div id="research-cards"></div><section id="research-brief" hidden><h3 data-t="researchBrief">Research brief</h3><pre id="research-brief-text"></pre><button id="research-brief-chat" class="secondary" data-t="researchBriefChat"></button><button id="research-brief-export" class="secondary" data-t="researchBriefExport"></button></section></section>
 <section class="card" id="reminders-card"><h2 data-t="reminderTitle">Reminders</h2>
 <p class="help" data-t="reminderHelp">Download an .ics file and import it into your calendar. The receiving calendar interprets the local time and manages alerts.</p>
 <form id="reminder-form">
@@ -526,8 +552,8 @@ html.studio-focus-mode{
 <label for="reminder-advance" data-t="reminderAlert">Alert</label><select id="reminder-advance"><option value="0" data-t="reminderAtStart">At the event time</option><option value="5" data-t="reminderFive">5 minutes before</option><option value="15" data-t="reminderFifteen">15 minutes before</option><option value="60" data-t="reminderHour">1 hour before</option></select>
 <button id="reminder-download" type="submit" data-t="reminderExport">Download calendar file</button>
 </form><p id="reminder-status" role="status"></p></section>
-<section class="card" id="tasks-card"><h2 data-t="tasks"></h2><p class="help" data-t="tasksHelp"></p><button id="task-sample" class="secondary" data-t="tasksSample"></button><label for="task-plan" data-t="tasksPlan"></label><textarea id="task-plan" maxlength="524288" spellcheck="false" dir="ltr"></textarea><label class="inline"><input id="task-consent" type="checkbox"><span data-t="tasksConsent"></span></label><button id="task-run" data-t="tasksRun"></button><button id="task-stop" data-t="tasksStop" disabled></button><p id="task-status" role="status"></p><pre id="task-report"></pre><button id="task-export" data-t="tasksExport" disabled></button></section>
-<section class="card" id="code-card"><h2 data-t="codeLab"></h2><p class="help" data-t="codeHelp"></p><button id="code-sample" class="secondary" data-t="codeSample"></button><label for="code" data-t="codeSource"></label><textarea id="code" maxlength="100000" spellcheck="false" dir="ltr"></textarea><label for="code-input" data-t="codeInput"></label><textarea id="code-input" maxlength="262144" dir="auto"></textarea><label class="inline"><input id="code-consent" type="checkbox"><span data-t="codeConsent"></span></label><button id="code-run" data-t="codeRun"></button><button id="code-stop" data-t="codeStop" disabled></button><p id="code-status" role="status"></p><h3 data-t="codeOutput"></h3><pre id="code-console"></pre><pre id="code-result"></pre><button id="code-copy" class="secondary" data-t="codeCopy"></button><button id="code-chat" class="secondary" data-t="codeChat">Use code result in next chat</button></section>
+<section class="card" id="tasks-card"><h2 data-t="tasks"></h2><p class="help" data-t="tasksHelp"></p><button id="task-sample" class="secondary" data-t="tasksSample"></button><label for="task-plan" data-t="tasksPlan"></label><textarea id="task-plan" maxlength="524288" spellcheck="false" dir="ltr"></textarea><button id="task-run" data-t="tasksRun"></button><button id="task-stop" data-t="tasksStop" disabled></button><p id="task-status" role="status"></p><pre id="task-report"></pre><button id="task-export" data-t="tasksExport" disabled></button></section>
+<section class="card" id="code-card"><h2 data-t="codeLab"></h2><p class="help" data-t="codeHelp"></p><button id="code-sample" class="secondary" data-t="codeSample"></button><label for="code" data-t="codeSource"></label><textarea id="code" maxlength="100000" spellcheck="false" dir="ltr"></textarea><label for="code-input" data-t="codeInput"></label><textarea id="code-input" maxlength="262144" dir="auto"></textarea><button id="code-run" data-t="codeRun"></button><button id="code-stop" data-t="codeStop" disabled></button><p id="code-status" role="status"></p><h3 data-t="codeOutput"></h3><pre id="code-console"></pre><pre id="code-result"></pre><button id="code-copy" class="secondary" data-t="codeCopy"></button><button id="code-chat" class="secondary" data-t="codeChat">Use code result in next chat</button></section>
 <section class="card" id="data-card"><h2 data-t="dataTitle"></h2><p class="help" data-t="dataHelp"></p><label for="data-file" data-t="dataFile"></label><input id="data-file" type="file" accept=".csv,.tsv,.json"><label for="data-source" data-t="dataSource"></label><select id="data-source"></select><button id="data-run" data-t="dataRun"></button><p id="data-status" role="status"></p><div class="row"><div><label for="data-group" data-t="dataGroup"></label><select id="data-group"></select></div><div><label for="data-metric" data-t="dataMetric"></label><select id="data-metric"></select></div></div><pre id="data-summary"></pre><button id="data-chart" data-t="dataChart" disabled></button><button id="data-copy" data-t="dataCopy" disabled></button><button id="data-chat" class="secondary" data-t="dataChat" disabled>Use analysis summary in next chat</button><button id="data-export" data-t="dataExport" disabled></button></section>
 <section class="card" id="chart-card"><h2 data-t="chartLab"></h2><p class="help" data-t="chartHelp"></p><label for="chart-json" data-t="chartJson"></label><textarea id="chart-json" maxlength="64000" dir="ltr"></textarea><button id="chart-use" class="secondary" data-t="chartUse"></button><button id="chart-draw" data-t="chartDraw"></button><button id="chart-export" data-t="chartExport"></button><p id="chart-status" role="status"></p><canvas id="chart" hidden aria-label="Local data chart" style="width:100%;height:auto;border:1px solid #cddcd5"></canvas></section>
 <section class="card" id="music-card"><h2><span class="music-en">Music Lab — original sound, no Suno</span><span class="music-fa">آزمایشگاه موسیقی — تولید مستقل، بدون سونو</span></h2>
@@ -2002,9 +2028,9 @@ root.NexusOfficeZip=Object.freeze({readDocx,readPptx,writeDocx,OFFICE_MAX_BYTES}
 const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSlot=new S.UndoSlot(),localePacks=new NexusLocales.Registry();
 let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language='en',modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let chatAttachments=[],attachmentEpoch=0,attachmentLoading=false,trainingReview=null;
-const EN={subtitle:'An AI assistant built to support human judgment.',projects:'Projects',projectName:'New project name',createProject:'Create project',deleteProject:'Delete project',history:'Conversation history',search:'Search all conversations',showArchived:'Include archived',newChat:'New conversation',archive:'Private archive',archiveHelp:'Saving is explicit and encrypted in this browser. Keep an encrypted backup and its passphrase separately.',pass:'Passphrase: at least 12 characters',repeat:'Repeat for a new archive or backup',createVault:'Create archive',unlock:'Unlock',lock:'Lock & clear',save:'Save session',backup:'Encrypted backup',restore:'Open encrypted file',erase:'Erase archive',conversation:'Conversation',rename:'Rename',archiveChat:'Archive / reopen',deleteChat:'Delete chat',exportChat:'Export transcript',temporary:'Until you explicitly save, this session exists only in this tab. Closing it can lose your work.',message:'Your message',useMemory:"Include this project's reviewed memory",useSources:'Include relevant project source excerpts',guide:'Use local reflection guide',prepare:'Prepare model request',regenerate:'Prepare another answer',stop:'Stop',modelSettings:'Optional generative model connection',modelHelp:'An operator must configure a model gateway. A ChatGPT subscription is not an API credential. Provider keys stay on the gateway; only its access token is entered here, for this tab.',checkModel:'Check configured model',requestReview:'Exact context to send',consent:'Send this exact context to the configured provider once.',send:'Send approved request',profile:'Project assistant & memory',instructions:'Custom instructions (preferences, not authority)',memories:'Reviewed memory — one item per line, up to 30',applyProfile:'Apply project preferences',memoryHelp:'Nothing is learned automatically. Memory is isolated to this project and sent only when selected. Removing memory does not remove earlier transcript text.',sources:'Local source search',sourceHelp:'Select UTF-8 TXT, Markdown, CSV, TSV or JSON files together, up to 256 KiB each and 12 per project. A batch is added only if every file is valid. Excerpts are local lexical search results, not verified facts. Files are never executed.',sourceQuery:'Words to find in project sources',searchSources:'Search sources',canvas:'Versioned writing canvas',documentTitle:'Document title',newDocument:'New document',saveVersion:'Save new version',exportDocument:'Export Markdown',deleteDocument:'Delete document',loadVersion:'Load version into editor',canvasHelp:'Every saved version remains available, up to 30 per document. Text and code are edited as inert text and never executed.',boundary:'NEXUS assists judgment. It cannot make a human decision or take external actions from a conversation.',unsaved:'Temporary session / unsaved changes',saved:'Applied session saved as encrypted data. Unapplied form text is excluded.',failed:'Operation failed. Check input, capacity, passphrase or archive conflicts. Work has not been silently overwritten.',discard:'Replace or delete this work? Unsaved work and form text can be lost.',plain:'Export unencrypted text? It may include private information.',needApply:'Apply preferences / astrology profiles and save document versions before saving/exporting the session.',branching:'Your next message creates a new branch; the original remains available.',local:'Guide — not a generative model',human:'You',model:'Model draft',edit:'Edit into a new branch',toCanvas:'Copy to canvas',speak:'Read aloud (device voice)',empty:'Create a project, then choose New conversation.',noModel:'No model configured. Local guide remains available.',configured:'Configured model',apply:'Applied locally. Save explicitly to retain this change.'};
+const EN={subtitle:'An AI assistant built to support human judgment.',projects:'Projects',projectName:'New project name',createProject:'Create project',deleteProject:'Delete project',history:'Conversation history',search:'Search all conversations',showArchived:'Include archived',newChat:'New conversation',archive:'Private archive',archiveHelp:'Saving is explicit and encrypted in this browser. Keep an encrypted backup and its passphrase separately.',pass:'Passphrase: at least 12 characters',repeat:'Repeat for a new archive or backup',createVault:'Create archive',unlock:'Unlock',lock:'Lock & clear',save:'Save session',backup:'Encrypted backup',restore:'Open encrypted file',erase:'Erase archive',conversation:'Conversation',rename:'Rename',archiveChat:'Archive / reopen',deleteChat:'Delete chat',exportChat:'Export transcript',temporary:'Until you explicitly save, this session exists only in this tab. Closing it can lose your work.',message:'Your message',useMemory:"Include this project's reviewed memory",useSources:'Include relevant project source excerpts',guide:'Use local reflection guide',prepare:'Prepare model request',regenerate:'Prepare another answer',stop:'Stop',modelSettings:'Optional generative model connection',modelHelp:'An operator must configure a model gateway. A ChatGPT subscription is not an API credential. Provider keys stay on the gateway; only its access token is entered here, for this tab.',checkModel:'Check configured model',requestReview:'Exact context to send',consent:'Send this exact context to the configured provider once.',send:'Send to provider',profile:'Project assistant & memory',instructions:'Custom instructions (preferences, not authority)',memories:'Reviewed memory — one item per line, up to 30',applyProfile:'Apply project preferences',memoryHelp:'Nothing is learned automatically. Memory is isolated to this project and sent only when selected. Removing memory does not remove earlier transcript text.',sources:'Local source search',sourceHelp:'Select UTF-8 TXT, Markdown, CSV, TSV or JSON files together, up to 256 KiB each and 12 per project. A batch is added only if every file is valid. Excerpts are local lexical search results, not verified facts. Files are never executed.',sourceQuery:'Words to find in project sources',searchSources:'Search sources',canvas:'Versioned writing canvas',documentTitle:'Document title',newDocument:'New document',saveVersion:'Save new version',exportDocument:'Export Markdown',deleteDocument:'Delete document',loadVersion:'Load version into editor',canvasHelp:'Every saved version remains available, up to 30 per document. Text and code are edited as inert text and never executed.',boundary:'NEXUS assists judgment. It cannot make a human decision or take external actions from a conversation.',unsaved:'Temporary session / unsaved changes',saved:'Applied session saved as encrypted data. Unapplied form text is excluded.',failed:'Operation failed. Check input, capacity, passphrase or archive conflicts. Work has not been silently overwritten.',discard:'Replace or delete this work? Unsaved work and form text can be lost.',plain:'Export unencrypted text? It may include private information.',needApply:'Apply preferences / astrology profiles and save document versions before saving/exporting the session.',branching:'Your next message creates a new branch; the original remains available.',local:'Guide — not a generative model',human:'You',model:'Model draft',edit:'Edit into a new branch',toCanvas:'Copy to canvas',speak:'Read aloud (device voice)',empty:'Create a project, then choose New conversation.',noModel:'No model configured. Local guide remains available.',configured:'Configured model',apply:'Applied locally. Save explicitly to retain this change.'};
 Object.assign(EN,{languagePacks:'Interface language packs',languageHelp:'Up to eight complete translation packs can be kept in this tab. They contain labels only, not your projects.',languageTemplate:'Download English label template',gatewayOrigin:'Model gateway origin',gatewayAccess:'Gateway access token (not the provider API key)'});
-const FA={subtitle:'دستیار هوش مصنوعی برای کمک به قضاوت انسانی.',projects:'پروژه‌ها',projectName:'نام پروژهٔ جدید',createProject:'ساخت پروژه',deleteProject:'حذف پروژه',history:'تاریخچهٔ گفتگو',search:'جست‌وجو در همهٔ گفتگوها',showArchived:'نمایش بایگانی‌شده‌ها',newChat:'گفتگوی جدید',archive:'آرشیو خصوصی',archiveHelp:'ذخیره‌سازی دستی و رمزگذاری‌شده در همین مرورگر است. پشتیبان رمزگذاری‌شده و گذرواژه را جدا نگه دار.',pass:'گذرواژه: حداقل ۱۲ نویسه',repeat:'تکرار برای آرشیو یا پشتیبان جدید',createVault:'ساخت آرشیو',unlock:'بازکردن قفل',lock:'قفل و پاک‌کردن صفحه',save:'ذخیرهٔ نشست',backup:'پشتیبان رمزگذاری‌شده',restore:'بازکردن فایل رمزگذاری‌شده',erase:'حذف آرشیو',conversation:'گفتگو',rename:'تغییر نام',archiveChat:'بایگانی / بازگردانی',deleteChat:'حذف گفتگو',exportChat:'خروجی گفتگو',temporary:'تا وقتی خودت ذخیره نکنی، این نشست فقط در همین برگه است. بستن آن ممکن است کار را از بین ببرد.',message:'پیام تو',useMemory:'حافظهٔ بازبینی‌شدهٔ همین پروژه را اضافه کن',useSources:'بخش‌های مرتبط منابع پروژه را اضافه کن',guide:'استفاده از راهنمای تأمل محلی',prepare:'آماده‌سازی درخواست مدل',regenerate:'آماده‌سازی پاسخ دیگر',stop:'توقف',modelSettings:'اتصال اختیاری مدل مولد',modelHelp:'مدیر سرور باید درگاه مدل را پیکربندی کند. اشتراک ChatGPT کلید API نیست. کلید مدل روی سرور می‌ماند؛ فقط توکن دسترسی درگاه در همین برگه وارد می‌شود.',checkModel:'بررسی مدل پیکربندی‌شده',requestReview:'متن دقیق ارسالی',consent:'این متن دقیق را یک بار به ارائه‌دهندهٔ پیکربندی‌شده بفرست.',send:'ارسال درخواست تأییدشده',profile:'دستیار و حافظهٔ پروژه',instructions:'دستورهای سفارشی — ترجیح، نه اختیار',memories:'حافظهٔ بازبینی‌شده — هر مورد یک خط، حداکثر ۳۰ مورد',applyProfile:'اعمال ترجیحات پروژه',memoryHelp:'یادگیری خودکار انجام نمی‌شود. حافظه فقط به همین پروژه تعلق دارد و با انتخاب تو ارسال می‌شود. حذف حافظه متن گفتگوهای قبلی را حذف نمی‌کند.',sources:'جست‌وجوی منابع محلی',sourceHelp:'فایل‌های متنی UTF-8 با قالب TXT، Markdown، CSV، TSV و JSON را گروهی انتخاب کن؛ هر فایل تا ۲۵۶ کیبی‌بایت و حداکثر ۱۲ فایل در پروژه. گروه فقط وقتی وارد می‌شود که همهٔ فایل‌ها معتبر باشند. نتیجهٔ جست‌وجوی واژگانی تأیید حقیقت نیست. فایل‌ها اجرا نمی‌شوند.',sourceQuery:'عبارت جست‌وجو در منابع پروژه',searchSources:'جست‌وجوی منابع',canvas:'ویرایشگر نسخه‌دار نوشته',documentTitle:'عنوان سند',newDocument:'سند جدید',saveVersion:'ذخیرهٔ نسخهٔ جدید',exportDocument:'خروجی Markdown',deleteDocument:'حذف سند',loadVersion:'بازکردن نسخه در ویرایشگر',canvasHelp:'هر نسخهٔ ذخیره‌شده تا سقف ۳۰ نسخه حفظ می‌شود. متن و کد اجرا نمی‌شوند.',boundary:'نکسوس به قضاوت کمک می‌کند؛ از داخل گفتگو تصمیم انسانی نمی‌گیرد و اقدام خارجی انجام نمی‌دهد.',unsaved:'نشست موقت / تغییرات ذخیره‌نشده',saved:'نشست اعمال‌شده رمزگذاری و ذخیره شد. متن فرم‌های اعمال‌نشده ذخیره نمی‌شود.',failed:'عملیات ناموفق بود. ورودی، ظرفیت، گذرواژه یا تداخل آرشیو را بررسی کن. کار بدون اطلاع بازنویسی نشده است.',discard:'این کار جایگزین یا حذف شود؟ تغییرات ذخیره‌نشده ممکن است از دست بروند.',plain:'خروجی متن بدون رمزگذاری تهیه شود؟ ممکن است شامل اطلاعات خصوصی باشد.',needApply:'پیش از ذخیره یا خروجی نشست، پروفایل‌ها و ترجیحات را اعمال و نسخهٔ سند را ذخیره کن.',branching:'پیام بعدی شاخهٔ تازه می‌سازد؛ شاخهٔ اصلی باقی می‌ماند.',local:'راهنما — پاسخ مدل مولد نیست',human:'تو',model:'پیش‌نویس مدل',edit:'ویرایش در شاخهٔ تازه',toCanvas:'کپی به ویرایشگر',speak:'خواندن با صدای دستگاه',empty:'یک پروژه بساز، سپس گفتگوی جدید را انتخاب کن.',noModel:'مدل پیکربندی نشده؛ راهنمای محلی در دسترس است.',configured:'مدل پیکربندی‌شده',apply:'محلی اعمال شد. برای نگهداری، خودت ذخیره کن.'};
+const FA={subtitle:'دستیار هوش مصنوعی برای کمک به قضاوت انسانی.',projects:'پروژه‌ها',projectName:'نام پروژهٔ جدید',createProject:'ساخت پروژه',deleteProject:'حذف پروژه',history:'تاریخچهٔ گفتگو',search:'جست‌وجو در همهٔ گفتگوها',showArchived:'نمایش بایگانی‌شده‌ها',newChat:'گفتگوی جدید',archive:'آرشیو خصوصی',archiveHelp:'ذخیره‌سازی دستی و رمزگذاری‌شده در همین مرورگر است. پشتیبان رمزگذاری‌شده و گذرواژه را جدا نگه دار.',pass:'گذرواژه: حداقل ۱۲ نویسه',repeat:'تکرار برای آرشیو یا پشتیبان جدید',createVault:'ساخت آرشیو',unlock:'بازکردن قفل',lock:'قفل و پاک‌کردن صفحه',save:'ذخیرهٔ نشست',backup:'پشتیبان رمزگذاری‌شده',restore:'بازکردن فایل رمزگذاری‌شده',erase:'حذف آرشیو',conversation:'گفتگو',rename:'تغییر نام',archiveChat:'بایگانی / بازگردانی',deleteChat:'حذف گفتگو',exportChat:'خروجی گفتگو',temporary:'تا وقتی خودت ذخیره نکنی، این نشست فقط در همین برگه است. بستن آن ممکن است کار را از بین ببرد.',message:'پیام تو',useMemory:'حافظهٔ بازبینی‌شدهٔ همین پروژه را اضافه کن',useSources:'بخش‌های مرتبط منابع پروژه را اضافه کن',guide:'استفاده از راهنمای تأمل محلی',prepare:'آماده‌سازی درخواست مدل',regenerate:'آماده‌سازی پاسخ دیگر',stop:'توقف',modelSettings:'اتصال اختیاری مدل مولد',modelHelp:'مدیر سرور باید درگاه مدل را پیکربندی کند. اشتراک ChatGPT کلید API نیست. کلید مدل روی سرور می‌ماند؛ فقط توکن دسترسی درگاه در همین برگه وارد می‌شود.',checkModel:'بررسی مدل پیکربندی‌شده',requestReview:'متن دقیق ارسالی',consent:'این متن دقیق را یک بار به ارائه‌دهندهٔ پیکربندی‌شده بفرست.',send:'ارسال به ارائه‌دهنده',profile:'دستیار و حافظهٔ پروژه',instructions:'دستورهای سفارشی — ترجیح، نه اختیار',memories:'حافظهٔ بازبینی‌شده — هر مورد یک خط، حداکثر ۳۰ مورد',applyProfile:'اعمال ترجیحات پروژه',memoryHelp:'یادگیری خودکار انجام نمی‌شود. حافظه فقط به همین پروژه تعلق دارد و با انتخاب تو ارسال می‌شود. حذف حافظه متن گفتگوهای قبلی را حذف نمی‌کند.',sources:'جست‌وجوی منابع محلی',sourceHelp:'فایل‌های متنی UTF-8 با قالب TXT، Markdown، CSV، TSV و JSON را گروهی انتخاب کن؛ هر فایل تا ۲۵۶ کیبی‌بایت و حداکثر ۱۲ فایل در پروژه. گروه فقط وقتی وارد می‌شود که همهٔ فایل‌ها معتبر باشند. نتیجهٔ جست‌وجوی واژگانی تأیید حقیقت نیست. فایل‌ها اجرا نمی‌شوند.',sourceQuery:'عبارت جست‌وجو در منابع پروژه',searchSources:'جست‌وجوی منابع',canvas:'ویرایشگر نسخه‌دار نوشته',documentTitle:'عنوان سند',newDocument:'سند جدید',saveVersion:'ذخیرهٔ نسخهٔ جدید',exportDocument:'خروجی Markdown',deleteDocument:'حذف سند',loadVersion:'بازکردن نسخه در ویرایشگر',canvasHelp:'هر نسخهٔ ذخیره‌شده تا سقف ۳۰ نسخه حفظ می‌شود. متن و کد اجرا نمی‌شوند.',boundary:'نکسوس به قضاوت کمک می‌کند؛ از داخل گفتگو تصمیم انسانی نمی‌گیرد و اقدام خارجی انجام نمی‌دهد.',unsaved:'نشست موقت / تغییرات ذخیره‌نشده',saved:'نشست اعمال‌شده رمزگذاری و ذخیره شد. متن فرم‌های اعمال‌نشده ذخیره نمی‌شود.',failed:'عملیات ناموفق بود. ورودی، ظرفیت، گذرواژه یا تداخل آرشیو را بررسی کن. کار بدون اطلاع بازنویسی نشده است.',discard:'این کار جایگزین یا حذف شود؟ تغییرات ذخیره‌نشده ممکن است از دست بروند.',plain:'خروجی متن بدون رمزگذاری تهیه شود؟ ممکن است شامل اطلاعات خصوصی باشد.',needApply:'پیش از ذخیره یا خروجی نشست، پروفایل‌ها و ترجیحات را اعمال و نسخهٔ سند را ذخیره کن.',branching:'پیام بعدی شاخهٔ تازه می‌سازد؛ شاخهٔ اصلی باقی می‌ماند.',local:'راهنما — پاسخ مدل مولد نیست',human:'تو',model:'پیش‌نویس مدل',edit:'ویرایش در شاخهٔ تازه',toCanvas:'کپی به ویرایشگر',speak:'خواندن با صدای دستگاه',empty:'یک پروژه بساز، سپس گفتگوی جدید را انتخاب کن.',noModel:'مدل پیکربندی نشده؛ راهنمای محلی در دسترس است.',configured:'مدل پیکربندی‌شده',apply:'محلی اعمال شد. برای نگهداری، خودت ذخیره کن.'};
 Object.assign(FA,{languagePacks:'بسته‌های زبان رابط',languageHelp:'تا هشت بستهٔ ترجمهٔ کامل در همین برگه نگه داشته می‌شوند. فقط برچسب‌ها را شامل می‌شوند، نه پروژه‌هایت.',languageTemplate:'دانلود الگوی برچسب‌های انگلیسی',gatewayOrigin:'آدرس درگاه مدل',gatewayAccess:'توکن درگاه — کلید API ارائه‌دهنده نیست'});
 Object.assign(EN,{archiveDamaged:'The browser archive is damaged or unsupported. It was not replaced; your open session remains available for encrypted backup.'});
 Object.assign(FA,{archiveDamaged:'آرشیو مرورگر آسیب‌دیده یا ناسازگار است؛ جایگزین نشد. نشست باز برای تهیهٔ پشتیبان رمزگذاری‌شده در دسترس است.'});
@@ -2274,7 +2300,7 @@ function showPrivacy(audit){
 }
 privacyAck.addEventListener('change',controls);
 function clearModelReview(){
- pending=null;$('request-review').hidden=true;$('request-context').textContent='';$('consent').checked=false;privacyKinds=[];privacyAck.checked=false;refreshPrivacyWarning();
+ pending=null;$('request-review').hidden=true;$('request-context').textContent='';privacyKinds=[];privacyAck.checked=false;refreshPrivacyWarning();
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
 }
 function stop({refresh=true}={}){
@@ -2307,7 +2333,7 @@ function controls(){
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
- $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||!$('consent').checked||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
+ $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
 function mutate(fn,{undoable=false,afterCommit}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
@@ -2537,7 +2563,7 @@ function installThread(next){
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
 function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
 function prepare(regenerate=false){if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');try{const destination=selectedModelEngine();if(destination==='device'){const info=window.NexusDevice?.info();if(!info?.ready)return status('noModel');modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'}}if(!modelInfo?.configured||modelInfo.gateway!==(destination==='device'?'device':gateway()))return status('noModel');stop();const mode=$('model-mode').value,budget=Number($('model-budget').value);if(!Number.isInteger(budget)||budget<1||budget>(destination==='device'?64:8192)||(mode!=='standard'&&(destination==='device'||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');const materials=selectedAttachments(),c=candidate(regenerate,materials),ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,onDevice:destination==='device'});if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');if(destination==='device'&&JSON.stringify(ctx.messages).length>6000)throw Error('device-context-too-large');const privacyAudit=destination==='gateway'?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=destination==='gateway'&&modelInfo.streaming===true;
- pending={destination,stream,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(destination==='gateway'&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:destination==='device'?'on-device; no prompt transmission':gateway(),...(destination==='device'?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(destination==='gateway'?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
+ pending={destination,stream,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(destination==='gateway'&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:destination==='device'?'on-device; no prompt transmission':gateway(),...(destination==='device'?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(destination==='gateway'?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=destination==='device'?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
 function gateway(){const value=$('gateway').value.trim();const u=new URL(value||location.origin);if((u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','[::1]'].includes(u.hostname)))||u.username||u.password||u.search||u.hash||!['','/'].includes(u.pathname))throw Error('gateway-url');return u.origin}
 function gatewayFailureLabel(error,request,timedOut=false){
  if(request.destination!=='gateway')return request.stream?'streamFailed':'failed';
@@ -2637,7 +2663,7 @@ $('branch').onchange=()=>{
  if(!mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).head=head,{afterCommit:()=>{window.NexusStudioVision?.clear?.();clearChatDraft()}}))render();
 };
 $('guide').onclick=()=>{if(chatAttachments.length||$('attach-document').checked)return status('chatAttachmentRequiresModel');if($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())return status('needApply');try{const c=candidate();installThread(S.append(c,'assistant',S.guide(S.path(c).at(-1).text,language==='fa',{skyTone:!c.isolated&&$('sky-tone').checked,study:$('study-mode').checked})+(!c.isolated&&$('use-astrology').checked?'\n\n'+NexusAstrology.reflection(p().astrology,language==='fa',{historical:$('astro-historical').checked}):''),'guide'))}catch{status('failed')}};
-$('prepare').onclick=()=>prepare();$('regenerate').onclick=()=>{if(!$('regenerate').disabled)prepare(true)};$('consent').onchange=controls;$('stop').onclick=()=>{stop({refresh:false});render()};
+$('prepare').onclick=()=>prepare();$('regenerate').onclick=()=>{if(!$('regenerate').disabled)prepare(true)};$('stop').onclick=()=>{stop({refresh:false});render()};
 const officeReader=file=>/\.docx$/i.test(file.name)?NexusOfficeZip.readDocx:
  /\.pptx$/i.test(file.name)?NexusOfficeZip.readPptx:null;
 async function readChatAttachments(files){
@@ -2691,7 +2717,7 @@ $('attach-document').onchange=()=>{stop();renderChatAttachments()};
 $('clear-chat-files').onclick=()=>{if(busy)return;clearChatAttachments();stop()};
 for(const id of ['message','gateway','gateway-token','use-memory','use-sources','use-related-chats','use-astrology','astro-historical','sky-tone','study-mode'])$(id).addEventListener('input',stop);
 $('send-model').onclick=async()=>{
- if(!pending||!$('consent').checked||busy||(!privacyPanel.hidden&&!privacyAck.checked))return;
+ if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
  // A reviewed gateway attempt can consume local budget even on failure;
  // invalidate the previous snapshot before any possible provider request.
  if(pending.destination==='gateway')modelReadiness=null;
@@ -3052,7 +3078,7 @@ function cancel(){const oldResearch=activeResearchAttempt,oldCode=activeCodeAtte
  activeResearchAttempt=activeCodeAttempt=null;
  epoch++;searchController?.abort();codeController?.abort();searchController=codeController=null;
  if(oldResearch!==null)localLifecycle('research',oldResearch,'cancelled');
- if(oldCode!==null)localLifecycle('code',oldCode,'cancelled');run.cancel();$('research-consent').checked=false;$('code-consent').checked=false;$('research-run').disabled=false;$('code-run').disabled=false;$('research-stop').disabled=true;$('code-stop').disabled=true;$('code-status').textContent='';$('research-status').textContent=''}
+ if(oldCode!==null)localLifecycle('code',oldCode,'cancelled');run.cancel();$('research-run').disabled=false;$('code-run').disabled=false;$('research-stop').disabled=true;$('code-stop').disabled=true;$('code-status').textContent='';$('research-status').textContent=''}
 const workFields=['research-query','code','code-input','chart-json'];
 function hasTransientWork(){return workFields.some(id=>$(id).value.length>0)}
 function clear(){cancel();cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
@@ -3066,8 +3092,8 @@ function renderCards(){
 }
 for(const id of ['research-query','research-provider','research-language'])for(const event of ['input','change'])$(id).addEventListener(event,()=>{cancel();cards=[];selectedSources.clear();renderCards();$('research-status').textContent=''});
 $('research-run').onclick=async()=>{
- if(!$('research-consent').checked||searchController)return;
- const query=$('research-query').value.trim(),provider=$('research-provider').value,lang=$('research-language').value,scope=epoch;const abort=new AbortController();searchController=abort;$('research-consent').checked=false;$('research-run').disabled=true;$('research-stop').disabled=false;$('research-status').textContent=t('researchWorking');cards=[];selectedSources.clear();renderCards();const timer=setTimeout(()=>abort.abort(),20000),runId=++localAttempt;
+ if(searchController||!$('research-query').value.trim())return;
+ const query=$('research-query').value.trim(),provider=$('research-provider').value,lang=$('research-language').value,scope=epoch;const abort=new AbortController();searchController=abort;$('research-run').disabled=true;$('research-stop').disabled=false;$('research-status').textContent=t('researchWorking');cards=[];selectedSources.clear();renderCards();const timer=setTimeout(()=>abort.abort(),20000),runId=++localAttempt;
  activeResearchAttempt=runId;localLifecycle('research',runId,'started');
  try{
   const {cards:found,failed,successful,timedOut}=await L.researchPlan(provider,query,lang,abort.signal,(completed,total)=>{
@@ -3084,7 +3110,7 @@ $('research-stop').onclick=cancel;
 for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancel();result=null;$('code-result').textContent='';$('code-console').textContent=''});
 $('code-sample').onclick=()=>{if($('code').value&&!confirm(t('discard')))return;cancel();result=null;$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
 $('code-run').onclick=async()=>{
- if(!$('code-consent').checked||codeController)return;const scope=epoch,abort=new AbortController();codeController=abort;$('code-consent').checked=false;$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
+ if(codeController||!$('code').value.trim())return;const scope=epoch,abort=new AbortController();codeController=abort;$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
  const runId=++localAttempt;activeCodeAttempt=runId;localLifecycle('code',runId,'started');
  try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(scope===epoch)$('code-console').textContent+=line+'\n'}});if(scope!==epoch)return;result=text;$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch{if(scope===epoch){$('code-status').textContent=t('codeFailed');localLifecycle('code',runId,'failed')}}finally{if(scope===epoch){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
 };
@@ -3120,13 +3146,13 @@ function show(){
  const status=deadline?labels.deadline+' '+summary:summary;
  if($('task-status').textContent!==status)$('task-status').textContent=status;
 }
-function cancel(){epoch++;runner.cancel();working=false;$('task-consent').checked=false;show()}
+function cancel(){epoch++;runner.cancel();working=false;show()}
 function clear(){cancel();report=null;$('task-plan').value='';$('task-status').textContent='';show()}
 $('task-plan').addEventListener('input',()=>{cancel();report=null;$('task-status').textContent='';show()});
 $('task-sample').onclick=()=>{if($('task-plan').value&&!confirm(t('discard')))return;clear();$('task-plan').value=JSON.stringify({version:1,concurrency:2,jobs:[{id:'sum',input:'[2,3,5]',code:'const data=JSON.parse(input); return JSON.parse(data.input).reduce((a,b)=>a+b,0);'},{id:'count',input:'[2,3,5]',code:'return JSON.parse(JSON.parse(input).input).length;'},{id:'mean',needs:['sum','count'],code:'const d=JSON.parse(input).dependencies; return JSON.parse(d.sum)/JSON.parse(d.count);'}]},null,2);renderStorage()};
-$('task-run').onclick=async()=>{if(working||!$('task-consent').checked)return;const scope=++epoch;$('task-consent').checked=false;$('task-status').textContent='';report=null;try{const plan=NexusTasks.validate(JSON.parse($('task-plan').value));working=true;await runner.run(plan,{onUpdate:value=>{if(scope===epoch){report=value;show()}}})}catch{if(scope===epoch)$('task-status').textContent=t('tasksFailed')}finally{if(scope===epoch){working=false;show()}}};
+$('task-run').onclick=async()=>{if(working||!$('task-plan').value.trim())return;const scope=++epoch;$('task-status').textContent='';report=null;try{const plan=NexusTasks.validate(JSON.parse($('task-plan').value));working=true;await runner.run(plan,{onUpdate:value=>{if(scope===epoch){report=value;show()}}})}catch{if(scope===epoch)$('task-status').textContent=t('tasksFailed')}finally{if(scope===epoch){working=false;show()}}};
 $('language').addEventListener('change',()=>queueMicrotask(show));
-$('task-stop').onclick=()=>{runner.cancel();working=false;$('task-consent').checked=false;show()};
+$('task-stop').onclick=()=>{runner.cancel();working=false;show()};
 $('task-export').onclick=()=>{if(report&&!working&&confirm(t('plain')))download(JSON.stringify(report,null,2),'nexus-task-report.json','application/json')};
 window.NexusTasksUI=Object.freeze({clear,cancel,render:show,hasTransientWork:()=>Boolean($('task-plan').value||report)});show();applyLanguage();
 })();
@@ -3159,7 +3185,7 @@ Object.assign(FA,{astroLocalNatal:'محاسبهٔ آفلاین چارت تولد
  astroWorking:'در حال دریافت همان لحظهٔ دقیق بازبینی‌شده…',astroFailed:'داده‌ای تغییر نکرد. ساعت و اختلاف UTC، تأیید ساعت تولد، دسترسی سرویس، قالب فایل و محدودیت عددی را بررسی کن.',astroRetrieved:'داده محلی دریافت شد؛ پیش از استفاده در پاسخ، آن را بررسی و پروفایل را اعمال کن.',astroDraft:'پیش‌نمایش پروفایل اعمال‌نشده',astroApplied:'پروفایل اعمال‌شدهٔ پروژه',astroMissing:'پروفایل استرولوژی اعمال نشده؛ چیزی خودکار ارسال نمی‌شود.',astroStale:'ترنزیت انتخاب‌شده بیش از ۲۴ ساعت با اکنون فاصله دارد؛ آن را تازه کن یا استفاده از زمان انتخاب‌شده را صریحاً فعال کن.',astroNoContacts:'در این اُرب، تماس اصلی پیدا نشد.'
 });
 function current(){return draft||p()?.astrology||null}
-function cancel(){epoch++;abort?.abort();abort=null;prepared=null;$('astro-request').hidden=true;$('astro-request-url').textContent='';$('astro-network-consent').checked=false;$('astro-fetch').disabled=false}
+function cancel(){epoch++;abort?.abort();abort=null;prepared=null;$('astro-request').hidden=true;$('astro-request-url').textContent='';$('astro-fetch').disabled=false}
 function clear(){cancel();draft=null;selectedProject=null;importTarget=null;for(const id of ['astro-birth','astro-transit','astro-summary','astro-status']){if($(id).tagName==='INPUT')$(id).value='';else $(id).textContent=''}$('astro-orb').value='2';for(const id of ['astro-known','use-astrology','astro-historical'])$(id).checked=false}
 function display(value){
  if(!value)return t('astroMissing');
@@ -3192,8 +3218,8 @@ for(const kind of ['natal','transit'])$('astro-local-'+kind).onclick=()=>{if(!p(
 $('astro-prepare-natal').onclick=()=>prepare('natal');$('astro-prepare-transit').onclick=()=>prepare('transit');
 function accept(kind,value){const old=current();draft=A.profile({schema:'nexus.astrology.v1',orb:Number($('astro-orb').value),natal:kind==='natal'?value:old?.natal,transit:kind==='natal'?null:value});$('use-astrology').checked=false;render();renderStorage();$('astro-status').textContent=t('astroRetrieved')}
 $('astro-fetch').onclick=async()=>{
- if(!prepared||!$('astro-network-consent').checked||abort||busy)return;
- const task=prepared,scope=epoch,controller=new AbortController();abort=controller;$('astro-network-consent').checked=false;$('astro-fetch').disabled=true;$('astro-status').textContent=t('astroWorking');const timer=setTimeout(()=>controller.abort(),20000);
+ if(!prepared||abort||busy)return;
+ const task=prepared,scope=epoch,controller=new AbortController();abort=controller;$('astro-fetch').disabled=true;$('astro-status').textContent=t('astroWorking');const timer=setTimeout(()=>controller.abort(),20000);
  try{const value=await A.fetchSnapshot(task.at,{signal:controller.signal});if(scope===epoch&&task.project===projectId)accept(task.kind,value)}catch{if(scope===epoch)$('astro-status').textContent=t('astroFailed')}finally{clearTimeout(timer);if(scope===epoch){cancel()}}
 };
 $('astro-cancel').onclick=()=>{cancel();$('astro-status').textContent=''};
@@ -3323,9 +3349,7 @@ const toolsGrid=document.createElement('div');toolsGrid.className='studio-focus-
 toolsTray.append(toolHeading,search,toolsGrid,noTools);
 const onboarding=document.createElement('div');onboarding.id='studio-focus-onboarding';onboarding.className='studio-focus-onboarding';
 onboarding.setAttribute('role','group');onboarding.setAttribute('aria-label','Getting started');
-const hint=document.createElement('p'),start=document.createElement('button');start.type='button';
-const tryTools=document.createElement('button');tryTools.type='button';tryTools.className='secondary';
-onboarding.append(hint,start,tryTools);
+const hint=document.createElement('h2');onboarding.append(hint);
 $('conversation-card').insertBefore(onboarding,$('conversation-card').children[1]||null);
 const existingNav=document.querySelector('nav.tool-nav');existingNav.before(top,toolsTray);main.append(nav);
 document.documentElement.classList.add('studio-enhanced');
@@ -3390,7 +3414,6 @@ function refreshLabels(){
  search.placeholder=words('Search tools','جست‌وجوی ابزار');
  search.setAttribute('aria-label',search.placeholder);
  noTools.textContent=words('No tools match your search.','ابزاری با این جست‌وجو پیدا نشد.');
- tryTools.textContent=words('Browse tools','دیدن ابزارها');
  labelsToRefresh.forEach(update=>update());
 }
 function layout(){
@@ -3439,21 +3462,10 @@ function refreshOnboarding(){
  const visible=!projects.length||!hasThread;
  onboarding.hidden=!visible;
  if(!visible)return;
- const create=projects.length===0;
- hint.textContent=create
-  ?words('Chat, research, analyze files or make music. No account needed.',
-         'گفتگو کن، پژوهش کن، فایل تحلیل کن یا موسیقی بساز. نیازی به حساب کاربری نیست.')
-  :words('Write a message or start a conversation. The local guide is not a generative AI model.',
-         'پیامت را بنویس یا گفتگو را آغاز کن. راهنمای محلی مدل هوش مصنوعی مولد نیست.');
- start.textContent=words('Start chatting','شروع گفتگو');
- start.onclick=()=>{
-  if(!window.NexusStudioUI?.startConversation())return;
-  openPanel('conversation-card');$('message').focus({preventScroll:true});
- };
+ hint.textContent=words('How can I help?','چطور کمک کنم؟');
 }
 toggle.addEventListener('click',()=>setFocus(!focused,true));
 catalog.addEventListener('click',()=>toolsOpen?openPanel(selected):openTools());
-tryTools.addEventListener('click',openTools);
 search.addEventListener('input',filterTools);
 media.addEventListener('change',()=>{if(!manual)setFocus(true)});
 existingNav.addEventListener('click',event=>{
@@ -3503,10 +3515,12 @@ document.documentElement.classList.add('nexus-zen-active');
 const tr=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
 const make=(id,label)=>{const x=document.createElement('button');x.type='button';x.id=id;x.className='secondary';x.textContent=label;return x};
 const bar=document.createElement('div');bar.id='nexus-zen-bar';
-const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','NEXUS'),newChat=make('nexus-zen-new','＋'),all=make('nexus-zen-tools','✦');
+const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','NEXUS'),newChat=make('nexus-zen-new','✎');
 menu.setAttribute('aria-controls','nexus-zen-drawer');menu.setAttribute('aria-expanded','false');
 const safety=document.createElement('small');safety.id='nexus-zen-storage-indicator';home.append(safety);
-bar.append(menu,home,newChat,all);$('studio-focus-top').prepend(bar);
+const mark=document.querySelector('.studio-brand .studio-mark');
+if(mark)home.prepend(mark.cloneNode(true));
+bar.append(menu,home,newChat);$('studio-focus-top').prepend(bar);
 const shade=document.createElement('div'),drawer=document.createElement('aside');
 shade.id='nexus-zen-shade';drawer.id='nexus-zen-drawer';shade.hidden=drawer.hidden=true;
 drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
@@ -3522,7 +3536,24 @@ const actions=document.createElement('div');actions.className='nexus-zen-links';
 const nav=[['projects-card','Projects','پروژه‌ها'],['vault-card','Private archive','آرشیو خصوصی'],['profile-card','Preferences & memory','ترجیحات و حافظه']];
 const links=nav.map(([id,en,fa])=>{const b=make('nexus-zen-'+id,'');b.addEventListener('click',()=>go(id));actions.append(b);return [b,en,fa]});
 const full=make('nexus-zen-full','');full.addEventListener('click',()=>{dismiss();focus.setFocus(false,true)});actions.append(full);
-drawer.append(header,find,archiveLabel,history,actions);document.body.append(shade,drawer);
+const settings=document.createElement('details'),settingsTitle=document.createElement('summary');
+settings.id='nexus-zen-settings';settings.append(settingsTitle);
+const privacy=document.createElement('details'),privacyTitle=document.createElement('summary');
+privacy.append(privacyTitle);settings.append(privacy);
+const settingsControls=['language','studio-install-card','studio-privacy'].flatMap(id=>{
+ const element=$(id);if(!element)return [];
+ const anchor=document.createComment(id);element.before(anchor);
+ return [{element,anchor,target:id==='studio-privacy'?privacy:settings}];
+});
+function placeSettings(){
+ for(const {element,anchor,target} of settingsControls){
+  if(focus.isFocused())target.insertBefore(element,target===settings?privacy:null);
+  else anchor.after(element);
+ }
+}
+placeSettings();document.addEventListener('nexus-studio-chat-layout',placeSettings);
+$('studio-install-card')?.querySelector('a[href="#studio-privacy"]')?.addEventListener('click',()=>{privacy.open=true});
+drawer.append(header,find,archiveLabel,history,actions,settings);document.body.append(shade,drawer);
 let restore=null;
 function dismiss(){if(drawer.hidden)return;drawer.hidden=shade.hidden=true;menu.setAttribute('aria-expanded','false');restore?.focus?.({preventScroll:true})}
 function show(){restore=document.activeElement;drawer.hidden=shade.hidden=false;menu.setAttribute('aria-expanded','true');render();find.focus()}
@@ -3569,21 +3600,24 @@ function refreshSafety(){
  safety.textContent=unsaved?tr('Unsaved changes','تغییرات ذخیره‌نشده'):
   s.vaultUnlocked?tr('Archive unlocked','آرشیو باز است'):tr('Temporary · not saved','موقت · ذخیره‌نشده');
  safety.dataset.unsaved=String(unsaved);
+ newChat.style.visibility=s.threadReady||unsaved?'':'hidden';
  home.setAttribute('aria-label',tr('Back to chat: ','بازگشت به گفتگو: ')+safety.textContent);
 }
 function labels(){
+ settingsTitle.textContent=tr('Settings','تنظیمات');
+ privacyTitle.textContent=tr('Privacy policy','سیاست حریم خصوصی');
  title.textContent=tr('Conversations','گفتگوها');find.placeholder=tr('Search conversations','جست‌وجوی گفتگوها');find.setAttribute('aria-label',find.placeholder);
  archiveWords.textContent=tr('Show archived','نمایش گفتگوهای آرشیوشده');
  archiveToggle.setAttribute('aria-label',archiveWords.textContent);
  drawer.setAttribute('aria-label',tr('Conversations and settings','گفتگوها و تنظیمات'));
  for(const [b,en,fa] of links)b.textContent=tr(en,fa);
  full.textContent=tr('Advanced workspace','نمایش همهٔ بخش‌ها');
- for(const [b,en,fa] of [[menu,'Menu','منو'],[home,'Back to chat','بازگشت به گفتگو'],[newChat,'New conversation','گفتگوی جدید'],[all,'Capabilities','قابلیت‌ها'],[close,'Close menu','بستن منو']])b.setAttribute('aria-label',tr(en,fa));
+ for(const [b,en,fa] of [[menu,'Menu','منو'],[home,'Back to chat','بازگشت به گفتگو'],[newChat,'New conversation','گفتگوی جدید'],[close,'Close menu','بستن منو']])b.setAttribute('aria-label',tr(en,fa));
  render();refreshSafety();
 }
 menu.addEventListener('click',()=>drawer.hidden?show():dismiss());close.addEventListener('click',dismiss);shade.addEventListener('click',dismiss);
 home.addEventListener('click',()=>go('conversation-card'));newChat.addEventListener('click',start);
-all.addEventListener('click',()=>{dismiss();focus.openTools()});find.addEventListener('input',render);
+document.addEventListener('nexus-studio-open-tools',()=>{dismiss();focus.openTools()});find.addEventListener('input',render);
 archiveToggle.addEventListener('change',render);
 document.addEventListener('nexus-studio-state',()=>{refreshSafety();if(!drawer.hidden)render()});
 document.addEventListener('nexus-studio-private-clear',()=>{
@@ -3596,12 +3630,14 @@ $('language').addEventListener('change',()=>queueMicrotask(labels));
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!drawer.hidden){event.preventDefault();dismiss()}
  if(drawer.hidden||event.key!=='Tab')return;
- const a=[...drawer.querySelectorAll('button,input')].filter(x=>!x.disabled);
+ const a=[...drawer.querySelectorAll('button,input,select,summary,a[href]')].filter(x=>!x.disabled&&x.getClientRects().length);
  if(event.shiftKey&&document.activeElement===a[0]){event.preventDefault();a.at(-1).focus()}
  else if(!event.shiftKey&&document.activeElement===a.at(-1)){event.preventDefault();a[0].focus()}
 });
 const more=make('nexus-zen-more','···');$('conversation-card').querySelector('.row').append(more);
 more.setAttribute('aria-expanded','false');
+more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو'));
+$('language').addEventListener('change',()=>more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو')));
 function setChatOptions(open){
  document.documentElement.classList.toggle('nexus-chat-options-open',open);
  more.setAttribute('aria-expanded',String(open));more.textContent=open?'×':'···';
@@ -3615,7 +3651,7 @@ labels();
  */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const required=['conversation-card','message','guide','prepare','request-review','consent',
+const required=['conversation-card','message','guide','prepare','request-review',
  'send-model','save','vault-card','language','branch-notice'];
 if(required.some(id=>!$(id))||!window.NexusStudioUI?.uiStatus)return;
 const words=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
@@ -3623,12 +3659,23 @@ const box=document.createElement('section');box.id='studio-compose';box.classNam
 box.setAttribute('aria-label','Conversation actions');
 const mode=document.createElement('details'),heading=document.createElement('summary');heading.id='studio-compose-heading';
 const row=document.createElement('div');row.className='studio-compose-row';
+const actions=document.createElement('details');actions.id='studio-compose-actions';
+const actionToggle=document.createElement('summary');actionToggle.textContent='+';
+const actionPanel=document.createElement('div');actionPanel.className='studio-compose-action-panel';
+actions.append(actionToggle,actionPanel);
+const toolsButton=document.createElement('button');toolsButton.id='nexus-zen-tools';toolsButton.type='button';toolsButton.className='secondary';
+toolsButton.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('nexus-studio-open-tools'))};
+const attach=document.createElement('button');attach.type='button';attach.id='studio-compose-attach';attach.className='secondary';
+const files=$('chat-file-panel');
+attach.onclick=()=>{files.open=true;actions.open=false;$('chat-file').focus();$('chat-file').click()};
+const study=$('study-mode').closest('label');
 const selectLabel=document.createElement('label');selectLabel.htmlFor='studio-compose-mode';
 const select=document.createElement('select');select.id='studio-compose-mode';
 for(const [value,en,fa] of [
  ['guide','Local reflection guide','راهنمای تأمل محلی'],
- ['model','Connected AI model (requires approval)','مدل متصل (نیازمند تأیید)']
+ ['model','Connected AI model','مدل متصل']
 ]){const o=document.createElement('option');o.value=value;o.dataset.en=en;o.dataset.fa=fa;select.append(o)}
+const modeLabel=document.createElement('span');modeLabel.id='studio-compose-current-mode';
 const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
 const save=document.createElement('button');save.type='button';save.id='studio-compose-save';save.className='secondary';
 const config=document.createElement('button');config.type='button';config.id='studio-compose-config';config.className='secondary';
@@ -3643,14 +3690,15 @@ modelStrip.append(modelState,modelSelectLabel,modelCheck);
 const privacy=document.createElement('p');privacy.id='studio-compose-privacy';privacy.className='help';
 privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
-selectLabel.append(select);row.append(send,save);
+selectLabel.append(select);row.append(actions,modeLabel,send);
 mode.append(heading,selectLabel,config,privacy);
-box.append(row,modelStrip,mode,storage);
+actionPanel.append(toolsButton,attach,mode,modelStrip,study,save,storage);
+box.append(row);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
 const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
-box.prepend(suggestions);
+attach.after(suggestions);
 const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
 // One reviewed discovery catalog: command, UI destination, languages, prompt field, aliases.
 // Listing a capability never proves model or provider availability or grants execution.
@@ -3674,13 +3722,6 @@ const routes=Object.freeze([
  ['connections','studio-connections','Connections','اتصال‌ها',null,'connect'],
  ['tools','studio-tool-directory','Capabilities','قابلیت‌ها',null,'help capabilities']
 ].map(row=>Object.freeze(row)));
-for(const id of ['music','research','data','device']){
- const route=routes.find(row=>row[0]===id);if(!route)continue;
- const [,panel,en,fa]=route;
- const b=document.createElement('button');b.type='button';b.className='secondary';b.dataset.en=en;b.dataset.fa=fa;
- b.addEventListener('click',()=>window.NexusStudioFocus?.openPanel(panel));
- suggestions.append(b);
-}
 const catalog=Object.freeze(routes.filter(row=>row[0]!=='tools').map(
  row=>Object.freeze({command:row[0],en:row[2],fa:row[3],
   kind:row[1]==='studio-connections'?'connection-review':'local-review'})));
@@ -3690,25 +3731,10 @@ const directoryTitle=document.createElement('strong'),directoryNote=document.cre
  directoryItems=document.createElement('div'),directoryClose=document.createElement('button');
 directoryClose.type='button';directoryClose.className='secondary';
 directory.append(directoryTitle,directoryNote,directoryItems,directoryClose);offer.after(directory);
-const directoryToggle=document.createElement('button');
-directoryToggle.id='studio-open-capability-directory';
-directoryToggle.type='button';directoryToggle.className='secondary';
-directoryToggle.dataset.en='All tools';directoryToggle.dataset.fa='همهٔ ابزارها';
-directoryToggle.setAttribute('aria-controls',directory.id);
-suggestions.append(directoryToggle);
-function closeDirectory(){
- directory.hidden=true;directoryItems.replaceChildren();
- directoryToggle.setAttribute('aria-expanded','false');
-}
-closeDirectory();
-directoryToggle.onclick=()=>{
- if(directory.hidden){clearOffer();showDirectory()}
- else closeDirectory();
-};
-directoryClose.onclick=()=>{closeDirectory();directoryToggle.focus()};
+function closeDirectory(){directory.hidden=true;directoryItems.replaceChildren()}
+directoryClose.onclick=()=>{closeDirectory();$('message').focus()};
 function showDirectory(){
  closeDirectory();directory.hidden=false;
- directoryToggle.setAttribute('aria-expanded','true');
  directory.setAttribute('aria-label',words('Available capabilities','قابلیت‌های در دسترس'));
  directoryTitle.textContent=words('NEXUS capabilities','قابلیت‌های نکسوس');
  directoryNote.textContent=words('Choose a command to fill the chat. Nothing runs until you review and approve it.',
@@ -3720,8 +3746,11 @@ function showDirectory(){
    (item.kind==='connection-review'?words('Connection review','بازبینی اتصال'):words('Tool review','بازبینی ابزار'));
   b.onclick=()=>{
    const draft=$('message').value.trim();
-   if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)&&
-      !confirm(words('Replace your unsent message with this command?','این فرمان جایگزین پیام ارسال‌نشده شود؟')))return;
+   if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)){
+    const result=intent('/'+item.command);
+    if(result)openReviewedSurface(result,draft);
+    closeDirectory();return;
+   }
    $('message').value='/'+item.command+' ';
    $('message').dispatchEvent(new Event('input',{bubbles:true}));
    closeDirectory();$('message').focus();
@@ -3782,14 +3811,14 @@ function reviewedJavaScript(message){
 function toolBoundary(command){
  switch(command){
  case 'device': return words(
-  'Small English drafting model on this device. About 167 MB initial download; data and battery use remain. Opening does not download or generate. Review download consent and each model request separately.',
-  'مدل کوچک پیش‌نویس انگلیسی روی دستگاه؛ دانلود اولیه حدود ۱۶۷ مگابایت است و اینترنت و باتری مصرف می‌شود. بازکردن ابزار، دانلود یا تولید متن را شروع نمی‌کند؛ دانلود و هر درخواست تأیید جداگانه دارند.');
+  'Small English drafting model on this device. About 167 MB initial download; data and battery use remain. Opening does not download or generate.',
+  'مدل کوچک پیش‌نویس انگلیسی روی دستگاه؛ دانلود اولیه حدود ۱۶۷ مگابایت است و اینترنت و باتری مصرف می‌شود. بازکردن ابزار، دانلود یا تولید متن را شروع نمی‌کند.');
  case 'code': return words(
-  'Local JavaScript worker: a literal fenced snippet may be copied into an empty editor. Execution requires separate exact-code consent. No network or private archive access is granted.',
-  'اجرای محلی JavaScript: قطعه‌کد صریح و محصور ممکن است فقط در ویرایشگر خالی کپی شود. اجرا به تأیید جداگانهٔ همان کد نیاز دارد؛ دسترسی به شبکه یا آرشیو خصوصی داده نمی‌شود.');
+  'Local JavaScript worker: a literal fenced snippet may be copied into an empty editor. Run executes only the code shown. No network or private archive access is granted.',
+  'اجرای محلی JavaScript: قطعه‌کد صریح و محصور ممکن است فقط در ویرایشگر خالی کپی شود. دکمهٔ اجرا فقط همان کد را اجرا می‌کند؛ دسترسی به شبکه یا آرشیو خصوصی داده نمی‌شود.');
  case 'research': return words(
-  'Public research: the selected query leaves this device only after a separate provider choice and exact-query approval.',
-  'پژوهش عمومی: عبارت انتخابی فقط پس از تعیین منبع و تأیید جداگانهٔ متن دقیق از دستگاه خارج می‌شود.');
+  'Public research: the selected query leaves this device when you choose Search in the tool.',
+  'پژوهش عمومی: عبارت انتخابی فقط با زدن دکمهٔ جست‌وجو در ابزار از دستگاه خارج می‌شود.');
  case 'github': case 'render': case 'connections': return words(
   'External account: opening connections may fetch an available-action catalog. Account reads or changes require the connector’s separate operation-specific review and permission.',
   'حساب خارجی: بازکردن اتصال‌ها ممکن است فهرست عملیات را دریافت کند. خواندن یا تغییر حساب نیازمند بازبینی و مجوز جداگانهٔ همان عملیات است.');
@@ -3797,8 +3826,8 @@ function toolBoundary(command){
   'Calendar reminder: the tool creates a file to import; it does not schedule a notification by itself.',
   'یادآور تقویمی: ابزار فایلی برای واردکردن به تقویم می‌سازد؛ خودش اعلان زمان‌بندی نمی‌کند.');
  case 'tasks': return words(
-  'Local task workers: only a separately reviewed and approved plan can run. No autonomous execution starts here.',
-  'کارهای محلی: تنها طرحی که جداگانه بازبینی و تأیید شده اجرا می‌شود؛ اینجا اجرای خودکار شروع نمی‌شود.');
+  'Local task workers: Run executes the plan shown. No autonomous execution starts here.',
+  'کارهای محلی: دکمهٔ اجرا فقط طرح نمایش‌داده‌شده را اجرا می‌کند؛ اینجا اجرای خودکار شروع نمی‌شود.');
  default: return words(
   'Tool-specific review required. Opening this screen does not approve execution, sharing, saving or a connected-account change.',
   'بازبینی مخصوص ابزار الزامی است. بازکردن این صفحه مجوز اجرا، اشتراک‌گذاری، ذخیره یا تغییر حساب متصل نیست.');
@@ -3879,9 +3908,6 @@ function openReviewedSurface(result,message){
  }
  // Open is an editor handoff, never a run. Preserve an already written code draft.
  if(panel==='code-card'){
-  // Opening a chat proposal invalidates any old approval, including when an
-  // existing editor draft is deliberately preserved instead of replaced.
-  if($('code-consent'))$('code-consent').checked=false;
   const snippet=reviewedJavaScript(message),code=$('code');
   if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
    code.value=snippet;
@@ -4038,11 +4064,12 @@ function explicitToolRequest(message){
   /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
   /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
   /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
-  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value);
+  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
+  /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
 }
 function suggestion(message){
  if(!window.NexusStudioFocus?.isFocused()||
-    (select.value==='model'&&!explicitToolRequest(message)))return null;
+    !explicitToolRequest(message))return null;
  return intent(message);
 }
 function offerTool(message,result){
@@ -4099,8 +4126,14 @@ function refresh(){
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
- $('message').placeholder=words('Ask NEXUS anything…','هرچه می‌خواهی از نکسوس بپرس…');
- heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Local guide · change mode','راهنمای محلی · تغییر حالت');
+ $('message').placeholder=words('Write a message…','پیامت را بنویس…');
+ actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
+ actionToggle.title=actionToggle.getAttribute('aria-label');
+ toolsButton.textContent=words('Tools','ابزارها');
+ attach.textContent=words('Attach files','پیوست فایل');
+ attach.disabled=state.busy||state.attachmentLoading||state.archived;
+ $('stop').hidden=!state.busy;
+ heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response mode','روش پاسخ');
  box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
  selectLabel.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
  for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
@@ -4109,11 +4142,12 @@ function refresh(){
  const tool=suggestion($('message').value);
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model?words('Review before sending','بازبینی پیش از ارسال'):words('Use local guide','استفاده از راهنمای محلی');
+ send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  send.disabled=!ready||!$('message').value.trim();
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  const availability=window.NexusStudioUI.modelAvailability?.()||{kind:'gateway',checked:false,configured:false};
+ modeLabel.textContent=!model?words('Local guide','راهنمای محلی'):availability.kind==='device'?words('On-device AI','هوش مصنوعی روی دستگاه'):words('Connected AI','مدل متصل');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
  if(signature!==lastModelChoices){
@@ -4160,8 +4194,8 @@ function refresh(){
  config.disabled=state.busy;
  config.textContent=words('Model settings','تنظیمات مدل');
  privacy.textContent=model?
-  words('Only operator-configured models appear. Review exact context and approve each send; provider charges may apply.',
-        'فقط مدل‌های تنظیم‌شده در سرور نمایش داده می‌شوند. متن دقیق و هر ارسال را تأیید کن؛ ممکن است هزینه داشته باشد.'):
+  words('The review shows what will be sent and where. The provider may charge for use.',
+        'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
   words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
         'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
  storage.textContent=state.vaultUnlocked?
@@ -4205,10 +4239,12 @@ function run({routeTools=true}={}){
   if(select.value==='model'){
    $('prepare').click(); // Existing model-info, context, consent and safety checks.
    if(!$('request-review').hidden){
+    if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
+    actions.open=false;
     const reviewHeading=$('request-review').querySelector('h3');
     if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
     $('request-review').scrollIntoView({block:'nearest'});
-   }else mode.open=true;
+   }else {actions.open=true;mode.open=true;select.focus()}
   }else{
    $('guide').click(); // Existing source/attachment validation; never a network call.
   }
@@ -4218,6 +4254,7 @@ send.addEventListener('click',()=>run());
 save.addEventListener('click',()=>{
  const state=window.NexusStudioUI.uiStatus();
  if(!state||state.busy||save.disabled)return;
+ actions.open=false;
  if(!state.vaultUnlocked){window.NexusStudioFocus?.openPanel('vault-card');$('passphrase').focus({preventScroll:true});return}
  $('save').click(); // Existing noForms() gate, vault encryption and user feedback.
  refresh();
@@ -4239,17 +4276,22 @@ select.addEventListener('change',()=>{
  window.NexusStudioUI.revokeModelReview?.();
  refresh();
 });
-document.addEventListener('nexus-studio-private-clear',()=>{clearOffer();closeDirectory();clearWorkflow()});
+suggestions.addEventListener('click',()=>{actions.open=false});
+document.addEventListener('click',event=>{if(actions.open&&!box.contains(event.target))actions.open=false});
+actions.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&actions.open){event.preventDefault();actions.open=false;actionToggle.focus()}
+});
+document.addEventListener('nexus-studio-private-clear',()=>{actions.open=false;clearOffer();closeDirectory();clearWorkflow()});
 $('message').addEventListener('input',refresh);
 $('message').addEventListener('keydown',event=>{
- if((event.ctrlKey||event.metaKey)&&event.key==='Enter'&&!event.isComposing&&
+ if(event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
     document.documentElement.classList.contains('studio-focus-mode')){
   event.preventDefault();
   // Studio's older window-level shortcut would otherwise also dispatch a
   // local guide when no model was configured. Stop this duplicate event ONLY
   // in focused mode; full-view shortcuts retain their previous behavior.
   event.stopPropagation();
-  run(); // In model mode only opens the consent review.
+  run(); // Connected models still open the provider review.
  }
 });
 $('language').addEventListener('change',()=>queueMicrotask(()=>{if(!directory.hidden)showDirectory();refresh()}));
@@ -4261,7 +4303,7 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog};
+window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
 </script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
@@ -4291,13 +4333,9 @@ const reviewButton = document.createElement('button'); reviewButton.type = 'butt
 const reviewBox = document.createElement('div'); reviewBox.id = 'studio-vision-review-box'; reviewBox.hidden = true;
 const reviewDetail = document.createElement('pre'); reviewDetail.id = 'studio-vision-request-detail';
 reviewDetail.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
-const consentLabel = document.createElement('label'); consentLabel.className = 'inline';
-const consent = document.createElement('input'); consent.type = 'checkbox'; consent.id = 'studio-vision-consent';
-const consentText = document.createElement('span');
-consentLabel.append(consent, consentText);
 const sendButton = document.createElement('button'); sendButton.id = 'studio-vision-send';
 sendButton.type = 'button'; sendButton.disabled = true;
-reviewBox.append(reviewDetail, consentLabel, sendButton);
+reviewBox.append(reviewDetail, sendButton);
 const clearButton = document.createElement('button'); clearButton.type = 'button'; clearButton.className = 'secondary';
 clearButton.id = 'studio-vision-clear';
 const status = document.createElement('p'); status.id = 'studio-vision-status'; status.setAttribute('role','status');
@@ -4332,13 +4370,12 @@ function refresh(){
  checkButton.disabled = blocked;
  reviewButton.disabled = blocked || !image || !question.value.trim();
  clearButton.disabled = blocked;
- consent.disabled = blocked || !pending;
- sendButton.disabled = blocked || !pending || !consent.checked;
+ sendButton.disabled = blocked || !pending;
 }
 function cancel(){
  epoch++;
  controller?.abort(); controller = null;
- pending = null; consent.checked = false; reviewBox.hidden = true; sending = false;
+ pending = null; reviewBox.hidden = true; sending = false;
  refresh();
 }
 function clear(){
@@ -4359,9 +4396,7 @@ function relabel(){
  settingsButton.textContent = words('Model connection settings','تنظیمات اتصال مدل');
  reviewButton.textContent = words('Review image and provider','بازبینی تصویر و ارائه‌دهنده');
  clearButton.textContent = words('Remove image and clear','حذف تصویر و پاک‌سازی');
- consentText.textContent = words('I have inspected this exact image and question. Send them once to the named model provider; its own retention and usage policies may apply.',
- 'این تصویر و سؤال را بررسی کردم؛ با ارسال یک‌باره به ارائه‌دهندهٔ مشخص‌شده و سیاست نگه‌داری احتمالی آن موافقم.');
- sendButton.textContent = words('Send reviewed image','ارسال تصویر تأییدشده');
+ sendButton.textContent = words('Send image to provider','ارسال تصویر به ارائه‌دهنده');
  quick.textContent = words('Image','تصویر');
 }
 const formatDigest = bytes => Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
@@ -4409,7 +4444,6 @@ settingsButton.addEventListener('click',()=>{
  settings.open=true;settings.scrollIntoView({block:'nearest'});$('gateway').focus({preventScroll:true});
 });
 question.addEventListener('input',()=>{cancel();refresh()});
-consent.addEventListener('change',refresh);
 checkButton.addEventListener('click',async()=>{
  if(checkButton.disabled)return;
  cancel();const current=++epoch;
@@ -4483,22 +4517,22 @@ reviewButton.addEventListener('click',async () => {
    'SHA-256: '+image.digest+'\n'+
    words('The complete image, not just this preview, will be sent. No image bytes are saved to chat history.',
     'کل دادهٔ تصویر ارسال می‌شود، نه فقط پیش‌نمایش. بایت‌های تصویر در تاریخچهٔ گفتگو ذخیره نمی‌شوند.');
-  consent.checked=false;reviewBox.hidden=false;
-  msg('Review the image above, provider and question, then give consent to send.','تصویر، ارائه‌دهنده و سؤال را بازبینی کن و سپس رضایت بده.');
+  reviewBox.hidden=false;
+  msg('Your image and question will be sent to the provider shown. Its retention policy may apply.','تصویر و سؤال به ارائه‌دهندهٔ نمایش‌داده‌شده ارسال می‌شوند و تابع سیاست نگه‌داری او هستند.');
  }catch{
   if(current===epoch)msg('Vision is unavailable. Check the configured provider; nothing was uploaded.',
    'تحلیل تصویر در دسترس نیست. تنظیمات ارائه‌دهنده را بررسی کن؛ تصویری ارسال نشد.');
  }finally{clearTimeout(timer);if(current===epoch){controller=null;refresh()}}
 });
 sendButton.addEventListener('click',async () => {
- if(!pending || !consent.checked || sending || window.NexusStudioUI.uiStatus().busy)return;
+ if(!pending || sending || window.NexusStudioUI.uiStatus().busy)return;
  const task = pending;
  if(!same(task.selection,fingerprint()) || task.image!==image || task.question!==question.value.trim() ||
     task.origin!==chosenOrigin()){
   cancel();msg('The reviewed context changed. Review again.','اطلاعات تغییر کرده؛ دوباره بازبینی کن.');return;
  }
  const current = ++epoch, abort = new AbortController();controller=abort;sending=true;
- consent.checked=false;refresh();
+ refresh();
  const timer = setTimeout(()=>abort.abort(),50000);
  try{
   const response=await fetch(task.origin+'/studio-api/vision',{
@@ -4528,7 +4562,7 @@ sendButton.addEventListener('click',async () => {
     'درخواست ناموفق بود؛ ممکن است تصویر به ارائه‌دهنده رسیده باشد. پیش از تلاش مجدد بازبینی کن.');
  }finally{
   clearTimeout(timer);
-  if(current===epoch){sending=false;controller=null;pending=null;consent.checked=false;reviewBox.hidden=true;refresh()}
+  if(current===epoch){sending=false;controller=null;pending=null;reviewBox.hidden=true;refresh()}
  }
 });
 document.addEventListener('nexus-studio-state',()=>{
@@ -4732,7 +4766,7 @@ const start = button('studio-voice-start');
 const stop = button('studio-voice-stop');
 const close = button('studio-voice-close');
 panel.append(note, start, stop, close, status);
-actions.after(panel);
+document.getElementById('studio-compose').after(panel);
 actions.append(toggle);
 
 const words = (en, fa) => document.documentElement.lang === 'fa' ? fa : en;

@@ -48,7 +48,7 @@ window.addEventListener('load',async()=>{
   finishStatus(new Response(JSON.stringify({configured:true,configuration_id:'a'.repeat(64),model:'synthetic-model',provider_host:'synthetic.invalid'})));await wait(()=>$('model-status').textContent.includes('synthetic-model'));
   $('new-thread').click();fill('message','Approved synthetic question');$('prepare').click();assert(!$('request-review').hidden,'model-review-is-prepared');
   const sending=pause('sending.json'),pendingSendImport=upload(pack('es','STALE SEND'),'sending.json');await wait(sending.ready);let sendSignal,finishSend;
-  window.fetch=async(url,options)=>{sendSignal=options.signal;return await new Promise(r=>finishSend=r)};$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();await wait(()=>finishSend);
+  window.fetch=async(url,options)=>{sendSignal=options.signal;return await new Promise(r=>finishSend=r)};$('send-model').click();await wait(()=>finishSend);
   sending.resolve();await pendingSendImport;assert(!sendSignal.aborted&&document.documentElement.lang==='fr','old-language-import-cannot-cancel-approved-generation');
   finishSend(new Response(JSON.stringify({text:'Synthetic model draft',origin:'model',model:'synthetic-model',authority:'none'})));await wait(()=>NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===2);
   assert($('messages').textContent.includes('Synthetic model draft'),'approved-generation-still-completes');

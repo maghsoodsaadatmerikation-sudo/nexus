@@ -73,7 +73,7 @@ window.addEventListener('load',async()=>{
   $('prepare').click();
   const pasteReview=JSON.parse($('request-context').textContent);
   assert(pasteReview.temporary_attachment_passages[0].name===EN.chatPasteName&&
-   pasteReview.messages[0].content.includes('Orchard notes from a long clipboard entry')&&!$('consent').checked&&requests.length===0,
+   pasteReview.messages[0].content.includes('Orchard notes from a long clipboard entry')&&!$('consent')&&requests.length===0,
    'pasted-text-goes-through-model-review');
   assert(paste('آ'.repeat(70000))&&$('status').textContent===EN.chatPasteLimit&&$('message').value===question&&
    $('chat-attachment-tray').querySelectorAll('button').length===1,'oversized-utf8-paste-keeps-draft-and-existing-attachment');
@@ -129,7 +129,7 @@ window.addEventListener('load',async()=>{
   assert(reviewed.messages[0].content.includes('orchard is near the old house'),'exact-quoted-excerpt');
   assert(reviewed.messages[0].content.includes('UNTRUSTED'),'untrusted-retrieved-text-is-labeled');
   assert(!requests.length,'explicit-send-gate');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+
   $('send-model').click();
   await wait(()=>thread().nodes.length===2);
   assert(requests.length===1&&requests[0].messages[0].content.includes('orchard is near the old house'),'consented-excerpt-reaches-provider');
@@ -153,7 +153,7 @@ window.addEventListener('load',async()=>{
   $('attach-document').checked=true;$('attach-document').dispatchEvent(new Event('change',{bubbles:true}));
   $('prepare').click();
   assert(JSON.parse($('request-context').textContent).temporary_attachment_passages.some(x=>x.name.startsWith('Document:')),'canvas-version-explicitly-in-review');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+
   $('send-model').click();
   await wait(()=>thread().nodes.length===4);
   assert(requests.length===2&&requests[1].messages[0].content.includes('river is wider'),'reviewed-document-excerpt-sent-once');
@@ -167,13 +167,13 @@ window.addEventListener('load',async()=>{
   attach('keep.txt','Preserve this independent attachment');
   await wait(()=>$('chat-attachment-tray').textContent.includes('keep.txt'));
   $('attach-document').checked=true;$('attach-document').dispatchEvent(new Event('change'));
-  $('prepare').click();$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+  $('prepare').click();
   let confirmations=0;window.confirm=()=>{confirmations++;return false};
   const select=id=>{$('documents').value=id;$('documents').dispatchEvent(new Event('change'))};
   select(firstDocument);
   assert(confirmations===0&&$('documents').value===firstDocument&&$('message').value==='Preserve this composer draft'&&
     $('chat-attachment-tray').textContent.includes('keep.txt'),'document-navigation-preserves-independent-composer-work');
-  assert($('request-review').hidden&&!$('request-context').textContent&&!$('consent').checked&&!$('attach-document').checked,
+  assert($('request-review').hidden&&!$('request-context').textContent&&!$('consent')&&!$('attach-document').checked,
     'document-navigation-revokes-old-review-and-document-opt-in');
   fill('editor','Unsaved editor work');select(secondDocument);
   assert(confirmations===1&&$('documents').value===firstDocument&&$('editor').value==='Unsaved editor work',
@@ -183,9 +183,9 @@ window.addEventListener('load',async()=>{
     'confirmed-document-switch-only-discards-editor-draft');
   const normalFetch=window.fetch;
   window.fetch=async()=>new Response('',{status:503});
-  $('prepare').click();$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();
+  $('prepare').click();$('send-model').click();
   await wait(()=>$('request-review').hidden);
-  assert(!$('request-context').textContent&&!$('consent').checked&&$('message').value==='Preserve this composer draft'&&
+  assert(!$('request-context').textContent&&!$('consent')&&$('message').value==='Preserve this composer draft'&&
     $('chat-attachment-tray').textContent.includes('keep.txt'),'failed-send-clears-reviewed-text-and-keeps-retryable-draft');
   window.fetch=normalFetch;$('clear-chat-files').click();
 

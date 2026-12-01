@@ -3,7 +3,7 @@
  */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const required=['conversation-card','message','guide','prepare','request-review','consent',
+const required=['conversation-card','message','guide','prepare','request-review',
  'send-model','save','vault-card','language','branch-notice'];
 if(required.some(id=>!$(id))||!window.NexusStudioUI?.uiStatus)return;
 const words=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
@@ -11,12 +11,23 @@ const box=document.createElement('section');box.id='studio-compose';box.classNam
 box.setAttribute('aria-label','Conversation actions');
 const mode=document.createElement('details'),heading=document.createElement('summary');heading.id='studio-compose-heading';
 const row=document.createElement('div');row.className='studio-compose-row';
+const actions=document.createElement('details');actions.id='studio-compose-actions';
+const actionToggle=document.createElement('summary');actionToggle.textContent='+';
+const actionPanel=document.createElement('div');actionPanel.className='studio-compose-action-panel';
+actions.append(actionToggle,actionPanel);
+const toolsButton=document.createElement('button');toolsButton.id='nexus-zen-tools';toolsButton.type='button';toolsButton.className='secondary';
+toolsButton.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('nexus-studio-open-tools'))};
+const attach=document.createElement('button');attach.type='button';attach.id='studio-compose-attach';attach.className='secondary';
+const files=$('chat-file-panel');
+attach.onclick=()=>{files.open=true;actions.open=false;$('chat-file').focus();$('chat-file').click()};
+const study=$('study-mode').closest('label');
 const selectLabel=document.createElement('label');selectLabel.htmlFor='studio-compose-mode';
 const select=document.createElement('select');select.id='studio-compose-mode';
 for(const [value,en,fa] of [
  ['guide','Local reflection guide','راهنمای تأمل محلی'],
- ['model','Connected AI model (requires approval)','مدل متصل (نیازمند تأیید)']
+ ['model','Connected AI model','مدل متصل']
 ]){const o=document.createElement('option');o.value=value;o.dataset.en=en;o.dataset.fa=fa;select.append(o)}
+const modeLabel=document.createElement('span');modeLabel.id='studio-compose-current-mode';
 const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
 const save=document.createElement('button');save.type='button';save.id='studio-compose-save';save.className='secondary';
 const config=document.createElement('button');config.type='button';config.id='studio-compose-config';config.className='secondary';
@@ -31,14 +42,15 @@ modelStrip.append(modelState,modelSelectLabel,modelCheck);
 const privacy=document.createElement('p');privacy.id='studio-compose-privacy';privacy.className='help';
 privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
-selectLabel.append(select);row.append(send,save);
+selectLabel.append(select);row.append(actions,modeLabel,send);
 mode.append(heading,selectLabel,config,privacy);
-box.append(row,modelStrip,mode,storage);
+actionPanel.append(toolsButton,attach,mode,modelStrip,study,save,storage);
+box.append(row);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
 const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
-box.prepend(suggestions);
+attach.after(suggestions);
 const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
 // One reviewed discovery catalog: command, UI destination, languages, prompt field, aliases.
 // Listing a capability never proves model or provider availability or grants execution.
@@ -62,13 +74,6 @@ const routes=Object.freeze([
  ['connections','studio-connections','Connections','اتصال‌ها',null,'connect'],
  ['tools','studio-tool-directory','Capabilities','قابلیت‌ها',null,'help capabilities']
 ].map(row=>Object.freeze(row)));
-for(const id of ['music','research','data','device']){
- const route=routes.find(row=>row[0]===id);if(!route)continue;
- const [,panel,en,fa]=route;
- const b=document.createElement('button');b.type='button';b.className='secondary';b.dataset.en=en;b.dataset.fa=fa;
- b.addEventListener('click',()=>window.NexusStudioFocus?.openPanel(panel));
- suggestions.append(b);
-}
 const catalog=Object.freeze(routes.filter(row=>row[0]!=='tools').map(
  row=>Object.freeze({command:row[0],en:row[2],fa:row[3],
   kind:row[1]==='studio-connections'?'connection-review':'local-review'})));
@@ -78,25 +83,10 @@ const directoryTitle=document.createElement('strong'),directoryNote=document.cre
  directoryItems=document.createElement('div'),directoryClose=document.createElement('button');
 directoryClose.type='button';directoryClose.className='secondary';
 directory.append(directoryTitle,directoryNote,directoryItems,directoryClose);offer.after(directory);
-const directoryToggle=document.createElement('button');
-directoryToggle.id='studio-open-capability-directory';
-directoryToggle.type='button';directoryToggle.className='secondary';
-directoryToggle.dataset.en='All tools';directoryToggle.dataset.fa='همهٔ ابزارها';
-directoryToggle.setAttribute('aria-controls',directory.id);
-suggestions.append(directoryToggle);
-function closeDirectory(){
- directory.hidden=true;directoryItems.replaceChildren();
- directoryToggle.setAttribute('aria-expanded','false');
-}
-closeDirectory();
-directoryToggle.onclick=()=>{
- if(directory.hidden){clearOffer();showDirectory()}
- else closeDirectory();
-};
-directoryClose.onclick=()=>{closeDirectory();directoryToggle.focus()};
+function closeDirectory(){directory.hidden=true;directoryItems.replaceChildren()}
+directoryClose.onclick=()=>{closeDirectory();$('message').focus()};
 function showDirectory(){
  closeDirectory();directory.hidden=false;
- directoryToggle.setAttribute('aria-expanded','true');
  directory.setAttribute('aria-label',words('Available capabilities','قابلیت‌های در دسترس'));
  directoryTitle.textContent=words('NEXUS capabilities','قابلیت‌های نکسوس');
  directoryNote.textContent=words('Choose a command to fill the chat. Nothing runs until you review and approve it.',
@@ -108,8 +98,11 @@ function showDirectory(){
    (item.kind==='connection-review'?words('Connection review','بازبینی اتصال'):words('Tool review','بازبینی ابزار'));
   b.onclick=()=>{
    const draft=$('message').value.trim();
-   if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)&&
-      !confirm(words('Replace your unsent message with this command?','این فرمان جایگزین پیام ارسال‌نشده شود؟')))return;
+   if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)){
+    const result=intent('/'+item.command);
+    if(result)openReviewedSurface(result,draft);
+    closeDirectory();return;
+   }
    $('message').value='/'+item.command+' ';
    $('message').dispatchEvent(new Event('input',{bubbles:true}));
    closeDirectory();$('message').focus();
@@ -170,14 +163,14 @@ function reviewedJavaScript(message){
 function toolBoundary(command){
  switch(command){
  case 'device': return words(
-  'Small English drafting model on this device. About 167 MB initial download; data and battery use remain. Opening does not download or generate. Review download consent and each model request separately.',
-  'مدل کوچک پیش‌نویس انگلیسی روی دستگاه؛ دانلود اولیه حدود ۱۶۷ مگابایت است و اینترنت و باتری مصرف می‌شود. بازکردن ابزار، دانلود یا تولید متن را شروع نمی‌کند؛ دانلود و هر درخواست تأیید جداگانه دارند.');
+  'Small English drafting model on this device. About 167 MB initial download; data and battery use remain. Opening does not download or generate.',
+  'مدل کوچک پیش‌نویس انگلیسی روی دستگاه؛ دانلود اولیه حدود ۱۶۷ مگابایت است و اینترنت و باتری مصرف می‌شود. بازکردن ابزار، دانلود یا تولید متن را شروع نمی‌کند.');
  case 'code': return words(
-  'Local JavaScript worker: a literal fenced snippet may be copied into an empty editor. Execution requires separate exact-code consent. No network or private archive access is granted.',
-  'اجرای محلی JavaScript: قطعه‌کد صریح و محصور ممکن است فقط در ویرایشگر خالی کپی شود. اجرا به تأیید جداگانهٔ همان کد نیاز دارد؛ دسترسی به شبکه یا آرشیو خصوصی داده نمی‌شود.');
+  'Local JavaScript worker: a literal fenced snippet may be copied into an empty editor. Run executes only the code shown. No network or private archive access is granted.',
+  'اجرای محلی JavaScript: قطعه‌کد صریح و محصور ممکن است فقط در ویرایشگر خالی کپی شود. دکمهٔ اجرا فقط همان کد را اجرا می‌کند؛ دسترسی به شبکه یا آرشیو خصوصی داده نمی‌شود.');
  case 'research': return words(
-  'Public research: the selected query leaves this device only after a separate provider choice and exact-query approval.',
-  'پژوهش عمومی: عبارت انتخابی فقط پس از تعیین منبع و تأیید جداگانهٔ متن دقیق از دستگاه خارج می‌شود.');
+  'Public research: the selected query leaves this device when you choose Search in the tool.',
+  'پژوهش عمومی: عبارت انتخابی فقط با زدن دکمهٔ جست‌وجو در ابزار از دستگاه خارج می‌شود.');
  case 'github': case 'render': case 'connections': return words(
   'External account: opening connections may fetch an available-action catalog. Account reads or changes require the connector’s separate operation-specific review and permission.',
   'حساب خارجی: بازکردن اتصال‌ها ممکن است فهرست عملیات را دریافت کند. خواندن یا تغییر حساب نیازمند بازبینی و مجوز جداگانهٔ همان عملیات است.');
@@ -185,8 +178,8 @@ function toolBoundary(command){
   'Calendar reminder: the tool creates a file to import; it does not schedule a notification by itself.',
   'یادآور تقویمی: ابزار فایلی برای واردکردن به تقویم می‌سازد؛ خودش اعلان زمان‌بندی نمی‌کند.');
  case 'tasks': return words(
-  'Local task workers: only a separately reviewed and approved plan can run. No autonomous execution starts here.',
-  'کارهای محلی: تنها طرحی که جداگانه بازبینی و تأیید شده اجرا می‌شود؛ اینجا اجرای خودکار شروع نمی‌شود.');
+  'Local task workers: Run executes the plan shown. No autonomous execution starts here.',
+  'کارهای محلی: دکمهٔ اجرا فقط طرح نمایش‌داده‌شده را اجرا می‌کند؛ اینجا اجرای خودکار شروع نمی‌شود.');
  default: return words(
   'Tool-specific review required. Opening this screen does not approve execution, sharing, saving or a connected-account change.',
   'بازبینی مخصوص ابزار الزامی است. بازکردن این صفحه مجوز اجرا، اشتراک‌گذاری، ذخیره یا تغییر حساب متصل نیست.');
@@ -267,9 +260,6 @@ function openReviewedSurface(result,message){
  }
  // Open is an editor handoff, never a run. Preserve an already written code draft.
  if(panel==='code-card'){
-  // Opening a chat proposal invalidates any old approval, including when an
-  // existing editor draft is deliberately preserved instead of replaced.
-  if($('code-consent'))$('code-consent').checked=false;
   const snippet=reviewedJavaScript(message),code=$('code');
   if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
    code.value=snippet;
@@ -426,11 +416,12 @@ function explicitToolRequest(message){
   /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
   /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
   /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
-  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value);
+  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
+  /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
 }
 function suggestion(message){
  if(!window.NexusStudioFocus?.isFocused()||
-    (select.value==='model'&&!explicitToolRequest(message)))return null;
+    !explicitToolRequest(message))return null;
  return intent(message);
 }
 function offerTool(message,result){
@@ -487,8 +478,14 @@ function refresh(){
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
- $('message').placeholder=words('Ask NEXUS anything…','هرچه می‌خواهی از نکسوس بپرس…');
- heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Local guide · change mode','راهنمای محلی · تغییر حالت');
+ $('message').placeholder=words('Write a message…','پیامت را بنویس…');
+ actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
+ actionToggle.title=actionToggle.getAttribute('aria-label');
+ toolsButton.textContent=words('Tools','ابزارها');
+ attach.textContent=words('Attach files','پیوست فایل');
+ attach.disabled=state.busy||state.attachmentLoading||state.archived;
+ $('stop').hidden=!state.busy;
+ heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response mode','روش پاسخ');
  box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
  selectLabel.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
  for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
@@ -497,11 +494,12 @@ function refresh(){
  const tool=suggestion($('message').value);
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model?words('Review before sending','بازبینی پیش از ارسال'):words('Use local guide','استفاده از راهنمای محلی');
+ send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  send.disabled=!ready||!$('message').value.trim();
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  const availability=window.NexusStudioUI.modelAvailability?.()||{kind:'gateway',checked:false,configured:false};
+ modeLabel.textContent=!model?words('Local guide','راهنمای محلی'):availability.kind==='device'?words('On-device AI','هوش مصنوعی روی دستگاه'):words('Connected AI','مدل متصل');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
  if(signature!==lastModelChoices){
@@ -548,8 +546,8 @@ function refresh(){
  config.disabled=state.busy;
  config.textContent=words('Model settings','تنظیمات مدل');
  privacy.textContent=model?
-  words('Only operator-configured models appear. Review exact context and approve each send; provider charges may apply.',
-        'فقط مدل‌های تنظیم‌شده در سرور نمایش داده می‌شوند. متن دقیق و هر ارسال را تأیید کن؛ ممکن است هزینه داشته باشد.'):
+  words('The review shows what will be sent and where. The provider may charge for use.',
+        'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
   words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
         'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
  storage.textContent=state.vaultUnlocked?
@@ -593,10 +591,12 @@ function run({routeTools=true}={}){
   if(select.value==='model'){
    $('prepare').click(); // Existing model-info, context, consent and safety checks.
    if(!$('request-review').hidden){
+    if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
+    actions.open=false;
     const reviewHeading=$('request-review').querySelector('h3');
     if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
     $('request-review').scrollIntoView({block:'nearest'});
-   }else mode.open=true;
+   }else {actions.open=true;mode.open=true;select.focus()}
   }else{
    $('guide').click(); // Existing source/attachment validation; never a network call.
   }
@@ -606,6 +606,7 @@ send.addEventListener('click',()=>run());
 save.addEventListener('click',()=>{
  const state=window.NexusStudioUI.uiStatus();
  if(!state||state.busy||save.disabled)return;
+ actions.open=false;
  if(!state.vaultUnlocked){window.NexusStudioFocus?.openPanel('vault-card');$('passphrase').focus({preventScroll:true});return}
  $('save').click(); // Existing noForms() gate, vault encryption and user feedback.
  refresh();
@@ -627,17 +628,22 @@ select.addEventListener('change',()=>{
  window.NexusStudioUI.revokeModelReview?.();
  refresh();
 });
-document.addEventListener('nexus-studio-private-clear',()=>{clearOffer();closeDirectory();clearWorkflow()});
+suggestions.addEventListener('click',()=>{actions.open=false});
+document.addEventListener('click',event=>{if(actions.open&&!box.contains(event.target))actions.open=false});
+actions.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&actions.open){event.preventDefault();actions.open=false;actionToggle.focus()}
+});
+document.addEventListener('nexus-studio-private-clear',()=>{actions.open=false;clearOffer();closeDirectory();clearWorkflow()});
 $('message').addEventListener('input',refresh);
 $('message').addEventListener('keydown',event=>{
- if((event.ctrlKey||event.metaKey)&&event.key==='Enter'&&!event.isComposing&&
+ if(event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
     document.documentElement.classList.contains('studio-focus-mode')){
   event.preventDefault();
   // Studio's older window-level shortcut would otherwise also dispatch a
   // local guide when no model was configured. Stop this duplicate event ONLY
   // in focused mode; full-view shortcuts retain their previous behavior.
   event.stopPropagation();
-  run(); // In model mode only opens the consent review.
+  run(); // Connected models still open the provider review.
  }
 });
 $('language').addEventListener('change',()=>queueMicrotask(()=>{if(!directory.hidden)showDirectory();refresh()}));
@@ -649,6 +655,6 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog};
+window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
