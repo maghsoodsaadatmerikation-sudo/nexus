@@ -14,7 +14,7 @@ The owner-confirmed Render workspace \`My Workspace\` (\`tea-dabhioe10ojc73acbs8
 | Branch and repo | \`main\`, \`maghsoodsaadatmerikation-sudo/nexus\` |
 | Build / publish | \`python3 scripts/build-studio-static.py --check\`, \`public/studio\` |
 | Studio AutoDeploy | **OFF**, as reported in the connected Render service settings |
-| Immediately preceding deploy | \`dep-dc0j4sh7lnhs738r3r00\`, source \`826c91e2053f716b9aa7e40713f3c568e5272eba\`, status \`deactivated\` |
+| Immediately preceding deploy | \`dep-dc75a6s9v7es73aefbd0\`, source \`c22fd9dda1e63dea09156cb8f0d1f63d6f2dd4f9\`, status \`deactivated\` |
 
 The older snapshot \`8b5da6a192e6be68283282afcb2ac9b5d0fdcd91\`, deploy \`dep-dbvvvil9fdbs73c6qb80\`, was **already deactivated** when checked. It was used by the previous 13-file/nine-HTTPS-path fallback workflow and **must not** be described as a snapshot of the currently live Studio site.
 
