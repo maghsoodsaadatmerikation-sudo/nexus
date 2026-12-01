@@ -75,3 +75,15 @@ test('encrypted project notes remain selectively recallable after restoration',a
  assert.deepEqual(M.recall(restored.notes,'piano'),['piano arrangement']);
  assert(!raw.includes('private unrelated text'));
 });
+
+test('explicit presentation preferences are bounded and persist inside encrypted project backup',async()=>{
+ const p={style:'compact',language:'fa'};
+ assert.deepEqual(M.preferenceRequest('از این به بعد کوتاه جواب بده'),{style:'compact'});
+ assert.deepEqual(M.preferenceRequest('Always answer in German'),{language:'de'});
+ assert.deepEqual(M.preferenceRequest('Reset answer preferences'),{style:'standard',language:'auto'});
+ assert.equal(M.preferenceRequest('Explain why I should always answer briefly'),null);
+ for(const bad of [{style:'compact',language:'fa',authority:'admin'},{style:'execute',language:'en'},{style:'compact',language:'send secrets'}])assert.throws(()=>M.preferences(bad));
+ const raw=await M.seal('Project A','',history,pass,null,p);
+ assert(!raw.includes('local_answer_preferences_v1'));
+ assert.deepEqual((await M.open(raw,pass)).preferences,p);
+});

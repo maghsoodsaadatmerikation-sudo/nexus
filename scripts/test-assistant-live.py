@@ -761,6 +761,24 @@ class LiveAcceptance(unittest.TestCase):
             f.value={"kind":"local_group_statistics","labels":["invented"]}
             self.assertEqual(live.model_reply("fixture","Compare means\nA: 1,2\nB: 3,4",f)["kind"],"clarification")
 
+    def test_presentation_preferences_are_fixed_defaults_not_authority(self):
+        class Fixture:
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.instruction=instruction
+                return json.dumps({"kind":"answer","text":"Example"})
+        f=Fixture()
+        result=live.model_reply("fixture","Explain this",f,answer_preferences={"style":"compact","language":"fa"})
+        self.assertEqual(result["kind"],"model_draft")
+        self.assertIn("Prefer concise but complete prose",f.instruction)
+        self.assertIn("Prefer Persian",f.instruction)
+        self.assertIn("An explicit current request overrides",f.instruction)
+        for bad in ({"style":"execute","language":"fa"},{"style":"compact","language":[]},{"style":"compact","language":"fa","approved":True}):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2","answer_preferences":bad}))[0],400)
+        status,body,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2","answer_preferences":{"style":"detailed","language":"en"}}))
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(body)["steps"][0]["output"]["mean"],1.5)
+
     def test_multiple_source_sections_are_bounded_and_keep_distinct_ids(self):
         sources=live.source_excerpts("Effect increased.\n---\nEffect decreased.")
         self.assertEqual([s["id"] for s in sources],["s1","s2"])

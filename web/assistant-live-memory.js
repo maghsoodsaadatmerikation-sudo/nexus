@@ -21,7 +21,28 @@ function checkpoint(value){
     typeof value.summary!=='string'||enc.encode(value.summary).length>4096)fail();
  return {draft:value.draft,summary:value.summary};
 }
-function snapshot(title,notes,history,pending=null){
+function preferences(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==2||
+    !Object.hasOwn(value,'style')||!Object.hasOwn(value,'language')||
+    !['standard','compact','detailed'].includes(value.style)||
+    !['auto','en','fa','de','es','fr','ar','zh','ja'].includes(value.language))fail();
+ return {style:value.style,language:value.language};
+}
+function preferenceRequest(message){
+ if(typeof message!=='string')return null;
+ const q=message.trim().normalize('NFKC').toLowerCase().replace(/[.!؟!]+$/u,'');
+ const styles=new Map([['always answer briefly','compact'],['always give detailed answers','detailed'],
+ ['use standard answer length','standard'],['از این به بعد کوتاه جواب بده','compact'],
+ ['از این به بعد مفصل جواب بده','detailed'],['پاسخ‌ها معمولی باشند','standard']]);
+ if(styles.has(q))return {style:styles.get(q)};
+ const langs=new Map([['always answer in english','en'],['always answer in persian','fa'],['always answer in german','de'],
+ ['از این به بعد فارسی جواب بده','fa'],['از این به بعد انگلیسی جواب بده','en'],['از این به بعد آلمانی جواب بده','de'],
+ ['answer in the language of my question','auto'],['به زبان پرسش جواب بده','auto']]);
+ if(langs.has(q))return {language:langs.get(q)};
+ if(['reset answer preferences','تنظیمات پاسخ را بازنشانی کن'].includes(q))return {style:'standard',language:'auto'};
+ return null;
+}
+function snapshot(title,notes,history,pending=null,profile=null){
  if(typeof title!=='string'||!title.trim()||title.length>120||
     typeof notes!=='string'||notes.length>2000)fail();
  const p=S.project(title.trim());p.instructions=notes;
@@ -39,13 +60,17 @@ function snapshot(title,notes,history,pending=null){
   work=S.append(work,'assistant',JSON.stringify({summary:c.summary}),'guide');
   p.threads.push(work);
  }
+ if(profile!==null){
+  const v=preferences(profile);
+  p.memories=[JSON.stringify({kind:'local_answer_preferences_v1',...v})];
+ }
  return S.state({schema:S.SCHEMA,projects:[p]});
 }
 function unpack(data){
  const clean=S.state(data);
  if(clean.projects.length!==1||clean.history_days!==undefined)fail();
  const p=clean.projects[0];
- if(![1,2].includes(p.threads.length)||p.documents.length||p.sources.length||p.memories.length||p.astrology!==undefined)fail();
+ if(![1,2].includes(p.threads.length)||p.documents.length||p.sources.length||p.memories.length>1||p.astrology!==undefined)fail();
  const t=p.threads[0];
  if(t.title!=='Local workspace context'||t.temporary||t.isolated||t.archived)fail();
  const nodes=S.path(t);
@@ -60,10 +85,15 @@ function unpack(data){
   if(!wrapper||typeof wrapper!=='object'||Array.isArray(wrapper)||Object.keys(wrapper).length!==1||!Object.hasOwn(wrapper,'summary'))fail();
   result.checkpoint=checkpoint({draft:items[0].text,summary:wrapper.summary});
  }
+ if(p.memories.length){
+  const v=JSON.parse(p.memories[0]);
+  if(!v||v.kind!=='local_answer_preferences_v1'||Object.keys(v).length!==3)fail();
+  result.preferences=preferences({style:v.style,language:v.language});
+ }
  return result;
 }
-async function seal(title,notes,history,pass,pending=null){
- const raw=await new S.Vault().export(snapshot(title,notes,history,pending),pass);
+async function seal(title,notes,history,pass,pending=null,profile=null){
+ const raw=await new S.Vault().export(snapshot(title,notes,history,pending,profile),pass);
  if(enc.encode(raw).length>MAX_FILE)fail();
  return raw;
 }
@@ -117,5 +147,5 @@ function recallRequest(message){
  if(!query||enc.encode(query).length>4096)fail();
  return {query,analyze:!['recall','یادآوری'].includes(match[1].toLowerCase())};
 }
-root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,recall,recallRequest,MAX_FILE});
+root.NexusLiveMemory=Object.freeze({seal,open,snapshot,unpack,recall,recallRequest,preferences,preferenceRequest,MAX_FILE});
 })(globalThis);
