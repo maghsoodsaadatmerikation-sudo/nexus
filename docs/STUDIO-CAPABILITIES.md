@@ -97,8 +97,20 @@ open-ended research, tool-execution authority, or a trained model**.
 
 ## Study mode and interface language
 
-English is the initial interface and installable app language. Persian is
-available through the language selector, with right-to-left layout when chosen.
+English is the initial interface and installable app language. **Menu →
+Settings** offers English, Persian, Spanish, French, German and Arabic. Arabic
+and Persian use right-to-left layout. The chat, tool navigation and local
+reflection guide have built-in translations; advanced panels can fall back to
+English. Built-in language preferences are stored in the browser independently
+of project data. Imported label packs remain available in the current tab.
+
+**Answer language** is a separate setting. In Automatic mode, the reviewed
+request asks the connected model to follow the latest user message. The user
+can choose a specific reply language, including languages that have no built-in
+interface translation. Changing this setting cancels a stale review and keeps
+the draft. Actual output quality depends on the connected model. The six local
+guides use the selected language when available and otherwise use the interface
+language. The optional small on-device model stays English-focused.
 
 Select **Study mode** below the message field to work through a question in
 steps. The local study guide offers a self-explanation and practice prompt.

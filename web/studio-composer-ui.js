@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const required=['conversation-card','message','guide','prepare','request-review',
  'send-model','save','vault-card','language','branch-notice'];
 if(required.some(id=>!$(id))||!window.NexusStudioUI?.uiStatus)return;
-const words=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
+const words=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
 const box=document.createElement('section');box.id='studio-compose';box.className='studio-compose';
 box.setAttribute('aria-label','Conversation actions');
 const mode=document.createElement('details'),heading=document.createElement('summary');heading.id='studio-compose-heading';
@@ -646,7 +646,7 @@ $('message').addEventListener('keydown',event=>{
   run(); // Connected models still open the provider review.
  }
 });
-$('language').addEventListener('change',()=>queueMicrotask(()=>{if(!directory.hidden)showDirectory();refresh()}));
+document.addEventListener('nexus-studio-language',()=>{if(!directory.hidden)showDirectory();refresh()});
 document.addEventListener('nexus-studio-state',refresh);
 document.addEventListener('nexus-studio-chat-layout',refresh);
 document.addEventListener('nexus-studio-open-chat',()=>{

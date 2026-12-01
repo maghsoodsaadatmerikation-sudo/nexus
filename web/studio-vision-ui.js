@@ -2,8 +2,7 @@
 (() => {'use strict';
 const $ = id => document.getElementById(id);
 if (!window.NexusStudioUI?.selection || !$('studio-compose') || !$('conversation-card')) return;
-const fa = () => document.documentElement.lang === 'fa';
-const words = (en, persian) => fa() ? persian : en;
+const words = (en, persian) => NexusLocales.label(document.documentElement.lang,en,persian);
 const panel = document.createElement('details'); panel.id = 'studio-vision-panel';
 panel.className = 'studio-vision-panel';
 const title = document.createElement('summary');
