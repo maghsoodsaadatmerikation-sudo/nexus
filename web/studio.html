@@ -4903,7 +4903,10 @@ function run({routeTools=true}={}){
  running=true;
  try{
   if(select.value==='model'){
-   $('prepare').click(); // Existing model-info, context, consent and safety checks.
+   if(window.NexusStudioUI.modelAvailability().kind==='gateway'&&!$('gateway-token').value.trim()){
+    config.click();$('gateway-token').focus();return;
+   }
+   $('prepare').click();
    if(!$('request-review').hidden){
     if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
     if(window.NexusStudioUI.sendDirectChat?.())return;
