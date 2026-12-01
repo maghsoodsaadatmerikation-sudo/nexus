@@ -3,6 +3,7 @@
 use crate::assistant_router::{plan, Boundary, Capability, Intent};
 use crate::assistant_workflow::{Outcome, StepState, Workflow, WorkflowError};
 use serde::Serialize;
+use crate::assistant_creative::{document, midi, Artifact, CreativeError, Note};
 use crate::assistant_media::{png_header, pcm_wav, MediaError, MediaInfo};
 
 const MAX_TEXT_BYTES: usize = 128 * 1024;
@@ -18,6 +19,8 @@ pub enum LocalInput<'a> {
     Png(&'a [u8]),
     /// User-selected PCM WAV bytes; metadata only, no transcription.
     Wav(&'a [u8]),
+    Document { title: &'a str, body: &'a str },
+    Melody { bpm: u16, notes: &'a [Note] },
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -26,6 +29,7 @@ pub enum LocalOutput {
     Text { content: String, bytes: usize },
     Statistics { count: usize, min: f64, max: f64, mean: f64 },
     Media { info: MediaInfo },
+    Artifact { artifact: Artifact },
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -38,6 +42,7 @@ pub enum ToolError {
     InputLimit,
     InvalidNumber,
     Media(MediaError),
+    Creative(CreativeError),
     Workflow(WorkflowError),
 }
 
@@ -70,7 +75,7 @@ impl LocalSession {
     }
 
     /// The caller must be a trusted host and supply only user-selected input.
-    /// No approval can be granted here. Only two audited in-memory adapters are
+    /// No approval can be granted here. Only the listed in-memory adapters are
     /// implemented; even if other capabilities are reported present, this engine
     /// refuses them. Existing external authorization must not be bypassed.
     pub fn execute(&mut self, index: usize, capability: Capability,
@@ -94,6 +99,9 @@ impl LocalSession {
             (Intent::ReadFile, Capability::LocalFiles, LocalInput::Png(bytes)) => png_header(bytes).map(|info| LocalOutput::Media { info }).map_err(ToolError::Media),
             (Intent::ReadFile, Capability::LocalFiles, LocalInput::Wav(bytes)) => pcm_wav(bytes).map(|info| LocalOutput::Media { info }).map_err(ToolError::Media),
             (Intent::AnalyzeData, Capability::LocalData, LocalInput::Numbers(values)) => statistics(values),
+            (Intent::DocumentExport, Capability::DocumentRenderer, LocalInput::Document { title, body }) => document(title,body).map(|artifact| LocalOutput::Artifact { artifact }).map_err(ToolError::Creative),
+            (Intent::Music, Capability::MusicLab, LocalInput::Melody { bpm, notes }) => midi(bpm,notes).map(|artifact| LocalOutput::Artifact { artifact }).map_err(ToolError::Creative),
+            (Intent::DocumentExport, Capability::DocumentRenderer, _) | (Intent::Music, Capability::MusicLab, _) => Err(ToolError::InputMismatch),
             (Intent::ReadFile, Capability::LocalFiles, _)
             | (Intent::AnalyzeData, Capability::LocalData, _) => Err(ToolError::InputMismatch),
             _ => Err(ToolError::UnsupportedAdapter),
