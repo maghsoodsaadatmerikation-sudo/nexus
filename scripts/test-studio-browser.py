@@ -389,8 +389,9 @@ window.addEventListener('load',async()=>{
   assert(spoken.at(-1).voice===localPersian&&spoken.at(-1).text===oldVoice.text,'changing-local-voice-restarts-answer');
   const beforeLateVoice=spoken.length;oldVoice.onend();
   assert(spoken.length===beforeLateVoice,'abandoned-utterance-does-not-queue-more-audio');
+  const answerMenu=speak.closest('details');if(answerMenu)answerMenu.open=false;
   $('studio-playback-stop').click();
-  assert(playback.hidden&&document.activeElement===speak,'stop-restores-focus-to-the-answer');
+  assert(playback.hidden&&document.activeElement===speak&&(!answerMenu||answerMenu.open),'stop-restores-focus-to-the-answer');
   voices=[remoteVoice];speak.click();
   assert(!playback.hidden&&spoken.length===beforeLateVoice&&$('studio-playback-status').textContent.includes('No local'),
    'remote-only-browser-shows-unavailable-without-starting-audio');

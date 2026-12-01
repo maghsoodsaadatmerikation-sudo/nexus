@@ -70,6 +70,12 @@ window.addEventListener('load',async()=>{
  };
  try{
   fill('gateway','https://fake-gateway.example');$('check-model').click();await wait(()=>$('model-status').textContent.includes('synthetic'));
+  // Checking a configured model makes it the normal chat default. An explicit
+  // guide choice must nevertheless survive temporary attachment handoffs.
+  assert(NexusStudioCompose.mode()==='model','checked-model-is-chat-default');
+  $('studio-compose-mode').value='guide';
+  $('studio-compose-mode').dispatchEvent(new Event('change',{bubbles:true}));
+  assert(NexusStudioCompose.mode()==='guide','explicit-local-choice-overrides-default');
   fill('message','Explain the source with citations');
   fill('research-query','independent external source');
   $('research-run').click();await wait(()=>$('research-cards').children.length===1);

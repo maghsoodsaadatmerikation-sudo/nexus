@@ -20,7 +20,7 @@ window.addEventListener('load',async()=>{
  const snapshot=()=>JSON.stringify(NexusStudioUI.snapshot());
  const fingerprint='a'.repeat(64),streamFingerprint='b'.repeat(64),
        model='synthetic-gateway-model',streamModel='synthetic-stream-gateway-model',privateMarker='SYNTHETIC-PROVIDER-SECRET-MUST-NOT-ECHO';
- let mode='http',code=401,calls=0,streaming=false;
+ let mode='http',code=401,calls=0,streaming=false,release=null,expectedToken='synthetic-gateway-access';
  window.confirm=()=>true;
  window.fetch=async(url,options={})=>{
   const address=String(url);
@@ -29,14 +29,19 @@ window.addEventListener('load',async()=>{
    configuration_id:streaming?streamFingerprint:fingerprint,provider_host:'synthetic.invalid',
    authority:'none',reply_receipt_version:1,...(streaming?{streaming:true}:{})
   });
+  if(address.includes('/studio-api/operator-readiness?'))return Response.json({}, {status:404});
   assert(address.endsWith(streaming?'/studio-api/respond-stream':'/studio-api/respond')&&
    options.method==='POST'&&options.credentials==='omit'&&options.redirect==='error'&&
-   options.headers.authorization==='Bearer synthetic-gateway-access',
+   options.headers.authorization==='Bearer '+expectedToken,
    'only-explicit-consented-request-hits-synthetic-gateway');
   const body=JSON.parse(options.body);
+  if(body.messages.at(-1).content==='Follow-up in the same chat')assert(body.messages.some(m=>m.role==='assistant'&&m.content==='Synthetic inline reply')&&body.messages.some(m=>m.role==='user'&&m.content==='First real-shaped synthetic question'),'follow-up-includes-actual-history');
   assert(body.consent===true&&body.configuration_id===(streaming?streamFingerprint:fingerprint),
    'every-request-preserves-reviewed-fingerprint');
   calls++;
+  if(mode==='delayed'){await new Promise(r=>{release=r});return Response.json({text:'Synthetic inline reply',origin:'model',model,authority:'none',model_slot:'primary',configuration_id:fingerprint})}
+  if(mode==='success')return Response.json({text:'Synthetic inline reply',origin:'model',model,authority:'none',model_slot:'primary',configuration_id:fingerprint});
+  if(mode==='blank')return Response.json({text:'   ',origin:'model',model,authority:'none',model_slot:'primary',configuration_id:fingerprint});
   if(mode==='network')throw new TypeError(privateMarker);
   if(mode==='abort')throw new DOMException(privateMarker,'AbortError');
   if(mode==='malformed'){
@@ -61,8 +66,10 @@ window.addEventListener('load',async()=>{
    assert(!$('request-review').hidden&&!$('consent'),'fresh-reviewed-consent-required');
 
    const count=calls;$('send-model').click();
+   assert(NexusStudioUI.uiStatus().answering&&$('message').readOnly&&!$('studio-outgoing-turn').hidden&&!$('model-stream-preview').hidden,'pending-message-and-answer-visible-before-network-result');
    await wait(()=>$('request-review').hidden);
    assert(calls===count+1,'never-retry-automatically');
+   assert(!NexusStudioUI.uiStatus().answering&&!$('message').readOnly&&$('studio-outgoing-turn').hidden&&!$('studio-answer-notice').hidden,'failed-turn-recovery-visible-in-chat');
    assert(snapshot()===before&&$('message').value===draft,
     'failed-gateway-request-does-not-commit-or-erase-draft');
    assert(!$('status').textContent.includes(privateMarker)&&
@@ -93,6 +100,8 @@ window.addEventListener('load',async()=>{
   mode='untrusted';await attempt();
   assert($('status').textContent.includes('Incomplete or invalid model reply'),
    'invalid-model-origin-is-rejected-without-leaking-body');
+  mode='blank';await attempt();
+  assert($('status').textContent.includes('Incomplete or invalid model reply'),'blank-response-is-not-a-success');
   // Streaming errors must retain the HTTP code rather than hiding it behind
   // a generic stream-format failure. A partially received stream is not saved.
   streaming=true;$('studio-compose-model-check').click();
@@ -113,6 +122,24 @@ window.addEventListener('load',async()=>{
   code=429;await attempt();
   assert($('status').textContent.includes('سهمیهٔ محلی'),
    'persian-budget-error-without-automatic-retry');
+  // Same-chat follow-ups use a single Send action after an explicit initial grant.
+  change('language','en');expectedToken='synthetic-operator-access-token-1234567890';
+  fill('gateway-token',expectedToken);$('studio-compose-model-check').click();
+  await wait(()=>!NexusStudioUI.uiStatus().busy&&NexusStudioUI.modelAvailability().configured);
+  mode='delayed';fill('message','First real-shaped synthetic question');$('studio-compose-send').click();
+  assert(!$('studio-direct-chat-enable').hidden,'direct-followup-grant-visible-after-first-review');
+  const initial=calls;$('studio-direct-chat-enable').click();await wait(()=>typeof release==='function');
+  assert(calls===initial+1&&$('studio-compose-send').textContent==='Stop'&&NexusStudioUI.directChatAllowed()&&!$('studio-outgoing-turn').hidden,'first-grant-sends-one-visible-turn');
+  release();release=null;await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert($('messages').textContent.includes('Synthetic inline reply')&&$('message').value===''&&$('studio-outgoing-turn').hidden,'complete-reply-commits-once-inline');
+  const count=JSON.parse(snapshot()).projects[0].threads[0].nodes.length;
+  mode='success';fill('message','Follow-up in the same chat');$('studio-compose-send').click();
+  await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert(calls===initial+2&&JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+2,'ordinary-follow-up-sends-directly-with-history');
+  mode='delayed';fill('message','Cancel this pending turn');$('studio-compose-send').click();await wait(()=>typeof release==='function');
+  $('studio-compose-send').click();release();release=null;await new Promise(r=>setTimeout(r,60));
+  assert(!NexusStudioUI.uiStatus().answering&&$('message').value==='Cancel this pending turn'&&!$('studio-answer-notice').hidden&&$('studio-outgoing-turn').hidden&&JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+2,'cancel-retains-draft-and-rejects-late-response');
+  NexusStudioUI.revokeDirectChat();assert(!NexusStudioUI.directChatAllowed(),'revoke-prevents-direct-send');
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
    encrypted_archive_mutated:false,authority:'none'});
