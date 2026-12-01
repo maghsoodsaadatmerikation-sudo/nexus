@@ -6,6 +6,8 @@ use crate::assistant_language::{validate_response, PlanningError, PlanningResult
 use crate::assistant_router::{Capability, Intent};
 use crate::assistant_workflow::StepState;
 use serde::Serialize;
+use crate::assistant_adaptive::{AdaptiveProfile, AdaptiveError, Style};
+use crate::assistant_memory::Mode;
 
 const CAPS: &[Capability] = &[Capability::LocalFiles, Capability::LocalData, Capability::DocumentRenderer, Capability::MusicLab];
 
@@ -17,6 +19,7 @@ pub enum InterfaceError {
     InvalidDependency,
     MissingDependencyOutput,
     UnsupportedDependencyOutput,
+    Adaptive(AdaptiveError),
 }
 
 pub enum AssistantResponse {
@@ -87,6 +90,23 @@ impl AssistantSession {
     pub fn report_from(&mut self, index: usize, source: usize, title: &str)
         -> Result<&LocalOutput, InterfaceError>
     {
+        self.report_with_style(index, source, title, Style::Standard)
+    }
+
+    /// The host supplies the authenticated project profile and privacy mode.
+    /// Preference affects formatting only; source values and permissions remain intact.
+    pub fn report_adaptive(&mut self, index: usize, source: usize, title: &str,
+        profile: &AdaptiveProfile, project: &str, mode: Mode, requested: Option<Style>)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        let recommendation = profile.recommend(project, mode, Intent::DocumentExport, requested)
+            .map_err(InterfaceError::Adaptive)?;
+        self.report_with_style(index, source, title, recommendation.style)
+    }
+
+    fn report_with_style(&mut self, index: usize, source: usize, title: &str, style: Style)
+        -> Result<&LocalOutput, InterfaceError>
+    {
         if self.intents.get(index) != Some(&Intent::DocumentExport) {
             return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter));
         }
@@ -95,8 +115,11 @@ impl AssistantSession {
         let output = self.local.output(source).ok_or(InterfaceError::MissingDependencyOutput)?;
         let body = match output {
             LocalOutput::Text {content, ..} => content.clone(),
-            LocalOutput::Statistics {count,min,max,mean} => format!(
-                "Count: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}"),
+            LocalOutput::Statistics {count,min,max,mean} => match style {
+                Style::Compact => format!("Count: {count}; Minimum: {min}; Maximum: {max}; Mean: {mean}"),
+                Style::Standard => format!("Count: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}"),
+                Style::Detailed => format!("Descriptive statistics\nCount: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}\n\nCount is the number of supplied values. Minimum and maximum are the observed endpoints. Mean is the arithmetic average. These statistics alone do not establish causation or representativeness."),
+            },
             LocalOutput::Media {info} => serde_json::to_string_pretty(info)
                 .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
             LocalOutput::Artifact {..} => return Err(InterfaceError::UnsupportedDependencyOutput),
@@ -189,6 +212,30 @@ mod tests {
         s.submit(1,LocalInput::Text("other")).unwrap();
         let LocalOutput::Artifact{artifact}=s.report_from(2,0,"Report").unwrap() else {panic!("expected artifact")};
         assert!(std::str::from_utf8(&artifact.bytes).unwrap().contains("&lt;script&gt;private&lt;/script&gt;"));
+    }
+
+    #[test]
+    fn adaptive_report_changes_format_not_values() {
+        use crate::assistant_adaptive::{AdaptiveProfile, Feedback};
+        let raw=r#"{"kind":"workflow","steps":[{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[0]}]}"#;
+        let mut p=AdaptiveProfile::new("p").unwrap();
+        for id in ["r1","r2"] {
+            p.record("p",Mode::Normal,id,Intent::DocumentExport,Feedback::TooLong).unwrap();
+        }
+        let mut s=session(raw);
+        s.submit(0,LocalInput::Numbers(&[10.,20.,30.])).unwrap();
+        assert_eq!(s.report_adaptive(1,0,"Report",&p,"other",Mode::Normal,None),
+            Err(InterfaceError::Adaptive(AdaptiveError::WrongProject)));
+        let LocalOutput::Artifact{artifact}=s.report_adaptive(1,0,"Report",&p,"p",Mode::Normal,None).unwrap()
+            else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("Count: 3; Minimum: 10; Maximum: 30; Mean: 20"));
+        let mut s=session(raw);
+        s.submit(0,LocalInput::Numbers(&[10.,20.,30.])).unwrap();
+        let LocalOutput::Artifact{artifact}=s.report_adaptive(1,0,"Report",&p,"p",Mode::Normal,Some(Style::Detailed)).unwrap()
+            else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("Mean: 20") && html.contains("arithmetic average"));
     }
 
     #[test]
