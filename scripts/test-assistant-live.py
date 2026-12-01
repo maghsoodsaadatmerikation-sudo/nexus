@@ -470,6 +470,37 @@ class LiveAcceptance(unittest.TestCase):
             with self.assertRaises(fixture.BridgeError):
                 live.grounded_reply("fixture","Question","داده‌های پژوهش",fixture)
 
+    def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
+        from urllib.parse import urlsplit,parse_qs
+        from unittest.mock import patch
+        calls=[]
+        class Connection:
+            def __init__(self,host,port,timeout):
+                calls.append((host,port,timeout))
+            def request(self,method,path,headers):
+                calls.append((method,path))
+            def getresponse(self): return self
+            status=200
+            def read(self,limit):
+                return json.dumps({"pages":[{"title":"Earth","key":"Earth","excerpt":"<span>Planet</span>"},{"title":"Bad","key":".."}]}).encode()
+            def close(self): pass
+        result=live.search_encyclopedia("زمین & test",Connection)
+        self.assertEqual(calls[0],("fa.wikipedia.org",443,12))
+        self.assertEqual(parse_qs(urlsplit(calls[1][1]).query)["q"],["زمین & test"])
+        self.assertEqual(result["results"],[{"title":"Earth","excerpt":"Planet","url":"https://fa.wikipedia.org/wiki/Earth"}])
+        self.assertFalse(result["independent_verification"])
+        self.assertEqual(result["scope"],"search_snippets_only")
+        payload={"message":"Search: Earth","history":[{"role":"user","content":"private sentinel"},{"role":"assistant","content":"private response"}]}
+        self.assertEqual(self.call("POST","/api/local",json.dumps(payload))[0],503)
+        with patch.object(live.Handler,"encyclopedia_search_enabled",True),patch.object(live,"search_encyclopedia",return_value=result) as mocked:
+            status,body,_=self.call("POST","/api/local",json.dumps(payload))
+            self.assertEqual(status,200)
+            mocked.assert_called_once_with("Earth")
+            self.assertEqual(json.loads(body),result)
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Search: "}))[0],400)
+        with patch.object(live.Handler,"encyclopedia_search_enabled",True),patch.object(live,"search_encyclopedia",side_effect=OSError):
+            self.assertEqual(self.call("POST","/api/local",json.dumps(payload))[0],503)
+
     def test_scientific_search_fixed_destination_and_metadata(self):
         from urllib.parse import urlsplit, parse_qs
         from unittest.mock import patch

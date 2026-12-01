@@ -4,7 +4,8 @@ import argparse
 import http.server
 import http.client
 from datetime import datetime, timezone, date
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
+from html.parser import HTMLParser
 import importlib.util
 import json
 import math
@@ -102,6 +103,70 @@ def search_papers(query, connection_factory=http.client.HTTPSConnection):
     return {"kind":"scientific_search","provider":"Europe PMC","retrieved_at":datetime.now(timezone.utc).isoformat(),
             "articles":articles,"returned_records":len(records),"independent_verification":False,
             "scope":"bibliographic_metadata_only"}
+
+def general_search_query(message):
+    if not isinstance(message,str):
+        return None
+    match=re.fullmatch(r"[ \t]*(?:search|جستجو|جست‌وجو)[ \t]*[:：][ \t]*(.*)",message,re.IGNORECASE)
+    if not match:
+        return None
+    query=match.group(1).strip()
+    if not query or len(query.encode("utf-8"))>1024 or any(unicodedata.category(c)=="Cc" for c in query):
+        raise ValueError("invalid encyclopedia query")
+    return query
+
+class SearchExcerpt(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts=[]
+    def handle_data(self,data):
+        self.parts.append(data)
+
+def encyclopedia_text(value,limit):
+    if not isinstance(value,str):
+        return ""
+    parser=SearchExcerpt()
+    parser.feed(value[:16000])
+    parser.close()
+    return " ".join(" ".join(parser.parts).split())[:limit]
+
+def search_encyclopedia(query, connection_factory=http.client.HTTPSConnection):
+    if general_search_query("Search: "+query)!=query:
+        raise ValueError("invalid encyclopedia query")
+    host="fa.wikipedia.org" if re.search(r"[\u0600-\u06ff]",query) else "en.wikipedia.org"
+    path="/w/rest.php/v1/search/page?"+urlencode({"q":query,"limit":5})
+    conn=connection_factory(host,443,timeout=12)
+    try:
+        conn.request("GET",path,headers={"Accept":"application/json",
+            "User-Agent":"NEXUS-Research/0.1 (https://github.com/maghsoodsaadatmerikation-sudo/nexus)"})
+        response=conn.getresponse()
+        if response.status!=200:
+            raise ValueError("encyclopedia unavailable")
+        raw=response.read(MAX_SEARCH_RESPONSE+1)
+        if len(raw)>MAX_SEARCH_RESPONSE:
+            raise ValueError("search response limit")
+        value=json.loads(raw)
+    except http.client.HTTPException as exc:
+        raise ValueError("encyclopedia unavailable") from exc
+    finally:
+        conn.close()
+    if not isinstance(value,dict) or not isinstance(value.get("pages"),list) or len(value["pages"])>5:
+        raise ValueError("invalid encyclopedia response")
+    results=[]
+    for row in value["pages"]:
+        if not isinstance(row,dict):
+            raise ValueError("invalid encyclopedia record")
+        key=row.get("key")
+        title=encyclopedia_text(row.get("title"),300)
+        if not isinstance(key,str) or not key or len(key)>500 or not title:
+            continue
+        if key in (".","..") or any(unicodedata.category(c)=="Cc" for c in key):
+            continue
+        results.append({"title":title,"excerpt":encyclopedia_text(row.get("excerpt"),600),
+                        "url":"https://"+host+"/wiki/"+quote(key,safe="")})
+    return {"kind":"encyclopedia_search","provider":host,
+            "retrieved_at":datetime.now(timezone.utc).isoformat(),"results":results,
+            "independent_verification":False,"scope":"search_snippets_only"}
 
 class UnknownRequest(ValueError):
     pass
@@ -546,6 +611,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     self_review = False
     recovery_enabled = False
     scientific_search_enabled = False
+    encyclopedia_search_enabled = False
 
     def setup(self):
         super().setup()
@@ -580,7 +646,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path=="/api/status":
             return self.reply(200,json.dumps({"model_enabled":self.model is not None,"self_review_enabled":self.self_review,
                                               "recovery_enabled":self.recovery_enabled,
-                                              "scientific_search_enabled":self.scientific_search_enabled}).encode())
+                                              "scientific_search_enabled":self.scientific_search_enabled,
+                                              "encyclopedia_search_enabled":self.encyclopedia_search_enabled}).encode())
         files={"/":("assistant-live.html","text/html; charset=utf-8"),
                "/assistant-live.js":("assistant-live.js","text/javascript; charset=utf-8"),
                "/assistant-live-memory.js":("assistant-live-memory.js","text/javascript; charset=utf-8"),
@@ -630,6 +697,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 failure_hints=validate_failure_hints(data.get("failure_hints",[]))
                 if failure_hints and not (self.recovery_enabled and self.model is not None):
                     raise ValueError("failure hints unavailable")
+                encyclopedia=general_search_query(message)
+                if encyclopedia is not None:
+                    if not self.encyclopedia_search_enabled:
+                        return self.failure(503,"encyclopedia_search_disabled")
+                    try:
+                        result=search_encyclopedia(encyclopedia)
+                    except (ValueError,OSError):
+                        return self.failure(503,"encyclopedia_search_unavailable")
+                    return self.reply(200,json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8"))
                 search=scientific_query(message)
                 if search is not None:
                     if not self.scientific_search_enabled:
@@ -692,7 +768,9 @@ def main():
     parser.add_argument("--self-review",action="store_true",help="Opt in to bounded same-model answer critique; adds inference calls")
     parser.add_argument("--recovery-advice",action="store_true",help="Opt in to one local model recovery proposal on unavailable or failed workflows")
     parser.add_argument("--scientific-search",action="store_true",help="Enable explicit Search papers: queries to the public Europe PMC API")
+    parser.add_argument("--web-search",action="store_true",help="Enable explicit Search: queries to public Persian or English Wikipedia")
     args=parser.parse_args()
+    Handler.encyclopedia_search_enabled=args.web_search
     Handler.scientific_search_enabled=args.scientific_search
     if (args.self_review or args.recovery_advice) and not args.model:
         parser.error("--self-review and --recovery-advice require --model")
