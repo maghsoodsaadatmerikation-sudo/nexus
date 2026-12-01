@@ -1,0 +1,323 @@
+//! A single local assistant entry point for host/UI adapters.
+//! This accepts a model *proposal*, not an authenticated user command.
+//! Only implemented pure in-memory tools can execute; no external I/O.
+use crate::assistant_execution::{LocalInput, LocalOutput, LocalSession, ToolError};
+use crate::assistant_language::{validate_response, PlanningError, PlanningResult};
+use crate::assistant_router::{Capability, Intent};
+use crate::assistant_workflow::StepState;
+use serde::Serialize;
+use crate::assistant_adaptive::{AdaptiveProfile, AdaptiveError, Style};
+use crate::assistant_memory::Mode;
+
+const CAPS: &[Capability] = &[Capability::LocalFiles, Capability::LocalData, Capability::DocumentRenderer, Capability::MusicLab, Capability::LocalCodeEditor];
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum InterfaceError {
+    Planning(PlanningError),
+    Tool(ToolError),
+    UnknownStep,
+    InvalidDependency,
+    MissingDependencyOutput,
+    UnsupportedDependencyOutput,
+    Adaptive(AdaptiveError),
+}
+
+pub enum AssistantResponse {
+    Clarification(String),
+    Session(AssistantSession),
+}
+
+/// A UI holds one instance per authenticated conversation. It must drop it on
+/// logout, conversation change or privacy reset. No cross-session storage.
+pub struct AssistantSession {
+    intents: Vec<Intent>,
+    local: LocalSession,
+}
+
+#[derive(Serialize)]
+pub struct StepView<'a> {
+    pub index: usize,
+    pub intent: Intent,
+    pub depends_on: &'a [usize],
+    pub state: StepState,
+    pub output: Option<&'a LocalOutput>,
+}
+
+/// Content-free summary of actual local execution, not goal satisfaction.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct ExecutionSummary {
+    pub total: usize,
+    pub succeeded: usize,
+    pub failed: usize,
+    pub unavailable: usize,
+    pub blocked: usize,
+    pub ready: usize,
+    pub waiting: usize,
+    pub all_planned_steps_succeeded: bool,
+}
+
+/// Only actual implemented local capabilities are advertised, not a model's
+/// assertion that a provider exists. Unsupported steps remain unavailable.
+pub fn start(proposal: &str) -> Result<AssistantResponse, InterfaceError> {
+    match validate_response(proposal, CAPS, true).map_err(InterfaceError::Planning)? {
+        PlanningResult::Clarification(q) => Ok(AssistantResponse::Clarification(q)),
+        PlanningResult::Workflow(w) => {
+            let intents = w.steps().iter().map(|s| s.plan.intent).collect();
+            Ok(AssistantResponse::Session(AssistantSession {
+                intents, local: LocalSession::new(w, true),
+            }))
+        }
+    }
+}
+
+impl AssistantSession {
+    /// This read-only view is suitable for a compact conversation status card.
+    /// No text from an adapter is interpreted as instructions or HTML.
+    pub fn view(&self) -> Result<Vec<StepView<'_>>, InterfaceError> {
+        let states = self.local.states().map_err(InterfaceError::Tool)?;
+        Ok(states.into_iter().enumerate().map(|(index, state)| StepView {
+            index, intent: self.intents[index], state, output: self.local.output(index),
+            depends_on: self.local.dependencies(index).unwrap_or(&[]),
+        }).collect())
+    }
+
+    pub fn summary(&self) -> Result<ExecutionSummary, InterfaceError> {
+        let states=self.local.states().map_err(InterfaceError::Tool)?;
+        let mut result=ExecutionSummary {total:states.len(),succeeded:0,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:false};
+        for state in states {
+            match state {
+                StepState::Succeeded=>result.succeeded+=1,
+                StepState::Failed=>result.failed+=1,
+                StepState::Unavailable=>result.unavailable+=1,
+                StepState::BlockedByDependency=>result.blocked+=1,
+                StepState::ReadyForReview=>result.ready+=1,
+                StepState::WaitingForDependencies=>result.waiting+=1,
+            }
+        }
+        result.all_planned_steps_succeeded=result.total>0 && result.succeeded==result.total;
+        Ok(result)
+    }
+
+    /// The host supplies user-selected data separately from the model proposal.
+    /// Pure local operations require no extra provider-consent dialog.
+    /// A planned step is not permission to read an arbitrary file or URL.
+    pub fn submit(&mut self, index: usize, input: LocalInput<'_>)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        let cap = match self.intents.get(index).copied().ok_or(InterfaceError::UnknownStep)? {
+            Intent::ReadFile => Capability::LocalFiles,
+            Intent::AnalyzeData => Capability::LocalData,
+            Intent::DocumentExport => Capability::DocumentRenderer,
+            Intent::Music => Capability::MusicLab,
+            Intent::CodeEdit => Capability::LocalCodeEditor,
+            _ => return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter)),
+        };
+        self.local.execute(index, cap, input, CAPS).map_err(InterfaceError::Tool)
+    }
+
+    /// Build a report from a completed direct dependency in this same session.
+    /// No model-provided text can substitute for the actual upstream result.
+    /// The caller selects the exact dependency and title. No external I/O.
+    pub fn report_from(&mut self, index: usize, source: usize, title: &str)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        self.report_with_style(index, source, title, Style::Standard)
+    }
+
+    /// The host supplies the authenticated project profile and privacy mode.
+    /// Preference affects formatting only; source values and permissions remain intact.
+    pub fn report_adaptive(&mut self, index: usize, source: usize, title: &str,
+        profile: &AdaptiveProfile, project: &str, mode: Mode, requested: Option<Style>)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        let recommendation = profile.recommend(project, mode, Intent::DocumentExport, requested)
+            .map_err(InterfaceError::Adaptive)?;
+        self.report_with_style(index, source, title, recommendation.style)
+    }
+
+    fn report_with_style(&mut self, index: usize, source: usize, title: &str, style: Style)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        if self.intents.get(index) != Some(&Intent::DocumentExport) {
+            return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter));
+        }
+        let deps = self.local.dependencies(index).ok_or(InterfaceError::UnknownStep)?;
+        if !deps.contains(&source) { return Err(InterfaceError::InvalidDependency); }
+        let output = self.local.output(source).ok_or(InterfaceError::MissingDependencyOutput)?;
+        let body = match output {
+            LocalOutput::Text {content, ..} => content.clone(),
+            LocalOutput::Statistics {count,min,max,mean} => match style {
+                Style::Compact => format!("Count: {count}; Minimum: {min}; Maximum: {max}; Mean: {mean}"),
+                Style::Standard => format!("Count: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}"),
+                Style::Detailed => format!("Descriptive statistics\nCount: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}\n\nCount is the number of supplied values. Minimum and maximum are the observed endpoints. Mean is the arithmetic average. These statistics alone do not establish causation or representativeness."),
+            },
+            LocalOutput::PairedStatistics {result} => serde_json::to_string_pretty(result)
+                .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
+            LocalOutput::Media {info} => serde_json::to_string_pretty(info)
+                .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
+            LocalOutput::CodePatch {result} => format!("Source-text patch only. Compilation and tests have not been verified.\n\n{}",result.source),
+            LocalOutput::Artifact {..} => return Err(InterfaceError::UnsupportedDependencyOutput),
+        };
+        self.submit(index, LocalInput::Document {title,body:&body})
+    }
+
+    pub fn abandon(&mut self, index: usize) -> Result<(), InterfaceError> {
+        self.local.abandon(index).map_err(InterfaceError::Tool)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn session(raw: &str) -> AssistantSession {
+        match start(raw).unwrap() {
+            AssistantResponse::Session(s) => s,
+            _ => panic!("expected session"),
+        }
+    }
+    const PLAN: &str = r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"analyze_data","depends_on":[0]}]}"#;
+
+    #[test]
+    fn end_to_end_local_workflow() {
+        let mut s=session(PLAN);
+        assert_eq!(s.view().unwrap()[1].state,StepState::WaitingForDependencies);
+        s.submit(0,LocalInput::Text("داده 1,2,3")).unwrap();
+        s.submit(1,LocalInput::Numbers(&[1.,2.,3.])).unwrap();
+        let views=s.view().unwrap();
+        assert_eq!(views[0].state,StepState::Succeeded);
+        assert_eq!(views[1].state,StepState::Succeeded);
+        let json=serde_json::to_value(&views).unwrap();
+        assert_eq!(json[1]["output"]["mean"],2.0);
+    }
+
+    #[test]
+    fn cannot_claim_external_execution() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"email_send","depends_on":[]},{"intent":"read_file","depends_on":[0]}]}"#);
+        assert_eq!(s.view().unwrap()[0].state,StepState::Unavailable);
+        assert_eq!(s.view().unwrap()[1].state,StepState::BlockedByDependency);
+        assert_eq!(s.submit(0,LocalInput::Text("send")),Err(InterfaceError::Tool(ToolError::UnsupportedAdapter)));
+        assert!(s.view().unwrap()[0].output.is_none());
+    }
+
+    #[test]
+    fn sessions_do_not_share_outputs() {
+        let mut a=session(PLAN); let b=session(PLAN);
+        a.submit(0,LocalInput::Text("private")).unwrap();
+        assert!(a.view().unwrap()[0].output.is_some());
+        assert!(b.view().unwrap()[0].output.is_none());
+    }
+
+    #[test]
+    fn clarification_preserves_language() {
+        match start(r#"{"kind":"clarification","question":"کدام فایل؟"}"#).unwrap() {
+            AssistantResponse::Clarification(q) => assert_eq!(q,"کدام فایل؟"),
+            _ => panic!("expected clarification"),
+        }
+    }
+
+    #[test]
+    fn creative_artifacts_are_real_and_local() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"document_export","depends_on":[]},{"intent":"music","depends_on":[0]}]}"#);
+        assert!(matches!(s.submit(0, LocalInput::Document {title:"نور",body:"متن"}).unwrap(), LocalOutput::Artifact {artifact} if artifact.filename=="document.html" && artifact.bytes.starts_with(b"<!doctype html>")));
+        let notes=[crate::assistant_creative::Note{pitch:60,velocity:80,duration_ticks:480,rest_ticks:0}];
+        assert!(matches!(s.submit(1, LocalInput::Melody {bpm:120,notes:&notes}).unwrap(), LocalOutput::Artifact {artifact} if artifact.filename=="melody.mid" && artifact.bytes.starts_with(b"MThd")));
+        assert!(s.view().unwrap().iter().all(|v| v.state==StepState::Succeeded));
+    }
+
+    #[test]
+    fn report_uses_actual_upstream_statistics() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[0]}]}"#);
+        assert_eq!(s.report_from(1,0,"Report"),Err(InterfaceError::MissingDependencyOutput));
+        s.submit(0,LocalInput::Numbers(&[10.,20.,30.])).unwrap();
+        let out=s.report_from(1,0,"Report").unwrap();
+        let LocalOutput::Artifact{artifact}=out else {panic!("expected document")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("Mean: 20") && html.contains("Count: 3"));
+        assert_eq!(s.view().unwrap()[1].state,StepState::Succeeded);
+        assert_eq!(s.report_from(1,0,"Repeat"),Err(InterfaceError::Tool(ToolError::NotReady)));
+    }
+
+    #[test]
+    fn report_cannot_use_unrelated_or_unfinished_steps() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"read_file","depends_on":[]},{"intent":"document_export","depends_on":[0,1]}]}"#);
+        s.submit(0,LocalInput::Text("<script>private</script>")).unwrap();
+        assert_eq!(s.report_from(2,2,"Report"),Err(InterfaceError::InvalidDependency));
+        assert_eq!(s.report_from(2,0,"Report"),Err(InterfaceError::Tool(ToolError::NotReady)));
+        s.submit(1,LocalInput::Text("other")).unwrap();
+        let LocalOutput::Artifact{artifact}=s.report_from(2,0,"Report").unwrap() else {panic!("expected artifact")};
+        assert!(std::str::from_utf8(&artifact.bytes).unwrap().contains("&lt;script&gt;private&lt;/script&gt;"));
+    }
+
+    #[test]
+    fn adaptive_report_changes_format_not_values() {
+        use crate::assistant_adaptive::{AdaptiveProfile, Feedback};
+        let raw=r#"{"kind":"workflow","steps":[{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[0]}]}"#;
+        let mut p=AdaptiveProfile::new("p").unwrap();
+        for id in ["r1","r2"] {
+            p.record("p",Mode::Normal,id,Intent::DocumentExport,Feedback::TooLong).unwrap();
+        }
+        let mut s=session(raw);
+        s.submit(0,LocalInput::Numbers(&[10.,20.,30.])).unwrap();
+        assert_eq!(s.report_adaptive(1,0,"Report",&p,"other",Mode::Normal,None),
+            Err(InterfaceError::Adaptive(AdaptiveError::WrongProject)));
+        let LocalOutput::Artifact{artifact}=s.report_adaptive(1,0,"Report",&p,"p",Mode::Normal,None).unwrap()
+            else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("Count: 3; Minimum: 10; Maximum: 30; Mean: 20"));
+        let mut s=session(raw);
+        s.submit(0,LocalInput::Numbers(&[10.,20.,30.])).unwrap();
+        let LocalOutput::Artifact{artifact}=s.report_adaptive(1,0,"Report",&p,"p",Mode::Normal,Some(Style::Detailed)).unwrap()
+            else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("Mean: 20") && html.contains("arithmetic average"));
+    }
+
+    #[test]
+    fn scientific_result_flows_into_document_without_recalculation() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[0]}]}"#);
+        assert!(s.submit(0, LocalInput::Paired {before:&[0.;6],after:&[1.,2.,3.,4.,5.,6.]}).is_ok());
+        let LocalOutput::Artifact{artifact}=s.report_from(1,0,"Paired analysis").unwrap()
+            else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("0.03125") && html.contains("0.96875"));
+        assert!(html.contains("independent pairs") && html.contains("causal inference"));
+        assert!(s.view().unwrap().iter().all(|v|v.state==StepState::Succeeded));
+    }
+
+    #[test]
+    fn coding_patch_can_be_reported_but_not_executed() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"code_edit","depends_on":[]},{"intent":"document_export","depends_on":[0]},{"intent":"run_code","depends_on":[0]}]}"#);
+        let edits=[crate::assistant_coding::Edit{start:2,end:3,expected:"1".into(),replacement:"2".into()}];
+        assert!(s.submit(0,LocalInput::CodePatch{original:"x=1",edits:&edits}).is_ok());
+        let LocalOutput::Artifact{artifact}=s.report_from(1,0,"Patch").unwrap() else {panic!("expected report")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("x=2")&&html.contains("not been verified"));
+        assert_eq!(s.view().unwrap()[2].state,StepState::Unavailable);
+    }
+
+    #[test]
+    fn completion_summary_cannot_hide_missing_or_failed_work() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"document_export","depends_on":[0]},{"intent":"email_send","depends_on":[]},{"intent":"read_file","depends_on":[2]}]}"#);
+        let x=s.summary().unwrap();
+        assert_eq!((x.total,x.ready,x.waiting,x.unavailable,x.blocked),(4,1,1,1,1));
+        assert!(!x.all_planned_steps_succeeded);
+        s.abandon(0).unwrap();
+        let x=s.summary().unwrap();
+        assert_eq!((x.failed,x.blocked,x.succeeded),(1,2,0));
+        assert!(!x.all_planned_steps_succeeded);
+        let mut s=session(PLAN);
+        s.submit(0,LocalInput::Text("private")).unwrap();
+        assert!(!s.summary().unwrap().all_planned_steps_succeeded);
+        s.submit(1,LocalInput::Numbers(&[1.,2.])).unwrap();
+        assert!(s.summary().unwrap().all_planned_steps_succeeded);
+        assert!(!serde_json::to_string(&s.summary().unwrap()).unwrap().contains("private"));
+    }
+
+    #[test]
+    fn invalid_input_does_not_advance() {
+        let mut s=session(PLAN);
+        assert_eq!(s.submit(0,LocalInput::Numbers(&[1.])),Err(InterfaceError::Tool(ToolError::InputMismatch)));
+        assert_eq!(s.submit(99,LocalInput::Text("x")),Err(InterfaceError::UnknownStep));
+        assert_eq!(s.view().unwrap()[0].state,StepState::ReadyForReview);
+    }
+}

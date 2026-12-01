@@ -1,0 +1,48 @@
+# Unified assistant release candidate
+
+This branch consolidates PRs #538–#549 without requiring sequential merges.
+The prior cumulative head 4635761d585f2dac0a4a5fb96e930bb8b6357b46
+passed 85 assistant Rust tests, four synthetic model-adapter Python tests
+and three CLI sequence tests in GitHub Actions run 46590943235.
+These results do not certify this new release candidate.
+
+## Run locally
+
+From the repository root with the locked Rust dependencies available:
+
+```sh
+cargo test --locked --lib assistant_
+cargo run --locked --example assistant_local_demo
+python3 scripts/test-assistant-unified.py
+cargo test --locked
+```
+
+The example bridge accepts a bounded JSON request on stdin. The proposal and
+host-selected inputs are separate. A proposal alone does not run tools.
+
+```sh
+cargo run --locked --example assistant_model_bridge <<'JSON'
+{"user_text":"Analyze and report","proposal":"{\"kind\":\"workflow\",\"steps\":[{\"intent\":\"analyze_data\",\"depends_on\":[]},{\"intent\":\"document_export\",\"depends_on\":[0]}]}","sequence":[{"kind":"numbers","step":0,"values":[10,20,30]},{"kind":"report_from","step":1,"source":0,"title":"Report"}]}
+JSON
+```
+
+The result contains actual local outputs, dependency states and completion
+counts. Artifacts are byte arrays in the JSON response; the caller must
+explicitly choose whether and where to save them.
+
+## Release gates
+
+- Exact-head comparison against main and successful cumulative acceptance,
+  including the full core suite and browser/static packaging checks.
+- Review actual capabilities and privacy boundaries; no model proposal is
+  authorization for an external action.
+- Do not claim a live public feature until its actual UI and transport are
+  integrated, deployed, and verified.
+- Keep the previous stacked PRs available for review until this candidate
+  is merged; do not merge both independently.
+
+The Rust assistant core is not yet connected to the public Studio composer.
+The optional Ollama bridge requires an already installed model and a local
+compatible host; the browser device model is separate. Real model quality,
+physical Android operation and live public deployment remain unverified.
+There are no new paid dependencies.

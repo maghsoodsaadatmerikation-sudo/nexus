@@ -1,6 +1,21 @@
 #![forbid(unsafe_code)]
 
 pub mod actions;
+pub mod assistant_router;
+pub mod assistant_workflow;
+pub mod assistant_language;
+pub mod assistant_execution;
+pub mod assistant_memory;
+pub mod assistant_review;
+pub mod assistant_connector;
+pub mod assistant_interface;
+pub mod assistant_media;
+pub mod assistant_creative;
+pub mod assistant_adaptive;
+pub mod assistant_reasoning;
+pub mod assistant_research;
+pub mod assistant_science;
+pub mod assistant_coding;
 pub mod adapters;
 pub mod analysis;
 pub mod audit;
