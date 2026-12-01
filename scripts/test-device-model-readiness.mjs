@@ -45,4 +45,33 @@ assert.equal(engine.state,'idle');
 const finalLoad=engine.load({consent:true});instance.onmessage({data:{type:'ready',model:'synthetic-model',configuration_id:'a'.repeat(64)}});await finalLoad;
 const decodeGeneration=engine.generate(body);instance.onmessageerror();await assert.rejects(decodeGeneration,/worker-message-failed/);
 assert.equal(engine.state,'idle');engine.unload();
+
+ // Exercise the real collector with bounded synthetic streams, no downloads.
+ const {readFile}=await import('node:fs/promises');
+ const {runInNewContext}=await import('node:vm');
+ const workerSource=await readFile(new URL('../web/device/device-worker.js',import.meta.url),'utf8');
+ const start=workerSource.indexOf('async function collectPinned(');
+ const end=workerSource.indexOf('async function checked(',start);
+ assert(start>=0&&end>start);
+ const progress=[];
+ const collect=runInNewContext(workerSource.slice(start,end)+';collectPinned',{
+  Uint8Array,URL,postMessage:event=>progress.push(event.loaded),
+  fail:code=>{throw Error(code)}
+ });
+ function reader(chunks){let index=0;return {cancelled:false,async read(){
+  if(index===chunks.length)return {done:true};
+  const item=chunks[index++];if(item instanceof Error)throw item;
+  return {done:false,value:Uint8Array.from(item)};
+ },async cancel(){this.cancelled=true}}}
+ const asset={bytes:4,url:'https://example.invalid/fixture'};
+ const exact=reader([[1,2],[3,4]]);
+ assert.deepEqual(Array.from(await collect(exact,asset)),[1,2,3,4]);
+ assert(exact.cancelled);assert.deepEqual(progress,[2,4]);
+ for(const chunks of [[[1]],[[1,2,3,4,5]],[[1,2,3,4],[5]]]){
+  const broken=reader(chunks);await assert.rejects(collect(broken,asset),/artifact-size/);assert(broken.cancelled);
+ }
+ const interrupted=reader([[1],Error('interrupted')]);
+ await assert.rejects(collect(interrupted,asset),/interrupted/);assert(interrupted.cancelled);
+ const invalid=reader([]);await assert.rejects(collect(invalid,{...asset,bytes:180000001}),/artifact-size/);assert(invalid.cancelled);
+
 console.log(JSON.stringify({status:'PASS',scope:'readiness-report-privacy-and-recovery',real_model_tested:false}));
