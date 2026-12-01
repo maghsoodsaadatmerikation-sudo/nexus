@@ -1,0 +1,26 @@
+name: NEXUS Assistant Core Acceptance
+on:
+  pull_request:
+    paths:
+      - 'src/assistant_*.rs'
+      - 'src/lib.rs'
+      - 'examples/assistant_*.rs'
+      - 'scripts/*assistant-local-model.py'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/assistant-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  assistant-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --lib assistant_
+      - run: cargo run --locked --example assistant_local_demo
+      - run: cargo run --locked --example assistant_model_bridge -- --instruction
+      - run: python3 scripts/test-assistant-local-model.py
