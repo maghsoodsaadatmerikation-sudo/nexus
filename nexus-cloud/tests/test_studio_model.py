@@ -916,3 +916,89 @@ def test_budget_io_runs_outside_asgi_event_loop(monkeypatch):
         assert client.get("/studio-api/operator-readiness", headers=AUTH).status_code == 200
         assert client.post("/studio-api/respond", json=BODY, headers=AUTH).status_code == 200
         assert calls == ["snapshot", "reserve"]
+
+
+def enable_public_free(monkeypatch):
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_CHAT", "1")
+    monkeypatch.setenv("NEXUS_STUDIO_ORIGIN", model.PUBLIC_STUDIO_ORIGIN)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", "example/test-model:free")
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "isolated-public-demo-key")
+
+
+def public_body(client):
+    status = client.get("/studio-api/public/status").json()
+    assert status["configured"] is True
+    assert status["provider_access_verified"] is False
+    return {"consent": True, "configuration_id": status["configuration_id"],
+            "messages": [{"role":"user","content":"Synthetic public question"}],
+            "max_output_tokens": 128}
+
+
+def test_public_free_route_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("NEXUS_PUBLIC_FREE_CHAT", raising=False)
+    with configured(monkeypatch, lambda _: pytest.fail("disabled public forward")) as c:
+        assert c.get("/studio-api/public/status").json()["configured"] is False
+        assert c.post("/studio-api/public/respond", json=BODY).status_code == 503
+        assert c.post("/studio-api/respond", json=BODY).status_code == 401
+
+
+@pytest.mark.parametrize("env,value", [
+    ("NEXUS_PUBLIC_FREE_MODEL_ID", "example/paid-model"),
+    ("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "provider-secret-not-for-browser"),
+    ("NEXUS_PUBLIC_FREE_MODEL_API_KEY", ""),
+    ("NEXUS_STUDIO_ORIGIN", "https://other.invalid"),
+    ("NEXUS_PUBLIC_FREE_CHAT", "true"),
+])
+def test_public_free_settings_fail_closed(monkeypatch, env, value):
+    enable_public_free(monkeypatch)
+    with configured(monkeypatch, lambda _: pytest.fail("invalid public forward")) as c:
+        monkeypatch.setenv(env,value)
+        assert not c.get("/studio-api/public/status").json()["configured"]
+        assert c.post("/studio-api/public/respond", json=BODY).status_code == 503
+
+
+def test_public_free_route_bounds_quota_and_price_without_operator_access(monkeypatch):
+    enable_public_free(monkeypatch)
+    seen = []
+    def handler(req):
+        seen.append(json.loads(req.content))
+        assert str(req.url) == model.OPENROUTER_CHAT_COMPLETIONS
+        assert req.headers["authorization"] == "Bearer isolated-public-demo-key"
+        assert seen[-1]["model"] == "example/test-model:free"
+        assert seen[-1]["provider"] == {"max_price":{"prompt":0,"completion":0,"request":0},
+                                        "allow_fallbacks":False}
+        assert seen[-1]["stream"] is False and "tools" not in seen[-1]
+        return httpx.Response(200,json={"choices":[{"message":{"content":"Draft"},"finish_reason":"stop"}]})
+    with configured(monkeypatch, handler) as c:
+        body = public_body(c)
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        assert c.post("/studio-api/respond",json=body,headers=origin).status_code == 401
+        assert c.post("/studio-api/respond-stream",json=body,headers=origin).status_code == 401
+        assert c.post("/studio-api/public/respond",json=body).status_code == 403
+        assert c.post("/studio-api/public/respond",json=body,headers={**origin,**AUTH}).status_code == 403
+        for bad,code in [
+            ({**body,"consent":False},422),
+            ({**body,"model_slot":"secondary"},422),
+            ({**body,"mode":"thinking"},422),
+            ({**body,"max_output_tokens":513},422),
+            ({**body,"configuration_id":"b"*64},409),
+            ({**body,"messages":[{"role":"assistant","content":"orphan"}]},422),
+            ({**body,"messages":[{"role":"user","content":"x"*8192}]},413),
+        ]:
+            assert c.post("/studio-api/public/respond",json=bad,headers=origin).status_code == code
+        assert not seen
+        for _ in range(model.PUBLIC_FREE_MAX_ATTEMPTS):
+            r=c.post("/studio-api/public/respond",json=body,headers=origin)
+            assert r.status_code==200 and r.json()["authority"]=="none"
+        assert c.post("/studio-api/public/respond",json=body,headers=origin).status_code==429
+        assert len(seen)==model.PUBLIC_FREE_MAX_ATTEMPTS
+        assert c.app.state.model_budget.snapshot()["attempted"]==0
+        assert c.get("/studio-api/public/status").json()["remaining_process_attempts"]==0
+
+
+def test_public_free_failed_attempt_is_not_refunded(monkeypatch):
+    enable_public_free(monkeypatch)
+    with configured(monkeypatch,lambda _:httpx.Response(503)) as c:
+        body=public_body(c)
+        assert c.post("/studio-api/public/respond",json=body,headers={"Origin":model.PUBLIC_STUDIO_ORIGIN}).status_code==503
+        assert c.get("/studio-api/public/status").json()["remaining_process_attempts"]==model.PUBLIC_FREE_MAX_ATTEMPTS-1

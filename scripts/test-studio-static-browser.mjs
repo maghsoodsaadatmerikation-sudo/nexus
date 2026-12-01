@@ -215,6 +215,7 @@ try{
  checks.push('no-key-ai-discovery-preserves-draft-and-separate-download-consent');
  assert(await js("document.getElementById('gateway').value") === (PUBLIC_MODE?'https://nexus-studio-connections.onrender.com':''),'official-gateway-default-only-on-official-origin');
  assert(await js("!document.getElementById('gateway-token').value&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/'))"),'default-must-not-authorize-or-contact-gateway');
+ assert(await js("NexusStudioUI.modelAvailability().kind") === (PUBLIC_MODE?'public':'gateway'),'public-route-only-on-official-origin-without-token');
  await js("document.getElementById('gateway').value='';document.getElementById('check-model').click();true");
  assert(await js("document.getElementById('model-status').textContent.includes('No model hosted here')&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/'))"),'static-model-truthfulness');checks.push('no-model-no-api-contact');
  await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC FIRST DRAFT';m.dispatchEvent(new Event('input',{bubbles:true}));return true})()");

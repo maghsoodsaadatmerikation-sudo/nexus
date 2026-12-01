@@ -27,6 +27,11 @@ MODEL_TIMEOUT = 45
 DEFAULT_MODEL_REQUEST_LIMIT = 32
 MAX_MODEL_REQUEST_LIMIT = 4096
 MODEL_REQUEST_LIMIT_ENV = "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS"
+PUBLIC_STUDIO_ORIGIN = "https://nexus-studio-merikation.onrender.com"
+PUBLIC_FREE_MAX_ATTEMPTS = 8
+PUBLIC_FREE_MAX_INPUT = 8192
+PUBLIC_FREE_MAX_TOKENS = 512
+PUBLIC_FREE_MAX_MESSAGES = 9
 
 
 def parse_model_request_limit(raw: str | None) -> int:
@@ -245,6 +250,30 @@ def read_model_catalog(snapshot: dict[str, str] | None = None) -> dict[str, Mode
         if candidate is not None:
             catalog[slot] = replace(candidate, slot=slot)
     return catalog
+
+
+def public_free_settings(snapshot: dict[str, str] | None = None) -> ModelSettings | None:
+    """Isolate a small explicitly enabled, text-only zero-price demo route.
+
+    A separate provider key is mandatory. Never inherit an operator's model,
+    key, alternate slot, streaming mode or configurable provider destination.
+    The local counter is not a provider quota, and Origin is not authentication.
+    """
+    env = os.environ.copy() if snapshot is None else snapshot.copy()
+    if (env.get("NEXUS_PUBLIC_FREE_CHAT") != "1"
+            or env.get("NEXUS_STUDIO_ORIGIN") != PUBLIC_STUDIO_ORIGIN):
+        return None
+    model_id = env.get("NEXUS_PUBLIC_FREE_MODEL_ID", "")
+    key = env.get("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "").strip()
+    private_keys = {env.get("NEXUS_MODEL_" + prefix + "API_KEY", "").strip()
+                    for prefix in ("", "SECONDARY_", "TERTIARY_")}
+    if (not key or key in private_keys or len(model_id) > 150
+            or not FREE_MODEL_ID.fullmatch(model_id)):
+        return None
+    return ModelSettings(endpoint=OPENROUTER_CHAT_COMPLETIONS, model_id=model_id,
+                         studio_token="", provider_host="openrouter.ai",
+                         adapter="openrouter-free", provider_api_key=key,
+                         streaming=False, policy=POLICY)
 
 
 def public_model_choice(c: ModelSettings) -> dict:
@@ -614,6 +643,20 @@ def register(app):
             summary["models"] = [public_model_choice(catalog[name]) for name in MODEL_SLOTS if name in catalog]
         return JSONResponse(summary, headers={"Cache-Control": "no-store"})
 
+    @app.get("/studio-api/public/status")
+    async def public_free_status(request: Request):
+        c = public_free_settings()
+        remaining = request.app.state.public_free_budget.snapshot()["remaining"]
+        summary = {"configured": c is not None, "authority": "none",
+                   "remaining_process_attempts": remaining if c else 0,
+                   "max_input_bytes": PUBLIC_FREE_MAX_INPUT,
+                   "max_output_tokens": PUBLIC_FREE_MAX_TOKENS,
+                   "max_messages": PUBLIC_FREE_MAX_MESSAGES,
+                   "provider_access_verified": False}
+        if c is not None:
+            summary.update(public_model_choice(c), reply_receipt_version=1)
+        return JSONResponse(summary, headers={"Cache-Control": "no-store"})
+
     @app.get("/studio-api/operator-readiness")
     async def operator_readiness(request: Request):
         """Authenticated, offline staging diagnostics, never a provider probe.
@@ -677,26 +720,39 @@ def register(app):
             **({"model_slot": slot} if requested else {}),
         }, headers={"Cache-Control": "no-store"})
 
-    async def handle_response(request: Request, stream: bool):
-        catalog = read_model_catalog()
-        c = catalog.get("primary")
-        if c is None:
-            raise HTTPException(503, "No model provider is configured")
+    async def handle_response(request: Request, stream: bool, *, public_free: bool = False):
         authorization_values = request.headers.getlist("authorization")
-        authorization = authorization_values[0] if len(authorization_values) == 1 else ""
-        if not hmac.compare_digest(authorization.encode(), ("Bearer " + c.studio_token).encode()):
-            raise HTTPException(401, "Studio authentication required", headers={"WWW-Authenticate": "Bearer"})
+        if public_free:
+            c = public_free_settings()
+            if c is None:
+                raise HTTPException(503, "Public free chat is disabled")
+            # Browser-origin constraint only, not a proof of user identity.
+            if stream or authorization_values or request.headers.getlist("origin") != [PUBLIC_STUDIO_ORIGIN]:
+                raise HTTPException(403, "Public free chat requires the official Studio origin")
+            catalog = {"primary": c}
+            limiter = request.app.state.public_free_limiter
+            budget = request.app.state.public_free_budget
+        else:
+            catalog = read_model_catalog()
+            c = catalog.get("primary")
+            if c is None:
+                raise HTTPException(503, "No model provider is configured")
+            authorization = authorization_values[0] if len(authorization_values) == 1 else ""
+            if not hmac.compare_digest(authorization.encode(), ("Bearer " + c.studio_token).encode()):
+                raise HTTPException(401, "Studio authentication required", headers={"WWW-Authenticate": "Bearer"})
+            limiter = request.app.state.model_limiter
+            budget = request.app.state.model_budget
         media_values = request.headers.getlist("content-type")
         if len(media_values) != 1 or media_values[0].split(";", 1)[0].strip().lower() != "application/json":
             raise HTTPException(415, "JSON required")
         try:
-            request.app.state.model_limiter.acquire_nowait()
+            limiter.acquire_nowait()
         except anyio.WouldBlock:
             raise HTTPException(429, "Model capacity is busy", headers={"Retry-After": "5"}) from None
         try:
             body = await read_bounded_body(
                 request,
-                max_bytes=MAX_INPUT,
+                max_bytes=PUBLIC_FREE_MAX_INPUT if public_free else MAX_INPUT,
                 timeout_seconds=45,
                 too_large_detail="Model context too large",
                 timeout_detail="Model request timed out",
@@ -706,6 +762,14 @@ def register(app):
                 data = Completion.model_validate_json(body)
             except ValidationError:
                 raise HTTPException(422, "Invalid consent or message context") from None
+            if public_free and (
+                data.model_slot != "primary" or data.mode != "standard"
+                or data.max_output_tokens > PUBLIC_FREE_MAX_TOKENS
+                or len(data.messages) > PUBLIC_FREE_MAX_MESSAGES
+                or any(m.role != ("user" if i % 2 == 0 else "assistant")
+                       for i, m in enumerate(data.messages))
+            ):
+                raise HTTPException(422, "Public free chat context or output limit exceeded")
             selected = catalog.get(data.model_slot)
             selected_id = configuration_id(selected) if selected is not None else None
             if selected is None or data.configuration_id != selected_id:
@@ -731,7 +795,7 @@ def register(app):
             # request bounds, explicit consent and configuration review pass.
             # Never refund a charged attempt: an interrupted call can still
             # reach and be billed by the upstream provider.
-            if not await anyio.to_thread.run_sync(request.app.state.model_budget.reserve):
+            if not await anyio.to_thread.run_sync(budget.reserve):
                 raise HTTPException(
                     429, "Local model request budget exhausted or disabled",
                     headers={"Cache-Control": "no-store"},
@@ -787,7 +851,11 @@ def register(app):
         except httpx.RequestError:
             raise HTTPException(503, "Model provider unavailable") from None
         finally:
-            request.app.state.model_limiter.release()
+            limiter.release()
+
+    @app.post("/studio-api/public/respond")
+    async def public_free_respond(request: Request):
+        return await handle_response(request, stream=False, public_free=True)
 
     @app.post("/studio-api/respond")
     async def respond(request: Request):
