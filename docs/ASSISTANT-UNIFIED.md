@@ -111,3 +111,27 @@ The optional model receives prior messages as untrusted user/assistant
 context, with no tool execution authority. No durable project memory or
 general cross-session continuation is implied. Model quality and Android
 operation still require live testing.
+
+## Encrypted project continuation (Stage 25)
+
+The local chat's collapsed Project backup panel explicitly exports a
+named project, notes (up to 2,000 characters) and the bounded recent
+conversation context using the existing Studio archive schema and
+WebCrypto AES-256-GCM/PBKDF2 implementation. No new automatic storage,
+server-side archive or cloud service is introduced. Use a passphrase
+of at least 12 characters. Keep the downloaded file and passphrase
+separately. Each export derives a new key with a fresh random salt.
+
+Opening a supported snapshot replaces the active context only after
+successful authenticated decryption and validation. The view and
+context are restored, but prior model text and calculations are not
+verified anew. Project notes are editable and are not sent to the
+model automatically. Artifact bytes, full historical conversation
+graphs, and general Studio projects are not imported into this local
+interface. Clear removes the current view, context and form fields,
+not files already downloaded. Files are user-managed; losing the
+passphrase makes the archive inaccessible.
+
+The Node acceptance suite exercises actual encryption/decryption,
+wrong passwords, tampering and scope/size limits. Physical-device
+browser and hosted public integration remain separate release gates.
