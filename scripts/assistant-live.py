@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Local-only browser entry point for the Rust assistant. No hosted deployment."""
+import argparse
 import http.server
+import importlib.util
 import json
 import math
 from pathlib import Path
@@ -13,8 +15,28 @@ PORT = 8765
 ORIGIN = f"http://{HOST}:{PORT}"
 MAX_BODY = 49152
 
+class UnknownRequest(ValueError):
+    pass
+
+# Small, explicit natural-language grammar. No speculative numeric extraction.
+NATURAL = [
+    (r"(?:please\s+)?(?:analyze|analyse|calculate (?:the )?mean of|find (?:the )?average of)\s+(.+)", "analyze"),
+    (r"(?:please\s+)?(?:make|create|generate) (?:a )?(?:data )?report (?:for|from|on)\s+(.+)", "report"),
+    (r"(?:اعداد\s+)?(.+?)\s+را تحلیل کن", "analyze"),
+    (r"میانگین\s+(.+?)\s+را (?:حساب|محاسبه) کن", "analyze"),
+    (r"(?:از|برای)\s+(.+?)\s+گزارش (?:بساز|تهیه کن)", "report"),
+]
+NUMBER = re.compile(r"[+-]?(?:\d+(?:[.٫]\d*)?|[.٫]\d+)(?:[eE][+-]?\d+)?\Z")
+
+def natural_command(message):
+    for pattern, command in NATURAL:
+        match = re.fullmatch(pattern, message.strip().rstrip("؟?!"), re.IGNORECASE | re.DOTALL)
+        if match:
+            return command, match.group(1).strip()
+    raise UnknownRequest("unsupported natural request")
+
 def request_for(message):
-    """Deliberately limited command grammar, not natural-language inference."""
+    """Explicit commands and bounded natural phrases, not general inference."""
     if not isinstance(message, str) or not message.strip() or len(message.encode("utf-8")) > 16384:
         raise ValueError("invalid input")
     command, sep, body = message.partition(":")
@@ -22,14 +44,18 @@ def request_for(message):
         command, sep, body = message.partition("：")
     command = command.strip().lower()
     body = body.strip()
-    if not sep or not body:
-        raise ValueError("unknown command")
+    if not sep:
+        command, body = natural_command(message)
+    if not body:
+        raise ValueError("missing input")
     if command in ("analyze", "report", "تحلیل", "گزارش"):
         # Explicit comma/whitespace separated decimal numbers, no evaluation.
         parts = re.split(r"[,،;\s]+", body)
         if not 1 <= len(parts) <= 5000:
             raise ValueError("invalid count")
-        values = [float(p) for p in parts]
+        if not all(NUMBER.fullmatch(p) for p in parts):
+            raise ValueError("invalid numbers")
+        values = [float(p.replace("٫", ".")) for p in parts]
         if not all(math.isfinite(x) for x in values):
             raise ValueError("nonfinite")
         steps = [{"intent":"analyze_data","depends_on":[]}]
@@ -45,7 +71,7 @@ def request_for(message):
         steps = [{"intent":"read_file","depends_on":[]}]
         sequence = [{"kind":"text","step":0,"text":body}]
     else:
-        raise ValueError("unknown command")
+        raise UnknownRequest("unknown command")
     return {"user_text":message,"proposal":json.dumps({"kind":"workflow","steps":steps}),
             "sequence":sequence}
 
@@ -58,8 +84,36 @@ def run_core(payload):
         raise ValueError("core unavailable")
     return json.loads(result.stdout)
 
+MODEL_INSTRUCTION = """Respond in the user's language. Return only JSON:
+{"kind":"answer","text":"your answer"} or a workflow/clarification object using
+the following planner contract. Use an answer for general questions; use a
+workflow when proposing work. Never claim that a tool ran, a file was created,
+or an external action occurred. Do not output tool arguments or authority.
+All workflow proposals are previews only.
+"""
+
+def model_reply(model, message, adapter):
+    instruction = adapter.core(("--instruction",))
+    raw = adapter.infer(model,message,instruction+"\nFor general conversation only, the following answer schema is additionally allowed:\n"+MODEL_INSTRUCTION)
+    value = json.loads(raw)
+    if not isinstance(value,dict):
+        raise ValueError("invalid model response")
+    if value.get("kind")=="answer":
+        if set(value)!={"kind","text"} or not isinstance(value["text"],str) or not value["text"].strip() or len(value["text"].encode("utf-8"))>16384:
+            raise ValueError("invalid model answer")
+        return {"kind":"model_draft","text":value["text"],"executed":False}
+    # Rust validates the model's proposed schema. Never pass a sequence here.
+    result = run_core({"user_text":message,"proposal":raw})
+    if result.get("kind")=="workflow":
+        if any(s.get("output") is not None for s in result["steps"]):
+            raise ValueError("unexpected execution")
+        result["kind"]="model_plan"
+    return result
+
 class Handler(http.server.BaseHTTPRequestHandler):
     core = staticmethod(run_core)
+    model = None
+    adapter = None
 
     def setup(self):
         super().setup()
@@ -91,6 +145,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.valid_host():
             return self.failure(403,"forbidden")
+        if self.path=="/api/status":
+            return self.reply(200,json.dumps({"model_enabled":self.model is not None}).encode())
         files={"/":("assistant-live.html","text/html; charset=utf-8"),
                "/assistant-live.js":("assistant-live.js","text/javascript; charset=utf-8")}
         if self.path not in files:
@@ -118,11 +174,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             data=json.loads(raw)
             if not isinstance(data,dict) or set(data)!={"message"}:
                 raise ValueError("invalid schema")
-            payload=request_for(data["message"])
+            message=data["message"]
+            try:
+                payload=request_for(message)
+            except UnknownRequest:
+                if self.model is None:
+                    raise
+                payload=None
         except (ValueError,TypeError,OverflowError,OSError):
             return self.failure(400,"invalid_request")
         try:
-            result=self.core(payload)
+            if payload is None:
+                try:
+                    result=model_reply(self.model,message,self.adapter)
+                except self.adapter.BridgeError as exc:
+                    raise ValueError("model unavailable") from exc
+            else:
+                result=self.core(payload)
             body=json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8")
             if len(body)>2_000_000:
                 raise ValueError("output limit")
@@ -131,6 +199,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.reply(200,body)
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model",help="Optional installed Ollama model; operator must isolate Ollama from external networking")
+    args=parser.parse_args()
+    if args.model:
+        spec=importlib.util.spec_from_file_location("nexus_local_model",ROOT/"scripts"/"assistant-local-model.py")
+        adapter=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(adapter)
+        if not adapter.MODEL_RE.fullmatch(args.model) or "cloud" in args.model.lower():
+            parser.error("invalid or cloud model name")
+        Handler.model=args.model
+        Handler.adapter=adapter
+        print("Optional model enabled. Ollama must be configured local-only with network isolation; this server cannot guarantee that daemon's behavior.",flush=True)
     # Fixed loopback, never bind public interfaces or accept a remote URL.
     with http.server.HTTPServer((HOST,PORT),Handler) as server:
         print("NEXUS local workspace:",ORIGIN,flush=True)
