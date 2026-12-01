@@ -225,3 +225,31 @@ The configured model daemon must still be independently network-isolated.
 The tests use synthetic model responses with the real Rust grounding gate.
 Public integration, model quality and physical browser/device testing remain
 unverified.
+
+## Pocket offline edition (Stage 30)
+
+Build a single HTML file without Python or a Rust server at runtime:
+
+```sh
+python3 scripts/build-assistant-pocket.py --output nexus-pocket.html
+```
+
+Open the file in a compatible browser. The reused chat interface runs a
+separate deterministic JavaScript adapter for numerical summaries, HTML
+documents, literal text and reports, including supported Persian/English
+commands and report follow-ups. Its results are explicitly labeled as
+browser execution, not Rust or model inference. It supports Persian and
+Arabic decimal digits. The bundled scripts are hash-pinned by the page
+policy; external network connections are disabled. The artifact has a
+100,000-byte build ceiling. No installation, model weights, paid API,
+or server is required for these limited tools. The existing public Studio
+and local Rust server remain separate surfaces.
+
+Encrypted project backup is available only in a compatible secure
+browser context with WebCrypto. Some mobile file viewers disable scripts
+or refuse downloads; a real Android acceptance test remains necessary.
+No automatic persistence, generative model, external connector, app store
+submission or new hosted deployment is provided by this edition.
+Assistant CI builds and uploads the HTML artifact after the relevant
+acceptance tests. A successful build alone does not establish physical
+phone compatibility.

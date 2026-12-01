@@ -11,6 +11,9 @@ on:
       - 'scripts/*assistant-live.py'
       - 'web/assistant-live.*'
       - 'web/assistant-live-memory.js'
+      - 'web/assistant-pocket.js'
+      - 'scripts/build-assistant-pocket.py'
+      - 'scripts/test-assistant-pocket.mjs'
       - 'web/studio-core.js'
       - 'scripts/test-assistant-live-memory.mjs'
       - 'Cargo.toml'
@@ -35,4 +38,14 @@ jobs:
       - run: python3 scripts/test-assistant-unified.py
       - run: python3 scripts/test-assistant-live.py
       - run: node --test scripts/test-assistant-live-memory.mjs
+      - run: node --test scripts/test-assistant-pocket.mjs
+      - name: Build offline single-file toolkit
+        run: python3 scripts/build-assistant-pocket.py --output "$RUNNER_TEMP/nexus-pocket.html"
+      - name: Upload offline toolkit
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nexus-pocket
+          path: ${{ runner.temp }}/nexus-pocket.html
+          if-no-files-found: error
+          retention-days: 30
       - run: cargo test --locked
