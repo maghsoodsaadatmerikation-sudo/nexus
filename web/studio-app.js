@@ -35,8 +35,8 @@ Object.assign(FA,{
  gatewayTimeout:'مهلت پاسخ مدل تمام شد. پاسخی ذخیره نشد؛ پیش از تلاش مجدد، مصرف را بررسی کنید.',
  gatewayMalformedReply:'پاسخ مدل ناقص یا نامعتبر بود و ذخیره نشد. پیش از تکرار، وضعیت درگاه را بررسی کنید.'
 });
-Object.assign(EN,{chatAttachments:'Attach files to this message',chatAttachmentsHelp:'Up to four files. Text formats are limited to 128 KiB per file. Word and PowerPoint are limited to 2 MiB. For Excel (.xlsx), use up to 1 MiB and a visible first worksheet with column headers and values. Formulas are refused. Only short, clearly marked excerpts enter the exact reviewed model request. This is not image/PDF understanding. The original files are not stored in chat or archive; filenames are retained with your turn. Nothing is sent until you explicitly approve the model request.',chatAttachedDocument:'Include latest saved writing document as a temporary excerpt',chatClearAttachments:'Clear attachments',chatNoFiles:'No text files attached',chatAttachmentAdded:'Local files added to next reviewed model request.',chatAttachmentInvalid:'Could not read text files; check size, format and capacity.',chatAttachmentRequiresModel:'Attached file excerpts require a configured model request; the local guide cannot read them.',chatAttachedUsed:'One-turn excerpts supplied (not verified):',chatRegenRequiresFiles:'A response grounded in temporary files cannot be regenerated from the filenames alone. Edit the user message to a new branch and attach the files again.',chatFilesNotSaved:'Files are held only in this tab and their bytes are never saved to the chat archive.'});
-Object.assign(FA,{chatAttachments:'پیوست فایل برای همین پیام',chatAttachmentsHelp:'حداکثر چهار فایل. سقف هر فایل متنی ۱۲۸ کیبی‌بایت است. فایل‌های Word و PowerPoint تا ۲ مِبی‌بایت پذیرفته می‌شوند. برای Excel، سقف ۱ میبی‌بایت است و برگهٔ اول باید نمایان و دارای عنوان ستون و داده باشد. فرمول پذیرفته نمی‌شود. فقط گزیده‌های کوتاه و مشخص وارد درخواست مدل پس از بازبینی می‌شوند. تصویر و PDF تحلیل نمی‌شوند. محتوای فایل‌ها در تاریخچه یا آرشیو ذخیره نمی‌شود؛ فقط نامشان کنار پیام می‌ماند. تا تأیید صریح شما چیزی فرستاده نمی‌شود.',chatAttachedDocument:'افزودن گزیده‌ای از آخرین نسخهٔ ذخیره‌شدهٔ سند',chatClearAttachments:'پاک‌کردن پیوست‌ها',chatNoFiles:'فایل متنی پیوست نشده است',chatAttachmentAdded:'فایل‌های محلی به درخواست بعدی اضافه شدند؛ قبل از ارسال بازبینی می‌شوند.',chatAttachmentInvalid:'خواندن فایل‌های متنی انجام نشد؛ اندازه، قالب یا ظرفیت را بررسی کن.',chatAttachmentRequiresModel:'گزیدهٔ فایل‌ها فقط در درخواست مدل پیکربندی‌شده استفاده می‌شود؛ راهنمای محلی فایل را نمی‌خواند.',chatAttachedUsed:'گزیده‌های موقت ارائه‌شده (تأییدنشده):',chatRegenRequiresFiles:'پاسخ مبتنی بر فایل موقت را نمی‌توان فقط از نام فایل بازتولید کرد. پیام را در شاخهٔ تازه ویرایش کن و فایل‌ها را دوباره اضافه کن.',chatFilesNotSaved:'محتوای فایل‌ها فقط در همین برگه است و در آرشیو گفتگو ذخیره نمی‌شود.'});
+Object.assign(EN,{chatFileEmpty:'No readable text in this file. Choose a file with content.',chatAttachments:'Attach files to this message',chatAttachmentsHelp:'Up to four files. Text formats are limited to 128 KiB per file. Word and PowerPoint are limited to 2 MiB. For Excel (.xlsx), use up to 1 MiB and a visible first worksheet with column headers and values. Formulas are refused. Only short, clearly marked excerpts enter the exact reviewed model request. This is not image/PDF understanding. The original files are not stored in chat or archive; filenames are retained with your turn. Nothing is sent until you explicitly approve the model request.',chatAttachedDocument:'Include latest saved writing document as a temporary excerpt',chatClearAttachments:'Clear attachments',chatNoFiles:'No text files attached',chatAttachmentAdded:'Local files added to next reviewed model request.',chatAttachmentInvalid:'Could not read text files; check size, format and capacity.',chatAttachmentRequiresModel:'Attached file excerpts require a configured model request; the local guide cannot read them.',chatAttachedUsed:'One-turn excerpts supplied (not verified):',chatRegenRequiresFiles:'A response grounded in temporary files cannot be regenerated from the filenames alone. Edit the user message to a new branch and attach the files again.',chatFilesNotSaved:'Files are held only in this tab and their bytes are never saved to the chat archive.'});
+Object.assign(FA,{chatFileEmpty:'متن قابل‌خواندن در این فایل پیدا نشد. یک فایل دارای محتوا انتخاب کن.',chatAttachments:'پیوست فایل برای همین پیام',chatAttachmentsHelp:'حداکثر چهار فایل. سقف هر فایل متنی ۱۲۸ کیبی‌بایت است. فایل‌های Word و PowerPoint تا ۲ مِبی‌بایت پذیرفته می‌شوند. برای Excel، سقف ۱ میبی‌بایت است و برگهٔ اول باید نمایان و دارای عنوان ستون و داده باشد. فرمول پذیرفته نمی‌شود. فقط گزیده‌های کوتاه و مشخص وارد درخواست مدل پس از بازبینی می‌شوند. تصویر و PDF تحلیل نمی‌شوند. محتوای فایل‌ها در تاریخچه یا آرشیو ذخیره نمی‌شود؛ فقط نامشان کنار پیام می‌ماند. تا تأیید صریح شما چیزی فرستاده نمی‌شود.',chatAttachedDocument:'افزودن گزیده‌ای از آخرین نسخهٔ ذخیره‌شدهٔ سند',chatClearAttachments:'پاک‌کردن پیوست‌ها',chatNoFiles:'فایل متنی پیوست نشده است',chatAttachmentAdded:'فایل‌های محلی به درخواست بعدی اضافه شدند؛ قبل از ارسال بازبینی می‌شوند.',chatAttachmentInvalid:'خواندن فایل‌های متنی انجام نشد؛ اندازه، قالب یا ظرفیت را بررسی کن.',chatAttachmentRequiresModel:'گزیدهٔ فایل‌ها فقط در درخواست مدل پیکربندی‌شده استفاده می‌شود؛ راهنمای محلی فایل را نمی‌خواند.',chatAttachedUsed:'گزیده‌های موقت ارائه‌شده (تأییدنشده):',chatRegenRequiresFiles:'پاسخ مبتنی بر فایل موقت را نمی‌توان فقط از نام فایل بازتولید کرد. پیام را در شاخهٔ تازه ویرایش کن و فایل‌ها را دوباره اضافه کن.',chatFilesNotSaved:'محتوای فایل‌ها فقط در همین برگه است و در آرشیو گفتگو ذخیره نمی‌شود.'});
 Object.assign(EN,{
  storageCenter:'Storage & unsaved work',storageHelp:'Only applied conversations, projects and document versions enter an explicitly saved encrypted browser archive. Draft text, temporary tool work and Music/Orchestra output remain in this tab. Export audio and keep an encrypted backup separately.',
  storageArchive:'Projects and applied conversations',storageChat:'Unsent chat and attachments',storageWriting:'Writing and preferences',storageMedia:'Music and original vocals',
@@ -171,6 +171,7 @@ function stageChatAttachments(incoming){
  return true;
 }
 function clearChatAttachments(){
+ localFileResult.replaceChildren();localFileResult.hidden=true;
  attachmentEpoch++;attachmentLoading=false;chatAttachments=[];$('chat-file').value='';
  $('attach-document').checked=false;renderChatAttachments();
 }
@@ -655,13 +656,55 @@ function localGuide(input,thread){
  return NexusLocales.guide(code,input,study,S.asksForChoice(input))??
   S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});
 }
-$('guide').onclick=()=>{if(chatAttachments.length||$('attach-document').checked)return status('chatAttachmentRequiresModel');if($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())return status('needApply');try{const c=candidate();installThread(S.append(c,'assistant',localGuide(S.path(c).at(-1).text,c)+(!c.isolated&&$('use-astrology').checked?'\n\n'+NexusAstrology.reflection(p().astrology,localGuideLanguage()==='fa',{historical:$('astro-historical').checked}):''),'guide'))}catch{status('failed')}};
+const localFileResult=el('section','');
+localFileResult.id='studio-local-file-result';
+localFileResult.className='message assistant';
+localFileResult.hidden=true;
+$('messages').after(localFileResult);
+function showLocalFileResult(materials,query){
+ const matches=S.retrieve({sources:materials},query);
+ const fa=localGuideLanguage()==='fa';
+ localFileResult.append(el('strong',fa?'گزیدهٔ فایل‌ها · موقت':'File excerpts · temporary'));
+ for(const file of materials){
+  const match=matches.find(hit=>hit.source_id===file.id);
+  const title=el('p',file.name+(match?(fa?' · خط ':' · line ')+match.line:''));
+  const excerpt=el('pre',(match?.text??file.text.trimStart()).slice(0,1200));
+  excerpt.dir='auto';
+  localFileResult.append(title,excerpt);
+ }
+ localFileResult.hidden=false;
+ localFileResult.scrollIntoView({block:'nearest'});
+}
+$('guide').onclick=()=>{
+ if($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())return status('needApply');
+ try{
+  const materials=selectedAttachments();
+  const c=candidate(false,materials),input=S.path(c).at(-1).text;
+  if(materials.length){
+   const message=localGuideLanguage()==='fa'?'فایل‌ها روی همین دستگاه خوانده شدند. گزیده‌ها در این گفتگو موقت‌اند.':'Files were read on this device. The excerpts in this chat are temporary.';
+   if(installThread(S.append(c,'assistant',message,'guide')))showLocalFileResult(materials,input);
+   return;
+  }
+  const reflection=!c.isolated&&$('use-astrology').checked?
+   '\n\n'+NexusAstrology.reflection(p().astrology,localGuideLanguage()==='fa',{historical:$('astro-historical').checked}):'';
+  installThread(S.append(c,'assistant',localGuide(input,c)+reflection,'guide'));
+ }catch{status('failed')}
+};
+function sendPlainModelChat(){
+ if(!pending||pending.destination!=='gateway'||$('gateway-token').value.trim().length<32||
+    !privacyPanel.hidden||selectedAttachments().length||p()?.instructions.trim()||
+    ['use-memory','use-sources','use-related-chats','use-astrology','study-mode'].some(id=>$(id).checked))return false;
+ $('request-review').hidden=true;
+ $('send-model').click();
+ return true;
+}
 $('prepare').onclick=()=>prepare();$('regenerate').onclick=()=>{if(!$('regenerate').disabled)prepare(true)};$('stop').onclick=()=>{stop({refresh:false});render()};
 const officeReader=file=>/\.docx$/i.test(file.name)?NexusOfficeZip.readDocx:
  /\.pptx$/i.test(file.name)?NexusOfficeZip.readPptx:
  /\.xlsx$/i.test(file.name)?NexusOfficeZip.readXlsxAttachment:null;
 async function readChatAttachments(files){
  if(!files.length||attachmentLoading||busy||chat()?.archived)return;
+ if(files.some(file=>file.size===0))return status('chatFileEmpty');
  if(!canStageAttachments(files.length)||
     files.some(file=>!file.name||file.name.length>160||file.size<1||file.size>
      (/\.xlsx$/i.test(file.name)?NexusTable.MAX_BYTES:officeReader(file)?NexusOfficeZip.OFFICE_MAX_BYTES:131072))){
@@ -677,6 +720,7 @@ async function readChatAttachments(files){
    const read=officeReader(file);
    const entry=read?{id:S.uid(),name:file.name,text:await read(file)}:(await S.readSources([file]))[0];
    if(!current()||busy)return;
+   if(!entry.text.trim())return status('chatFileEmpty');
    incoming.push(entry);
   }
   attachmentLoading=false;
@@ -1039,7 +1083,7 @@ function selectModelSlot(slot){
  $('model-status').textContent=t('configured')+': '+choice.model+' · '+choice.provider_host;
  controls();return true;
 }
-window.NexusStudioUI=Object.freeze({schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,revokeModelReview:()=>stop(),resetModel:()=>{stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({schema:'nexus.studio.ui.v1',startConversation,openConversation,sendPlainModelChat,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,revokeModelReview:()=>stop(),resetModel:()=>{stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){

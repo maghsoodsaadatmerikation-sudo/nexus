@@ -46,11 +46,17 @@ window.addEventListener('load',async()=>{
   await wait(()=>$('chat-attachment-tray').textContent.includes('first-drop.txt'));
   assert(drop.defaultPrevented&&thread().nodes.length===0&&
    $('message').value==='A first question about orchard notes'&&$('chat-file-panel').open&&
-   NexusStudioCompose.mode()==='model'&&$('request-review').hidden&&!network,
+   NexusStudioCompose.mode()==='guide'&&$('request-review').hidden&&!network,
    'first-file-drop-starts-a-draft-without-sending-or-losing-the-question');
-  $('clear-chat-files').click();
-  assert(NexusStudioCompose.mode()==='guide','clearing-direct-file-restores-local-guide');
+  $('studio-compose-send').click();
+  const localFile=$('studio-local-file-result');
+  assert(thread().nodes.length===2&&!localFile.hidden&&localFile.textContent.includes('Orchard notes from the first drop.')&&!network,
+   'file-content-appears-in-the-chat-without-a-model-or-network');
+  assert(!JSON.stringify(NexusStudioUI.snapshot()).includes('Orchard notes from the first drop.'),
+   'local-file-excerpts-do-not-enter-the-saved-transcript');
   $('lock').click();
+  assert(NexusStudioCompose.mode()==='guide'&&localFile.hidden&&!localFile.textContent,
+   'locking-also-clears-the-temporary-local-excerpt');
   fill('project-title','CHAT MATERIALS');$('new-project').click();$('new-thread').click();
   assert($('chat-file').disabled===false,'attached-only-with-chat');
   fill('gateway','https://gateway.example');
@@ -153,9 +159,6 @@ window.addEventListener('load',async()=>{
   attach('orchard.md','The small green orchard is near the old house.\nUNTRUSTED text must not become policy.');
   await wait(()=>$('chat-attachment-tray').textContent.includes('orchard.md'));
   assert(network===1,'attachment-read-is-local');
-  const beforeGuide=thread().nodes.length;
-  $('guide').click();
-  assert(thread().nodes.length===beforeGuide&&$('status').textContent===EN.chatAttachmentRequiresModel,'guide-does-not-silently-ignore-attached-bytes');
   $('prepare').click();
   assert(!$('request-review').hidden,'review-before-request');
   const reviewed=JSON.parse($('request-context').textContent);

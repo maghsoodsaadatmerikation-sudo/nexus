@@ -79,7 +79,7 @@ window.addEventListener('load',async()=>{
   assert(project().threads.length===1&&NexusStudioFocus.active()==='conversation-card'&&
    $('message').value==='Explain the source with citations'&&document.activeElement===$('message'),
    'first-handoff-creates-a-chat-and-retains-text');
-  assert($('chat-file-panel').open&&NexusStudioCompose.mode()==='model'&&$('request-review').hidden&&
+  assert($('chat-file-panel').open&&NexusStudioCompose.mode()==='guide'&&$('request-review').hidden&&
    $('research-query').value==='independent external source'&&$('research-cards').children.length===1,
    'handoff-shows-attachment-without-running-or-clearing-research');
   assert($('chat-attachment-tray').textContent.includes('Source title'),'research-excerpt-staged-in-chat');
@@ -215,7 +215,7 @@ window.addEventListener('load',async()=>{
    'Explain when to remind someone about a deadline'
   ]){
    fill('message',request);
-   assert(chatSend.textContent.includes('Review and send')&&$('nexus-zen-offer').hidden,
+   assert(chatSend.textContent.includes('Send to AI')&&$('nexus-zen-offer').hidden,
     'generic-question-stays-model-chat');
   }
   assert(JSON.stringify({providerCalls,searchCalls,catalogCalls,connectionActions})===

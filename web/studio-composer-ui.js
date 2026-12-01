@@ -12,7 +12,7 @@ box.setAttribute('aria-label','Conversation actions');
 const mode=document.createElement('details'),heading=document.createElement('summary');heading.id='studio-compose-heading';
 const row=document.createElement('div');row.className='studio-compose-row';
 const actions=document.createElement('details');actions.id='studio-compose-actions';
-const actionToggle=document.createElement('summary');actionToggle.textContent='+';
+const actionToggle=document.createElement('summary');actionToggle.textContent='⋯';
 const actionPanel=document.createElement('div');actionPanel.className='studio-compose-action-panel';
 actions.append(actionToggle,actionPanel);
 const toolsButton=document.createElement('button');toolsButton.id='nexus-zen-tools';toolsButton.type='button';toolsButton.className='secondary';
@@ -42,15 +42,15 @@ modelStrip.append(modelState,modelSelectLabel,modelCheck);
 const privacy=document.createElement('p');privacy.id='studio-compose-privacy';privacy.className='help';
 privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
-selectLabel.append(select);row.append(actions,modeLabel,send);
+selectLabel.append(select);row.append(attach,actions,modeLabel,send);
 mode.append(heading,selectLabel,config,privacy);
-actionPanel.append(toolsButton,attach,mode,modelStrip,study,save,storage);
+actionPanel.append(toolsButton,mode,modelStrip,study,save,storage);
 box.append(row);
-$('branch-notice').after(box);
+$('branch-notice').after(box,$('status'));
 
 /* Discover capability from a typed request; proposal only, never execute. */
 const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
-attach.after(suggestions);
+toolsButton.after(suggestions);
 const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
 // One reviewed discovery catalog: command, UI destination, languages, prompt field, aliases.
 // Listing a capability never proves model or provider availability or grants execution.
@@ -460,7 +460,7 @@ function offerTool(message,result){
  offer.append(p,boundary,open,proceed,dismiss);
 }
 
-let running=false,temporaryModel=false,lastModelChoices='';
+let running=false,lastModelChoices='';
 function memoryCommand(value){
  const edit=/^(?:\/replace-memory(?:\s+|$)|اصلاح حافظه\s*[:：]\s*)/i.exec(value.trim());
  if(edit){
@@ -474,12 +474,11 @@ function memoryCommand(value){
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
  if(!state)return;
- if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false}
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
  $('message').placeholder=words('Write a message…','پیامت را بنویس…');
- actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
+ actionToggle.setAttribute('aria-label',words('More options','گزینه‌های بیشتر'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');
@@ -491,11 +490,14 @@ function refresh(){
  for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
  for(const opt of select.options)opt.textContent=words(opt.dataset.en,opt.dataset.fa);
  const privateChat=/^\/temporary$/i.test($('message').value.trim());
- const tool=suggestion($('message').value);
+ const tool=!state.hasChatAttachments&&suggestion($('message').value);
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
- send.disabled=!ready||!$('message').value.trim();
+ send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Send to AI','ارسال به مدل'):words('Send','ارسال');
+ const filesOnly=!model&&state.hasChatAttachments&&!$('message').value.trim();
+ if(filesOnly)send.textContent=words('Read files','خواندن فایل‌ها');
+ if(state.busy)send.textContent=words('Working…','در حال انجام…');
+ send.disabled=!ready||!$('message').value.trim()&&!filesOnly;
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  const availability=window.NexusStudioUI.modelAvailability?.()||{kind:'gateway',checked:false,configured:false};
@@ -548,8 +550,8 @@ function refresh(){
  privacy.textContent=model?
   words('The review shows what will be sent and where. The provider may charge for use.',
         'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
-  words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
-        'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
+  words('Local guide only — not generative AI. Attached files can be previewed locally.',
+        'راهنمای محلی است. پیش‌نمایش پیوست‌ها روی همین دستگاه انجام می‌شود.');
  storage.textContent=state.vaultUnlocked?
   state.dirty||state.unsavedForms||pendingDraft?
    words('Work is not fully saved. Finish or clear draft fields, then save explicitly.',
@@ -563,9 +565,13 @@ function run({routeTools=true}={}){
  // The send button can briefly lag a newly created first conversation.
  // Authoritative UI state and the draft, not a stale disabled flag, gate work.
  const state=window.NexusStudioUI.uiStatus();
- if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
-    !$('message').value.trim())return;
- const message=$('message').value;
+ if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived))return;
+ const input=$('message');
+ if(!input.value.trim()){
+  if(select.value!=='guide'||!state.hasChatAttachments)return;
+  input.value=words('Read the attached files.','فایل‌های پیوست را بخوان.');
+ }
+ const message=input.value;
  const note=memoryCommand(message);
  if(note!==null){
   clearOffer();closeDirectory();
@@ -580,7 +586,7 @@ function run({routeTools=true}={}){
   if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
   return;
  }
- const tool=routeTools&&suggestion(message);
+ const tool=routeTools&&!state.hasChatAttachments&&suggestion(message);
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
  if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
@@ -593,10 +599,11 @@ function run({routeTools=true}={}){
    if(!$('request-review').hidden){
     if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
     actions.open=false;
+    if(window.NexusStudioUI.sendPlainModelChat?.())return;
     const reviewHeading=$('request-review').querySelector('h3');
     if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
     $('request-review').scrollIntoView({block:'nearest'});
-   }else {actions.open=true;mode.open=true;select.focus()}
+   }
   }else{
    $('guide').click(); // Existing source/attachment validation; never a network call.
   }
@@ -624,7 +631,7 @@ modelSelect.addEventListener('change',()=>{
  else {clearOffer();closeDirectory();refresh()}
 });
 select.addEventListener('change',()=>{
- temporaryModel=false;clearOffer();closeDirectory();
+ clearOffer();closeDirectory();
  window.NexusStudioUI.revokeModelReview?.();
  refresh();
 });
@@ -651,10 +658,9 @@ document.addEventListener('nexus-studio-state',refresh);
 document.addEventListener('nexus-studio-chat-layout',refresh);
 document.addEventListener('nexus-studio-open-chat',()=>{
  clearOffer();closeDirectory();
- if(select.value==='guide'){temporaryModel=true;select.value='model'}
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';refresh()}};
 refresh();
 })();
