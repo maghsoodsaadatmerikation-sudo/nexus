@@ -12,6 +12,7 @@ pub mod assistant_interface;
 pub mod assistant_media;
 pub mod assistant_creative;
 pub mod assistant_adaptive;
+pub mod assistant_reasoning;
 pub mod adapters;
 pub mod analysis;
 pub mod audit;
