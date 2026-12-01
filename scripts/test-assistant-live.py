@@ -57,6 +57,32 @@ class LiveAcceptance(unittest.TestCase):
             self.assertTrue(result["summary"]["all_planned_steps_succeeded"])
         self.assertEqual(self.call("POST","/api/local",json.dumps({"message":"Analyze 1, 2 and send email"}))[0],400)
 
+    def test_multitool_chat_returns_inline_data_and_optional_report(self):
+        for message in ("Analyze: 10,20,30\nNotes: <script>literal</script>",
+                        "تحلیل: ۱۰،۲۰،۳۰\nیادداشت: <script>literal</script>"):
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertEqual(result["summary"]["succeeded"],2)
+            self.assertEqual(result["steps"][0]["output"]["mean"],20)
+            self.assertEqual(result["steps"][1]["output"]["content"],"<script>literal</script>")
+            self.assertTrue(all(s["output"]["kind"]!="artifact" for s in result["steps"]))
+            history=[{"role":"user","content":message},{"role":"assistant","content":"Untrusted mean 999"}]
+            status,body,_=self.call("POST","/api/local",json.dumps({
+                "message":"از همین داده‌ها گزارش بساز","history":history}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertEqual(result["summary"]["succeeded"],3)
+            html=bytes(result["steps"][2]["output"]["artifact"]["bytes"]).decode()
+            self.assertIn("Mean: 20",html)
+            self.assertIn("&lt;script&gt;literal&lt;/script&gt;",html)
+            self.assertNotIn("999",html)
+        for message in ("Analyze: 1,2\nNotes:", "Report: 1,2 and send email\nNotes: x"):
+            self.assertEqual(self.call("POST","/api/local",json.dumps({"message":message}))[0],400)
+        self.assertEqual(self.call("POST","/api/execute-plan",json.dumps({
+            "steps":[{"intent":"analyze_data","depends_on":[]}],
+            "input":"1,2\nNotes: x"}))[0],400)
+
     def test_model_draft_and_plan_are_not_execution(self):
         class Fixture:
             def __init__(self,value):

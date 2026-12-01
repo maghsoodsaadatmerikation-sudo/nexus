@@ -26,7 +26,16 @@ function parse(message){
   for(const [pattern,type] of patterns){const match=q.match(pattern);if(match){kind=type;body=match[1].trim();break}}
  }
  if(!['analyze','report','document','read'].includes(kind)||!body)fail();
- return {kind,body};
+ let notes=null;
+ if(index>=0&&['analyze','report'].includes(kind)){
+  const marker=/\r?\n[ \t]*(?:notes|یادداشت)[ \t]*[:：]/iu.exec(body);
+  if(marker){
+   notes=body.slice(marker.index+marker[0].length).trim();
+   body=body.slice(0,marker.index).trim();
+   if(!notes||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(notes))fail();
+  }
+ }
+ return {kind,body,notes};
 }
 function statistics(body){
  const parts=normalizeDigits(body).split(/[,،;\s]+/u);
@@ -62,7 +71,11 @@ function run(message,history=[]){
  const add=(intent,output,depends_on=[])=>steps.push({index:steps.length,intent,depends_on,state:'succeeded',output});
  if(['analyze','report'].includes(request.kind)){
   const s=statistics(request.body);add('analyze_data',s);
-  if(request.kind==='report')add('document_export',artifact('Data report','Count: '+s.count+'\nMinimum: '+s.min+'\nMaximum: '+s.max+'\nMean: '+s.mean),[0]);
+  const stats='Count: '+s.count+'\nMinimum: '+s.min+'\nMaximum: '+s.max+'\nMean: '+s.mean;
+  if(request.notes!==null){
+   add('read_file',{kind:'text',content:request.notes,bytes:encoder.encode(request.notes).length});
+   if(request.kind==='report')add('document_export',artifact('Data report','Step 1 (AnalyzeData)\n'+stats+'\n\nStep 2 (ReadFile)\n'+request.notes+'\n\n'),[0,1]);
+  }else if(request.kind==='report')add('document_export',artifact('Data report',stats),[0]);
  }else if(request.kind==='document')add('document_export',artifact('Document',request.body));
  else add('read_file',{kind:'text',content:request.body,bytes:encoder.encode(request.body).length});
  return {kind:'workflow',execution_engine:'browser_deterministic',steps,summary:{total:steps.length,succeeded:steps.length,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:true}};

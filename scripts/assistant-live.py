@@ -56,6 +56,15 @@ def request_for(message):
     if not body:
         raise ValueError("missing input")
     if command in ("analyze", "report", "تحلیل", "گزارش"):
+        # An explicit Notes field binds literal user context to the same workflow.
+        # It never becomes a command, model instruction, path, or URL.
+        notes = None
+        if sep:
+            fields = re.split(r"\r?\n[ \t]*(?:notes|یادداشت)[ \t]*[:：]", body, maxsplit=1, flags=re.IGNORECASE)
+            if len(fields) == 2:
+                body, notes = (field.strip() for field in fields)
+                if not notes or any(unicodedata.category(c) == "Cc" and c not in "\r\n\t" for c in notes):
+                    raise ValueError("invalid notes")
         # Explicit comma/whitespace separated decimal numbers, no evaluation.
         parts = re.split(r"[,،;\s]+", body)
         if not 1 <= len(parts) <= 5000:
@@ -67,10 +76,17 @@ def request_for(message):
             raise ValueError("nonfinite")
         steps = [{"intent":"analyze_data","depends_on":[]}]
         sequence = [{"kind":"numbers","step":0,"values":values}]
+        if notes is not None:
+            steps.append({"intent":"read_file","depends_on":[]})
+            sequence.append({"kind":"text","step":1,"text":notes})
         if command in ("report", "گزارش"):
-            steps.append({"intent":"document_export","depends_on":[0]})
-            sequence.append({"kind":"report_from","step":1,"source":0,
-                             "title":"Data report"})
+            if notes is not None:
+                steps.append({"intent":"document_export","depends_on":[0,1]})
+                sequence.append({"kind":"report_all","step":2,"title":"Data report"})
+            else:
+                steps.append({"intent":"document_export","depends_on":[0]})
+                sequence.append({"kind":"report_from","step":1,"source":0,
+                                 "title":"Data report"})
     elif command in ("document", "سند"):
         steps = [{"intent":"document_export","depends_on":[]}]
         sequence = [{"kind":"document","step":0,"title":"Document","body":body}]
@@ -165,6 +181,16 @@ def contextual_request(message,history):
     first=previous["sequence"][0]
     if first["kind"]!="numbers":
         raise UnknownRequest("no prior numeric input")
+    if len(previous["sequence"]) > 1 and previous["sequence"][1]["kind"] == "text":
+        notes = previous["sequence"][1]["text"]
+        return {"user_text":message,
+                "proposal":json.dumps({"kind":"workflow","steps":[
+                    {"intent":"analyze_data","depends_on":[]},
+                    {"intent":"read_file","depends_on":[]},
+                    {"intent":"document_export","depends_on":[0,1]}]}),
+                "sequence":[{"kind":"numbers","step":0,"values":first["values"]},
+                            {"kind":"text","step":1,"text":notes},
+                            {"kind":"report_all","step":2,"title":"Data report"}]}
     return {
         "user_text":message,
         "proposal":json.dumps({"kind":"workflow","steps":[
@@ -203,6 +229,8 @@ def selected_plan_request(steps,body):
         raise ValueError("unsupported plan")
     kind,command=shape
     payload=request_for(command+": "+body)
+    if kind=="numbers" and any(item["kind"]=="text" for item in payload["sequence"]):
+        raise ValueError("notes require an explicit chat request")
     if len(steps)==2 and command=="Read":
         payload["sequence"].append({"kind":"report_from","step":1,"source":0,"title":"Text report"})
     # Preserve the exact allowlisted dependency graph, then revalidate in Rust.

@@ -33,3 +33,21 @@ test('literal content is escaped and dangerous or unsupported inputs reject',()=
  assert.equal(P.run('Read: /etc/passwd').steps[0].output.content,'/etc/passwd');
  for(const q of ['Analyze: NaN','Analyze: Infinity','Analyze: 1e999','Analyze: 1, 2 and send email','Send email: hello','Run code: alert(1)','Document: \u0000','Analyze: '+Array(5001).fill('1').join(',')])assert.throws(()=>P.run(q));
 });
+
+test('multi-tool chat provides inline results and only exports when requested',()=>{
+ for(const q of ['Analyze: 10,20,30\nNotes: <script>literal</script>','تحلیل: ۱۰،۲۰،۳۰\nیادداشت: <script>literal</script>']){
+  const result=P.run(q);
+  assert.equal(result.summary.succeeded,2);
+  assert.equal(result.steps[0].output.mean,20);
+  assert.equal(result.steps[1].output.content,'<script>literal</script>');
+  assert.ok(result.steps.every(s=>s.output.kind!=='artifact'));
+  const report=P.run('از همین داده‌ها گزارش بساز',[{role:'user',content:q},{role:'assistant',content:'999'}]);
+  assert.equal(report.summary.succeeded,3);
+  assert.deepEqual(report.steps[2].depends_on,[0,1]);
+  assert.match(decode(report.steps[2].output),/Mean: 20/);
+  assert.match(decode(report.steps[2].output),/&lt;script&gt;literal&lt;\/script&gt;/);
+  assert.doesNotMatch(decode(report.steps[2].output),/999/);
+ }
+ assert.throws(()=>P.run('Analyze: 1,2\nNotes:'));
+ assert.throws(()=>P.run('Report: 1,2 and send email\nNotes: x'));
+});
