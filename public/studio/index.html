@@ -1401,8 +1401,8 @@ function researchRequest(engine,query,language='en'){
  }
  fail('provider');
 }
-const doiValue=value=>{const d=bounded(value,200);return /^10\.\d{4,9}\/\S+$/i.test(d)?d:''};
-const doiUrl=doi=>'https://doi.org/'+encodeURI(doi).replace(/#/g,'%23').replace(/\?/g,'%3F');
+const doiValue=d=>typeof d==='string'&&d.length<=200&&/^10\.\d{4,9}\/[^\s\x00-\x1f\x7f]+$/i.test(d)&&!/(?:^|\/)\.{1,2}(?:\/|$)/.test(d)&&d.isWellFormed()?d:'';
+const doiUrl=d=>'https://doi.org/'+d.split('/').map(encodeURIComponent).join('/');
 function results(engine,body,query,language='en',at=new Date().toISOString()){
  const out=[];if(engine==='wikipedia'){
   researchRequest(engine,query,language);
@@ -1410,7 +1410,7 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   const pages=body?.query?.pages;if(!pages){if(body?.batchcomplete!==undefined||body?.query)return [];fail('provider-response')}
   if(typeof pages!=='object'||Array.isArray(pages))fail('provider-response');
   for(const page of Object.values(pages).sort((a,b)=>(Number.isFinite(a?.index)?a.index:Infinity)-(Number.isFinite(b?.index)?b.index:Infinity)).slice(0,5)){
-   if(!Number.isSafeInteger(page.pageid)||page.pageid<1||typeof page.title!=='string')continue;
+   if(!Number.isSafeInteger(page?.pageid)||page.pageid<1||typeof page.title!=='string')continue;
    const title=bounded(page.title,300),excerpt=bounded(page.extract,2400);if(!excerpt.trim())continue;
    out.push({engine,title,excerpt,url:'https://'+language+'.wikipedia.org/?curid='+page.pageid,kind:'encyclopedia-excerpt',query,at,license:'Wikipedia CC BY-SA; follow source for authors and terms'});
   }
@@ -1418,8 +1418,8 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   if(!Array.isArray(body?.message?.items))fail('provider-response');
   for(const item of body.message.items.slice(0,5)){
    const doi=doiValue(item?.DOI);if(!doi)continue;
-   const title=bounded(item.title?.[0],300);if(!title)continue;
-   const authors=Array.isArray(item.author)?item.author.slice(0,8).map(a=>bounded(a.given,60)+' '+bounded(a.family,80)).join('; '):'';
+   const title=bounded(Array.isArray(item.title)?item.title[0]:'',300);if(!title.trim())continue;
+   const authors=Array.isArray(item.author)?item.author.slice(0,8).map(a=>bounded(a?.given,60)+' '+bounded(a?.family,80)).join('; '):'';
    const year=item.published?.['date-parts']?.[0]?.[0];
    out.push({engine,title,excerpt:[title,authors,Number.isInteger(year)?String(year):'',bounded(item.type,80),'DOI: '+doi].filter(Boolean).join('\n'),url:doiUrl(doi),kind:'bibliographic-metadata-only',query,at,license:'Crossref metadata; full text and findings were not retrieved'});
   }
