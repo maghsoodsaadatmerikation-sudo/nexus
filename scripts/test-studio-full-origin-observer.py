@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+from http.client import IncompleteRead
 import json
 from pathlib import Path
 import struct
@@ -94,6 +95,21 @@ class CompleteObservationTests(unittest.TestCase):
         self.assertEqual([x for x in result["assets"] if x["status"] == "UNREACHABLE"],
                          [{"path": "pdf/studio-pdf.mjs", "status": "UNREACHABLE"}])
         self.assertNotIn("synthetic private exception", json.dumps(result))
+
+    def test_truncated_http_response_does_not_hide_later_asset_drift(self):
+        def fetch(name):
+            if name == "index.html":
+                raise IncompleteRead(b"partial fixture")
+            if name == "service-worker.js":
+                return b"older worker"
+            return self.assets[name]
+        result = self.inspect(fetch)
+        self.assertEqual(result["status"], "INCOMPLETE_PUBLIC_OBSERVATION")
+        self.assertEqual(result["assets"][:2], [
+            {"path": "index.html", "status": "UNREACHABLE"},
+            {"path": "service-worker.js", "status": "DRIFT"},
+        ])
+        self.assertEqual(len(result["assets"]), len(observer.FILES))
 
     def test_icons_require_real_rgba_identity_not_container_bytes(self):
         png = ancillary_png_chunk(self.assets["icons/nexus-192.png"])

@@ -8,6 +8,7 @@ on:
       - 'scripts/restore-stage-d-encrypted-escrow.py'
       - 'scripts/data-snapshot.py'
       - 'scripts/private_subprocess_env.py'
+      - 'scripts/stage_d_passphrase.py'
       - 'scripts/capture-railway-volume-readonly.py'
       - 'scripts/stage-d-encrypted-escrow.py'
       - 'scripts/test-private-subprocess-env.py'
@@ -22,6 +23,7 @@ on:
       - 'scripts/restore-stage-d-encrypted-escrow.py'
       - 'scripts/data-snapshot.py'
       - 'scripts/private_subprocess_env.py'
+      - 'scripts/stage_d_passphrase.py'
       - 'scripts/capture-railway-volume-readonly.py'
       - 'scripts/stage-d-encrypted-escrow.py'
       - 'scripts/test-private-subprocess-env.py'
@@ -73,7 +75,7 @@ jobs:
           p=os.environ["OUT"]
           with zipfile.ZipFile(p) as z:
               names=z.namelist()
-              assert len(names)==9, "exact allowlisted package contents only"
+              assert len(names)==10, "exact allowlisted package contents only"
               assert all("private-key.pem" not in n and ".cms" not in n and "capture-receipt.json" not in n for n in names)
               shim=z.read("nexus-stage-d-offline-recovery/scripts/capture-railway-volume-readonly.py")
               assert b"subprocess" not in shim and b"RAILWAY_TOKEN" not in shim

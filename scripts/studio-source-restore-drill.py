@@ -17,7 +17,7 @@ import stat
 import sys
 import zipfile
 
-from studio_public_assets import HISTORICAL_LIVE_FILES as FILES, asset_limit, check_historical_live_tree
+from studio_public_assets import FILES, asset_limit, check_historical_live_tree, check_public_tree
 
 HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location(
@@ -34,20 +34,19 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def restored_tree(directory):
-    """Only the exact 17 reviewed paths may exist under public/studio."""
+def restored_tree(directory, files):
+    """Only the reviewed snapshot paths may exist under public/studio."""
     dest = Path(directory) / "public" / "studio"
-    found = check_historical_live_tree(dest)
-    return {name: found[name].read_bytes() for name in FILES}
+    check_tree = check_public_tree if files == FILES else check_historical_live_tree
+    found = check_tree(dest)
+    return {name: found[name].read_bytes() for name in files}
 
 
 def verify_restored(directory, archive, manifest_path):
     """Fail closed even if a restored tree was altered after extraction."""
     witness = fallback.verify(archive, manifest_path)
-    tree = restored_tree(directory)
-    assert set(tree) == set(FILES)  # stronger checked path validation above
-    for name in FILES:
-        actual = tree[name]
+    tree = restored_tree(directory, fallback.snapshot_files(witness))
+    for name, actual in tree.items():
         expected = witness["source_assets"][name]
         if len(actual) != expected["bytes"] or digest(actual) != expected["sha256"]:
             raise ValueError("restored byte mismatch")
@@ -58,8 +57,9 @@ def verify_restored(directory, archive, manifest_path):
 
 def restore(archive, manifest_path, dest, report_path):
     # The source ZIP and report must have passed independent verification,
-    # including 17 exact member names, original source SHA and ZIP SHA256.
+    # including the exact member names, original source SHA and ZIP SHA256.
     witness = fallback.verify(archive, manifest_path)
+    files = fallback.snapshot_files(witness)
     target = fallback.gate.path_is_new_external(dest)
     report = fallback.gate.path_is_new_external(report_path)
     if target == report or report.is_relative_to(target) or target.is_relative_to(report):
@@ -71,7 +71,7 @@ def restore(archive, manifest_path, dest, report_path):
         root = target / "public" / "studio"
         root.mkdir(parents=True, mode=0o700)
         with zipfile.ZipFile(archive, "r", allowZip64=False) as zipped:
-            for name in FILES:
+            for name in files:
                 member = fallback.BUNDLE + "/" + name
                 data = zipped.read(member)
                 assert 0 < len(data) <= asset_limit(name)
@@ -87,7 +87,7 @@ def restore(archive, manifest_path, dest, report_path):
             "source_commit": witness["source_commit"],
             "render_deploy_id_at_snapshot": witness["current_live_deploy_at_snapshot"],
             "source_archive_sha256": witness["archive_sha256"],
-            "restored_public_files": len(FILES),
+            "restored_public_files": len(files),
             "restored_html_sha256": witness["source_assets"]["index.html"]["sha256"],
             "source_exact_bytes_reconstituted": True,
             "tested_context": "disposable_local_source_only",
@@ -135,7 +135,7 @@ def main():
                     candidate.get("source_commit") != witness["source_commit"] or
                     candidate.get("render_deploy_id_at_snapshot") != witness["current_live_deploy_at_snapshot"] or
                     candidate.get("source_archive_sha256") != witness["archive_sha256"] or
-                    candidate.get("restored_public_files") != len(FILES) or
+                    candidate.get("restored_public_files") != witness["reviewed_file_count"] or
                     candidate.get("restored_html_sha256") != witness["source_assets"]["index.html"]["sha256"] or
                     candidate.get("source_exact_bytes_reconstituted") is not True or
                     candidate.get("tested_context") != "disposable_local_source_only" or

@@ -1,5 +1,6 @@
 """Opt-in, non-authoritative model bridge. Provider keys never reach the browser."""
 from __future__ import annotations
+from codecs import BOM_UTF8
 from contextlib import AsyncExitStack, aclosing
 import hmac
 import hashlib
@@ -25,6 +26,17 @@ MAX_OUTPUT = 128000
 MODEL_TIMEOUT = 45
 DEFAULT_MODEL_REQUEST_LIMIT = 32
 MAX_MODEL_REQUEST_LIMIT = 4096
+MODEL_REQUEST_LIMIT_ENV = "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS"
+
+
+def parse_model_request_limit(raw: str | None) -> int:
+    if raw is None:
+        return DEFAULT_MODEL_REQUEST_LIMIT
+    if raw.isascii() and raw.isdecimal() and len(raw) <= 4:
+        limit = int(raw)
+        if limit <= MAX_MODEL_REQUEST_LIMIT:
+            return limit
+    raise ValueError(f"{MODEL_REQUEST_LIMIT_ENV} must be an integer from 0 to {MAX_MODEL_REQUEST_LIMIT}")
 
 
 class ModelRequestBudget:
@@ -36,14 +48,11 @@ class ModelRequestBudget:
     """
 
     def __init__(self, raw_limit: str | None = None) -> None:
-        raw = os.getenv("NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS") if raw_limit is None else raw_limit
-        if raw is None:
-            limit = DEFAULT_MODEL_REQUEST_LIMIT
-        elif raw.isascii() and raw.isdecimal() and len(raw) <= 4 and 0 <= int(raw) <= MAX_MODEL_REQUEST_LIMIT:
-            limit = int(raw)
-        else:
-            limit = 0  # Invalid operator configuration fails closed.
-        self.limit = limit
+        raw = os.getenv(MODEL_REQUEST_LIMIT_ENV) if raw_limit is None else raw_limit
+        try:
+            self.limit = parse_model_request_limit(raw)
+        except ValueError:
+            self.limit = 0  # Invalid operator configuration fails closed.
         self._attempted = 0
         self._lock = Lock()
 
@@ -85,6 +94,8 @@ def create_model_request_budget():
 # destination is required when Gemini credentials are used, preventing a
 # misconfigured arbitrary host from receiving the provider key.
 GEMINI_CHAT_COMPLETIONS = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+OPENROUTER_CHAT_COMPLETIONS = "https://openrouter.ai/api/v1/chat/completions"
+FREE_MODEL_ID = re.compile(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+:free\Z")
 # The Anthropic Messages protocol is NOT OpenAI Chat Completions-compatible.
 # Keep its endpoint and API version exact; never forward its secret to arbitrary URLs.
 ANTHROPIC_MESSAGES = "https://api.anthropic.com/v1/messages"
@@ -169,13 +180,17 @@ def read_model_settings(snapshot: dict[str, str] | None = None) -> ModelSettings
         _ = p.port
     except ValueError:
         return None
-    if (kind not in {"generic", "deepseek", "gemini", "anthropic"} or not model or len(model) > 150
+    if (kind not in {"generic", "deepseek", "gemini", "anthropic", "openrouter-free"} or not model or len(model) > 150
         or len(token) < 32 or not p.hostname
         or p.username is not None or p.password is not None or p.query or p.fragment
         or any(c.isspace() for c in endpoint)
         or not (p.scheme == "https" or (p.scheme == "http" and p.hostname in {"127.0.0.1", "::1"}))):
         return None
     if kind == "gemini" and (endpoint != GEMINI_CHAT_COMPLETIONS or not key):
+        return None
+    if kind == "openrouter-free" and (
+        endpoint != OPENROUTER_CHAT_COMPLETIONS or not key or not FREE_MODEL_ID.fullmatch(model)
+    ):
         return None
     # Explicit workspace routing is Anthropic-only. Do not silently send traffic
     # to an unrelated provider when an Anthropic workspace was expected.
@@ -198,12 +213,13 @@ def read_model_settings(snapshot: dict[str, str] | None = None) -> ModelSettings
 # retains the legacy environment variables and auth token. Other slots never
 # inherit its URL, key, mode, streaming switch or workspace selection.
 MODEL_SLOTS = ("primary", "secondary", "tertiary")
-_SLOT_FIELDS = ("URL", "ID", "ADAPTER", "API_KEY", "WORKSPACE_ID", "STREAMING")
+MODEL_ENV_FIELDS = ("URL", "ID", "ADAPTER", "API_KEY", "WORKSPACE_ID", "STREAMING")
+_SLOT_FIELDS = MODEL_ENV_FIELDS  # Compatibility for existing catalog consumers.
 
 
-def read_model_catalog() -> dict[str, ModelSettings]:
+def read_model_catalog(snapshot: dict[str, str] | None = None) -> dict[str, ModelSettings]:
     """Validate up to three separately credentialed model routes in one snapshot."""
-    snapshot = os.environ.copy()
+    snapshot = os.environ.copy() if snapshot is None else snapshot.copy()
     primary = read_model_settings(snapshot)
     if primary is None:
         return {}  # No secondary-only public gateway with missing primary auth.
@@ -253,7 +269,7 @@ def provider_payload(model_id: str, messages: list[dict], *, stream: bool,
     field. Provider-specific advanced functions are deliberately excluded.
     """
     kind = adapter() if adapter_name is None else adapter_name
-    if kind not in {"generic", "deepseek", "gemini", "anthropic"}:
+    if kind not in {"generic", "deepseek", "gemini", "anthropic", "openrouter-free"}:
         raise ValueError("Unsupported model adapter")
     if mode not in {"standard", "thinking", "non-thinking"} or (
         mode != "standard" and kind != "deepseek"
@@ -268,6 +284,15 @@ def provider_payload(model_id: str, messages: list[dict], *, stream: bool,
             "model": model_id, "system": messages[0]["content"],
             "messages": messages[1:], "stream": False,
             "max_tokens": max_output_tokens,
+        }
+    if kind == "openrouter-free":
+        if not FREE_MODEL_ID.fullmatch(model_id):
+            raise ValueError("An explicit free model is required")
+        return {
+            "model": model_id, "messages": messages, "stream": stream,
+            "max_tokens": max_output_tokens,
+            "provider": {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                         "allow_fallbacks": False},
         }
     payload = {"model": model_id, "messages": messages, "stream": stream}
     if kind != "gemini":
@@ -417,35 +442,90 @@ def accepted_anthropic_answer(raw: bytes) -> tuple[str, bool]:
         raise ValueError("Invalid text-only Anthropic response") from None
 
 
-async def sse_data(chunks, deadline):
-    size = 0
-    buffer = bytearray()
-    event = []
-    while True:
-        try:
-            with anyio.fail_after(max(0, deadline - anyio.current_time())):
-                chunk = await anext(chunks)
-        except StopAsyncIteration:
-            return
-        size += len(chunk)
-        if size > MAX_OUTPUT:
+class ModelAnswerStream:
+    """Decode text-only SSE for the gateway and the operator's model probes."""
+
+    def __init__(self):
+        self._size = 0
+        self._buffer = bytearray()
+        self._event = []
+        self._first_line = True
+        self._previous_cr = False
+        self._units = 0
+        self._visible_text = False
+        self._finish_reason = None
+        self.finished = False
+
+    @property
+    def truncated(self):
+        return self._finish_reason == "length"
+
+    def feed(self, chunk):
+        self._size += len(chunk)
+        if self._size > MAX_OUTPUT:
             raise ValueError("stream budget exceeded")
-        # Split only on LF. CRLF and fragmented UTF-8 are supported.
-        lines = chunk.split(b"\n")
+        if not chunk:
+            return
+        # A CR terminates a line immediately. Skip the LF if that same
+        # delimiter spans chunks, and keep fragmented UTF-8 intact.
+        if self._previous_cr:
+            chunk = chunk.removeprefix(b"\n")
+        self._previous_cr = chunk.endswith(b"\r")
+        lines = chunk.replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n")
         tail = lines.pop()
         for segment in lines:
-            buffer.extend(segment)
-            line = buffer.removesuffix(b"\r")
-            buffer.clear()
+            self._buffer.extend(segment)
+            line = bytes(self._buffer)
+            self._buffer.clear()
+            if self._first_line:
+                line = line.removeprefix(BOM_UTF8)
+                self._first_line = False
             if not line:
-                if event:
-                    yield b"\n".join(event)
-                    event.clear()
+                if self._event:
+                    raw = b"\n".join(self._event)
+                    self._event.clear()
+                    if raw == b"[DONE]":
+                        if not self._visible_text or self._finish_reason is None:
+                            raise ValueError("incomplete stream")
+                        self.finished = True
+                        return
+                    content = self._read_delta(raw)
+                    if content:
+                        yield content
             elif line == b"data":
-                event.append(b"")
+                self._event.append(b"")
             elif line.startswith(b"data:"):
-                event.append(line[5:].removeprefix(b" "))
-        buffer.extend(tail)
+                self._event.append(line[5:].removeprefix(b" "))
+        self._buffer.extend(tail)
+
+    def _read_delta(self, raw):
+        choices = json.loads(raw.decode("utf-8"))["choices"]
+        if choices == []:
+            return None
+        if not isinstance(choices, list) or len(choices) != 1 or self._finish_reason is not None:
+            raise ValueError("invalid stream choice")
+        choice = choices[0]
+        delta = choice["delta"]
+        if (choice.get("index") != 0 or not isinstance(delta, dict)
+            or delta.get("tool_calls") or delta.get("function_call")
+            or delta.get("role") not in {None, "assistant"}):
+            raise ValueError("non-text stream delta")
+        finish = choice.get("finish_reason")
+        content = delta.get("content")
+        if finish not in {None, "stop", "length"} or (content is not None and not isinstance(content, str)):
+            raise ValueError("invalid stream content")
+        self._finish_reason = finish
+        if content:
+            self._units += answer_utf16_units(content)
+            if self._units > 24000:
+                raise ValueError("answer exceeded limit")
+            self._visible_text |= bool(content.strip())
+        return content
+
+
+def is_model_event_stream(headers):
+    return (headers.get("content-encoding", "identity").lower() == "identity"
+            and headers.get("content-type", "").split(";", 1)[0].strip().lower() == "text/event-stream")
 
 
 async def response_frames(request, endpoint, headers, payload, *, receipt=None):
@@ -463,43 +543,21 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
                 "POST", endpoint, headers={**headers, "accept": "text/event-stream"},
                 follow_redirects=False, json=payload,
             ))
-        if (upstream.status_code != 200
-            or upstream.headers.get("content-encoding", "identity").lower() != "identity"
-            or upstream.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "text/event-stream"):
+        if upstream.status_code != 200 or not is_model_event_stream(upstream.headers):
             raise ValueError("invalid upstream stream")
-        units = 0
-        visible_text = False
-        finish = None
-        async for raw in sse_data(upstream.aiter_bytes(), deadline):
-            if raw == b"[DONE]":
-                if not visible_text or finish is None:
-                    break
-                yield stream_frame("done", origin="model", model=payload["model"],
-                                   truncated=finish == "length", authority="none",
-                                   **(receipt or {}))
-                return
-            choices = json.loads(raw.decode("utf-8"))["choices"]
-            if choices == []:
-                continue
-            if not isinstance(choices, list) or len(choices) != 1 or finish is not None:
-                raise ValueError("invalid stream choice")
-            choice = choices[0]
-            delta = choice["delta"]
-            if (choice.get("index") != 0 or not isinstance(delta, dict)
-                or delta.get("tool_calls") or delta.get("function_call")
-                or delta.get("role") not in {None, "assistant"}):
-                raise ValueError("non-text stream delta")
-            finish = choice.get("finish_reason")
-            content = delta.get("content")
-            if finish not in {None, "stop", "length"} or (content is not None and not isinstance(content, str)):
-                raise ValueError("invalid stream content")
-            if content:
-                units += answer_utf16_units(content)
-                if units > 24000:
-                    raise ValueError("answer exceeded limit")
-                visible_text |= bool(content.strip())
+        answer = ModelAnswerStream()
+        chunks = upstream.aiter_bytes()
+        while not answer.finished:
+            try:
+                with anyio.fail_after(max(0, deadline - anyio.current_time())):
+                    chunk = await anext(chunks)
+            except StopAsyncIteration:
+                raise ValueError("incomplete stream") from None
+            for content in answer.feed(chunk):
                 yield stream_frame("delta", text=content)
-        raise ValueError("incomplete stream")
+        yield stream_frame("done", origin="model", model=payload["model"],
+                           truncated=answer.truncated, authority="none",
+                           **(receipt or {}))
     except (TimeoutError, httpx.RequestError, KeyError, TypeError, ValueError, RecursionError):
         yield stream_frame("error", reason="incomplete")
     finally:
@@ -571,6 +629,13 @@ def register(app):
                      else "LOCAL_BUDGET_UNAVAILABLE" if budget["attempted"] is None
                      else "LOCAL_BUDGET_EXHAUSTED" if budget["remaining"] == 0
                      else "READY_TO_TEST")
+        budget_scope = getattr(request.app.state.model_budget, "scope",
+                               "one_process_until_restart")
+        exhausted_next_step = (
+            "review_persistent_attempt_limit_and_provider_quota"
+            if budget_scope == "one_private_host_directory_until_explicit_reset"
+            else "restart_or_set_provider_quota"
+        )
         return JSONResponse({
             "readiness": readiness,
             "configuration_valid": c is not None,
@@ -579,14 +644,13 @@ def register(app):
             "adapter": c.adapter if c else None,
             "streaming": c.streaming if c else False,
             "local_request_budget": budget,
-            "budget_scope": getattr(request.app.state.model_budget, "scope",
-                                     "one_process_until_restart"),
+            "budget_scope": budget_scope,
             "provider_live_verification": "NOT_RECORDED",
             "provider_contact_attempted": False,
             "operator_next_step": ("configure_model_on_server" if c is None
                                    else "repair_private_budget_storage"
                                    if budget["attempted"] is None
-                                   else "restart_or_set_provider_quota"
+                                   else exhausted_next_step
                                    if budget["remaining"] == 0
                                    else "explicit_single_probe_smoke"),
             "authority": "none",

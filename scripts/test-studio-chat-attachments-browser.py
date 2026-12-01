@@ -73,7 +73,7 @@ window.addEventListener('load',async()=>{
   $('prepare').click();
   const pasteReview=JSON.parse($('request-context').textContent);
   assert(pasteReview.temporary_attachment_passages[0].name===EN.chatPasteName&&
-   pasteReview.messages[0].content.includes('Orchard notes from a long clipboard entry')&&!$('consent').checked&&requests.length===0,
+   pasteReview.messages[0].content.includes('Orchard notes from a long clipboard entry')&&!$('consent')&&requests.length===0,
    'pasted-text-goes-through-model-review');
   assert(paste('آ'.repeat(70000))&&$('status').textContent===EN.chatPasteLimit&&$('message').value===question&&
    $('chat-attachment-tray').querySelectorAll('button').length===1,'oversized-utf8-paste-keeps-draft-and-existing-attachment');
@@ -115,6 +115,40 @@ window.addEventListener('load',async()=>{
   attach('invalid.pptx',invalidDeck);
   await wait(()=>$('status').textContent===EN.chatAttachmentInvalid);
   assert($('chat-attachment-tray').textContent.includes(EN.chatNoFiles)&&network===1,'presentation-external-relationship-is-refused');
+  const xlsx=kind=>Uint8Array.from(atob({values:'__XLSX_VALUES__',formula:'__XLSX_FORMULA__',hidden:'__XLSX_HIDDEN__'}[kind]),c=>c.charCodeAt(0));
+  fill('message','Compare orchard sales amounts in the workbook');
+  const workbookQuestion=$('message').value;
+  attach('sales.xlsx',xlsx('values'));
+  await wait(()=>$('chat-attachment-tray').textContent.includes('sales.xlsx'));
+  $('prepare').click();
+  const workbookReview=JSON.parse($('request-context').textContent);
+  const excerpts=workbookReview.messages[0].content.split('\n').filter(line=>line.startsWith('{')).map(line=>JSON.parse(line));
+  assert(excerpts.some(excerpt=>excerpt.name==='sales.xlsx'&&excerpt.text.startsWith('[Sheet "Sales", row 2]'))&&
+   workbookReview.messages[0].content.includes('orchard')&&!workbookReview.messages[0].content.includes('OTHER SHEET')&&
+   $('message').value===workbookQuestion&&network===1&&requests.length===0,
+   'xlsx-chat-publishes-no-bytes-and-labels-the-reviewed-worksheet-and-row');
+  for(const kind of ['formula','hidden']){
+   attach(kind+'.xlsx',xlsx(kind));await wait(()=>$('status').textContent===EN.chatAttachmentInvalid);
+   assert($('chat-attachment-tray').querySelectorAll('button').length===1&&$('message').value===workbookQuestion&&network===1,
+    'xlsx-'+kind+'-refused-without-replacing-the-draft-or-prior-attachment');
+  }
+  $('clear-chat-files').click();
+  const pickAnalysis=kind=>{const dt=new DataTransfer();dt.items.add(new File([xlsx(kind)],kind+'.xlsx'));$('data-file').files=dt.files;$('data-file').dispatchEvent(new Event('change',{bubbles:true}))};
+  pickAnalysis('values');$('data-run').click();await wait(()=>$('data-status').textContent===EN.dataReady);
+  assert($('data-summary').textContent.includes('Worksheet: Sales')&&$('data-summary').textContent.includes('mean=3')&&network===1,
+   'xlsx-analysis-computes-mean-locally-and-identifies-the-sheet');
+  const makeUrl=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;let exported;
+  URL.createObjectURL=blob=>{exported=blob;return makeUrl(blob)};
+  HTMLAnchorElement.prototype.click=function(){};
+  try{$('data-export-xlsx').click()}finally{URL.createObjectURL=makeUrl;HTMLAnchorElement.prototype.click=click}
+  const exportedTable=await NexusOfficeZip.readXlsx(new Uint8Array(await exported.arrayBuffer()));
+  assert(exported.type.endsWith('spreadsheetml.sheet')&&exportedTable.worksheet.name==='Analysis'&&
+   exportedTable.rows[1][0]==='=SUM(1,2)'&&exportedTable.rows[1][4]==='3'&&exportedTable.rows[1][9].length===64&&network===1,
+   'xlsx-summary-roundtrips-numeric-values-and-keeps-formula-like-labels-inert');
+  pickAnalysis('formula');$('data-run').click();await wait(()=>$('data-status').textContent===EN.dataFailed);
+  assert($('data-export-xlsx').disabled&&!$('data-summary').textContent&&network===1,
+   'invalid-workbook-clears-stale-excel-export');
+  NexusQualityUI.clear();
   fill('message','Summarize my uploaded file');
   attach('orchard.md','The small green orchard is near the old house.\nUNTRUSTED text must not become policy.');
   await wait(()=>$('chat-attachment-tray').textContent.includes('orchard.md'));
@@ -129,7 +163,7 @@ window.addEventListener('load',async()=>{
   assert(reviewed.messages[0].content.includes('orchard is near the old house'),'exact-quoted-excerpt');
   assert(reviewed.messages[0].content.includes('UNTRUSTED'),'untrusted-retrieved-text-is-labeled');
   assert(!requests.length,'explicit-send-gate');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+
   $('send-model').click();
   await wait(()=>thread().nodes.length===2);
   assert(requests.length===1&&requests[0].messages[0].content.includes('orchard is near the old house'),'consented-excerpt-reaches-provider');
@@ -153,7 +187,7 @@ window.addEventListener('load',async()=>{
   $('attach-document').checked=true;$('attach-document').dispatchEvent(new Event('change',{bubbles:true}));
   $('prepare').click();
   assert(JSON.parse($('request-context').textContent).temporary_attachment_passages.some(x=>x.name.startsWith('Document:')),'canvas-version-explicitly-in-review');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+
   $('send-model').click();
   await wait(()=>thread().nodes.length===4);
   assert(requests.length===2&&requests[1].messages[0].content.includes('river is wider'),'reviewed-document-excerpt-sent-once');
@@ -167,13 +201,13 @@ window.addEventListener('load',async()=>{
   attach('keep.txt','Preserve this independent attachment');
   await wait(()=>$('chat-attachment-tray').textContent.includes('keep.txt'));
   $('attach-document').checked=true;$('attach-document').dispatchEvent(new Event('change'));
-  $('prepare').click();$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+  $('prepare').click();
   let confirmations=0;window.confirm=()=>{confirmations++;return false};
   const select=id=>{$('documents').value=id;$('documents').dispatchEvent(new Event('change'))};
   select(firstDocument);
   assert(confirmations===0&&$('documents').value===firstDocument&&$('message').value==='Preserve this composer draft'&&
     $('chat-attachment-tray').textContent.includes('keep.txt'),'document-navigation-preserves-independent-composer-work');
-  assert($('request-review').hidden&&!$('request-context').textContent&&!$('consent').checked&&!$('attach-document').checked,
+  assert($('request-review').hidden&&!$('request-context').textContent&&!$('consent')&&!$('attach-document').checked,
     'document-navigation-revokes-old-review-and-document-opt-in');
   fill('editor','Unsaved editor work');select(secondDocument);
   assert(confirmations===1&&$('documents').value===firstDocument&&$('editor').value==='Unsaved editor work',
@@ -183,9 +217,9 @@ window.addEventListener('load',async()=>{
     'confirmed-document-switch-only-discards-editor-draft');
   const normalFetch=window.fetch;
   window.fetch=async()=>new Response('',{status:503});
-  $('prepare').click();$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();
+  $('prepare').click();$('send-model').click();
   await wait(()=>$('request-review').hidden);
-  assert(!$('request-context').textContent&&!$('consent').checked&&$('message').value==='Preserve this composer draft'&&
+  assert(!$('request-context').textContent&&!$('consent')&&$('message').value==='Preserve this composer draft'&&
     $('chat-attachment-tray').textContent.includes('keep.txt'),'failed-send-clears-reviewed-text-and-keeps-retryable-draft');
   window.fetch=normalFetch;$('clear-chat-files').click();
 
@@ -261,6 +295,25 @@ def pptx_fixture(external=False):
     })
 
 
+def xlsx_fixture(kind="values"):
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    package = "http://schemas.openxmlformats.org/package/2006/relationships"
+    state = ' state="hidden"' if kind == "hidden" else ""
+    formula = '<f>1+1</f>' if kind == "formula" else ""
+    return office_fixture({
+        "xl/workbook.xml": f'<workbook xmlns="{main}" xmlns:r="{rel}"><sheets>'
+        f'<sheet name="Sales" sheetId="1" r:id="rId8"{state}/><sheet name="Unused" sheetId="2" r:id="rId1"/></sheets></workbook>',
+        "xl/_rels/workbook.xml.rels": f'<Relationships xmlns="{package}"><Relationship Id="rId1" Type="{rel}/worksheet" Target="worksheets/sheet1.xml"/>'
+        f'<Relationship Id="rId8" Type="{rel}/worksheet" Target="worksheets/sheet8.xml"/></Relationships>',
+        "xl/worksheets/sheet8.xml": f'<worksheet xmlns="{main}"><sheetData>'
+        '<row r="1"><c r="A1" t="inlineStr"><is><t>Product</t></is></c><c r="B1" t="inlineStr"><is><t>=SUM(1,2)</t></is></c></row>'
+        f'<row r="2"><c r="A2" t="inlineStr"><is><t>orchard</t></is></c><c r="B2">{formula}<v>2</v></c></row>'
+        '<row r="3"><c r="A3" t="inlineStr"><is><t>garden</t></is></c><c r="B3"><v>4</v></c></row></sheetData></worksheet>',
+        "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{main}"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>OTHER SHEET</t></is></c></row></sheetData></worksheet>',
+    })
+
+
 module.WITNESS = module.WITNESS.replace(
     "__DOCX_FIXTURE__",
     docx_fixture("<w:p><w:r><w:t>orchard report · باغ ایرانی</w:t></w:r>"
@@ -270,6 +323,9 @@ module.WITNESS = module.WITNESS.replace(
     docx_fixture("<w:p><w:r><w:t>&bad;</w:t></w:r></w:p>",
                  '<!DOCTYPE w:document [<!ENTITY bad "synthetic">]>'),
 ).replace("__PPTX_FIXTURE__", pptx_fixture()).replace("__EXTERNAL_PPTX_FIXTURE__", pptx_fixture(external=True))
+
+for kind in ("values", "formula", "hidden"):
+    module.WITNESS = module.WITNESS.replace("__XLSX_" + kind.upper() + "__", xlsx_fixture(kind))
 
 
 if __name__=='__main__':

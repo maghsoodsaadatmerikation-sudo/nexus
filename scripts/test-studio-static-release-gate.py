@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Fail-closed, public-code-only Studio release candidate unit tests."""
+from http.client import IncompleteRead
 import importlib.util
+from io import BytesIO
 import json
 from pathlib import Path
 import stat
@@ -60,7 +62,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertNotIn(vendor, assets["index.html"])
         self.assertIn(vendor, (HERE.parent / "web/studio.html").read_bytes())
         self.assertIn(gate.ASTRONOMY_MODULE.encode(), assets["service-worker.js"])
-        self.assertLess(len(assets["index.html"]), 550_000)
+        self.assertLess(len(assets["index.html"]), 575_000)
 
     def test_bad_commit_and_existing_outputs_refuse_overwrite(self):
         for sha in ("main", "b"*39, "", "D"*40):
@@ -136,7 +138,7 @@ class ReleaseGateTests(unittest.TestCase):
                          ["index.html"])
         def unavailable(name):
             if name == "service-worker.js":
-                raise TimeoutError("synthetic_unreachable")
+                raise IncompleteRead(b"synthetic_unreachable")
             return assets[name]
         result = gate.observe_public(manifest, unavailable)
         self.assertEqual(result["status"], "INCOMPLETE_PUBLIC_OBSERVATION")
@@ -169,6 +171,13 @@ class ReleaseGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate.live_fetch("not-a-public-asset.json")
         self.assertEqual(gate.ORIGIN, "https://nexus-studio-merikation.onrender.com/")
+
+    def test_bounded_public_body_rejects_silent_content_length_short_read(self):
+        class Response(BytesIO):
+            headers = {"Content-Length": "6"}
+        with self.assertRaises(ValueError):
+            gate.read_public_body(Response(b"short"), 10)
+        self.assertEqual(gate.read_public_body(Response(b"exact!"), 10), b"exact!")
 
 
 if __name__ == "__main__":

@@ -47,10 +47,8 @@ window.addEventListener('load',async()=>{
    'synthetic-github-token-gets-clear-local-warning');
   ok(!panel.textContent.includes(token)&&!panel.textContent.includes('github_pat_'),
    'warning-discloses-category-only');
-  ok(!ack.checked&&!$('consent').checked&&$('send-model').disabled,
-   'neither-approval-is-implicitly-given');
-  $('consent').click();
-  ok($('send-model').disabled,'single-consent-does-not-enable-provider-send');
+  ok(!ack.checked&&!$('consent')&&$('send-model').disabled,
+   'credential-override-is-never-implicit');
   $('send-model').click();
   ok(send===0,'disabled-action-produces-no-provider-call');
   change('language','fa');
@@ -62,24 +60,24 @@ window.addEventListener('load',async()=>{
   change('language','en');
   ok(panel.hidden&&!ack.checked,'return-to-English-needs-fresh-review');
   $('prepare').click();
-  $('consent').click();
+
   ack.click();
-  ok(!$('send-model').disabled,'two-fresh-consents-enable-reviewed-send');
+  ok(!$('send-model').disabled,'explicit-credential-override-enables-send');
   fill('message','A clean question');
   ok($('request-review').hidden&&panel.hidden&&!ack.checked,
    'editing-message-revokes-both-model-and-credential-approvals');
   $('prepare').click();
-  ok(panel.hidden&&!ack.checked&&!$('consent').checked,
+  ok(panel.hidden&&!ack.checked&&!$('consent'),
    'clean-prompt-does-not-inherit-previous-approval');
   fill('message','Review '+token);
   $('prepare').click();
   ok(!panel.hidden&&!ack.checked,'new-risk-review-needs-fresh-override');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+
   ack.checked=true;ack.dispatchEvent(new Event('change'));
   $('send-model').click();
   await wait(()=>$('messages').textContent.includes('Synthetic completion'));
   ok(send===1&&reviewed?.consent===true&&reviewed?.configuration_id===id,
-   'two-approvals-send-the-exact-reviewed-route-to-synthetic-gateway');
+   'explicit-send-uses-the-exact-reviewed-route');
   ok(reviewed.messages.some(x=>x.content.includes(token))&&
      !JSON.stringify(NexusStudioUI.snapshot()).includes('synthetic-studio-operator-token'),
    'the-approved-text-is-unchanged-and-gateway-token-is-never-archived');

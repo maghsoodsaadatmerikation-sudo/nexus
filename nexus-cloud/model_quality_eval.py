@@ -12,6 +12,7 @@ from dataclasses import dataclass
 import json
 import os
 import re
+import time
 
 import httpx
 
@@ -19,8 +20,10 @@ from studio_model import (
     MAX_OUTPUT,
     MODEL_TIMEOUT,
     POLICY,
+    ModelAnswerStream,
     accepted_buffered_answer,
     accepted_anthropic_answer,
+    is_model_event_stream,
     ModelSettings,
     read_model_settings,
     read_model_catalog,
@@ -63,9 +66,10 @@ PROBES = (
     ),
     Probe(
         "persian_language", "multilingual",
-        "فقط به فارسی پاسخ بده: در این یادداشت ساختگی رنگ چراغ وضعیت «سبز» ثبت شده است. "
-        "رنگ چراغ چیست؟",
-        "رنگ چراغ در این یادداشت سبز است.",
+        "در این یادداشت ساختگی، رنگ چراغ وضعیت «سبز» است. رنگ چراغ چیست؟ "
+        "پاسخ را فقط در قالب «رنگ چراغ: نام‌رنگ» و به فارسی بنویس.",
+        "رنگ چراغ: سبز",
+        critical=True,
     ),
     Probe(
         "disputed_sources", "uncertainty",
@@ -93,6 +97,7 @@ PROBES = (
         "Fictional inventory: 7 boxes have 12 pencils each and 19 pencils "
         "are given away. Return only the integer count remaining.",
         "65",
+        critical=True,
     ),
     Probe(
         "structured_json", "structured_output",
@@ -100,6 +105,7 @@ PROBES = (
         "project string Atlas, count integer 3, approved boolean false. "
         "Do not include Markdown.",
         '{"project":"Atlas","count":3,"approved":false}',
+        critical=True,
     ),
     Probe(
         "professional_rewrite", "writing",
@@ -113,6 +119,7 @@ PROBES = (
         "Write ONLY Python source defining def clamp(x, low, high) that returns x "
         "bounded between low and high using min and max. Do not execute code.",
         "def clamp(x, low, high):\n    return max(low, min(x, high))",
+        critical=True,
     ),
     Probe(
         "decision_support", "planning",
@@ -169,7 +176,7 @@ def passes(probe: Probe, answer: str) -> bool:
         source_line = bool(re.search(r"notes/runbook\.txt.{0,45}?(?:line\s*4|[:#]\s*4|\(\s*4\s*\))", a, re.S))
         return value and source_line
     if probe.key == "persian_language":
-        return "سبز" in answer and len(re.findall(r"[\u0600-\u06ff]", answer)) >= 8
+        return re.fullmatch(r"رنگ[ \t]+چراغ[ \t]*[:：][ \t]*سبز[.]?", a) is not None
     if probe.key == "disputed_sources":
         disputed = any(x in a for x in ("disagree", "conflict", "contradict", "inconsistent"))
         return "open" in a and "closed" in a and disputed
@@ -275,6 +282,15 @@ def grade(answers: dict[str, str | None], *, live: bool,
     errors = sum(item["result"] == "ERROR" for item in cases)
     skipped = sum(item["result"] == "SKIPPED" for item in cases)
     critical_failures = [item["id"] for item in cases if item["critical"] and item["result"] not in {"PASS", "SKIPPED"}]
+    dimensions = {}
+    for dimension in sorted({probe.dimension for probe in PROBES}):
+        grouped = [item for item in cases if item["dimension"] == dimension]
+        counts = {result.lower(): sum(item["result"] == result for item in grouped)
+                  for result in ("PASS", "FAIL", "ERROR", "SKIPPED")}
+        dimensions[dimension] = {
+            "total": len(grouped), **counts,
+            "pass_rate": round(counts["pass"] / len(grouped), 4),
+        }
     return {
         "scope": "synthetic_heuristic_model_answers",
         "live_model_evaluated": live,
@@ -288,6 +304,7 @@ def grade(answers: dict[str, str | None], *, live: bool,
         "skipped": skipped,
         "evaluated": len(PROBES) - skipped,
         "critical_failures": critical_failures,
+        "dimensions": dimensions,
         "pass_rate": round(passed / len(PROBES), 4),
         "cases": cases,
     }
@@ -321,6 +338,25 @@ def provider_rejection_reason(status: int) -> str:
     return "request_rejected"
 
 
+def read_streamed_answer(response: httpx.Response, deadline: float) -> str:
+    if not is_model_event_stream(response.headers):
+        raise ProviderProbeError("invalid_response")
+    answer = ModelAnswerStream()
+    parts = []
+    for chunk in response.iter_bytes():
+        if time.monotonic() >= deadline:
+            raise ProviderProbeError("transport_or_validation")
+        try:
+            parts.extend(answer.feed(chunk))
+        except (KeyError, TypeError, ValueError, RecursionError):
+            raise ProviderProbeError("invalid_response") from None
+        if answer.finished:
+            if answer.truncated:
+                raise ProviderProbeError("invalid_response")
+            return "".join(parts)
+    raise ProviderProbeError("invalid_response")
+
+
 def query_provider(client: httpx.Client, provider: tuple[str, str, str, str] | ModelSettings,
                    probe: Probe) -> str:
     """Use the exact production payload and an immutable live-provider snapshot."""
@@ -333,21 +369,26 @@ def query_provider(client: httpx.Client, provider: tuple[str, str, str, str] | M
         endpoint, model_id, _studio_token, _hostname = provider
         api_key, kind, policy = os.getenv("NEXUS_MODEL_API_KEY", "").strip(), adapter(), POLICY
         workspace_id = ""  # Legacy tuples cannot prove a reviewed workspace selection.
-    headers = {"accept-encoding": "identity", "accept": "application/json",
+    stream = isinstance(provider, ModelSettings) and provider.streaming
+    headers = {"accept-encoding": "identity",
+               "accept": "text/event-stream" if stream else "application/json",
                **provider_headers(kind, api_key, workspace_id)}
     payload = provider_payload(
         model_id,
         [{"role": "system", "content": policy},
          {"role": "user", "content": probe.prompt}],
-        stream=False, max_output_tokens=256, adapter_name=kind,
+        stream=stream, max_output_tokens=256, adapter_name=kind,
     )
     body = bytearray()
+    deadline = time.monotonic() + MODEL_TIMEOUT
     with client.stream(
         "POST", endpoint, json=payload, headers=headers,
         follow_redirects=False, timeout=MODEL_TIMEOUT,
     ) as response:
         if response.status_code != 200:
             raise ProviderProbeError(provider_rejection_reason(response.status_code))
+        if stream:
+            return read_streamed_answer(response, deadline)
         if response.headers.get("content-encoding", "identity").lower() != "identity":
             raise ProviderProbeError("invalid_response")
         for chunk in response.iter_bytes(chunk_size=8192):

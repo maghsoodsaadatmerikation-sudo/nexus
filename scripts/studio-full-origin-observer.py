@@ -9,12 +9,12 @@ Android user archives or approval to promote. No provider token is loaded.
 from __future__ import annotations
 
 import argparse
+from http.client import HTTPException
 import importlib.util
 import json
 from pathlib import Path
 import re
 import sys
-import urllib.error
 import urllib.request
 
 from png_pixels import pixel_digest
@@ -71,12 +71,7 @@ def fetch_live(name):
         content_type = (response.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
         if content_type not in mime_types(name):
             raise ValueError("unreviewed public MIME type")
-        if response.headers.get("Content-Encoding", "identity").lower() != "identity":
-            raise ValueError("content encoding not source-equivalent")
-        data = response.read(asset_limit(name) + 1)
-        if not 0 < len(data) <= asset_limit(name):
-            raise ValueError("public asset missing or too large")
-        return data
+        return gate.read_public_body(response, asset_limit(name))
 
 
 def inspect_assets(assets, source_commit, fetch=fetch_live):
@@ -111,7 +106,7 @@ def inspect_assets(assets, source_commit, fetch=fetch_live):
                     status = "DRIFT"
             else:
                 status = "DRIFT"
-        except (OSError, ValueError, TypeError, urllib.error.URLError, TimeoutError):
+        except (HTTPException, OSError, ValueError, TypeError):
             status = "UNREACHABLE"
         records.append({"path": name, "status": status})
 

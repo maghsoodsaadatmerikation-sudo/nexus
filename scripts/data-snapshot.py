@@ -205,7 +205,10 @@ def backup(source, output):
 
 def validated_records(archive):
     raw = read_regular(archive, MAX_BYTES)
-    document = json.loads(raw, object_pairs_hook=unique_object)
+    return validate_record_document(json.loads(raw, object_pairs_hook=unique_object))
+
+
+def validate_record_document(document):
     require(isinstance(document, dict) and set(document) ==
             {"schema", "authority", "consistency", "files"}, "invalid snapshot envelope")
     require(document["schema"] == SCHEMA and document["authority"] == "none" and

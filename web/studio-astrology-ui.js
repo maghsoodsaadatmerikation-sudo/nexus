@@ -27,7 +27,7 @@ Object.assign(FA,{astroLocalNatal:'محاسبهٔ آفلاین چارت تولد
  astroWorking:'در حال دریافت همان لحظهٔ دقیق بازبینی‌شده…',astroFailed:'داده‌ای تغییر نکرد. ساعت و اختلاف UTC، تأیید ساعت تولد، دسترسی سرویس، قالب فایل و محدودیت عددی را بررسی کن.',astroRetrieved:'داده محلی دریافت شد؛ پیش از استفاده در پاسخ، آن را بررسی و پروفایل را اعمال کن.',astroDraft:'پیش‌نمایش پروفایل اعمال‌نشده',astroApplied:'پروفایل اعمال‌شدهٔ پروژه',astroMissing:'پروفایل استرولوژی اعمال نشده؛ چیزی خودکار ارسال نمی‌شود.',astroStale:'ترنزیت انتخاب‌شده بیش از ۲۴ ساعت با اکنون فاصله دارد؛ آن را تازه کن یا استفاده از زمان انتخاب‌شده را صریحاً فعال کن.',astroNoContacts:'در این اُرب، تماس اصلی پیدا نشد.'
 });
 function current(){return draft||p()?.astrology||null}
-function cancel(){epoch++;abort?.abort();abort=null;prepared=null;$('astro-request').hidden=true;$('astro-request-url').textContent='';$('astro-network-consent').checked=false;$('astro-fetch').disabled=false}
+function cancel(){epoch++;abort?.abort();abort=null;prepared=null;$('astro-request').hidden=true;$('astro-request-url').textContent='';$('astro-fetch').disabled=false}
 function clear(){cancel();draft=null;selectedProject=null;importTarget=null;for(const id of ['astro-birth','astro-transit','astro-summary','astro-status']){if($(id).tagName==='INPUT')$(id).value='';else $(id).textContent=''}$('astro-orb').value='2';for(const id of ['astro-known','use-astrology','astro-historical'])$(id).checked=false}
 function display(value){
  if(!value)return t('astroMissing');
@@ -60,8 +60,8 @@ for(const kind of ['natal','transit'])$('astro-local-'+kind).onclick=()=>{if(!p(
 $('astro-prepare-natal').onclick=()=>prepare('natal');$('astro-prepare-transit').onclick=()=>prepare('transit');
 function accept(kind,value){const old=current();draft=A.profile({schema:'nexus.astrology.v1',orb:Number($('astro-orb').value),natal:kind==='natal'?value:old?.natal,transit:kind==='natal'?null:value});$('use-astrology').checked=false;render();renderStorage();$('astro-status').textContent=t('astroRetrieved')}
 $('astro-fetch').onclick=async()=>{
- if(!prepared||!$('astro-network-consent').checked||abort||busy)return;
- const task=prepared,scope=epoch,controller=new AbortController();abort=controller;$('astro-network-consent').checked=false;$('astro-fetch').disabled=true;$('astro-status').textContent=t('astroWorking');const timer=setTimeout(()=>controller.abort(),20000);
+ if(!prepared||abort||busy)return;
+ const task=prepared,scope=epoch,controller=new AbortController();abort=controller;$('astro-fetch').disabled=true;$('astro-status').textContent=t('astroWorking');const timer=setTimeout(()=>controller.abort(),20000);
  try{const value=await A.fetchSnapshot(task.at,{signal:controller.signal});if(scope===epoch&&task.project===projectId)accept(task.kind,value)}catch{if(scope===epoch)$('astro-status').textContent=t('astroFailed')}finally{clearTimeout(timer);if(scope===epoch){cancel()}}
 };
 $('astro-cancel').onclick=()=>{cancel();$('astro-status').textContent=''};

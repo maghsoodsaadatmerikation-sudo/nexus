@@ -58,9 +58,11 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/android-artifacts/NEXUS-Studio-Test.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/android-artifacts/NEXUS-Studio-Unsigned.aab"
           cd "$RUNNER_TEMP/android-artifacts"
-          badging="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging NEXUS-Studio-Test.apk)"
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          badging="$("$build_tools/aapt" dump badging NEXUS-Studio-Test.apk)"
           grep -Fq "package: name='com.merikation.nexus.studio.debug'" <<<"$badging"
           grep -Fxq "targetSdkVersion:'36'" <<<"$badging"
+          "$build_tools/apksigner" verify --print-certs NEXUS-Studio-Test.apk
           sha256sum NEXUS-Studio-* > SHA256SUMS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:

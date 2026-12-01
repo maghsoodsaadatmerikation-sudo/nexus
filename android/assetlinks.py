@@ -3,6 +3,7 @@
 
 import argparse
 import json
+from pathlib import Path
 import re
 import sys
 from urllib.error import URLError
@@ -27,14 +28,16 @@ def public_fingerprints(statements):
         raise ValueError("expected a JSON array of statements")
     fingerprints = set()
     for statement in statements:
-        if not isinstance(statement, dict):
-            raise ValueError("invalid association statement")
+        if not isinstance(statement, dict) or set(statement) != {"relation", "target"}:
+            raise ValueError("only direct Studio association statements are allowed")
         target = statement.get("target")
-        if not isinstance(target, dict) or target.get("package_name") != PACKAGE_NAME:
-            continue
+        if (not isinstance(target, dict)
+            or set(target) != {"namespace", "package_name", "sha256_cert_fingerprints"}
+            or target.get("package_name") != PACKAGE_NAME):
+            raise ValueError("association must target only the Studio Android package")
         relation = statement.get("relation")
-        if target.get("namespace") != "android_app" or not isinstance(relation, list) or RELATION not in relation:
-            raise ValueError("Studio statement must delegate URL handling to the Android app")
+        if target.get("namespace") != "android_app" or relation != [RELATION]:
+            raise ValueError("Studio statement must delegate only URL handling to the Android app")
         values = target.get("sha256_cert_fingerprints")
         if not isinstance(values, list) or not values:
             raise ValueError("Studio statement is missing certificates")
@@ -43,6 +46,23 @@ def public_fingerprints(statements):
                 raise ValueError("Studio statement contains an invalid certificate fingerprint")
             fingerprints.add(value.upper())
     return fingerprints
+
+
+def unique_json_object(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError("association document contains a duplicate JSON key")
+        fields[key] = value
+    return fields
+
+
+def check_document(raw, fingerprints):
+    if len(raw) > MAX_BYTES:
+        raise ValueError("association document exceeds the size limit")
+    statements = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_json_object)
+    if public_fingerprints(statements) != set(fingerprints):
+        raise ValueError("Studio certificates differ from the approved fingerprints")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -59,21 +79,24 @@ def check_public(fingerprints, opener=None):
         if response.headers.get_content_type() != "application/json":
             raise ValueError("association must serve application/json")
         raw = response.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise ValueError("association document exceeds the size limit")
-    published = public_fingerprints(json.loads(raw.decode("utf-8")))
-    if published != set(fingerprints):
-        raise ValueError("public Studio certificates differ from the approved fingerprints")
+    check_document(raw, fingerprints)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check-public", action="store_true", help="verify the live HTTPS association")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-public", action="store_true", help="verify the live HTTPS association")
+    mode.add_argument("--check-local", type=Path, metavar="FILE",
+                      help="verify a proposed association file without network access")
     parser.add_argument("fingerprints", nargs="+", type=sha256_fingerprint)
     arguments = parser.parse_args()
-    if arguments.check_public:
+    if arguments.check_public or arguments.check_local is not None:
         try:
-            check_public(arguments.fingerprints)
+            if arguments.check_public:
+                check_public(arguments.fingerprints)
+            else:
+                with arguments.check_local.open("rb") as document:
+                    check_document(document.read(MAX_BYTES + 1), arguments.fingerprints)
         except (URLError, OSError, ValueError) as error:
             print(f"Android association blocked: {error}", file=sys.stderr)
             return 1

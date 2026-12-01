@@ -18,7 +18,7 @@ import sys
 import tempfile
 import zipfile
 from png_pixels import pixel_digest
-from studio_public_assets import HISTORICAL_LIVE_FILES as FILES, asset_limit, check_historical_live_tree
+from studio_public_assets import FILES, HISTORICAL_LIVE_FILES, asset_limit, check_public_tree
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "studio-static-release-gate.py"
@@ -26,7 +26,7 @@ _spec = importlib.util.spec_from_file_location("nexus_static_release_gate", SCRI
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
-# Compare all 17 reviewed files with fixed-origin HTTPS fetch, strict
+# Compare all reviewed files with fixed-origin HTTPS fetch, strict
 # MIME/size bounds and no credential or redirect support.
 _obs_spec = importlib.util.spec_from_file_location(
     "nexus_studio_complete_origin", HERE / "studio-full-origin-observer.py"
@@ -34,8 +34,12 @@ _obs_spec = importlib.util.spec_from_file_location(
 origin = importlib.util.module_from_spec(_obs_spec)
 _obs_spec.loader.exec_module(origin)
 
-LIVE_COMMIT = "826c91e2053f716b9aa7e40713f3c568e5272eba"
-LIVE_DEPLOY = "dep-dc0j4sh7lnhs738r3r00"
+LIVE_COMMIT = "c3d6b04978502e7047e8caea95ef8bbf11c93e3b"
+LIVE_DEPLOY = "dep-dc6igvh7lnhs73f9cod0"
+SNAPSHOTS = {
+    (LIVE_COMMIT, LIVE_DEPLOY): FILES,
+    ("826c91e2053f716b9aa7e40713f3c568e5272eba", "dep-dc0j4sh7lnhs738r3r00"): HISTORICAL_LIVE_FILES,
+}
 SERVICE = "srv-dbrjurc9v7es73cqe0v0"
 WORKSPACE = "tea-dabhioe10ojc73acbs8g"
 SCHEMA = "nexus.studio.live-source-fallback.v2"
@@ -52,11 +56,11 @@ def check_old_root(root):
     rev = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=root, timeout=8, text=True).strip()
     if rev != LIVE_COMMIT:
-        raise ValueError("BLOCKED: old checkout does not match known live Git SHA")
+        raise ValueError("BLOCKED: checkout does not match the pinned live Git SHA")
     source = root / "public/studio"
     # Refuse private/unlisted files and any symlinks; allow the separate
     # PDF worker's bounded 1.3MB maximum.
-    reviewed_paths = check_historical_live_tree(source)
+    reviewed_paths = check_public_tree(source)
     assets = {name: reviewed_paths[name].read_bytes() for name in FILES}
     if b"const EXPECTED_SHA256='" + sha(assets["index.html"]).encode() + b"'" not in \
             assets["service-worker.js"]:
@@ -172,6 +176,14 @@ def build(old_root, dest_zip, dest_report, fetch=None):
     return result
 
 
+def snapshot_files(manifest):
+    commit = manifest.get("source_commit")
+    deploy = manifest.get("current_live_deploy_at_snapshot")
+    if isinstance(commit, str) and isinstance(deploy, str) and (commit, deploy) in SNAPSHOTS:
+        return SNAPSHOTS[commit, deploy]
+    raise ValueError("BLOCKED: unknown source/deploy snapshot")
+
+
 def verify(zip_path, manifest_path):
     zip_path, manifest_path = Path(zip_path), Path(manifest_path)
     if zip_path.is_symlink() or not zip_path.is_file() or \
@@ -191,7 +203,8 @@ def verify(zip_path, manifest_path):
         "real_user_archive_recovered", "no_new_service_or_cost", "authority",
     }:
         raise ValueError("BLOCKED: unreviewed report fields")
-    if manifest.get("schema") != SCHEMA or manifest.get("source_commit") != LIVE_COMMIT or \
+    files = snapshot_files(manifest)
+    if manifest.get("schema") != SCHEMA or \
             manifest.get("live_service_id_at_snapshot") != SERVICE or \
             manifest.get("render_workspace_id_at_snapshot") != WORKSPACE or \
             manifest.get("data_included") != "public_static_source_only" or \
@@ -201,40 +214,39 @@ def verify(zip_path, manifest_path):
             manifest.get("no_new_service_or_cost") is not True or \
             manifest.get("origin") != gate.ORIGIN or \
             manifest.get("origin_matches_pinned_live_source") is not True or \
-            manifest.get("current_live_deploy_at_snapshot") != LIVE_DEPLOY or \
             manifest.get("authority") != "none" or \
             manifest.get("actual_rollback_executed") is not False or \
             manifest.get("production_deploy_executed") is not False or \
             manifest.get("rollback_render_build_artifact_confirmed") is not False or \
             manifest.get("archive_sha256") != sha(zip_path.read_bytes()) or \
-            manifest.get("reviewed_file_count") != len(FILES):
+            manifest.get("reviewed_file_count") != len(files):
         raise ValueError("BLOCKED: fallback evidence/authority invalid")
-    if set(manifest.get("source_assets", {})) != set(FILES):
+    if set(manifest.get("source_assets", {})) != set(files):
         raise ValueError("BLOCKED: complete source asset inventory required")
     with zipfile.ZipFile(zip_path) as zipped:
         infos = zipped.infolist()
-        if len(infos) != len(FILES):
+        if len(infos) != len(files):
             raise ValueError("BLOCKED: unexpected fallback member count")
         assets = {}
         for member in infos:
             if not member.filename.startswith(BUNDLE + "/") or \
-                    member.filename[len(BUNDLE)+1:] not in FILES or \
+                    member.filename[len(BUNDLE)+1:] not in files or \
                     member.filename[len(BUNDLE)+1:] in assets or \
                     member.is_dir() or member.compress_type != zipfile.ZIP_STORED or \
                     not stat.S_ISREG(member.external_attr >> 16) or \
                     member.file_size > asset_limit(member.filename[len(BUNDLE)+1:]):
                 raise ValueError("BLOCKED: unsafe fallback entry")
             assets[member.filename[len(BUNDLE)+1:]] = zipped.read(member)
-    if set(assets) != set(FILES):
+    if set(assets) != set(files):
         raise ValueError("BLOCKED: missing reviewed source files")
     expected = {name: {"bytes": len(data), "sha256": sha(data)}
                 for name, data in sorted(assets.items())}
     if manifest.get("source_assets") != expected:
         raise ValueError("BLOCKED: fallback ZIP asset hashes differ")
     observed = manifest.get("observed_paths")
-    if not isinstance(observed, list) or len(observed) != len(FILES):
+    if not isinstance(observed, list) or len(observed) != len(files):
         raise ValueError("BLOCKED: missing public live source match")
-    for expected_name, item in zip(FILES, observed):
+    for expected_name, item in zip(files, observed):
         if not isinstance(item, dict) or item.get("path") != expected_name or \
                 item.get("status") not in (("MATCH", "PIXEL_MATCH") if
                 expected_name in ("icons/nexus-192.png", "icons/nexus-512.png")

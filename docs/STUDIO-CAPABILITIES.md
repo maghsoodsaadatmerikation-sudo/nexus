@@ -97,8 +97,20 @@ open-ended research, tool-execution authority, or a trained model**.
 
 ## Study mode and interface language
 
-English is the initial interface and installable app language. Persian is
-available through the language selector, with right-to-left layout when chosen.
+English is the initial interface and installable app language. **Menu →
+Settings** offers English, Persian, Spanish, French, German and Arabic. Arabic
+and Persian use right-to-left layout. The chat, tool navigation and local
+reflection guide have built-in translations; advanced panels can fall back to
+English. Built-in language preferences are stored in the browser independently
+of project data. Imported label packs remain available in the current tab.
+
+**Answer language** is a separate setting. In Automatic mode, the reviewed
+request asks the connected model to follow the latest user message. The user
+can choose a specific reply language, including languages that have no built-in
+interface translation. Changing this setting cancels a stale review and keeps
+the draft. Actual output quality depends on the connected model. The six local
+guides use the selected language when available and otherwise use the interface
+language. The optional small on-device model stays English-focused.
 
 Select **Study mode** below the message field to work through a question in
 steps. The local study guide offers a self-explanation and practice prompt.
@@ -176,11 +188,19 @@ document retains that draft. **Use this draft in chat** stages the current edito
 text as a one-turn attachment. Sending it to a model requires the usual request
 review. The saved document and its versions are independent of that attachment.
 
-Select a supported text, Word or PowerPoint file from the attachment picker,
+Select a supported text, Word, PowerPoint or Excel file from the attachment picker,
 or drop it onto the message field. A valid first attachment can start a local
 conversation while keeping the typed question. NEXUS reads the file on the
 device and stages its text for review. A failed batch leaves the draft and any
 earlier attachments intact. Only reviewed excerpts are sent on approval.
+
+Excel import also works in **Tools → Data analysis** without a model. Studio
+reads the visible first worksheet, uses row 1 as headings, and retains worksheet
+name and source hash in the analysis report. Excel files are limited to 1 MiB,
+40 columns, 2,000 data rows and 5,000 cells. Formulas are rejected. Chat
+excerpts carry worksheet and row labels. **Download summary (.xlsx)** creates
+a local workbook with column statistics and source identity. The JSON export
+continues to include grouping and correlation details.
 
 Use **Download answer** to save only the selected answer to an unencrypted HTML
 file. The file opens offline and keeps the answer's supported Markdown
@@ -189,7 +209,11 @@ formatting.
 **Download Word (.docx)** saves the selected answer as editable text, including
 line breaks and the original Markdown markers. The writing canvas can export
 its current text and document title in the same format, including unsaved edits.
-Both Word exports run locally and require confirmation.
+**Download active branch as Word** saves the conversation title and selected
+branch as editable text with speaker labels. It excludes alternate branches,
+project memory, source files and credentials. The existing 100,000-character
+Word body limit applies. Word exports run locally and require confirmation for
+the unencrypted file.
 
 **Download active branch as HTML** exports the selected conversation path,
 with speaker labels, supported Markdown and citations. The file opens offline

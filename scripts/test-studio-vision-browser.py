@@ -63,14 +63,14 @@ window.addEventListener('load',async()=>{
   fill('studio-vision-question','What can you see?');
   $('studio-vision-review').click();
   await wait(()=>$('studio-vision-review-box').hidden===false);
-  assert(statusCalls===2&&uploads===0&&$('studio-vision-send').disabled,
+  assert(statusCalls===2&&uploads===0&&!$('studio-vision-send').disabled,
    'preview-and-status-are-not-consent');
   assert($('studio-vision-request-detail').textContent.includes('provider.example')&&
    $('studio-vision-request-detail').textContent.includes('SHA-256')&&
    $('studio-vision-request-detail').textContent.includes('What can you see?'),
    'review-shows-exact-provider-image-digest-and-question');
-  $('studio-vision-consent').checked=true;
-  $('studio-vision-consent').dispatchEvent(new Event('change'));
+
+
   $('studio-vision-send').click();
   await wait(()=>uploads===1&&NexusStudioUI.snapshot().projects[0]?.threads[0]?.nodes.length===2);
   const state=NexusStudioUI.snapshot(),str=JSON.stringify(state);

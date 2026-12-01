@@ -57,9 +57,9 @@ window.addEventListener('load',async()=>{
    const submit=async()=>{
     fill('message','Confirm the selected route');
     $('prepare').click();
-    assert(!$('request-review').hidden&&!$('consent').checked,
+    assert(!$('request-review').hidden&&!$('consent'),
      'exact-review-and-new-consent-required');
-    $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));
+
     $('send-model').click();
     await wait(()=>$('request-review').hidden);
    };

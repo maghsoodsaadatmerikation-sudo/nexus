@@ -4,7 +4,7 @@
 
 ## What is shipped
 
-Workflow: [NEXUS Stage D Offline Owner Quarantined Recovery Kit](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/workflows/stage-d-phone-restore-kit.yml). The CI produces an SHA-256 reported ZIP containing **exactly nine public items**: the reviewed offline recovery script, the bounded NEXUS data-snapshot reader, the reviewed credential-scope helper, the pinned public RSA certificate, two **constants-only** import adapters, a shell launcher, a README, and a source-bound manifest. The adapters preserve the original volume/deployment/commit and encryption-envelope constants **without including the Railway capture/CLI or encryption/upload implementation**. Any source-pinned constant change blocks packaging until reviewed. No private key, token, .cms file, user conversation or workspace copy goes into this artifact.
+Workflow: [NEXUS Stage D Offline Owner Quarantined Recovery Kit](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/workflows/stage-d-phone-restore-kit.yml). The CI produces an SHA-256 reported ZIP containing **exactly ten public items**: the reviewed offline recovery script, the bounded NEXUS data-snapshot reader, the reviewed credential-scope helper, the local passphrase helper, the pinned public RSA certificate, two **constants-only** import adapters, a shell launcher, a README, and a source-bound manifest. The adapters preserve the original volume/deployment/commit and encryption-envelope constants **without including the Railway capture/CLI or encryption/upload implementation**. Any source-pinned constant change blocks packaging until reviewed. No private key, token, .cms file, user conversation or workspace copy goes into this artifact.
 
 The source is `scripts/build-stage-d-phone-restore-kit.py`; the automated acceptance is `scripts/test-stage-d-phone-restore-kit.py`. The workflow is public-source-only with `contents: read`, SHA-pinned checkout, no Railway secrets, a pure reproducible ZIP and an external .sha256 sidecar. The manifest is self-declared and **not an independent cryptographic signature or proof of GitHub-run authenticity**. Obtain a successful exact-source run through GitHub directly, not a stranger-supplied archive.
 
@@ -26,6 +26,18 @@ mkdir -m 700 -p "$HOME/private-output"
   "$HOME/private-key-dir/existing-matching-private-key.pem" \
   "$HOME/private-output/new-quarantined-restore"
 ```
+
+For an older backup, append the original capture's deployment UUID and
+40-character Git SHA after the destination. Supply both values from the
+retained capture record. The launcher checks both against the decrypted
+intake receipt before it creates the quarantine directory.
+
+To check the ciphertext, receipt and key before restoring, pass
+`--verify-only` in place of the destination path. Keep the pair of archived
+identifiers when checking an older backup. This checks the decrypted snapshot
+in memory and writes no files. A verification pass does not exercise restore.
+
+For an encrypted PEM key, add `--prompt-passphrase` as the last argument to either verify or restore. Enter the passphrase at the hidden local terminal prompt.
 
 Paths must be absolute and canonical. The destination must **not** exist and its parent must belong to the current owner with 0700-like private permissions. The private RSA key must be an owner-only 0600 regular single-link file; sharing it with ChatGPT, GitHub Actions, issues or Railway is forbidden. The tool will not create a new private key. The local script refuses a mutated ciphertext, mismatched receipt, untrusted certificate, wrong key, unsafe paths, existing destination, invalid snapshot records, or a platform without the required atomic no-overwrite directory publication. Any failure must stay BLOCKED; never drop those checks to force success.
 

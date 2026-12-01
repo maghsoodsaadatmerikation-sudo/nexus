@@ -18,14 +18,14 @@ window.addEventListener('load',async()=>{
   const info={ready:true,configuration_id:'b'.repeat(64),model:'SYNTHETIC-DEVICE-ONLY',policy:'FIXED LOCAL POLICY',max_input_tokens:768,max_output_tokens:64};
   window.NexusDevice={info:()=>info,unload:()=>{unloaded++},generate:async(body,abort)=>{calls++;request=body;signal=abort;return new Promise(resolve=>late=resolve)}};
   fill('project-title','SYNTHETIC PROJECT');$('new-project').click();$('new-thread').click();fill('message','SYNTHETIC QUESTION');fill('model-budget','16');$('prepare').click();
-  assert(!$('request-review').hidden&&!$('consent').checked,'device-review-required');
+  assert(!$('request-review').hidden&&!$('consent'),'device-review-required');
   assert($('request-context').textContent.includes('FIXED LOCAL POLICY')&&$('request-context').textContent.includes('no prompt transmission'),'fixed-policy-and-local-destination-visible');
-  $('send-model').click();assert(calls===0,'no-generation-before-consent');
-  $('consent').checked=true;$('consent').dispatchEvent(new Event('change'));$('send-model').click();await wait(()=>late);
+  assert(calls===0,'review-does-not-generate');
+  $('send-model').click();await wait(()=>late);
   assert(request.consent===true&&request.configuration_id==='b'.repeat(64)&&request.max_output_tokens===16,'review-binds-exact-local-configuration');
   late({text:'SYNTHETIC LOCAL DRAFT',origin:'model',model:info.model,authority:'none'});await wait(()=>NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===2);
   assert($('messages').textContent.includes('[On-device draft')&&$('messages').textContent.includes('SYNTHETIC LOCAL DRAFT'),'local-origin-is-visible-in-history');
-  fill('message','STALE SYNTHETIC QUESTION');$('prepare').click();$('consent').checked=true;$('consent').dispatchEvent(new Event('change'));late=null;$('send-model').click();await wait(()=>late);const before=NexusStudioUI.snapshot().projects[0].threads[0].nodes.length;
+  fill('message','STALE SYNTHETIC QUESTION');$('prepare').click();late=null;$('send-model').click();await wait(()=>late);const before=NexusStudioUI.snapshot().projects[0].threads[0].nodes.length;
   $('stop').click();assert(signal.aborted,'stop-aborts-local-generation');late({text:'LATE SYNTHETIC DRAFT',origin:'model',model:info.model,authority:'none'});await new Promise(r=>setTimeout(r,50));
   assert(NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===before,'late-local-result-is-discarded');
   fill('message','x'.repeat(7000));$('prepare').click();assert($('request-review').hidden,'oversized-local-review-is-refused');

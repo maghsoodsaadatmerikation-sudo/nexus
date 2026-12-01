@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const composer=$('nexus-zen-suggestions');
 if(!composer)return;
-const words=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
+const words=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
 const action=(id)=>{const b=el('button','');b.id=id;b.type='button';b.className='secondary';return b};
 const open=action('studio-connections-open'),connect=action('studio-connections-load'),
  settings=action('studio-connections-settings'),read=action('studio-connections-read'),

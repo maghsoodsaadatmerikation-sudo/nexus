@@ -27,14 +27,17 @@ for item in modules:
         # reviewed bytes while Studio supplies its own smaller expansion limit.
         pilot = (root/'web/offline-pilot.html').read_text()
         start = pilot.index('  function decodeFileText(bytes){')
-        helpers = pilot.index('  const xmlElements=', start)
-        crc = pilot.index('  const ZIP_CRC_TABLE=', helpers)
-        end = pilot.index('  async function officeText(', crc)
-        reader = dedent(pilot[start:helpers]) + dedent(pilot[crc:end])
+        end = pilot.index('  async function officeText(', start)
+        reader = dedent(pilot[start:end])
         writer_start = pilot.index('  function makeZip(entries){')
         writer_end = pilot.index('  function reportRows(raw){', writer_start)
         writer = dedent(pilot[writer_start:writer_end])
         code = replace_exact(code, '/* OFFICE_ZIP_HELPERS */', (reader + writer).rstrip())
+        # Share the workbook reader with the offline pilot without changing its artifact.
+        analysis = (root/'web/data-analysis-core.js').read_text()
+        xlsx_start = analysis.index('  async function parseXlsxTable(bytes){')
+        xlsx_end = analysis.index('  async function readAnalysisFile(item){', xlsx_start)
+        code = replace_exact(code, '/* XLSX_TABLE_READER */', dedent(analysis[xlsx_start:xlsx_end]).rstrip())
     if '</script' in code.lower():
         raise ValueError('script closing sequence is not permitted in bundled sources')
     shell = replace_exact(shell, marker, code)

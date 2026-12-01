@@ -112,27 +112,30 @@ def evaluate(*, manifest, observation, source_commit):
         if record["status"] in {"DRIFT", "UNREACHABLE"}:
             problems.append({"path": expected, "result": record["status"]})
 
-    if any(p["result"] == "UNREACHABLE" for p in problems):
+    results = {p["result"] for p in problems}
+    if "UNREACHABLE" in results:
         observed = "INCOMPLETE_PUBLIC_OBSERVATION"
         hold = "HOLD_PUBLIC_OBSERVATION_INCOMPLETE"
-        blocker = "PUBLIC_ASSET_UNREACHABLE"
-    elif problems:
+    elif "DRIFT" in results:
         observed = "PUBLIC_SOURCE_DRIFT"
         hold = "HOLD_PUBLIC_SOURCE_DRIFT"
-        blocker = "PUBLIC_ASSETS_DIFFER_FROM_CANDIDATE"
     else:
         observed = "SOURCE_MATCH_ONLY"
         hold = "HOLD_PROVIDER_RECOVERY_AND_OWNER_EVIDENCE"
-        blocker = None
     require(observation["status"] == observed)
 
-    blockers = (["SOURCE_ONLY_NOT_RENDER_DEPLOYMENT",
-                 "CURRENT_RENDER_DEPLOY_ID_NOT_INDEPENDENTLY_VERIFIED",
-                 "RENDER_ROLLBACK_ARTIFACT_NOT_CONFIRMED",
-                 "REAL_ANDROID_ARCHIVE_MIGRATION_NOT_VERIFIED",
-                 "SERVICE_SPECIFIC_OWNER_RELEASE_APPROVAL_REQUIRED"])
-    if blocker:
-        blockers.insert(0, blocker)
+    blockers = []
+    if "UNREACHABLE" in results:
+        blockers.append("PUBLIC_ASSET_UNREACHABLE")
+    if "DRIFT" in results:
+        blockers.append("PUBLIC_ASSETS_DIFFER_FROM_CANDIDATE")
+    blockers.extend([
+        "SOURCE_ONLY_NOT_RENDER_DEPLOYMENT",
+        "CURRENT_RENDER_DEPLOY_ID_NOT_INDEPENDENTLY_VERIFIED",
+        "RENDER_ROLLBACK_ARTIFACT_NOT_CONFIRMED",
+        "REAL_ANDROID_ARCHIVE_MIGRATION_NOT_VERIFIED",
+        "SERVICE_SPECIFIC_OWNER_RELEASE_APPROVAL_REQUIRED",
+    ])
     return {
         "schema": DECISION_SCHEMA,
         "source_commit": source_commit,
