@@ -235,6 +235,66 @@ class LiveAcceptance(unittest.TestCase):
         payload=json.dumps({"steps":[{"intent":"analyze_data","depends_on":[]}],"input":"1,2"})
         self.assertEqual(self.call("POST","/api/execute-plan",payload,origin="https://example.invalid")[0],403)
 
+    def test_recovery_advice_validates_new_graph_without_execution(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def core(self,args): return "Planner instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls.append(message)
+                if len(self.calls)==1:
+                    return json.dumps({"kind":"workflow","steps":[{"intent":"email_send","depends_on":[]}]})
+                return json.dumps({"kind":"recovery","text":"Prepare a local draft instead.",
+                                   "steps":[{"intent":"document_export","depends_on":[]}]})
+        fixture=Fixture()
+        result=live.model_reply("fixture","Send a message",fixture,recovery_enabled=True)
+        self.assertEqual(len(fixture.calls),2)
+        self.assertEqual(result["kind"],"model_plan")
+        self.assertEqual(result["steps"][0]["state"],"unavailable")
+        self.assertIsNone(result["steps"][0]["output"])
+        self.assertEqual(result["recovery"]["state"],"suggested")
+        self.assertFalse(result["recovery"]["executed"])
+        self.assertEqual(result["recovery"]["steps"][0]["intent"],"document_export")
+
+    def test_recovery_advice_rejects_external_invalid_and_authority_plans(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def infer(self,model,message,instruction): return json.dumps(self.value)
+        fixture=Fixture()
+        original={"steps":[{"index":0,"intent":"analyze_data","state":"failed","depends_on":[]}]}
+        for steps in ([{"intent":"email_send","depends_on":[]}],
+                      [{"intent":"analyze_data","depends_on":[0]}],
+                      [{"intent":"analyze_data","depends_on":[],"approved":True}],
+                      [{"intent":"analyze_data","depends_on":[False]}]):
+            fixture.value={"kind":"recovery","text":"Try again","steps":steps}
+            result=live.recovery_advice("fixture",original,fixture,"Analyze")
+            self.assertEqual(result,{"state":"unavailable","executed":False})
+
+    def test_actual_local_failure_preserves_result_and_sends_only_metadata(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.calls=[]
+            def infer(self,model,message,instruction):
+                self.calls.append(json.loads(message))
+                return json.dumps({"kind":"recovery","text":"Correct the document input.","steps":[]})
+        fixture=Fixture()
+        with patch.object(live.Handler,"model","fixture"), patch.object(live.Handler,"adapter",fixture), patch.object(live.Handler,"recovery_enabled",True):
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"Document: private sentinel\u0000"}))
+            self.assertEqual(status,200)
+            result=json.loads(body)
+            self.assertEqual(result["steps"][0]["state"],"failed")
+            self.assertFalse(result["summary"]["all_planned_steps_succeeded"])
+            self.assertEqual(result["recovery"]["state"],"suggested")
+            self.assertEqual(len(fixture.calls),1)
+            self.assertNotIn("private sentinel",json.dumps(fixture.calls))
+            self.assertNotIn("request",fixture.calls[0])
+            self.assertEqual(fixture.calls[0]["diagnostics"][0]["reason"],"artifact_input_rejected")
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"Analyze: 1,2,3"}))
+            self.assertEqual(status,200)
+            self.assertTrue(json.loads(body)["summary"]["all_planned_steps_succeeded"])
+            self.assertEqual(len(fixture.calls),1)
+
     def test_self_review_revises_using_real_rust_gate(self):
         class Fixture:
             class BridgeError(Exception): pass

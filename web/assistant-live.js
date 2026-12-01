@@ -102,6 +102,20 @@ function showReview(review){
  const line=label[lang==='fa'?1:0]+'\n'+(lang==='fa'?'تعداد بازنگری: ':'Revisions: ')+review.revisions+'\n'+(lang==='fa'?'این ارزیابی، راستی‌آزمایی مستقل نیست.':'Not independent verification.');
  append([line,...notes].join('\n'),'result');
 }
+function showRecovery(recovery){
+ if(!recovery||recovery.executed!==false)return '';
+ const fa=lang==='fa';
+ if(recovery.state==='unavailable'){
+  append(fa?'پیشنهاد بازیابی در دسترس نبود؛ نتیجهٔ اصلی حفظ شد.':'Recovery advice unavailable; original result retained.','result');
+  return '';
+ }
+ if(recovery.state!=='suggested'||typeof recovery.text!=='string')return '';
+ const lines=[fa?'پیشنهاد اصلاحی مدل · اجرا نشده':'Model recovery suggestion · not executed',recovery.text];
+ if(Array.isArray(recovery.steps)&&recovery.steps.length)lines.push(recovery.steps.map((s,i)=>(i+1)+'. '+s.intent).join('\n'));
+ const text=lines.join('\n\n');
+ append(text,'result');
+ return text;
+}
 function show(result){
  if(result.kind==='grounded_draft'&&result.independent_verification===false&&Array.isArray(result.report?.claims)){
   const fa=lang==='fa',lines=[fa?'تحلیل پیشنهادی منبع؛ اعتبار ادعاها مستقلاً تأیید نشده است.':'Source-grounded draft; claims are not independently verified.'];
@@ -119,7 +133,7 @@ function show(result){
  }
  if(result.kind==='model_draft'&&result.executed===false&&typeof result.text==='string'){append(t().draft+'\n\n'+result.text,'result');showReview(result.review);return 'Model draft (not executed): '+result.text}
  if(result.kind==='clarification'&&typeof result.question==='string'){append(t().clarification+'\n'+result.question,'result');return 'Clarification: '+result.question}
- if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);return 'Suggested plan (not executed): '+plan}
+ if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);const recovery=showRecovery(result.recovery);return 'Suggested plan (not executed): '+plan+(recovery?'\n\n'+recovery:'')}
  if(result.kind!=='workflow'||!Array.isArray(result.steps)||!result.summary)throw Error('response');
  const summary=result.summary,lines=[t().complete+': '+summary.succeeded+'/'+summary.total];
  if(result.execution_engine==='browser_deterministic')lines.push(lang==='fa'?'محاسبهٔ قطعی در مرورگر؛ بدون مدل زبانی':'Deterministic browser execution; no language model');
@@ -132,7 +146,8 @@ function show(result){
  }
  const div=append(lines.join('\n\n'),'result');
  for(const a of artifacts)artifactButton(div,a);
- return lines.join('\n\n');
+ const recovery=showRecovery(result.recovery);
+ return lines.join('\n\n')+(recovery?'\n\n'+recovery:'');
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
 $('clear').onclick=()=>{epoch++;history=[];$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
