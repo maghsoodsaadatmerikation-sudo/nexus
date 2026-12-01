@@ -175,3 +175,31 @@ network fetch, external write, arbitrary code execution or autonomous
 model self-review is added. Synthetic model tests exercise the proposed
 plan -> real HTTP -> Rust -> document path. Actual model inference and
 physical device/browser interactions remain unverified.
+
+## Optional bounded self-review (Stage 28)
+
+Run the local workspace with an installed, independently network-isolated
+Ollama daemon and opt in using:
+
+```sh
+python3 scripts/assistant-live.py --model YOUR_INSTALLED_MODEL --self-review
+```
+
+For general model drafts, the same model critiques the original request
+and draft using the existing Rust review contract. Rust validates the
+findings and revision state, rejects unknown source IDs and repeated
+answers, and treats false completion and source mismatches as blocking.
+The host permits at most one revision and two critique calls, in addition
+to the original draft generation. Review is disabled by default because
+of additional latency and local resource use. It does not review or
+execute proposed workflows or alter actual deterministic tool results.
+
+The last fully reviewed draft is retained if a later review fails, with
+an explicit interrupted or unavailable status. Remaining blocking findings
+are disclosed when the review budget ends. There are no independent
+evidence sources in this review path; even an empty findings list is not
+proof of accuracy. Prior conversational context is not included in the
+critique, so a context-dependent answer may be assessed incompletely.
+The UI shows the review state and findings without claiming verification.
+The acceptance tests use synthetic model responses with the real Rust
+review gate; real model quality and physical Android remain unverified.

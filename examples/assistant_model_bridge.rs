@@ -3,6 +3,7 @@ use nexus_constitutional_core::assistant_execution::LocalInput;
 use nexus_constitutional_core::assistant_interface::{start, AssistantResponse};
 use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
 use serde::Deserialize;
+use nexus_constitutional_core::assistant_review::{ReviewSession, REVIEW_INSTRUCTION};
 use serde_json::json;
 use std::io::{self, Read};
 
@@ -31,17 +32,45 @@ enum Selection {
     CodePatch { step: usize, original: String, edits: Vec<nexus_constitutional_core::assistant_coding::Edit> },
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReviewRound { answer: String, critique: String }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReviewRequest { rounds: Vec<ReviewRound> }
+
+fn review_rounds(bytes: &[u8]) -> Result<(), &'static str> {
+    let req: ReviewRequest=serde_json::from_slice(bytes).map_err(|_|"invalid review request")?;
+    if req.rounds.is_empty() || req.rounds.len()>3 {return Err("review round limit");}
+    let mut session=ReviewSession::new(&req.rounds[0].answer,&[]).map_err(|_|"invalid answer")?;
+    for (i,round) in req.rounds.iter().enumerate() {
+        if i>0 {session.revise(&round.answer).map_err(|_|"invalid revision")?;}
+        session.review(&round.critique).map_err(|_|"invalid critique")?;
+    }
+    let result=json!({"state":session.state(),"findings":session.findings(),
+        "revisions":session.revisions(),"independent_verification":false});
+    println!("{}",serde_json::to_string(&result).map_err(|_|"output error")?);
+    Ok(())
+}
+
 fn run() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.len() == 1 && args[0] == "--instruction" {
         println!("{PLANNER_INSTRUCTION}");
         return Ok(());
     }
-    if !args.is_empty() { return Err("unsupported arguments"); }
+    if args.len()==1 && args[0]=="--review-instruction" {
+        println!("{REVIEW_INSTRUCTION}");
+        return Ok(());
+    }
+    let review=args.len()==1 && args[0]=="--review";
+    if !args.is_empty() && !review { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
         .map_err(|_| "input error")?;
     if bytes.len() > MAX_INPUT { return Err("input limit"); }
+    if review {return review_rounds(&bytes);}
     let req: Request = serde_json::from_slice(&bytes).map_err(|_| "invalid request")?;
     input(&req.user_text).map_err(|_| "invalid user request")?;
     if req.sequence.len() > 32 || (req.selected.is_some() && !req.sequence.is_empty()) {

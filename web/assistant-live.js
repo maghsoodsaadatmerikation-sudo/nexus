@@ -76,12 +76,25 @@ function planInput(div,result){
   }finally{busy=false;$('send').disabled=false;if(current===epoch)$('message').focus()}
  };
 }
+function showReview(review){
+ if(!review||review.independent_verification!==false)return;
+ const labels={
+  no_blocking_findings:['Self-review: no blocking findings','خودنقدی: ایراد مسدودکننده شناسایی نشد'],
+  unresolved_at_review_budget:['Self-review: unresolved findings remain','خودنقدی: ایرادهای حل‌نشده باقی مانده‌اند'],
+  review_interrupted:['Self-review interrupted','خودنقدی ناتمام ماند'],
+  review_unavailable:['Self-review unavailable','خودنقدی در دسترس نبود']
+ };
+ const label=labels[review.state]||['Self-review incomplete','خودنقدی ناقص است'];
+ const notes=Array.isArray(review.findings)?review.findings.filter(f=>typeof f.note==='string').map(f=>'• '+f.note):[];
+ const line=label[lang==='fa'?1:0]+'\n'+(lang==='fa'?'تعداد بازنگری: ':'Revisions: ')+review.revisions+'\n'+(lang==='fa'?'این ارزیابی، راستی‌آزمایی مستقل نیست.':'Not independent verification.');
+ append([line,...notes].join('\n'),'result');
+}
 function show(result){
  if(result.context&&Number.isInteger(result.context.selected_turns)&&Number.isInteger(result.context.available_turns)){
   const info=result.context;
   append(lang==='fa'?'زمینهٔ انتخاب‌شده برای مدل: '+info.selected_turns+' از '+info.available_turns+' نوبت':'Selected model context: '+info.selected_turns+' of '+info.available_turns+' turns','result');
  }
- if(result.kind==='model_draft'&&result.executed===false&&typeof result.text==='string'){append(t().draft+'\n\n'+result.text,'result');return 'Model draft (not executed): '+result.text}
+ if(result.kind==='model_draft'&&result.executed===false&&typeof result.text==='string'){append(t().draft+'\n\n'+result.text,'result');showReview(result.review);return 'Model draft (not executed): '+result.text}
  if(result.kind==='clarification'&&typeof result.question==='string'){append(t().clarification+'\n'+result.question,'result');return 'Clarification: '+result.question}
  if(result.kind==='model_plan'&&Array.isArray(result.steps)){const plan=result.steps.map(s=>(s.index+1)+'. '+s.intent+' — '+s.state).join('\n');const div=append(t().preview+'\n'+plan,'result');planInput(div,result);return 'Suggested plan (not executed): '+plan}
  if(result.kind!=='workflow'||!Array.isArray(result.steps)||!result.summary)throw Error('response');
