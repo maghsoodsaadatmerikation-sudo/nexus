@@ -261,7 +261,43 @@ function toolLifecycle(phase){
 /* Local, non-exhaustive credential warning; matched values are not shown. */
 const privacyPanel=el('div',''),privacyDetails=el('p',''),privacyLabel=el('label',''),
  privacyAck=el('input',''),privacyLabelText=el('span','');
-let privacyKinds=[],directChatGrant=null;
+let privacyKinds=[],directChatGrant=null,activeAnswer=null,answerNotice=null;
+// Transient display only: the authoritative transcript is committed only after
+// a validated complete answer. The original composer draft remains recoverable.
+const outgoingTurn=el('article',''),outgoingLabel=el('strong',''),outgoingBody=el('div','');
+outgoingTurn.id='studio-outgoing-turn';outgoingTurn.className='message user';outgoingTurn.hidden=true;
+outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoingLabel,outgoingBody);
+$('model-stream-preview').before(outgoingTurn);
+const inlineNotice=el('p','');inlineNotice.id='studio-answer-notice';inlineNotice.className='help';
+inlineNotice.hidden=true;inlineNotice.setAttribute('role','status');
+$('model-stream-preview').after(inlineNotice);
+function refreshAnswerNotice(){
+ const active=Boolean(activeAnswer);
+ $('conversation-card').dataset.answering=String(active);
+ $('message').readOnly=active;
+ outgoingTurn.hidden=!active||!activeAnswer.newMessage;
+ outgoingLabel.textContent=t('human');
+ outgoingBody.textContent=active?activeAnswer.text:'';
+ inlineNotice.hidden=!answerNotice;
+ inlineNotice.textContent=!answerNotice?'':(answerNotice==='cancelled'?
+  NexusLocales.label(language,'Stopped. Your message is still available to send again.','پاسخ متوقف شد. پیامت برای ارسال دوباره باقی مانده است.'):
+  t(answerNotice)+' '+NexusLocales.label(language,'Your draft is retained. Retry manually if appropriate.','پیش‌نویس پیام حفظ شده است. در صورت نیاز دوباره ارسال کن.'));
+}
+function showAnswerProgress(request){
+ const last=S.path(request.thread).at(-1);
+ activeAnswer={newMessage:!request.regenerate,text:last?.role==='user'?last.text:''};
+ answerNotice=null;
+ $('model-stream-text').textContent=NexusLocales.label(language,'Waiting for the answer…','در انتظار پاسخ…');
+ $('model-stream-preview').hidden=false;
+ refreshAnswerNotice();
+ requestAnimationFrame(()=>{$('model-stream-preview').scrollIntoView({block:'nearest',behavior:'instant'})});
+}
+function finishAnswerProgress(notice=null){
+ activeAnswer=null;answerNotice=notice;
+ outgoingTurn.hidden=true;outgoingBody.textContent='';
+ $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
+ refreshAnswerNotice();
+}
 const directChatButton=el('button','');
 directChatButton.id='studio-direct-chat-enable';directChatButton.type='button';
 directChatButton.className='secondary';directChatButton.hidden=true;
@@ -338,6 +374,7 @@ function clearModelReview(){
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
 }
 function stop({refresh=true}={}){
+ if(activeAnswer)finishAnswerProgress('cancelled');
  languageImport++;toolLifecycle('cancel');revision++;controller?.abort();controller=null;busy=false;
  clearModelReview();window.NexusSpeechPlayback?.stop();if(refresh)controls();
 }
@@ -367,7 +404,7 @@ function controls(){
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
- $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
+ $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
 function mutate(fn,{undoable=false,afterCommit}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
@@ -489,7 +526,7 @@ function selectDocument(id){
  documentId=id;editorDirty=false;$('attach-document').checked=false;fillDoc();
 }
 function resetConversation(id){
- directChatGrant=null;
+ directChatGrant=null;finishAnswerProgress();
  clearTrainingReview();
  window.NexusSpeechPlayback?.stop();
  // Private image input belongs to the thread where it was selected.
@@ -600,8 +637,8 @@ function installThread(next){
 }
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
 function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
-function prepare(regenerate=false){if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');try{const destination=selectedModelEngine();if(destination==='device'){const info=window.NexusDevice?.info();if(!info?.ready)return status('noModel');modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'}}if(!modelInfo?.configured||modelInfo.gateway!==(destination==='device'?'device':gateway()))return status('noModel');stop();const mode=$('model-mode').value,budget=Number($('model-budget').value);if(!Number.isInteger(budget)||budget<1||budget>(destination==='device'?64:8192)||(mode!=='standard'&&(destination==='device'||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');const materials=selectedAttachments(),c=candidate(regenerate,materials),ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,onDevice:destination==='device',answerLanguage});if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');if(destination==='device'&&JSON.stringify(ctx.messages).length>6000)throw Error('device-context-too-large');const privacyAudit=destination==='gateway'?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=destination==='gateway'&&modelInfo.streaming===true;
- pending={destination,stream,directKey:!regenerate&&destination==='gateway'?directChatKey():null,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(destination==='gateway'&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:destination==='device'?'on-device; no prompt transmission':gateway(),...(destination==='device'?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(destination==='gateway'?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',answer_language:destination==='device'?'en':answerLanguage,omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=destination==='device'?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
+function prepare(regenerate=false){if(!busy){answerNotice=null;refreshAnswerNotice()}if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');try{const destination=selectedModelEngine();if(destination==='device'){const info=window.NexusDevice?.info();if(!info?.ready)return status('noModel');modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'}}if(!modelInfo?.configured||modelInfo.gateway!==(destination==='device'?'device':gateway()))return status('noModel');stop();const mode=$('model-mode').value,budget=Number($('model-budget').value);if(!Number.isInteger(budget)||budget<1||budget>(destination==='device'?64:8192)||(mode!=='standard'&&(destination==='device'||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');const materials=selectedAttachments(),c=candidate(regenerate,materials),ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,onDevice:destination==='device',answerLanguage});if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');if(destination==='device'&&JSON.stringify(ctx.messages).length>6000)throw Error('device-context-too-large');const privacyAudit=destination==='gateway'?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=destination==='gateway'&&modelInfo.streaming===true;
+ pending={destination,stream,regenerate,directKey:!regenerate&&destination==='gateway'?directChatKey():null,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(destination==='gateway'&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:destination==='device'?'on-device; no prompt transmission':gateway(),...(destination==='device'?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(destination==='gateway'?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',answer_language:destination==='device'?'en':answerLanguage,omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=destination==='device'?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
 function gateway(){const value=$('gateway').value.trim();const u=new URL(value||location.origin);if((u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','[::1]'].includes(u.hostname)))||u.username||u.password||u.search||u.hash||!['','/'].includes(u.pathname))throw Error('gateway-url');return u.origin}
 function gatewayFailureLabel(error,request,timedOut=false){
  if(request.destination!=='gateway')return request.stream?'streamFailed':'failed';
@@ -685,7 +722,7 @@ $('new-thread').onclick=()=>{
  mutate(v=>projectIn(v).threads.push(c),{afterCommit:()=>resetConversation(c.id)});
 };
 $('rename-thread').onclick=()=>{if(!chat())return;const name=prompt(t('rename'),chat().title);if(name?.trim())mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).title=name.trim())};
-$('archive-thread').onclick=()=>{if(!chat())return;mutate(v=>{const c=projectIn(v).threads.find(x=>x.id===threadId);c.archived=!c.archived})};
+$('archive-thread').onclick=()=>{if(!chat())return;directChatGrant=null;finishAnswerProgress();mutate(v=>{const c=projectIn(v).threads.find(x=>x.id===threadId);c.archived=!c.archived})};
 $('delete-thread').onclick=()=>{
  if(!chat()||!confirm(t('discard')))return;
  mutate(v=>{const q=projectIn(v);q.threads=q.threads.filter(x=>x.id!==threadId)},
@@ -698,7 +735,7 @@ $('branch').onchange=()=>{
  const head=$('branch').value;
  if(head===current.head)return;
  if(!mayReplaceChat()){$('branch').value=current.head||'';return}
- if(!mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).head=head,{afterCommit:()=>{window.NexusStudioVision?.clear?.();clearChatDraft()}}))render();
+ if(!mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).head=head,{afterCommit:()=>{directChatGrant=null;finishAnswerProgress();window.NexusStudioVision?.clear?.();clearChatDraft()}}))render();
 };
 function localGuideLanguage(){
  return answerLanguage!=='auto'&&NexusLocales.isBuiltin(answerLanguage)?answerLanguage:language;
@@ -763,6 +800,7 @@ $('message').addEventListener('paste',event=>{
 });
 $('attach-document').onchange=()=>{stop();renderChatAttachments()};
 $('clear-chat-files').onclick=()=>{if(busy)return;clearChatAttachments();stop()};
+$('message').addEventListener('input',()=>{answerNotice=null;refreshAnswerNotice()});
 for(const id of ['message','gateway','gateway-token','use-memory','use-sources','use-related-chats','use-astrology','astro-historical','sky-tone','study-mode'])$(id).addEventListener('input',stop);
 $('send-model').onclick=async()=>{
  if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
@@ -775,7 +813,7 @@ $('send-model').onclick=async()=>{
  controller=abort;
  let timedOut=false;
  const timer=setTimeout(()=>{timedOut=true;abort.abort()},request.destination==='device'?120000:50000);
- busy=true;controls();
+ busy=true;showAnswerProgress(request);controls();
  try{
   let out;
   if(request.destination==='device'){
@@ -788,7 +826,9 @@ $('send-model').onclick=async()=>{
    out=request.stream?await streamedAnswer(response,delta=>{
     if(!current())return;
     const preview=$('model-stream-preview');
-    $('model-stream-text').append(delta);
+    const body=$('model-stream-text');
+    if(!activeAnswer?.receivedDelta){body.textContent='';if(activeAnswer)activeAnswer.receivedDelta=true}
+    body.append(delta);
     if(preview.hidden){preview.hidden=false;preview.scrollIntoView({block:'nearest'})}
    }):await boundedJson(response);
   }
@@ -807,11 +847,15 @@ $('send-model').onclick=async()=>{
    {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
   busy=false;
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
-  const installed=installThread(S.append(request.thread,'assistant',label+out.text,'model',
-   undefined,[],receipt));
+  // Validate append before clearing the pending preview. A failed append or
+  // failed state commit must keep the original message available.
+  const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
+  finishAnswerProgress();
+  const installed=installThread(next);
+  if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
- }catch(error){if(rev===revision)status(gatewayFailureLabel(error,request,timedOut))}
- finally{clearTimeout(timer);if(rev===revision){busy=false;clearModelReview();controller=null;controls()}}
+ }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);finishAnswerProgress(reason);status(reason)}}
+ finally{clearTimeout(timer);if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}}
 };
 function validatedModelChoices(out){
  if(out.configured!==true)return [];
@@ -1092,7 +1136,7 @@ function selectModelSlot(slot){
  $('model-status').textContent=t('configured')+': '+choice.model+' · '+choice.provider_host;
  controls();return true;
 }
-window.NexusStudioUI=Object.freeze({schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){

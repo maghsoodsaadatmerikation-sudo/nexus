@@ -491,7 +491,7 @@ function refresh(){
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');
  attach.disabled=state.busy||state.attachmentLoading||state.archived;
- $('stop').hidden=!state.busy;
+ $('stop').hidden=!state.busy||state.answering;
  heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response mode','روش پاسخ');
  box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
  selectLabel.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
@@ -502,7 +502,8 @@ function refresh(){
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&!direct&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
- send.disabled=!ready||!$('message').value.trim();
+ if(state.answering)send.textContent=words('Stop','توقف');
+ send.disabled=state.answering?false:!ready||!$('message').value.trim();
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  const availability=window.NexusStudioUI.modelAvailability?.()||{kind:'gateway',checked:false,configured:false};
@@ -607,10 +608,11 @@ function run({routeTools=true}={}){
    }else {actions.open=true;mode.open=true;select.focus()}
   }else{
    $('guide').click(); // Existing source/attachment validation; never a network call.
+   $('message').focus({preventScroll:true});
   }
  }finally{running=false;refresh()}
 }
-send.addEventListener('click',()=>run());
+send.addEventListener('click',()=>{if(window.NexusStudioUI.uiStatus().answering){$('stop').click();return}run()});
 save.addEventListener('click',()=>{
  const state=window.NexusStudioUI.uiStatus();
  if(!state||state.busy||save.disabled)return;
@@ -633,6 +635,7 @@ modelSelect.addEventListener('change',()=>{
 });
 select.addEventListener('change',()=>{
  chosenMode=true;temporaryModel=false;clearOffer();closeDirectory();
+ if(select.value!=='model')window.NexusStudioUI.revokeDirectChat?.();
  window.NexusStudioUI.revokeModelReview?.();
  refresh();
 });
