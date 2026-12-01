@@ -677,6 +677,10 @@ async function streamedAnswer(response,onDelta){
    for(const line of lines){
     if(receipt)throw Error('stream-after-end');
     const frame=JSON.parse(line);
+    if(frame.type==='error'){
+     const code=({busy:429,provider_unavailable:503,provider_rejected:502,timeout:504})[frame.reason];
+     if(Number.isInteger(code))throw Error('gateway-status-'+code);
+    }
     if(frame.type==='delta'&&typeof frame.text==='string'&&frame.text.length){
      if(text.length+frame.text.length>24000)throw Error('stream-capacity');
      text+=frame.text;onDelta(frame.text);

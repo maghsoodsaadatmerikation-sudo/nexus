@@ -813,6 +813,45 @@ def test_stream_without_valid_bounded_completion_has_no_done_frame(monkeypatch, 
             assert not any(frame["type"] == "done" for frame in frames)
 
 
+@pytest.mark.parametrize(("status", "reason"), [
+    (429, "provider_unavailable"), (503, "provider_unavailable"),
+    (529, "provider_unavailable"), (402, "provider_rejected"),
+    (502, "provider_rejected"),
+])
+def test_stream_provider_failure_is_distinct_without_retry_or_body_leak(monkeypatch, status, reason):
+    monkeypatch.setenv("NEXUS_MODEL_STREAMING", "1")
+    calls = []
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(status, content=b"PRIVATE UPSTREAM DETAILS")
+    with configured(monkeypatch, handler) as client:
+        body = {**BODY, "configuration_id": client.get("/studio-api/status").json()["configuration_id"]}
+        response = client.post("/studio-api/respond-stream", json=body, headers=AUTH)
+        assert response.status_code == 200
+        assert list(map(json.loads, response.text.splitlines())) == [{"type": "error", "reason": reason}]
+        assert len(calls) == 1
+        assert client.app.state.model_budget.snapshot()["attempted"] == 1
+        assert "PRIVATE UPSTREAM DETAILS" not in response.text
+
+
+@pytest.mark.parametrize(("exception", "reason"), [
+    (httpx.ReadTimeout, "timeout"), (httpx.ConnectError, "provider_unavailable"),
+])
+def test_stream_transport_failure_is_distinct_without_retry(monkeypatch, exception, reason):
+    monkeypatch.setenv("NEXUS_MODEL_STREAMING", "1")
+    calls = []
+    def handler(request):
+        calls.append(request)
+        raise exception("PRIVATE TRANSPORT DETAILS", request=request)
+    with configured(monkeypatch, handler) as client:
+        body = {**BODY, "configuration_id": client.get("/studio-api/status").json()["configuration_id"]}
+        response = client.post("/studio-api/respond-stream", json=body, headers=AUTH)
+        assert list(map(json.loads, response.text.splitlines())) == [{"type": "error", "reason": reason}]
+        assert len(calls) == 1
+        assert client.app.state.model_budget.snapshot()["attempted"] == 1
+        assert "PRIVATE TRANSPORT DETAILS" not in response.text
+
+
 def test_stream_disconnect_closes_silent_upstream_and_releases_capacity(monkeypatch):
     from types import SimpleNamespace
 
