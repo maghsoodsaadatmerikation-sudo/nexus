@@ -8,6 +8,8 @@ on:
       - 'scripts/*assistant-local-model.py'
       - 'scripts/test-assistant-agent.py'
       - 'scripts/test-assistant-unified.py'
+      - 'scripts/*assistant-live.py'
+      - 'web/assistant-live.*'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/assistant-core.yml'
@@ -28,4 +30,5 @@ jobs:
       - run: python3 scripts/test-assistant-local-model.py
       - run: python3 scripts/test-assistant-agent.py
       - run: python3 scripts/test-assistant-unified.py
+      - run: python3 scripts/test-assistant-live.py
       - run: cargo test --locked
