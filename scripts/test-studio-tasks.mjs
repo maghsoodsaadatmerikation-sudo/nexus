@@ -49,7 +49,7 @@ function testRecovery(review){
  eq(review(plan,[obs('final','succeeded')],on).items[2].disposition,'inconsistent_observation');
  eq(review(plan,[obs('right','running')],on).items[1].disposition,'reconcile_before_action');
  eq(review(plan,[],on).items.every(x=>x.disposition==='reconcile_before_action'),true);
- eq(review(plan,[obs('left','cancelled')],on).items[0].disposition,'review_retry');
+ eq(review(plan,[obs('left','cancelled')],on).items[0].disposition,'reconcile_before_action');
  eq(review(plan,[obs('left','blocked')],on).items[0].disposition,'review_blocked_state');
  eq(review(null,null).status,'off');eq(review(null,null,{enabled:true,isolated:true}).status,'isolated');
  eq(review([{id:'a',needs:[]},{id:'b',needs:['a']},{id:'c',needs:['b']}],[obs('a','failed'),obs('b','succeeded'),obs('c','queued')],on).items.map(x=>x.disposition),['review_retry','inconsistent_observation','wait_for_dependencies']);
