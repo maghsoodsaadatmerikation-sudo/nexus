@@ -6,6 +6,7 @@ on:
       - 'src/lib.rs'
       - 'examples/assistant_*.rs'
       - 'scripts/*assistant-local-model.py'
+      - 'scripts/test-assistant-agent.py'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/assistant-core.yml'
@@ -24,3 +25,4 @@ jobs:
       - run: cargo run --locked --example assistant_local_demo
       - run: cargo run --locked --example assistant_model_bridge -- --instruction
       - run: python3 scripts/test-assistant-local-model.py
+      - run: python3 scripts/test-assistant-agent.py

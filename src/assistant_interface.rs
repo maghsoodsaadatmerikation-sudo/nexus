@@ -14,6 +14,9 @@ pub enum InterfaceError {
     Planning(PlanningError),
     Tool(ToolError),
     UnknownStep,
+    InvalidDependency,
+    MissingDependencyOutput,
+    UnsupportedDependencyOutput,
 }
 
 pub enum AssistantResponse {
@@ -32,6 +35,7 @@ pub struct AssistantSession {
 pub struct StepView<'a> {
     pub index: usize,
     pub intent: Intent,
+    pub depends_on: &'a [usize],
     pub state: StepState,
     pub output: Option<&'a LocalOutput>,
 }
@@ -57,6 +61,7 @@ impl AssistantSession {
         let states = self.local.states().map_err(InterfaceError::Tool)?;
         Ok(states.into_iter().enumerate().map(|(index, state)| StepView {
             index, intent: self.intents[index], state, output: self.local.output(index),
+            depends_on: self.local.dependencies(index).unwrap_or(&[]),
         }).collect())
     }
 
@@ -74,6 +79,29 @@ impl AssistantSession {
             _ => return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter)),
         };
         self.local.execute(index, cap, input, CAPS).map_err(InterfaceError::Tool)
+    }
+
+    /// Build a report from a completed direct dependency in this same session.
+    /// No model-provided text can substitute for the actual upstream result.
+    /// The caller selects the exact dependency and title. No external I/O.
+    pub fn report_from(&mut self, index: usize, source: usize, title: &str)
+        -> Result<&LocalOutput, InterfaceError>
+    {
+        if self.intents.get(index) != Some(&Intent::DocumentExport) {
+            return Err(InterfaceError::Tool(ToolError::UnsupportedAdapter));
+        }
+        let deps = self.local.dependencies(index).ok_or(InterfaceError::UnknownStep)?;
+        if !deps.contains(&source) { return Err(InterfaceError::InvalidDependency); }
+        let output = self.local.output(source).ok_or(InterfaceError::MissingDependencyOutput)?;
+        let body = match output {
+            LocalOutput::Text {content, ..} => content.clone(),
+            LocalOutput::Statistics {count,min,max,mean} => format!(
+                "Count: {count}\nMinimum: {min}\nMaximum: {max}\nMean: {mean}"),
+            LocalOutput::Media {info} => serde_json::to_string_pretty(info)
+                .map_err(|_| InterfaceError::UnsupportedDependencyOutput)?,
+            LocalOutput::Artifact {..} => return Err(InterfaceError::UnsupportedDependencyOutput),
+        };
+        self.submit(index, LocalInput::Document {title,body:&body})
     }
 
     pub fn abandon(&mut self, index: usize) -> Result<(), InterfaceError> {
@@ -137,6 +165,30 @@ mod tests {
         let notes=[crate::assistant_creative::Note{pitch:60,velocity:80,duration_ticks:480,rest_ticks:0}];
         assert!(matches!(s.submit(1, LocalInput::Melody {bpm:120,notes:&notes}).unwrap(), LocalOutput::Artifact {artifact} if artifact.filename=="melody.mid" && artifact.bytes.starts_with(b"MThd")));
         assert!(s.view().unwrap().iter().all(|v| v.state==StepState::Succeeded));
+    }
+
+    #[test]
+    fn report_uses_actual_upstream_statistics() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"analyze_data","depends_on":[]},{"intent":"document_export","depends_on":[0]}]}"#);
+        assert_eq!(s.report_from(1,0,"Report"),Err(InterfaceError::MissingDependencyOutput));
+        s.submit(0,LocalInput::Numbers(&[10.,20.,30.])).unwrap();
+        let out=s.report_from(1,0,"Report").unwrap();
+        let LocalOutput::Artifact{artifact}=out else {panic!("expected document")};
+        let html=std::str::from_utf8(&artifact.bytes).unwrap();
+        assert!(html.contains("Mean: 20") && html.contains("Count: 3"));
+        assert_eq!(s.view().unwrap()[1].state,StepState::Succeeded);
+        assert_eq!(s.report_from(1,0,"Repeat"),Err(InterfaceError::Tool(ToolError::NotReady)));
+    }
+
+    #[test]
+    fn report_cannot_use_unrelated_or_unfinished_steps() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"read_file","depends_on":[]},{"intent":"document_export","depends_on":[0,1]}]}"#);
+        s.submit(0,LocalInput::Text("<script>private</script>")).unwrap();
+        assert_eq!(s.report_from(2,2,"Report"),Err(InterfaceError::InvalidDependency));
+        assert_eq!(s.report_from(2,0,"Report"),Err(InterfaceError::Tool(ToolError::NotReady)));
+        s.submit(1,LocalInput::Text("other")).unwrap();
+        let LocalOutput::Artifact{artifact}=s.report_from(2,0,"Report").unwrap() else {panic!("expected artifact")};
+        assert!(std::str::from_utf8(&artifact.bytes).unwrap().contains("&lt;script&gt;private&lt;/script&gt;"));
     }
 
     #[test]

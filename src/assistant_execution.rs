@@ -70,6 +70,10 @@ impl LocalSession {
         self.workflow.states(&self.outcomes).map_err(ToolError::Workflow)
     }
 
+    pub fn dependencies(&self, index: usize) -> Option<&[usize]> {
+        self.workflow.steps().get(index).map(|s| s.depends_on.as_slice())
+    }
+
     pub fn output(&self, index: usize) -> Option<&LocalOutput> {
         self.outputs.get(index).and_then(Option::as_ref)
     }
