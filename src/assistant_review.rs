@@ -125,7 +125,7 @@ impl ReviewSession {
             }
         }
         let blocked = proposal.findings.iter().any(|f| f.severity == Severity::Blocking ||
-            matches!(f.kind, FindingKind::FalseCompletion | FindingKind::SourceMismatch));
+            matches!(f.kind, FindingKind::FalseCompletion | FindingKind::SourceMismatch | FindingKind::Contradiction));
         self.state = if !blocked { ReviewState::NoBlockingFindings }
             else if self.revisions() >= MAX_REVISIONS { ReviewState::UnresolvedAtLimit }
             else { ReviewState::RevisionSuggested };
@@ -200,6 +200,16 @@ mod tests {
         let mut s=ReviewSession::new("sent",&[]).unwrap();
         let raw=r#"{"findings":[{"kind":"false_completion","severity":"warning","note":"No receipt","source_ids":[]}]}"#;
         assert_eq!(s.review(raw),Ok(ReviewState::RevisionSuggested));
+    }
+
+    #[test]
+    fn contradiction_requires_revision_even_if_model_calls_it_a_warning() {
+        let mut s=ReviewSession::new("The record says both open and closed as established fact.",&["record:1"]).unwrap();
+        let raw=r#"{"findings":[{"kind":"contradiction","severity":"warning","note":"Mutually inconsistent claims","source_ids":["record:1"]}]}"#;
+        assert_eq!(s.review(raw),Ok(ReviewState::RevisionSuggested));
+        s.revise("The record is internally inconsistent.").unwrap();
+        assert_eq!(s.state(),ReviewState::AwaitingReview);
+        assert_eq!(s.review(r#"{"findings":[]}"#),Ok(ReviewState::NoBlockingFindings));
     }
 
     #[test]
