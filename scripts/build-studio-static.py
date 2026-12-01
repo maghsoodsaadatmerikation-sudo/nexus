@@ -71,8 +71,9 @@ install.onclick=async()=>{
  try{await prompt.prompt();await prompt.userChoice}
  catch{installState.textContent=text('Use your browser menu to install.','برای نصب از منوی مرورگر استفاده کن.')}
 };
+if(base.origin==='https://nexus-studio-merikation.onrender.com')$('gateway').value='https://nexus-studio-connections.onrender.com';
 const modelClick=$('check-model').onclick;
-$('check-model').onclick=function(event){if($('model-engine')?.value!=='device'&&!$('gateway').value.trim()){$('model-status').textContent=text('No model hosted here. Local guide is available.','اینجا مدلی میزبانی نمی‌شود؛ راهنمای محلی در دسترس است.');return}return modelClick.call(this,event)};
+$('check-model').onclick=e=>{if($('model-engine').value==='device'||$('gateway').value.trim())return modelClick(e);$('model-status').textContent=text('No model hosted here. Local guide is available.','اینجا مدلی میزبانی نمی‌شود؛ راهنمای محلی در دسترس است.')};
 let changing=false;
 async function change(fn){if(changing)return;changing=true;$('studio-offline').disabled=$('studio-remove-offline').disabled=true;try{if(!isSecureContext||!('serviceWorker'in navigator))throw Error('unsupported');await fn()}catch{$('studio-offline-state').textContent=text('Offline setup failed. Reconnect and try again in a supported browser.','آماده‌سازی آفلاین انجام نشد؛ با اتصال اینترنت و مرورگر پشتیبانی‌شده دوباره تلاش کن.')}finally{changing=false;$('studio-offline').disabled=$('studio-remove-offline').disabled=false}}
 $('studio-offline').onclick=()=>change(async()=>{

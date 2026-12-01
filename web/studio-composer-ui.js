@@ -1,6 +1,3 @@
-/* NEXUS Studio: honest chat composer and explicit archive shortcut.
- * Presentation only. All executions delegate to the existing reviewed actions.
- */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const required=['conversation-card','message','guide','prepare','request-review',
@@ -50,12 +47,9 @@ actionPanel.append(toolsButton,attach,mode,modelStrip,study,directRevoke,save,st
 box.append(row);
 $('branch-notice').after(box);
 
-/* Discover capability from a typed request; proposal only, never execute. */
 const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
 attach.after(suggestions);
 const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
-// One reviewed discovery catalog: command, UI destination, languages, prompt field, aliases.
-// Listing a capability never proves model or provider availability or grants execution.
 const routes=Object.freeze([
  ...($('device-model-card')?[['device','device-model-card','On-device AI','هوش مصنوعی روی دستگاه',null,'local-ai']]:[]),
  ['orchestra','orchestra-card','Orchestra & vocal','ارکستر و آواز','orchestra-prompt','vocal'],
@@ -150,18 +144,11 @@ function intent(value){
  const query=kind==='research'||kind==='orchestra'?message.slice(prefix?.[0].length||0):'';
  return route?{route,query}:null;
 }
-/* Advisory mapping only; no operation is executed from text classification.
- * The connection dialog verifies actual provider permissions after a separate
- * user-triggered catalog load and requires explicit review before each action.
- */
-// Only a literal, fenced JavaScript body is eligible for a local editor handoff.
-// Descriptions such as "write code" are never converted into executable code.
 function reviewedJavaScript(message){
  const source=/^(?:\/code|(?:please\s+)?run javascript)\s*:?\s*\r?\n```(?:javascript|js)\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(message.trim());
  if(!source||!source[1].trim()||source[1].length>100000)return null;
  return source[1];
 }
-// A proposal explains permissions before opening any separate tool review.
 function toolBoundary(command){
  switch(command){
  case 'device': return words(
@@ -200,10 +187,6 @@ function connectionRequest(result,message){
  return {provider:'github',operation};
 }
 
-/* Review-only multi-step chat checklist. This is not autonomous planning:
- * each step is a reviewed slash command supplied by the human. No work runs
- * from parsing, opening, or marking a step; tools enforce their own consent.
- */
 const workflow=document.createElement('section');
 workflow.id='studio-chat-workflow';workflow.className='studio-compose';
 workflow.hidden=true;workflow.setAttribute('aria-label','Reviewed workflow');
@@ -260,7 +243,6 @@ function openReviewedSurface(result,message){
   input.value=result.query.slice(0,limit>0?limit:480);
   input.dispatchEvent(new Event('input',{bubbles:true}));
  }
- // Open is an editor handoff, never a run. Preserve an already written code draft.
  if(panel==='code-card'){
   const snippet=reviewedJavaScript(message),code=$('code');
   if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
@@ -387,8 +369,6 @@ function reviewWorkflow(message){
  })),index:0,opened:false};
  showWorkflow();
 }
-// These UI events come from local tool controllers after an explicitly
-// consented action; they are not authorization tokens or signed attestations.
 document.addEventListener('nexus-studio-local-tool-lifecycle',event=>{
  if(!retainedWorkflow()||!workflowState.opened)return;
  const detail=event.detail;
@@ -407,10 +387,6 @@ let offeredDraft=null;
 function clearOffer(){
  offeredDraft=null;offer.hidden=true;offer.replaceChildren();
 }
-/* Model replies are text-only and cannot operate tools. Honor explicit user
- * requests to open a tool, but never infer permission from a generic question.
- * A suggestion only opens a separate local/connection review surface.
- */
 function explicitToolRequest(message){
  const value=message.trim();
  return value.startsWith('/')||explicitResearch.test(value)||
@@ -445,14 +421,10 @@ function offerTool(message,result){
  proceed.textContent=select.value==='model'?words('Review as model message','بازبینی برای ارسال به مدل'):
   words('Continue with local guide','ادامه با راهنمای محلی');
  proceed.addEventListener('click',()=>{
-  // Bind continuation to this exact reviewed proposal, not a mutable
-  // suggestion slot that may have been invalidated by unrelated UI updates.
   const current=$('message').value===message;
   clearOffer();
   const state=window.NexusStudioUI.uiStatus();
   if(!current||state.busy||state.archived)return;
-  // The local guide is an existing consent-checked action and requires
-  // a thread. Start it explicitly; never infer permission for a model.
   if(!state.threadReady&&!window.NexusStudioUI.startConversation()){
    refresh();return;
   }
@@ -507,7 +479,7 @@ function refresh(){
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  const availability=window.NexusStudioUI.modelAvailability?.()||{kind:'gateway',checked:false,configured:false};
- modeLabel.textContent=!model?words('Local guide · not AI','راهنمای محلی؛ نه مدل مولد'):availability.kind==='device'?words('On-device AI','هوش مصنوعی روی دستگاه'):direct?words('Direct chat','گفتگوی مستقیم'):words('Connected AI','مدل متصل');
+ modeLabel.textContent=!model?words('Local guide · not AI','راهنمای محلی؛ نه مدل مولد'):availability.kind==='device'?words('On-device AI','هوش مصنوعی روی دستگاه'):direct?words('Direct chat','گفتگوی مستقیم'):availability.kind==='public'?words('Free chat','گفتگوی رایگان'):words('Connected AI','مدل متصل');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
  if(signature!==lastModelChoices){
@@ -547,7 +519,6 @@ function refresh(){
   words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
     availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
  save.textContent=state.vaultUnlocked?words('Save encrypted session','ذخیرهٔ رمزگذاری‌شدهٔ نشست'):words('Set up private archive','تنظیم آرشیو خصوصی');
- // Never bypass the existing noForms() gate, including unread chat drafts.
  const pendingDraft=Boolean($('message').value.trim());
  save.disabled=state.busy||(state.vaultUnlocked&&(state.unsavedForms||pendingDraft));
  config.hidden=!model;
@@ -568,8 +539,6 @@ function refresh(){
         'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
 }
 function run({routeTools=true}={}){
- // The send button can briefly lag a newly created first conversation.
- // Authoritative UI state and the draft, not a stale disabled flag, gate work.
  const state=window.NexusStudioUI.uiStatus();
  if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
     !$('message').value.trim())return;
@@ -597,7 +566,12 @@ function run({routeTools=true}={}){
  running=true;
  try{
   if(select.value==='model'){
-   $('prepare').click(); // Existing model-info, context, consent and safety checks.
+   const available=window.NexusStudioUI.modelAvailability();
+   if(available.kind==='public'&&!available.checked){actions.open=true;$('check-model').click();return}
+   if(available.kind==='gateway'&&!$('gateway-token').value.trim()){
+    config.click();$('gateway-token').focus();return;
+   }
+   $('prepare').click();
    if(!$('request-review').hidden){
     if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
     if(window.NexusStudioUI.sendDirectChat?.())return;
@@ -650,9 +624,6 @@ $('message').addEventListener('keydown',event=>{
  if(event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
     document.documentElement.classList.contains('studio-focus-mode')){
   event.preventDefault();
-  // Studio's older window-level shortcut would otherwise also dispatch a
-  // local guide when no model was configured. Stop this duplicate event ONLY
-  // in focused mode; full-view shortcuts retain their previous behavior.
   event.stopPropagation();
   run(); // Connected models still open the provider review.
  }

@@ -188,7 +188,6 @@ function renderChatAttachments(){
  if(!latest?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS)$('attach-document').checked=false;
  $('clear-chat-files').disabled=busy||(!attachmentLoading&&!chatAttachments.length&&!$('attach-document').checked);
 }
-// v1 lifecycle contract: workspace tools are separate from private tab-only audio.
 const TOOL_LIFECYCLE=Object.freeze({
  version:'nexus.studio.tool-lifecycle.v1',
  cancel:Object.freeze([['NexusStudioVision','cancel'],['NexusQualityUI','cancel'],['NexusAstrologyUI','cancel'],['NexusLabUI','cancel']]),
@@ -197,7 +196,6 @@ const TOOL_LIFECYCLE=Object.freeze({
   ['NexusAstrologyUI','clear'],['NexusLabUI','clear'],['NexusMusicUI','clear'],['NexusOrchestraUI','clear']])
 });
 function unsavedLocalMedia(){
- // Preview buffers, unsaved scores and selected original vocals live outside the vault.
  return window.NexusStudioVision?.hasTransientWork?.()===true||
    window.NexusMusicUI?.hasTransientWork?.()===true||
   window.NexusOrchestraUI?.hasTransientWork?.()===true;
@@ -209,8 +207,6 @@ function hasToolWork(){
   window.NexusTasksUI?.hasTransientWork?.()===true||
   window.NexusQualityUI?.hasTransientWork?.()===true;
 }
-// Single read-only source for the visible storage center and loss-of-work guards.
-// It deliberately exposes flags only, never prompt text, original vocal bytes or keys.
 function storageSnapshot(){
  const drafts=Object.freeze({
   chat:hasChatDraft()||Boolean(pending),
@@ -262,7 +258,6 @@ function toolLifecycle(phase){
 const privacyPanel=el('div',''),privacyDetails=el('p',''),privacyLabel=el('label',''),
  privacyAck=el('input',''),privacyLabelText=el('span','');
 let privacyKinds=[],directChatGrant=null,activeAnswer=null,answerNotice=null;
-// Pending turns are display-only.
 const outgoingTurn=el('article',''),outgoingLabel=el('strong',''),outgoingBody=el('div','');
 outgoingTurn.id='studio-outgoing-turn';outgoingTurn.className='message user';outgoingTurn.hidden=true;
 outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoingLabel,outgoingBody);
@@ -301,7 +296,6 @@ const directChatButton=el('button','');
 directChatButton.id='studio-direct-chat-enable';directChatButton.type='button';
 directChatButton.className='secondary';directChatButton.hidden=true;
 $('send-model').after(directChatButton);
-// Tab-local ordinary-text grant; extra context requires review.
 function directChatKey(){
  if(!chat()||chat().archived||branchBase!==undefined||selectedModelEngine()!=='gateway'||
     !modelInfo?.configured||!p()||p().instructions.trim()||profileDirty||
@@ -435,7 +429,6 @@ function renderVersions(){const d=doc();$('versions').replaceChildren(...(d?.ver
 let lastChatView;
 function messageOriginLabel(n){
  const ordinary=t(n.origin==='human'?'human':n.origin==='model'?'model':'local');
- // Only receipts accepted from the reviewed gateway route are attributed.
  return n.origin==='model'&&n.model_receipt?
   ordinary+' · '+n.model_receipt.model+' ('+n.model_receipt.model_slot+')':ordinary;
 }
@@ -525,8 +518,6 @@ function resetConversation(id){
  directChatGrant=null;finishAnswerProgress();
  clearTrainingReview();
  window.NexusSpeechPlayback?.stop();
- // Private image input belongs to the thread where it was selected.
- // Only first-chat setup may preserve a selected image when there is no prior thread.
  if(threadId!==null&&threadId!==id)window.NexusStudioVision?.clear?.();
  threadId=id;clearChatDraft();
  for(const key of ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode','auto-speak'])$(key).checked=false;
@@ -551,7 +542,6 @@ function openHistoryThread(entry){
  render();
 }
 function openConversation(project,thread){
- // Reuse the existing unsaved-work confirmation. Never switch on cancellation.
  if(busy||typeof project!=='string'||typeof thread!=='string')return false;
  const target=data.projects.find(x=>x.id===project);
  if(!target?.threads.some(x=>x.id===thread))return false;
@@ -575,8 +565,6 @@ async function operation(fn,success='apply'){
  try{await fn(rev,abort);if(rev===revision)status(success)}catch(error){if(rev===revision)status(error?.message==='archive-damaged'?'archiveDamaged':'failed')}
  finally{if(controller===abort)controller=null;if(rev===revision)busy=false;controls()}
 }
-// Create a local first conversation on the user's explicit action, retaining the typed draft.
-// No model request, archive write, or network activity happens here.
 function newThread(isolated=false){
  const thread=S.thread(t(isolated?'isolatedChat':'newChat'));
  if(data.history_days===0||isolated)thread.temporary=true;
@@ -600,7 +588,6 @@ function startConversation(fresh=false,{isolated=false}={}){
   $('message').value=draft;
   $('study-mode').checked=study;
  };
- // First-chat setup keeps workspace tools already used in this tab.
  if(!p()&&forms()){status('needApply');return false}
  try{
   let ok=false;
@@ -632,12 +619,20 @@ function installThread(next){
  return installed;
 }
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
-function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
-function prepare(regenerate=false){if(!busy){answerNotice=null;refreshAnswerNotice()}if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');try{const destination=selectedModelEngine();if(destination==='device'){const info=window.NexusDevice?.info();if(!info?.ready)return status('noModel');modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'}}if(!modelInfo?.configured||modelInfo.gateway!==(destination==='device'?'device':gateway()))return status('noModel');stop();const mode=$('model-mode').value,budget=Number($('model-budget').value);if(!Number.isInteger(budget)||budget<1||budget>(destination==='device'?64:8192)||(mode!=='standard'&&(destination==='device'||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');const materials=selectedAttachments(),c=candidate(regenerate,materials),ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,onDevice:destination==='device',answerLanguage});if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');if(destination==='device'&&JSON.stringify(ctx.messages).length>6000)throw Error('device-context-too-large');const privacyAudit=destination==='gateway'?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=destination==='gateway'&&modelInfo.streaming===true;
- pending={destination,stream,regenerate,directKey:!regenerate&&destination==='gateway'?directChatKey():null,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(destination==='gateway'&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:destination==='device'?'on-device; no prompt transmission':gateway(),...(destination==='device'?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(destination==='gateway'?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',answer_language:destination==='device'?'en':answerLanguage,omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=destination==='device'?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
+function selectedModelEngine(){
+ if($('model-engine')?.value==='device')return 'device';
+ return location.origin==='https://nexus-studio-merikation.onrender.com'&&$('gateway').value.trim()==='https://nexus-studio-connections.onrender.com'&&!$('gateway-token').value.trim()?'public':'gateway';
+}
+function publicContext(c){
+ if(chatAttachments.length||$('attach-document').checked||['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))throw Error('public-text-only');
+ const all=S.path(c),messages=all.slice(-9).map(n=>({role:n.role,content:n.text}));
+ return {messages,omitted_messages:all.length-messages.length};
+}
+function prepare(regenerate=false){if(!busy){answerNotice=null;refreshAnswerNotice()}if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');try{const destination=selectedModelEngine();if(destination==='device'){const info=window.NexusDevice?.info();if(!info?.ready)return status('noModel');modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'}}if(!modelInfo?.configured||modelInfo.gateway!==(destination==='device'?'device':gateway())||(destination==='public')!==Boolean(modelInfo.publicFree))return status('noModel');stop();const mode=destination==='public'?'standard':$('model-mode').value,budget=destination==='public'?512:Number($('model-budget').value);if(!Number.isInteger(budget)||budget<1||budget>(destination==='device'?64:8192)||(mode!=='standard'&&(destination==='device'||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');const materials=selectedAttachments(),c=candidate(regenerate,materials),ctx=destination==='public'?publicContext(c):S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,onDevice:destination==='device',answerLanguage});if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');if(destination==='device'&&JSON.stringify(ctx.messages).length>6000)throw Error('device-context-too-large');const privacyAudit=destination!=='device'?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=destination==='gateway'&&modelInfo.streaming===true;
+ pending={destination,stream,regenerate,directKey:!regenerate&&destination==='gateway'?directChatKey():null,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(destination==='gateway'&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};if(destination==='public'&&new TextEncoder().encode(JSON.stringify(pending.body)).length>8192){pending=null;throw Error('public-context-too-large')}$('request-context').textContent=JSON.stringify({destination,gateway:destination==='device'?'on-device; no prompt transmission':gateway(),...(destination==='device'?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(destination==='gateway'?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',answer_language:destination==='device'?'en':answerLanguage,omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=destination==='device'?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
 function gateway(){const value=$('gateway').value.trim();const u=new URL(value||location.origin);if((u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','[::1]'].includes(u.hostname)))||u.username||u.password||u.search||u.hash||!['','/'].includes(u.pathname))throw Error('gateway-url');return u.origin}
 function gatewayFailureLabel(error,request,timedOut=false){
- if(request.destination!=='gateway')return request.stream?'streamFailed':'failed';
+ if(request.destination==='device')return 'failed';
  if(timedOut)return 'gatewayTimeout';
  const code=typeof error?.message==='string'&&/^gateway-status-[1-5][0-9]{2}$/.test(error.message)?
   Number(error.message.slice('gateway-status-'.length)):null;
@@ -804,8 +799,6 @@ $('message').addEventListener('input',()=>{answerNotice=null;refreshAnswerNotice
 for(const id of ['message','gateway','gateway-token','use-memory','use-sources','use-related-chats','use-astrology','astro-historical','sky-tone','study-mode'])$(id).addEventListener('input',stop);
 $('send-model').onclick=async()=>{
  if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
- // A reviewed gateway attempt can consume local budget even on failure;
- // invalidate the previous snapshot before any possible provider request.
  if(pending.destination==='gateway')modelReadiness=null;
  languageImport++;
  const request=pending,rev=revision,abort=new AbortController();
@@ -819,9 +812,9 @@ $('send-model').onclick=async()=>{
   if(request.destination==='device'){
    out=await window.NexusDevice.generate(request.body,abort.signal);
   }else{
-   const endpoint=request.stream?'/studio-api/respond-stream':'/studio-api/respond';
+   const endpoint=request.destination==='public'?'/studio-api/public/respond':request.stream?'/studio-api/respond-stream':'/studio-api/respond';
    const response=await fetch(gateway()+endpoint,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
-    headers:{'content-type':'application/json','authorization':'Bearer '+$('gateway-token').value},
+    headers:{'content-type':'application/json',...(request.destination==='public'?{}:{authorization:'Bearer '+$('gateway-token').value})},
     body:JSON.stringify(request.body),signal:abort.signal});
    out=request.stream?await streamedAnswer(response,delta=>{
     if(!current())return;
@@ -835,11 +828,9 @@ $('send-model').onclick=async()=>{
   if(timedOut)throw Error('gateway-timeout');
   if(!current())return;
   if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==modelInfo?.model)throw Error('model-response');
-  const gatewayReply=request.destination==='gateway';
+  const gatewayReply=request.destination!=='device';
   const expectedSlot=request.body.model_slot||'primary';
   const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
-  // Older gateways may omit receipt support; any explicit receipt must still
-  // match. Upgraded gateways advertise v1 and MUST supply both exact values.
   if(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)&&
      (out.model_slot!==expectedSlot||
       out.configuration_id!==request.body.configuration_id))
@@ -848,7 +839,6 @@ $('send-model').onclick=async()=>{
    {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
   busy=false;
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
-  // Validate before committing.
   const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
   finishAnswerProgress();
   const installed=installThread(next);
@@ -889,25 +879,21 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
   modelInfo=info?{...info,configured:true,gateway:'device',provider_host:'this device'}:null;
   $('model-status').textContent=info?info.model+' · on-device · max 64 output tokens':t('noModel');return;
  }
- const origin=gateway();
- // Render's free instance can be asleep. Only give the known gateway's
- // unauthenticated discovery call extra time to wake up.
+ const origin=gateway(),publicFree=selectedModelEngine()==='public';
  const discoveryMs=origin==='https://nexus-studio-connections.onrender.com'?75000:10000;
  let timer=setTimeout(()=>abort.abort(),discoveryMs);
  try{
-  const out=await boundedJson(await fetch(origin+'/studio-api/status',{
+  const out=await boundedJson(await fetch(origin+(publicFree?'/studio-api/public/status':'/studio-api/status'),{
    credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal}),8000);
   clearTimeout(timer);
   if(rev===revision){
    if(out.configured!==true&&out.configured!==false)throw Error('configuration');
    if(out.reply_receipt_version!==undefined&&out.reply_receipt_version!==1)
     throw Error('reply-receipt-version');
+   if(publicFree&&out.configured&&(out.provider_host!=='openrouter.ai'||!out.model?.endsWith(':free')||out.reply_receipt_version!==1||out.streaming||out.models||out.max_output_tokens!==512||!Number.isInteger(out.remaining_process_attempts)||out.remaining_process_attempts<0||out.remaining_process_attempts>8))throw Error('public-config');
    const choices=validatedModelChoices(out);
    const slot=choices.some(option=>option.slot===selectedModelSlot)?selectedModelSlot:'primary';
    const chosen=choices.find(option=>option.slot===slot);
-   // An operator-authenticated readiness lookup is local and read-only. It
-   // never probes the paid provider and cannot replace per-request consent.
-   // Optional on older gateways; failure leaves only the public config state.
    let readiness=null;
    const operatorToken=$('gateway-token').value.trim();
    if(chosen&&operatorToken.length>=32){
@@ -934,7 +920,7 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
    }
    if(rev===revision){
     modelChoices=choices;selectedModelSlot=slot;
-    modelInfo={...(chosen||out),configured:out.configured,gateway:origin,
+    modelInfo={...(chosen||out),publicFree,configured:out.configured&&(!publicFree||out.remaining_process_attempts>0),gateway:origin,
      replyReceiptVersion:out.reply_receipt_version===1?1:0};
     modelReadiness=readiness;
     $('model-status').textContent=out.configured?t('configured')+': '+modelInfo.model+' · '+modelInfo.provider_host:t('noModel');
@@ -1082,7 +1068,6 @@ $('answer-language').onchange=()=>{
  stop();answerLanguage=code;NexusLocales.savePreference('answer-language',code);
 };
 window.addEventListener('beforeunload',e=>{if(storageSnapshot().lossRisk){e.preventDefault();e.returnValue=''}});
-// Reflect DOM-only drafts as they are typed and async media completions after they settle.
 document.addEventListener('input',renderStorage);
 document.addEventListener('change',renderStorage);
 document.addEventListener('nexus-studio-media-state',renderStorage);
@@ -1101,7 +1086,6 @@ function appendVisionResult({prompt,answer,selection}){
   }catch{return false}
 }
 function modelAvailability(){
- // Configuration is not a provider liveness or billing attestation.
  if($('model-engine')?.value==='device'){
   const info=window.NexusDevice?.info();
   return {kind:'device',checked:Boolean(info),configured:Boolean(info?.ready),
@@ -1109,18 +1093,19 @@ function modelAvailability(){
  }
  let origin;
  try{origin=gateway()}catch{return {kind:'gateway',checked:false,configured:false}}
- if(!modelInfo||modelInfo.gateway!==origin)return {kind:'gateway',checked:false,configured:false};
+ const kind=selectedModelEngine();
+ if(!modelInfo||modelInfo.gateway!==origin||(kind==='public')!==Boolean(modelInfo.publicFree))return {kind,checked:false,configured:false};
  const diagnostic=modelReadiness?.gateway===origin&&
   modelReadiness.slot===selectedModelSlot&&
   modelReadiness.configuration_id===modelInfo.configuration_id?modelReadiness:null;
- return {kind:'gateway',checked:true,configured:modelInfo.configured===true,
+ return {kind,checked:true,configured:modelInfo.configured===true,
          slot:selectedModelSlot,model:modelInfo.configured?String(modelInfo.model).slice(0,150):null,
          providerHost:modelInfo.configured?String(modelInfo.provider_host).slice(0,255):null,
          ...(diagnostic?{localReadiness:diagnostic.state,remainingRequests:diagnostic.remaining}:{})};
 }
 function availableModelOptions(){
  if($('model-engine')?.value==='device')return [];
- try{if(modelInfo?.gateway!==gateway())return []}catch{return []}
+ try{if(modelInfo?.gateway!==gateway()||(selectedModelEngine()==='public')!==Boolean(modelInfo.publicFree))return []}catch{return []}
  return modelChoices.map(item=>({slot:item.slot,model:item.model,providerHost:item.provider_host}));
 }
 function selectModelSlot(slot){
