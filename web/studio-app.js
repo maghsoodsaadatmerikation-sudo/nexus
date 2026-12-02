@@ -269,7 +269,12 @@ outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoi
 $('model-stream-preview').before(outgoingTurn);
 const inlineNotice=el('p','');inlineNotice.id='studio-answer-notice';inlineNotice.className='help';
 inlineNotice.hidden=true;inlineNotice.setAttribute('role','status');
-$('model-stream-preview').after(inlineNotice);
+const transcript=$('studio-transcript');
+transcript.after(inlineNotice);
+function nearTranscriptEnd(){
+ return transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop<=32;
+}
+function scrollTranscriptToEnd(){transcript.scrollTop=transcript.scrollHeight}
 function refreshAnswerNotice(){
  const active=Boolean(activeAnswer);
  $('conversation-card').dataset.answering=String(active);
@@ -289,7 +294,7 @@ function showAnswerProgress(request){
  $('model-stream-text').textContent=NexusLocales.label(language,'Waiting for the answer…','در انتظار پاسخ…');
  $('model-stream-preview').hidden=false;
  refreshAnswerNotice();
- requestAnimationFrame(()=>{if(activeAnswer)$('model-stream-preview').scrollIntoView({block:'nearest'})});
+ scrollTranscriptToEnd();
 }
 function finishAnswerProgress(notice=null){
  activeAnswer=null;answerNotice=notice;
@@ -401,7 +406,7 @@ function controls(){
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
  $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
-function mutate(fn,{undoable=false,afterCommit}={}){
+function mutate(fn,{undoable=false,afterCommit,transcriptTop}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
  try{
@@ -412,7 +417,7 @@ function mutate(fn,{undoable=false,afterCommit}={}){
  }catch{status('failed');return false}
  dirty=true;
  afterCommit?.();
- stop({refresh:false});render();status('apply');return true;
+ stop({refresh:false});render({transcriptTop});status('apply');return true;
 }
 function projectIn(v){return v.projects.find(x=>x.id===projectId)}
 function option(value,label){const o=el('option',label);o.value=value;return o}
@@ -493,7 +498,7 @@ function renderMessage(n){
  }
  return item;
 }
-function render(){
+function render({transcriptTop}={}){
  $('projects').replaceChildren(...data.projects.map(x=>option(x.id,x.title)));$('projects').value=projectId||'';
  $('history').replaceChildren();
  for(const h of S.search(data,$('search').value,$('archived').checked)){
@@ -506,7 +511,8 @@ function render(){
  const chatView=[projectId,threadId,c?.head].join(':');
  if(chatView!==lastChatView){
   lastChatView=chatView;
-  requestAnimationFrame(()=>{const messages=$('messages');messages.scrollTop=messages.scrollHeight});
+  if(transcriptTop!==undefined)transcript.scrollTop=transcriptTop;
+  else requestAnimationFrame(()=>{if(lastChatView===chatView)scrollTranscriptToEnd()});
  }
  const parents=new Set(c?.nodes.map(n=>n.parent));const leaves=c?.nodes.filter(n=>!parents.has(n.id))||[];$('branch').replaceChildren(...leaves.map((n,i)=>option(n.id,(i+1)+' · '+n.text.slice(0,60))));$('branch').value=c?.head||'';
  $('source-list').replaceChildren();for(const s of p()?.sources||[]){const row=el('div',s.name+' · '+s.text.length);const b=el('button','×');b.disabled=busy;b.setAttribute('aria-label',language==='fa'?'حذف منبع':'Remove source');b.onclick=()=>mutate(v=>{const q=projectIn(v);q.sources=q.sources.filter(x=>x.id!==s.id)},{undoable:true});row.append(b);$('source-list').append(row)}
@@ -622,8 +628,8 @@ function startConversation(fresh=false,{isolated=false}={}){
 }
 function noForms(){if(forms()||hasChatDraft()){status('needApply');return false}return true}
 function candidate(regenerate=false,materials=[]){const c=chat();if(!c||!p()||c.archived)throw Error('select-chat');if(regenerate){const path=S.path(c),last=path.at(-1);if(last?.role!=='assistant')throw Error('no-answer');if(path.at(-2)?.attached_files?.length)throw Error('reattach-required');return {...S.copy(c),head:last.parent}}return S.append(c,'user',$('message').value.trim(),'human',branchBase===undefined?c.head:branchBase,materials.map(x=>x.name))}
-function installThread(next){
- const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft});
+function installThread(next,transcriptTop){
+ const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft,transcriptTop});
  if(installed&&$('auto-speak').checked&&!document.hidden){
   const reply=$('messages').lastElementChild;
   const trigger=reply?.querySelector('[data-chat-speak]');
@@ -825,11 +831,11 @@ $('send-model').onclick=async()=>{
     body:JSON.stringify(request.body),signal:abort.signal});
    out=request.stream?await streamedAnswer(response,delta=>{
     if(!current())return;
-    const preview=$('model-stream-preview');
+    const follow=nearTranscriptEnd();
     const body=$('model-stream-text');
     if(!activeAnswer?.receivedDelta){body.textContent='';if(activeAnswer)activeAnswer.receivedDelta=true}
     body.append(delta);
-    if(preview.hidden){preview.hidden=false;preview.scrollIntoView({block:'nearest'})}
+    if(follow)scrollTranscriptToEnd();
    }):await boundedJson(response);
   }
   if(timedOut)throw Error('gateway-timeout');
@@ -850,8 +856,9 @@ $('send-model').onclick=async()=>{
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
   // Validate before committing.
   const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
+  const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
-  const installed=installThread(next);
+  const installed=installThread(next,transcriptTop);
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
  }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);finishAnswerProgress(reason);status(reason)}}

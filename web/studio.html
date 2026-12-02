@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="author" content="Maryam Najafi"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https: http://127.0.0.1:* http://[::1]:*; img-src data:; frame-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'"><title>NEXUS Studio</title><style>
-:root{font:16px/1.55 system-ui,sans-serif;color:#193831;background:#f1f5f3}*{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:22px}h1,h2{line-height:1.2}h1{margin:0}h2{font-size:1.15rem}.grid{display:grid;grid-template-columns:280px 1fr;gap:18px}.card{background:white;border:1px solid #cddcd5;border-radius:14px;padding:18px;margin:16px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:80px}input,textarea,select,button{font:inherit;padding:9px;border:1px solid #b7cfc3;border-radius:7px;max-width:100%}input:not([type=checkbox]),textarea,select{width:100%;margin:5px 0 9px}textarea{min-height:86px}button{background:#185e48;color:white;cursor:pointer;margin:4px 2px}button:disabled{opacity:.45;cursor:default}.secondary{background:#f0f6f2;color:#185e48}.help{color:#50695e;font-size:.88rem}.message{padding:14px;border:1px solid #dce6df;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}.message.assistant{background:#f3f8f5}.body{white-space:pre-wrap}label{display:block;font-weight:600;margin-top:10px}label.inline{font-weight:400}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}#messages{max-height:560px;overflow:auto}#history button{display:block;width:100%;text-align:start}.active{outline:2px solid #cc9e51}.tool-nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}.tool-nav a{padding:7px 12px;border:1px solid #b7cfc3;border-radius:20px;background:white;color:#185e48;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #cc9e51;outline-offset:2px}section{scroll-margin-top:12px}.notice{background:#fff5dc;padding:12px;border-radius:9px}#status{min-height:1.6em}#editor{min-height:300px;font:15px/1.65 ui-monospace,monospace}.full{grid-column:1/-1}[hidden]{display:none!important}#conversation-card>.row:first-child h2{flex:1 0 100%;margin-bottom:0}#history{max-height:260px;overflow:auto}#language{max-width:150px}@media(max-width:780px){.grid{grid-template-columns:1fr}.grid>aside,.grid>div{display:contents}.grid .card{order:2}#projects-card{order:0}#conversation-card{order:1}#vault-card{order:3}main{padding:14px}}
+:root{font:16px/1.55 system-ui,sans-serif;color:#193831;background:#f1f5f3}*{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:22px}h1,h2{line-height:1.2}h1{margin:0}h2{font-size:1.15rem}.grid{display:grid;grid-template-columns:280px 1fr;gap:18px}.card{background:white;border:1px solid #cddcd5;border-radius:14px;padding:18px;margin:16px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:80px}input,textarea,select,button{font:inherit;padding:9px;border:1px solid #b7cfc3;border-radius:7px;max-width:100%}input:not([type=checkbox]),textarea,select{width:100%;margin:5px 0 9px}textarea{min-height:86px}button{background:#185e48;color:white;cursor:pointer;margin:4px 2px}button:disabled{opacity:.45;cursor:default}.secondary{background:#f0f6f2;color:#185e48}.help{color:#50695e;font-size:.88rem}.message{padding:14px;border:1px solid #dce6df;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}.message.assistant{background:#f3f8f5}.body{white-space:pre-wrap}label{display:block;font-weight:600;margin-top:10px}label.inline{font-weight:400}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}#studio-transcript{max-height:560px;overflow:auto;overflow-anchor:none}#history button{display:block;width:100%;text-align:start}.active{outline:2px solid #cc9e51}.tool-nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}.tool-nav a{padding:7px 12px;border:1px solid #b7cfc3;border-radius:20px;background:white;color:#185e48;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #cc9e51;outline-offset:2px}section{scroll-margin-top:12px}.notice{background:#fff5dc;padding:12px;border-radius:9px}#status{min-height:1.6em}#editor{min-height:300px;font:15px/1.65 ui-monospace,monospace}.full{grid-column:1/-1}[hidden]{display:none!important}#conversation-card>.row:first-child h2{flex:1 0 100%;margin-bottom:0}#history{max-height:260px;overflow:auto}#language{max-width:150px}@media(max-width:780px){.grid{grid-template-columns:1fr}.grid>aside,.grid>div{display:contents}.grid .card{order:2}#projects-card{order:0}#conversation-card{order:1}#vault-card{order:3}main{padding:14px}}
 
 /* Mobile focus view: one complete tool at a time, preserving existing form state. */
 #studio-focus-top{display:flex;justify-content:flex-end;gap:8px;margin:6px 0}
@@ -27,7 +27,7 @@
 .studio-focus-mode pre,.studio-focus-mode .message{overflow-wrap:anywhere}
 .studio-focus-typing #studio-focus-nav{display:none}
 html.studio-focus-mode:has(input:focus,textarea:focus,select:focus) #studio-focus-nav{display:none}
-@media(max-width:780px){.studio-focus-mode main{padding:12px}.studio-focus-mode #messages{max-height:none}}
+@media(max-width:780px){.studio-focus-mode main{padding:12px}.studio-focus-mode #studio-transcript{max-height:none}}
 
 /* Phase 43: one truthful primary chat action in focused view; archive stays explicit. */
 #studio-compose{display:none}
@@ -294,8 +294,9 @@ html.studio-focus-mode{
 #studio-install-card>summary{padding:9px 0;cursor:pointer}
 .studio-focus-mode #conversation-card>[data-t="temporary"],
 .studio-focus-mode #branch:not(:has(option+option)),
-.studio-focus-mode #messages:not(:has(.message)){display:none}
-.studio-focus-mode #messages{min-height:min(38vh,330px);max-height:min(52vh,650px);overflow:auto;scrollbar-color:#4d5561 transparent}
+.studio-focus-mode #messages:not(:has(.message)),
+.studio-focus-mode #studio-transcript:not(:has(.message:not([hidden]))){display:none}
+.studio-focus-mode #studio-transcript{min-height:min(38vh,330px);max-height:min(52vh,650px);overflow:auto;scrollbar-color:#4d5561 transparent}
 .studio-focus-mode .message{border:1px solid #333c49;background:#1b2029;color:#edf4f1;max-width:94%;border-radius:17px}
 .studio-focus-mode .message.assistant{background:#20302d;border-color:#35514a}
 .studio-focus-mode #message{border:1px solid #595369;border-radius:17px;background:#1a1e27;color:#f1f6f4;min-height:95px;resize:vertical}
@@ -322,7 +323,7 @@ html.studio-focus-mode{
 @media(max-width:600px){
  .studio-focus-mode main{padding:8px 11px}
  .studio-focus-mode #conversation-card{padding:13px;border-radius:17px}
- .studio-focus-mode #messages{min-height:23vh;max-height:45vh}
+ .studio-focus-mode #studio-transcript{min-height:23vh;max-height:45vh}
  .studio-focus-mode .studio-compose-row button{flex:1 1 120px}
 }
 
@@ -456,7 +457,7 @@ html.studio-focus-mode{
 /* Live chat */
 #conversation-card[data-answering="true"] #request-review{display:none}
 #conversation-card[data-answering="true"] #message{opacity:.7}
-#studio-outgoing-turn .body,#model-stream-preview .body{max-height:28vh;overflow:auto}
+#studio-transcript:focus-visible{outline:2px solid #a68fe0;outline-offset:2px}
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
 #messages .chat-answer-more[open]{display:block;margin:6px 0}
@@ -506,8 +507,8 @@ html.studio-focus-mode{
 <button id="training-download" type="button" data-t="trainingDownload" hidden></button>
 </details><input id="restore-file" type="file" accept="application/json" hidden></section>
 </aside><div>
-<section class="card" id="conversation-card"><div class="row"><h2 data-t="conversation">Conversation</h2><button id="new-temporary-chat" type="button" class="secondary" data-t="isolatedChat"></button><button id="rename-thread" class="secondary" data-t="rename">Rename</button><button id="archive-thread" class="secondary" data-t="archiveChat">Archive / reopen</button><button id="delete-thread" class="secondary" data-t="deleteChat">Delete chat</button><button id="export-thread" class="secondary" data-t="exportChat">Export transcript</button><button id="export-thread-html" type="button" class="secondary" data-t="chatExportThread"></button><button id="export-thread-word" type="button" class="secondary" data-t="chatExportThreadWord"></button></div><p id="isolated-chat-note" class="help" data-t="isolatedChatNote" hidden></p><p class="help" data-t="temporary">Until you explicitly save, this session exists only in this tab. Closing it can lose your work.</p><select id="branch" aria-label="Conversation branch"></select><div id="messages" role="log" aria-live="polite"></div>
-<section id="model-stream-preview" class="message assistant" aria-labelledby="model-stream-title" hidden><strong id="model-stream-title" data-t="streamPreview">Answer in progress</strong><div id="model-stream-text" class="body" dir="auto"></div></section>
+<section class="card" id="conversation-card"><div class="row"><h2 id="studio-conversation-title" data-t="conversation">Conversation</h2><button id="new-temporary-chat" type="button" class="secondary" data-t="isolatedChat"></button><button id="rename-thread" class="secondary" data-t="rename">Rename</button><button id="archive-thread" class="secondary" data-t="archiveChat">Archive / reopen</button><button id="delete-thread" class="secondary" data-t="deleteChat">Delete chat</button><button id="export-thread" class="secondary" data-t="exportChat">Export transcript</button><button id="export-thread-html" type="button" class="secondary" data-t="chatExportThread"></button><button id="export-thread-word" type="button" class="secondary" data-t="chatExportThreadWord"></button></div><p id="isolated-chat-note" class="help" data-t="isolatedChatNote" hidden></p><p class="help" data-t="temporary">Until you explicitly save, this session exists only in this tab. Closing it can lose your work.</p><select id="branch" aria-label="Conversation branch"></select><div id="studio-transcript" role="region" aria-labelledby="studio-conversation-title" tabindex="0"><div id="messages" role="log" aria-live="polite"></div>
+<section id="model-stream-preview" class="message assistant" aria-labelledby="model-stream-title" hidden><strong id="model-stream-title" data-t="streamPreview">Answer in progress</strong><div id="model-stream-text" class="body" dir="auto"></div></section></div>
 <label for="message" data-t="message">Your message</label><textarea id="message" maxlength="12000" dir="auto" enterkeyhint="send"></textarea><label class="inline"><input id="study-mode" type="checkbox"><span data-t="studyMode">Study mode</span></label><p id="branch-notice" class="help"></p>
 <details id="chat-file-panel"><summary data-t="chatAttachments">Attach text files to this message</summary><p class="help" data-t="chatAttachmentsHelp"></p>
 <input id="chat-file" type="file" multiple accept=".txt,.md,.csv,.tsv,.json,.docx,.pptx,.xlsx" aria-label="Attach files for reviewed model context"><div id="chat-attachment-tray" class="row" aria-live="polite"></div>
@@ -2799,7 +2800,12 @@ outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoi
 $('model-stream-preview').before(outgoingTurn);
 const inlineNotice=el('p','');inlineNotice.id='studio-answer-notice';inlineNotice.className='help';
 inlineNotice.hidden=true;inlineNotice.setAttribute('role','status');
-$('model-stream-preview').after(inlineNotice);
+const transcript=$('studio-transcript');
+transcript.after(inlineNotice);
+function nearTranscriptEnd(){
+ return transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop<=32;
+}
+function scrollTranscriptToEnd(){transcript.scrollTop=transcript.scrollHeight}
 function refreshAnswerNotice(){
  const active=Boolean(activeAnswer);
  $('conversation-card').dataset.answering=String(active);
@@ -2819,7 +2825,7 @@ function showAnswerProgress(request){
  $('model-stream-text').textContent=NexusLocales.label(language,'Waiting for the answer…','در انتظار پاسخ…');
  $('model-stream-preview').hidden=false;
  refreshAnswerNotice();
- requestAnimationFrame(()=>{if(activeAnswer)$('model-stream-preview').scrollIntoView({block:'nearest'})});
+ scrollTranscriptToEnd();
 }
 function finishAnswerProgress(notice=null){
  activeAnswer=null;answerNotice=notice;
@@ -2931,7 +2937,7 @@ function controls(){
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
  $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
-function mutate(fn,{undoable=false,afterCommit}={}){
+function mutate(fn,{undoable=false,afterCommit,transcriptTop}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
  try{
@@ -2942,7 +2948,7 @@ function mutate(fn,{undoable=false,afterCommit}={}){
  }catch{status('failed');return false}
  dirty=true;
  afterCommit?.();
- stop({refresh:false});render();status('apply');return true;
+ stop({refresh:false});render({transcriptTop});status('apply');return true;
 }
 function projectIn(v){return v.projects.find(x=>x.id===projectId)}
 function option(value,label){const o=el('option',label);o.value=value;return o}
@@ -3023,7 +3029,7 @@ function renderMessage(n){
  }
  return item;
 }
-function render(){
+function render({transcriptTop}={}){
  $('projects').replaceChildren(...data.projects.map(x=>option(x.id,x.title)));$('projects').value=projectId||'';
  $('history').replaceChildren();
  for(const h of S.search(data,$('search').value,$('archived').checked)){
@@ -3036,7 +3042,8 @@ function render(){
  const chatView=[projectId,threadId,c?.head].join(':');
  if(chatView!==lastChatView){
   lastChatView=chatView;
-  requestAnimationFrame(()=>{const messages=$('messages');messages.scrollTop=messages.scrollHeight});
+  if(transcriptTop!==undefined)transcript.scrollTop=transcriptTop;
+  else requestAnimationFrame(()=>{if(lastChatView===chatView)scrollTranscriptToEnd()});
  }
  const parents=new Set(c?.nodes.map(n=>n.parent));const leaves=c?.nodes.filter(n=>!parents.has(n.id))||[];$('branch').replaceChildren(...leaves.map((n,i)=>option(n.id,(i+1)+' · '+n.text.slice(0,60))));$('branch').value=c?.head||'';
  $('source-list').replaceChildren();for(const s of p()?.sources||[]){const row=el('div',s.name+' · '+s.text.length);const b=el('button','×');b.disabled=busy;b.setAttribute('aria-label',language==='fa'?'حذف منبع':'Remove source');b.onclick=()=>mutate(v=>{const q=projectIn(v);q.sources=q.sources.filter(x=>x.id!==s.id)},{undoable:true});row.append(b);$('source-list').append(row)}
@@ -3152,8 +3159,8 @@ function startConversation(fresh=false,{isolated=false}={}){
 }
 function noForms(){if(forms()||hasChatDraft()){status('needApply');return false}return true}
 function candidate(regenerate=false,materials=[]){const c=chat();if(!c||!p()||c.archived)throw Error('select-chat');if(regenerate){const path=S.path(c),last=path.at(-1);if(last?.role!=='assistant')throw Error('no-answer');if(path.at(-2)?.attached_files?.length)throw Error('reattach-required');return {...S.copy(c),head:last.parent}}return S.append(c,'user',$('message').value.trim(),'human',branchBase===undefined?c.head:branchBase,materials.map(x=>x.name))}
-function installThread(next){
- const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft});
+function installThread(next,transcriptTop){
+ const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft,transcriptTop});
  if(installed&&$('auto-speak').checked&&!document.hidden){
   const reply=$('messages').lastElementChild;
   const trigger=reply?.querySelector('[data-chat-speak]');
@@ -3355,11 +3362,11 @@ $('send-model').onclick=async()=>{
     body:JSON.stringify(request.body),signal:abort.signal});
    out=request.stream?await streamedAnswer(response,delta=>{
     if(!current())return;
-    const preview=$('model-stream-preview');
+    const follow=nearTranscriptEnd();
     const body=$('model-stream-text');
     if(!activeAnswer?.receivedDelta){body.textContent='';if(activeAnswer)activeAnswer.receivedDelta=true}
     body.append(delta);
-    if(preview.hidden){preview.hidden=false;preview.scrollIntoView({block:'nearest'})}
+    if(follow)scrollTranscriptToEnd();
    }):await boundedJson(response);
   }
   if(timedOut)throw Error('gateway-timeout');
@@ -3380,8 +3387,9 @@ $('send-model').onclick=async()=>{
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
   // Validate before committing.
   const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
+  const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
-  const installed=installThread(next);
+  const installed=installThread(next,transcriptTop);
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
  }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);finishAnswerProgress(reason);status(reason)}}

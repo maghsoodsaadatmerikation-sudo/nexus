@@ -20,7 +20,7 @@ window.addEventListener('load',async()=>{
  const snapshot=()=>JSON.stringify(NexusStudioUI.snapshot());
  const fingerprint='a'.repeat(64),streamFingerprint='b'.repeat(64),
        model='synthetic-gateway-model',streamModel='synthetic-stream-gateway-model',privateMarker='SYNTHETIC-PROVIDER-SECRET-MUST-NOT-ECHO';
- let mode='http',code=401,calls=0,streaming=false,release=null,expectedToken='synthetic-gateway-access';
+ let mode='http',code=401,calls=0,streaming=false,release=null,pushFrame=null,finishStream=null,expectedToken='synthetic-gateway-access';
  window.confirm=()=>true;
  window.fetch=async(url,options={})=>{
   const address=String(url);
@@ -41,6 +41,13 @@ window.addEventListener('load',async()=>{
   calls++;
   if(mode==='delayed'){await new Promise(r=>{release=r});return Response.json({text:'Synthetic inline reply',origin:'model',model,authority:'none',model_slot:'primary',configuration_id:fingerprint})}
   if(mode==='success')return Response.json({text:'Synthetic inline reply',origin:'model',model,authority:'none',model_slot:'primary',configuration_id:fingerprint});
+  if(mode==='live')return new Response(new ReadableStream({start(controller){
+   const encoder=new TextEncoder();
+   pushFrame=frame=>controller.enqueue(encoder.encode(JSON.stringify(frame)+'\n'));
+   finishStream=()=>{pushFrame({type:'done',truncated:false,origin:'model',authority:'none',
+    model:streamModel,model_slot:'primary',configuration_id:streamFingerprint});controller.close()};
+  }}),{headers:{'content-type':'application/x-ndjson'}});
+
   if(mode==='blank')return Response.json({text:'   ',origin:'model',model,authority:'none',model_slot:'primary',configuration_id:fingerprint});
   if(mode==='network')throw new TypeError(privateMarker);
   if(mode==='abort')throw new DOMException(privateMarker,'AbortError');
@@ -148,6 +155,26 @@ window.addEventListener('load',async()=>{
   $('studio-compose-send').click();release();release=null;await new Promise(r=>setTimeout(r,60));
   assert(!NexusStudioUI.uiStatus().answering&&$('message').value==='Cancel this pending turn'&&!$('studio-answer-notice').hidden&&$('studio-outgoing-turn').hidden&&JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+2,'cancel-retains-draft-and-rejects-late-response');
   NexusStudioUI.revokeDirectChat();assert(!NexusStudioUI.directChatAllowed(),'revoke-prevents-direct-send');
+  streaming=true;$('studio-compose-model-check').click();
+  await wait(()=>NexusStudioUI.modelAvailability().model===streamModel);
+  const transcript=$('studio-transcript');
+  const atEnd=()=>transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop<=2;
+  mode='live';fill('message','Show the live answer in this conversation');$('prepare').click();
+  $('send-model').click();await wait(()=>typeof pushFrame==='function');
+  assert($('messages').parentElement===transcript&&$('studio-outgoing-turn').parentElement===transcript&&
+   $('model-stream-preview').parentElement===transcript&&atEnd(),'pending-turn-and-answer-share-the-history-scroller');
+  pushFrame({type:'delta',text:'Streaming answer begins.\n'+('First section of the live text.\n'.repeat(65))});
+  await wait(()=>$('model-stream-text').textContent.startsWith('Streaming answer begins.'));
+  assert(atEnd(),'stream-follows-new-text-while-reading-the-end');
+  transcript.scrollTop=18;
+  pushFrame({type:'delta',text:'Second section of the live text.\n'.repeat(24)});
+  await wait(()=>$('model-stream-text').textContent.includes('Second section'));
+  assert(transcript.scrollTop===18,'stream-does-not-pull-readers-away-from-older-messages');
+  finishStream();await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert(transcript.scrollTop===18&&$('model-stream-preview').hidden&&
+   $('messages').lastElementChild.textContent.includes('Second section')&&
+   JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+4,'completed-reply-appears-once-without-moving-the-reader');
+
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
    encrypted_archive_mutated:false,authority:'none'});

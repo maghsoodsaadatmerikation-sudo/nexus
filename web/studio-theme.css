@@ -248,8 +248,9 @@ html.studio-focus-mode{
 #studio-install-card>summary{padding:9px 0;cursor:pointer}
 .studio-focus-mode #conversation-card>[data-t="temporary"],
 .studio-focus-mode #branch:not(:has(option+option)),
-.studio-focus-mode #messages:not(:has(.message)){display:none}
-.studio-focus-mode #messages{min-height:min(38vh,330px);max-height:min(52vh,650px);overflow:auto;scrollbar-color:#4d5561 transparent}
+.studio-focus-mode #messages:not(:has(.message)),
+.studio-focus-mode #studio-transcript:not(:has(.message:not([hidden]))){display:none}
+.studio-focus-mode #studio-transcript{min-height:min(38vh,330px);max-height:min(52vh,650px);overflow:auto;scrollbar-color:#4d5561 transparent}
 .studio-focus-mode .message{border:1px solid #333c49;background:#1b2029;color:#edf4f1;max-width:94%;border-radius:17px}
 .studio-focus-mode .message.assistant{background:#20302d;border-color:#35514a}
 .studio-focus-mode #message{border:1px solid #595369;border-radius:17px;background:#1a1e27;color:#f1f6f4;min-height:95px;resize:vertical}
@@ -276,7 +277,7 @@ html.studio-focus-mode{
 @media(max-width:600px){
  .studio-focus-mode main{padding:8px 11px}
  .studio-focus-mode #conversation-card{padding:13px;border-radius:17px}
- .studio-focus-mode #messages{min-height:23vh;max-height:45vh}
+ .studio-focus-mode #studio-transcript{min-height:23vh;max-height:45vh}
  .studio-focus-mode .studio-compose-row button{flex:1 1 120px}
 }
 
@@ -410,7 +411,7 @@ html.studio-focus-mode{
 /* Live chat */
 #conversation-card[data-answering="true"] #request-review{display:none}
 #conversation-card[data-answering="true"] #message{opacity:.7}
-#studio-outgoing-turn .body,#model-stream-preview .body{max-height:28vh;overflow:auto}
+#studio-transcript:focus-visible{outline:2px solid #a68fe0;outline-offset:2px}
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
 #messages .chat-answer-more[open]{display:block;margin:6px 0}
