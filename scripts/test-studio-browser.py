@@ -39,8 +39,18 @@ window.addEventListener('load',async()=>{
   assert($('export-thread-word').disabled,'empty-conversation-cannot-download-word');
   change('language','fa');
   assert($('export-thread-word').textContent==='دریافت شاخهٔ فعال به‌صورت Word','conversation-word-control-is-localized');
+  const modePicker=$('studio-compose-mode'),compose=$('studio-compose-send');
+  assert(modePicker.parentElement===compose.parentElement&&!$('studio-compose-actions').open&&
+   modePicker.getBoundingClientRect().height>=44&&modePicker.getAttribute('aria-label')==='روش پاسخ را انتخاب کن'&&
+   modePicker.options[1].textContent==='مدل هوش مصنوعی','inline-mode-picker-is-visible-in-persian-before-first-chat');
   change('language','en');
-  const offer=$('nexus-zen-offer'),compose=$('studio-compose-send');
+  const offer=$('nexus-zen-offer'),firstMessage='My first message';
+  fill('message',firstMessage);compose.click();
+  const firstProjects=snapshot().projects;
+  assert(firstProjects.length===1&&firstProjects[0].threads.length===1&&
+   firstProjects[0].threads[0].nodes.length===2&&$('messages').textContent.includes(firstMessage)&&
+   !$('message').value&&network===0,'first-send-starts-and-answers-in-chat-without-project-setup');
+  $('lock').click();
   $('studio-compose-actions').open=true;$('nexus-zen-tools').click();
   document.querySelector('#studio-focus-tools button[data-panel=music-card]').click();
   assert(NexusStudioFocus.active()==='music-card'&&!$('message').value&&snapshot().projects.length===0,
