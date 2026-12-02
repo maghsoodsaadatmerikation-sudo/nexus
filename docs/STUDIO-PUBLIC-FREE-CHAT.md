@@ -24,10 +24,18 @@ outside browsers. Restarts and multiple workers reset/multiply the process limit
 A separate provider-side hard quota is required before public activation.
 No auto-retry, fallback to paid models, or credential exposure is permitted.
 
-The client still requires a public-mode integration and separate explicit review
-before sending content. No environment changes, provider inference, deployment,
-or paid resources are part of this candidate. Validate CI and provider controls
-before enabling; leave the route disabled when these cannot be verified.
+The official Studio page checks public route configuration without sending chat
+content. When configured and no operator token or on-device model is selected,
+the existing composer offers online text chat. The first send shows the exact
+messages and provider. That send authorizes ordinary follow-ups in the active
+chat until the user leaves or revokes permission. Only earlier online turns
+confirmed in the current tab and route can be included. Suspected secrets still
+require separate confirmation. Public chat excludes files and project context.
+A failed attempt keeps the draft and never automatically switches providers.
+
+No environment changes, provider inference, deployment, or paid resources are
+part of this candidate. Validate CI and provider controls before enabling.
+Leave the route disabled when these cannot be verified.
 
 ## Read-only provider preflight
 

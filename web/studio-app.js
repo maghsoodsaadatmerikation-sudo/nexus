@@ -9,6 +9,8 @@ const EN={subtitle:'An AI assistant built to support human judgment.',projects:'
 Object.assign(EN,{languagePacks:'Interface language packs',languageHelp:'Up to eight complete translation packs can be kept in this tab. They contain labels only, not your projects.',languageTemplate:'Download English label template',gatewayOrigin:'Model gateway origin',gatewayAccess:'Gateway access token (not the provider API key)'});
 const FA={subtitle:'دستیار هوش مصنوعی برای کمک به قضاوت انسانی.',projects:'پروژه‌ها',projectName:'نام پروژهٔ جدید',createProject:'ساخت پروژه',deleteProject:'حذف پروژه',history:'تاریخچهٔ گفتگو',search:'جست‌وجو در همهٔ گفتگوها',showArchived:'نمایش بایگانی‌شده‌ها',newChat:'گفتگوی جدید',archive:'آرشیو خصوصی',archiveHelp:'ذخیره‌سازی دستی و رمزگذاری‌شده در همین مرورگر است. پشتیبان رمزگذاری‌شده و گذرواژه را جدا نگه دار.',pass:'گذرواژه: حداقل ۱۲ نویسه',repeat:'تکرار برای آرشیو یا پشتیبان جدید',createVault:'ساخت آرشیو',unlock:'بازکردن قفل',lock:'قفل و پاک‌کردن صفحه',save:'ذخیرهٔ نشست',backup:'پشتیبان رمزگذاری‌شده',restore:'بازکردن فایل رمزگذاری‌شده',erase:'حذف آرشیو',conversation:'گفتگو',rename:'تغییر نام',archiveChat:'بایگانی / بازگردانی',deleteChat:'حذف گفتگو',exportChat:'خروجی گفتگو',temporary:'تا وقتی خودت ذخیره نکنی، این نشست فقط در همین برگه است. بستن آن ممکن است کار را از بین ببرد.',message:'پیام تو',useMemory:'حافظهٔ بازبینی‌شدهٔ همین پروژه را اضافه کن',useSources:'بخش‌های مرتبط منابع پروژه را اضافه کن',guide:'استفاده از راهنمای تأمل محلی',prepare:'آماده‌سازی درخواست مدل',regenerate:'آماده‌سازی پاسخ دیگر',stop:'توقف',modelSettings:'اتصال اختیاری مدل مولد',modelHelp:'مدیر سرور باید درگاه مدل را پیکربندی کند. اشتراک ChatGPT کلید API نیست. کلید مدل روی سرور می‌ماند؛ فقط توکن دسترسی درگاه در همین برگه وارد می‌شود.',checkModel:'بررسی مدل پیکربندی‌شده',requestReview:'متن دقیق ارسالی',consent:'این متن دقیق را یک بار به ارائه‌دهندهٔ پیکربندی‌شده بفرست.',send:'ارسال به ارائه‌دهنده',profile:'دستیار و حافظهٔ پروژه',instructions:'دستورهای سفارشی — ترجیح، نه اختیار',memories:'حافظهٔ بازبینی‌شده — هر مورد یک خط، حداکثر ۳۰ مورد',applyProfile:'اعمال ترجیحات پروژه',memoryHelp:'یادگیری خودکار انجام نمی‌شود. حافظه فقط به همین پروژه تعلق دارد و با انتخاب تو ارسال می‌شود. حذف حافظه متن گفتگوهای قبلی را حذف نمی‌کند.',sources:'جست‌وجوی منابع محلی',sourceHelp:'فایل‌های متنی UTF-8 با قالب TXT، Markdown، CSV، TSV و JSON را گروهی انتخاب کن؛ هر فایل تا ۲۵۶ کیبی‌بایت و حداکثر ۱۲ فایل در پروژه. گروه فقط وقتی وارد می‌شود که همهٔ فایل‌ها معتبر باشند. نتیجهٔ جست‌وجوی واژگانی تأیید حقیقت نیست. فایل‌ها اجرا نمی‌شوند.',sourceQuery:'عبارت جست‌وجو در منابع پروژه',searchSources:'جست‌وجوی منابع',canvas:'ویرایشگر نسخه‌دار نوشته',documentTitle:'عنوان سند',newDocument:'سند جدید',saveVersion:'ذخیرهٔ نسخهٔ جدید',exportDocument:'خروجی Markdown',deleteDocument:'حذف سند',loadVersion:'بازکردن نسخه در ویرایشگر',canvasHelp:'هر نسخهٔ ذخیره‌شده تا سقف ۳۰ نسخه حفظ می‌شود. متن و کد اجرا نمی‌شوند.',boundary:'نکسوس به قضاوت کمک می‌کند؛ از داخل گفتگو تصمیم انسانی نمی‌گیرد و اقدام خارجی انجام نمی‌دهد.',unsaved:'نشست موقت / تغییرات ذخیره‌نشده',saved:'نشست اعمال‌شده رمزگذاری و ذخیره شد. متن فرم‌های اعمال‌نشده ذخیره نمی‌شود.',failed:'عملیات ناموفق بود. ورودی، ظرفیت، گذرواژه یا تداخل آرشیو را بررسی کن. کار بدون اطلاع بازنویسی نشده است.',discard:'این کار جایگزین یا حذف شود؟ تغییرات ذخیره‌نشده ممکن است از دست بروند.',plain:'خروجی متن بدون رمزگذاری تهیه شود؟ ممکن است شامل اطلاعات خصوصی باشد.',needApply:'پیش از ذخیره یا خروجی نشست، پروفایل‌ها و ترجیحات را اعمال و نسخهٔ سند را ذخیره کن.',branching:'پیام بعدی شاخهٔ تازه می‌سازد؛ شاخهٔ اصلی باقی می‌ماند.',local:'راهنما — پاسخ مدل مولد نیست',human:'تو',model:'پیش‌نویس مدل',edit:'ویرایش در شاخهٔ تازه',toCanvas:'کپی به ویرایشگر',speak:'خواندن با صدای دستگاه',empty:'یک پروژه بساز، سپس گفتگوی جدید را انتخاب کن.',noModel:'مدل پیکربندی نشده؛ راهنمای محلی در دسترس است.',configured:'مدل پیکربندی‌شده',apply:'محلی اعمال شد. برای نگهداری، خودت ذخیره کن.'};
 Object.assign(FA,{languagePacks:'بسته‌های زبان رابط',languageHelp:'تا هشت بستهٔ ترجمهٔ کامل در همین برگه نگه داشته می‌شوند. فقط برچسب‌ها را شامل می‌شوند، نه پروژه‌هایت.',languageTemplate:'دانلود الگوی برچسب‌های انگلیسی',gatewayOrigin:'آدرس درگاه مدل',gatewayAccess:'توکن درگاه — کلید API ارائه‌دهنده نیست'});
+Object.assign(EN,{publicChatUnavailable:'Online chat is temporarily unavailable. Your draft is still here.',publicChatTooLong:'Shorten the message to send it online.',publicChatTextOnly:'Online chat supports ordinary text. Turn off extra context or use a configured model for it.'});
+Object.assign(FA,{publicChatUnavailable:'گفتگوی آنلاین موقتاً در دسترس نیست. پیش‌نویس پیام اینجاست.',publicChatTooLong:'برای ارسال آنلاین، پیام را کوتاه‌تر کن.',publicChatTextOnly:'گفتگوی آنلاین فقط متن عادی می‌پذیرد. محتوای اضافه را بردار یا از مدل پیکربندی‌شده استفاده کن.'});
 Object.assign(EN,{archiveDamaged:'The browser archive is damaged or unsupported. It was not replaced; your open session remains available for encrypted backup.'});
 Object.assign(FA,{archiveDamaged:'آرشیو مرورگر آسیب‌دیده یا ناسازگار است؛ جایگزین نشد. نشست باز برای تهیهٔ پشتیبان رمزگذاری‌شده در دسترس است.'});
 Object.assign(EN,{
@@ -330,6 +332,38 @@ function finishAnswerProgress(notice=null,canOmitHistory=false){
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
  refreshAnswerNotice();
 }
+const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
+const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
+let publicChatInfo=null,publicChatChecking=false;
+const publicReplies=new Map(); // Only replies delivered by this tab's public route.
+function usePublicChat(){
+ return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
+  $('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
+}
+async function checkPublicChat(){
+ if(location.origin!==PUBLIC_CHAT_SITE||publicChatChecking)return;
+ publicChatChecking=true;
+ try{
+  const out=await boundedJson(await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
+   mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(75000)
+  }),8000);
+  const config=out.configured===true&&out.authority==='none'&&out.reply_receipt_version===1&&
+   out.provider_host==='openrouter.ai'&&out.slot==='primary'&&
+   typeof out.model==='string'&&out.model.length<=150&&/^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i.test(out.model)&&
+   typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
+   Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
+   out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
+  if(config){
+   if(publicChatInfo?.configuration_id!==out.configuration_id&&publicChatInfo&&usePublicChat())stop({refresh:false});
+   publicChatInfo=out;
+  }else if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
+ }catch{
+  if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
+ }finally{publicChatChecking=false;controls()}
+}
+const publicChatNotice=el('p','');
+publicChatNotice.className='help';publicChatNotice.hidden=true;publicChatNotice.id='studio-public-chat-review-note';
+$('request-context').before(publicChatNotice);
 const directChatButton=el('button','');
 directChatButton.id='studio-direct-chat-enable';directChatButton.type='button';
 directChatButton.className='secondary';directChatButton.hidden=true;
@@ -337,10 +371,11 @@ $('send-model').after(directChatButton);
 // Tab-local ordinary-text grant; extra context requires review.
 function directChatKey(){
  if(!chat()||chat().archived||branchBase!==undefined||selectedModelEngine()!=='gateway'||
-    !modelInfo?.configured||!p()||p().instructions.trim()||profileDirty||
+    !p()||p().instructions.trim()||profileDirty||
     chatAttachments.length||$('attach-document').checked||
-    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked)||
-    $('gateway-token').value.trim().length<32)return null;
+    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
+ if(usePublicChat())return JSON.stringify([projectId,threadId,'public',publicChatInfo.configuration_id]);
+ if(!modelInfo?.configured||$('gateway-token').value.trim().length<32)return null;
  try{
   if(modelInfo.gateway!==gateway())return null;
   return JSON.stringify([projectId,threadId,gateway(),modelInfo.configuration_id,
@@ -356,7 +391,14 @@ function directEligible(){
   pending.revision===revision&&privacyPanel.hidden&&!busy&&!attachmentLoading);
 }
 function refreshDirectChat(){
- directChatButton.hidden=!directEligible()||directChatAllowed();
+ const publicReview=pending?.destination==='public';
+ publicChatNotice.hidden=!publicReview;
+ if(publicReview)publicChatNotice.textContent=directEligible()?NexusLocales.label(language,
+  'OpenRouter receives the text shown below. Sending allows ordinary follow-ups in this chat to use the same online service until you leave the chat or turn off direct chat.',
+  'متن زیر به OpenRouter فرستاده می‌شود. با ارسال، پیام‌های عادی بعدی همین گفتگو هم از همین سرویس آنلاین استفاده می‌کنند، تا وقتی از گفتگو خارج شوی یا ارسال مستقیم را لغو کنی.'):
+  NexusLocales.label(language,'OpenRouter receives the text shown below.',
+   'متن زیر به OpenRouter فرستاده می‌شود.');
+ directChatButton.hidden=publicReview||!directEligible()||directChatAllowed();
  directChatButton.disabled=!directEligible();
  directChatButton.textContent=NexusLocales.label(language,
   'Send and allow follow-ups in this chat','ارسال و اجازهٔ ادامهٔ مستقیم همین گفتگو');
@@ -371,7 +413,7 @@ directChatButton.onclick=()=>{
  $('send-model').click();
 };
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{directChatGrant=null});
-document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null});
+document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear()});
 function sendDirectChat(){
  if(!directEligible()||!directChatAllowed())return false;
  $('send-model').click();return true;
@@ -685,10 +727,39 @@ function installThread(next,transcriptTop){
 }
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
 function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
+function preparePublicChat(regenerate){
+ if(!publicChatInfo.remaining_process_attempts)return status('publicChatUnavailable');
+ if(chatAttachments.length||$('attach-document').checked||
+    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))
+  return status('publicChatTextOnly');
+ if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
+  return status('publicChatTextOnly');
+ const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
+ const info=publicChatInfo;
+ const messages=[{role:'user',content:latest.text}];
+ const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
+ const bytes=()=>new TextEncoder().encode(JSON.stringify(body)).length;
+ if(bytes()>info.max_input_bytes)return status('publicChatTooLong');
+ for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
+  const [user,assistant]=turns.slice(i,i+2);
+  if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
+     publicReplies.get(assistant.id)!==info.configuration_id)break;
+  messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
+  if(bytes()>info.max_input_bytes){messages.splice(0,2);break}
+ }
+ stop();
+ pending={destination:'public',regenerate,directKey:!regenerate?directChatKey():null,thread,body,
+  model:info.model,revision,projectId,threadId};
+ $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,messages},null,2);
+ $('send-model').textContent=NexusLocales.label(language,'Send online','ارسال آنلاین');
+ showPrivacy(S.inspectSecrets(messages));
+ $('request-review').hidden=false;controls();
+}
 function prepare(regenerate=false,withoutHistory=false){
  if(!busy){answerNotice=null;refreshAnswerNotice()}
  if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');
  try{
+ if(usePublicChat())return preparePublicChat(regenerate);
  const destination=selectedModelEngine(),onDevice=destination==='device';
  if(onDevice){
   const info=window.NexusDevice?.info();
@@ -887,6 +958,13 @@ $('send-model').onclick=async()=>{
  if(pending.destination==='gateway')modelReadiness=null;
  languageImport++;
  const request=pending,rev=revision,abort=new AbortController();
+ const publicReply=request.destination==='public';
+ if(publicReply){
+  if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
+     !publicChatInfo.remaining_process_attempts){clearModelReview();controls();return status('publicChatUnavailable')}
+  if(directEligible())directChatGrant=request.directKey;
+  else if(!privacyPanel.hidden)directChatGrant=null;
+ }
  const current=()=>rev===revision&&request.projectId===projectId&&request.threadId===threadId&&!abort.signal.aborted;
  controller=abort;
  let timedOut=false;
@@ -896,6 +974,12 @@ $('send-model').onclick=async()=>{
   let out;
   if(request.destination==='device'){
    out=await window.NexusDevice.generate(request.body,abort.signal);
+  }else if(publicReply){
+   publicChatInfo.remaining_process_attempts--;
+   const response=await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/respond',{
+    method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{'content-type':'application/json'},body:JSON.stringify(request.body),signal:abort.signal});
+   out=await boundedJson(response);
   }else{
    const endpoint=request.stream?'/studio-api/respond-stream':'/studio-api/respond';
    const response=await fetch(gateway()+endpoint,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
@@ -912,17 +996,17 @@ $('send-model').onclick=async()=>{
   }
   if(timedOut)throw Error('gateway-timeout');
   if(!current())return;
-  if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==modelInfo?.model)throw Error('model-response');
+  if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==(publicReply?request.model:modelInfo?.model))throw Error('model-response');
   const gatewayReply=request.destination==='gateway';
   const expectedSlot=request.body.model_slot||'primary';
   const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
   // Older gateways may omit receipt support; any explicit receipt must still
   // match. Upgraded gateways advertise v1 and MUST supply both exact values.
-  if(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)&&
+  if((publicReply||(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)))&&
      (out.model_slot!==expectedSlot||
       out.configuration_id!==request.body.configuration_id))
    throw Error('model-route-mismatch');
-  const receipt=gatewayReply&&reported?
+  const receipt=(publicReply||gatewayReply)&&reported?
    {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
   busy=false;
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
@@ -931,9 +1015,16 @@ $('send-model').onclick=async()=>{
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
   const installed=installThread(next,transcriptTop);
+  if(installed&&publicReply)publicReplies.set(next.head,request.body.configuration_id);
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
- }catch(error){if(rev===revision){const reason=answerFailureLabel(error,request,timedOut);directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);status(reason)}}
+ }catch(error){if(rev===revision){
+  let reason=answerFailureLabel(error,request,timedOut);
+  if(publicReply&&['gatewayBusy','gatewayUnauthorized','gatewayConfigurationChanged','gatewayUnavailable','routeMismatch'].includes(reason)){
+   reason='publicChatUnavailable';
+   void checkPublicChat();
+  }
+  directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);status(reason)}}
  finally{clearTimeout(timer);if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}}
 };
 function validatedModelChoices(out){
@@ -1145,7 +1236,7 @@ $('language-file').onchange=async event=>{
  if(!f||busy)return;if(f.size>NexusLocales.MAX_BYTES)return status('failed');
  const current=()=>task===languageImport&&rev===revision&&!busy;
  try{
-  const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')||key==='deviceContextLimit'),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste'))]});
+  const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')||key.startsWith('publicChat')||key==='deviceContextLimit'),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste'))]});
   if(!$('language').querySelector('option[value="'+pack.code+'"]'))$('language').append(option(pack.code,pack.code));
   language=pack.code;$('language').value=pack.code;stop();if(NexusLocales.isBuiltin(language))NexusLocales.savePreference('interface-language',language);applyLanguage();
  }catch{if(current())status('failed')}
@@ -1183,6 +1274,8 @@ function appendVisionResult({prompt,answer,selection}){
 }
 function modelAvailability(){
  // Configuration is not a provider liveness or billing attestation.
+ if(usePublicChat())return {kind:'public',checked:true,configured:true,
+  model:publicChatInfo.model,remainingRequests:publicChatInfo.remaining_process_attempts};
  if($('model-engine')?.value==='device'){
   const info=window.NexusDevice?.info();
   return {kind:'device',checked:Boolean(info),configured:Boolean(info?.ready),
@@ -1200,6 +1293,7 @@ function modelAvailability(){
          ...(diagnostic?{localReadiness:diagnostic.state,remainingRequests:diagnostic.remaining}:{})};
 }
 function availableModelOptions(){
+ if(usePublicChat())return [];
  if($('model-engine')?.value==='device')return [];
  try{if(modelInfo?.gateway!==gateway())return []}catch{return []}
  return modelChoices.map(item=>({slot:item.slot,model:item.model,providerHost:item.provider_host}));
@@ -1218,7 +1312,7 @@ function selectModelSlot(slot){
  controls();return true;
 }
 function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
-window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){

@@ -505,6 +505,7 @@ function refresh(){
  select.disabled=state.busy;
  select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
  select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
+  availability.kind==='public'?words('Online chat','گفتگوی آنلاین'):
   direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
@@ -523,8 +524,12 @@ function refresh(){
  modelCheck.disabled=state.busy||state.attachmentLoading;
  modelCheck.textContent=availability.kind==='device'?
   words('Check local model','بررسی مدل روی دستگاه'):
+  availability.kind==='public'?words('Check online chat','بررسی گفتگوی آنلاین'):
   words('Check gateway settings','بررسی تنظیمات درگاه');
- modelState.textContent=!model?'':availability.kind==='device'?
+ modelState.textContent=!model?'':availability.kind==='public'?
+  availability.remainingRequests>0?words('Online text chat via OpenRouter','گفتگوی متنی آنلاین از طریق OpenRouter'):
+   words('Online chat is temporarily unavailable.','گفتگوی آنلاین موقتاً در دسترس نیست.'):
+  availability.kind==='device'?
   (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
    'روی دستگاه · '+availability.model+' · دقت محدود.'):
    words('Load the on-device model to continue.',
@@ -551,7 +556,9 @@ function refresh(){
  config.hidden=!model;
  config.disabled=state.busy;
  config.textContent=words('Model settings','تنظیمات مدل');
- privacy.textContent=model?
+ privacy.textContent=model&&availability.kind==='public'?
+  words('The first send shows which conversation text goes online.','در ارسال اول می‌بینی چه متنی از گفتگو آنلاین فرستاده می‌شود.'):
+  model?
   words('The review shows what will be sent and where. The provider may charge for use.',
         'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
   words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
@@ -609,7 +616,7 @@ function run({routeTools=true}={}){
     const reviewHeading=$('request-review').querySelector('h3');
     if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
     $('request-review').scrollIntoView({block:'nearest'});
-   }else {actions.open=true;mode.open=true;select.focus()}
+   }else if(window.NexusStudioUI.modelAvailability().kind!=='public'){actions.open=true;mode.open=true;select.focus()}
   }else{
    $('guide').click(); // Existing source/attachment validation; never a network call.
    $('message').focus({preventScroll:true});
@@ -632,7 +639,11 @@ config.addEventListener('click',()=>{
  settings.scrollIntoView({block:'nearest'});
  settings.querySelector('summary')?.focus({preventScroll:true});
 });
-modelCheck.addEventListener('click',()=>{if(!modelCheck.disabled)$('check-model').click()});
+modelCheck.addEventListener('click',()=>{
+ if(modelCheck.disabled)return;
+ if(window.NexusStudioUI.modelAvailability().kind==='public')void window.NexusStudioUI.checkPublicChat();
+ else $('check-model').click();
+});
 modelSelect.addEventListener('change',()=>{
  if(!window.NexusStudioUI.selectModelSlot?.(modelSelect.value))refresh();
  else {clearOffer();closeDirectory();refresh()}
