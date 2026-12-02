@@ -92,9 +92,18 @@ window.addEventListener('load',async()=>{
    [503,'Gateway or provider unavailable'],[502,'Gateway/provider error'],
    [504,'Gateway/provider error'],[404,'Gateway rejected the request']
   ];
+  const recover=$('studio-answer-recover');
   for(const [status,phrase] of statuses){
    mode='http';code=status;await attempt();
    assert($('status').textContent.includes(phrase),'http-'+status+'-shows-actionable-status');
+   if(status===401){
+    const count=calls;
+    assert(!recover.hidden&&recover.textContent==='Model settings','auth-error-offers-model-settings');
+    recover.click();
+    assert($('studio-model-settings').open&&$('message').value===draft&&
+     $('request-review').hidden&&calls===count,'settings-action-keeps-draft-and-does-not-send');
+   }
+   if(status===429)assert(recover.hidden,'quota-error-does-not-offer-retry');
   }
   mode='network';await attempt();
   assert($('status').textContent.includes('Gateway connection failed'),
@@ -151,10 +160,23 @@ window.addEventListener('load',async()=>{
   mode='success';fill('message','Follow-up in the same chat');$('studio-compose-send').click();
   await wait(()=>!NexusStudioUI.uiStatus().answering);
   assert(calls===initial+2&&JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+2,'ordinary-follow-up-sends-directly-with-history');
-  mode='delayed';fill('message','Cancel this pending turn');$('studio-compose-send').click();await wait(()=>typeof release==='function');
+  mode='network';fill('message','Failed direct follow-up');$('studio-compose-send').click();
+  await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert(!NexusStudioUI.directChatAllowed()&&!recover.hidden&&$('message').value==='Failed direct follow-up',
+   'failed-direct-follow-up-requires-fresh-review');
+  mode='delayed';fill('message','Cancel this pending turn');$('studio-compose-send').click();
+  $('studio-direct-chat-enable').click();await wait(()=>typeof release==='function');
   $('studio-compose-send').click();release();release=null;await new Promise(r=>setTimeout(r,60));
   assert(!NexusStudioUI.uiStatus().answering&&$('message').value==='Cancel this pending turn'&&!$('studio-answer-notice').hidden&&$('studio-outgoing-turn').hidden&&JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+2,'cancel-retains-draft-and-rejects-late-response');
-  NexusStudioUI.revokeDirectChat();assert(!NexusStudioUI.directChatAllowed(),'revoke-prevents-direct-send');
+  assert(!NexusStudioUI.directChatAllowed()&&!recover.hidden&&recover.textContent==='Review and retry',
+   'cancelled-turn-offers-fresh-review-and-revokes-direct-send');
+  const beforeRetry=calls;recover.click();
+  const reviewed=JSON.parse($('request-context').textContent);
+  assert(recover.hidden&&!$('request-review').hidden&&calls===beforeRetry&&
+   reviewed.messages.at(-1).content==='Cancel this pending turn','retry-reviews-retained-message-without-sending');
+  fill('message','Edited recovery draft');
+  assert($('request-review').hidden&&recover.hidden,'editing-draft-invalidates-recovery-review');
+
   streaming=true;$('studio-compose-model-check').click();
   await wait(()=>NexusStudioUI.modelAvailability().model===streamModel);
   const transcript=$('studio-transcript');
@@ -174,6 +196,18 @@ window.addEventListener('load',async()=>{
   assert(transcript.scrollTop===18&&$('model-stream-preview').hidden&&
    $('messages').lastElementChild.textContent.includes('Second section')&&
    JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+4,'completed-reply-appears-once-without-moving-the-reader');
+
+  mode='http';code=503;$('regenerate').click();$('send-model').click();
+  await wait(()=>!NexusStudioUI.uiStatus().answering);
+  const beforeRegenerate=calls;
+  assert(!recover.hidden&&$('message').value===''&&$('messages').lastElementChild.textContent.includes('Second section'),
+   'failed-regeneration-keeps-existing-answer-and-offers-recovery');
+  recover.click();
+  const regenerated=JSON.parse($('request-context').textContent);
+  assert(!$('request-review').hidden&&calls===beforeRegenerate&&
+   regenerated.messages.at(-1).content==='Show the live answer in this conversation'&&
+   !regenerated.messages.some(m=>m.content.includes('Streaming answer begins.')),
+   'retry-reviews-the-original-user-turn-without-including-the-replaced-answer');
 
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,

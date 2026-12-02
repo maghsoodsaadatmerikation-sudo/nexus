@@ -559,9 +559,9 @@ function refresh(){
   words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
         'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
  storage.textContent=state.vaultUnlocked?
-  state.dirty||state.unsavedForms||pendingDraft?
-   words('Work is not fully saved. Finish or clear draft fields, then save explicitly.',
-         'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها را تکمیل یا پاک کن و سپس صریحاً ذخیره کن.'):
+  state.lossRisk?
+   words('Work is not fully saved. Drafts stay in this tab.',
+         'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها در همین برگه می‌مانند.'):
    words('Encrypted archive unlocked. Use Save to retain changes; keep a separate encrypted backup.',
          'آرشیو رمزگذاری‌شده باز است. برای نگهداری تغییرات ذخیره کن و پشتیبان رمزگذاری‌شدهٔ جدا داشته باش.'):
   words('No encrypted archive is unlocked. This work can be lost if the tab closes.',
