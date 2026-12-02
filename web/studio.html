@@ -1,7 +1,6 @@
 <!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="author" content="Maryam Najafi"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https: http://127.0.0.1:* http://[::1]:*; img-src data:; frame-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'"><title>NEXUS Studio</title><style>
-:root{font:16px/1.55 system-ui,sans-serif;color:#193831;background:#f1f5f3}*{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:22px}h1,h2{line-height:1.2}h1{margin:0}h2{font-size:1.15rem}.grid{display:grid;grid-template-columns:280px 1fr;gap:18px}.card{background:white;border:1px solid #cddcd5;border-radius:14px;padding:18px;margin:16px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:80px}input,textarea,select,button{font:inherit;padding:9px;border:1px solid #b7cfc3;border-radius:7px;max-width:100%}input:not([type=checkbox]),textarea,select{width:100%;margin:5px 0 9px}textarea{min-height:86px}button{background:#185e48;color:white;cursor:pointer;margin:4px 2px}button:disabled{opacity:.45;cursor:default}.secondary{background:#f0f6f2;color:#185e48}.help{color:#50695e;font-size:.88rem}.message{padding:14px;border:1px solid #dce6df;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}.message.assistant{background:#f3f8f5}.body{white-space:pre-wrap}label{display:block;font-weight:600;margin-top:10px}label.inline{font-weight:400}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}#messages{max-height:560px;overflow:auto}#history button{display:block;width:100%;text-align:start}.active{outline:2px solid #cc9e51}.tool-nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}.tool-nav a{padding:7px 12px;border:1px solid #b7cfc3;border-radius:20px;background:white;color:#185e48;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #cc9e51;outline-offset:2px}section{scroll-margin-top:12px}.notice{background:#fff5dc;padding:12px;border-radius:9px}#status{min-height:1.6em}#editor{min-height:300px;font:15px/1.65 ui-monospace,monospace}.full{grid-column:1/-1}[hidden]{display:none!important}#conversation-card>.row:first-child h2{flex:1 0 100%;margin-bottom:0}#history{max-height:260px;overflow:auto}#language{max-width:150px}@media(max-width:780px){.grid{grid-template-columns:1fr}.grid>aside,.grid>div{display:contents}.grid .card{order:2}#projects-card{order:0}#conversation-card{order:1}#vault-card{order:3}main{padding:14px}}
+:root{font:16px/1.55 system-ui,sans-serif;color:#193831;background:#f1f5f3}*{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:22px}h1,h2{line-height:1.2}h1{margin:0}h2{font-size:1.15rem}.grid{display:grid;grid-template-columns:280px 1fr;gap:18px}.card{background:white;border:1px solid #cddcd5;border-radius:14px;padding:18px;margin:16px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:80px}input,textarea,select,button{font:inherit;padding:9px;border:1px solid #b7cfc3;border-radius:7px;max-width:100%}input:not([type=checkbox]),textarea,select{width:100%;margin:5px 0 9px}textarea{min-height:86px}button{background:#185e48;color:white;cursor:pointer;margin:4px 2px}button:disabled{opacity:.45;cursor:default}.secondary{background:#f0f6f2;color:#185e48}.help{color:#50695e;font-size:.88rem}.message{padding:14px;border:1px solid #dce6df;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}.message.assistant{background:#f3f8f5}.body{white-space:pre-wrap}label{display:block;font-weight:600;margin-top:10px}label.inline{font-weight:400}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}#studio-transcript{max-height:560px;overflow:auto;overflow-anchor:none}#history button{display:block;width:100%;text-align:start}.active{outline:2px solid #cc9e51}.tool-nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}.tool-nav a{padding:7px 12px;border:1px solid #b7cfc3;border-radius:20px;background:white;color:#185e48;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #cc9e51;outline-offset:2px}section{scroll-margin-top:12px}.notice{background:#fff5dc;padding:12px;border-radius:9px}#status{min-height:1.6em}#editor{min-height:300px;font:15px/1.65 ui-monospace,monospace}.full{grid-column:1/-1}[hidden]{display:none!important}#conversation-card>.row:first-child h2{flex:1 0 100%;margin-bottom:0}#history{max-height:260px;overflow:auto}#language{max-width:150px}@media(max-width:780px){.grid{grid-template-columns:1fr}.grid>aside,.grid>div{display:contents}.grid .card{order:2}#projects-card{order:0}#conversation-card{order:1}#vault-card{order:3}main{padding:14px}}
 
-/* Mobile focus view: one complete tool at a time, preserving existing form state. */
 #studio-focus-top{display:flex;justify-content:flex-end;gap:8px;margin:6px 0}
 #studio-focus-toggle{min-height:44px}
 #studio-focus-tools{border:1px solid #cddcd5;border-radius:12px;padding:15px;margin:12px 0;background:#fff}
@@ -16,8 +15,6 @@
 #studio-focus-onboarding p{margin:0 0 9px}#studio-focus-onboarding button{margin:0;min-height:44px}
 .studio-focus-mode body{padding-bottom:calc(83px + env(safe-area-inset-bottom))}
 .studio-focus-mode .tool-nav{display:none}
-.studio-focus-mode .grid{display:block}
-.studio-focus-mode .grid>aside,.studio-focus-mode .grid>div{display:contents}
 .studio-focus-mode .grid .card{margin:12px 0}
 .studio-focus-mode #studio-focus-nav{direction:inherit}
 .studio-focus-mode .card{min-width:0}
@@ -27,13 +24,12 @@
 .studio-focus-mode pre,.studio-focus-mode .message{overflow-wrap:anywhere}
 .studio-focus-typing #studio-focus-nav{display:none}
 html.studio-focus-mode:has(input:focus,textarea:focus,select:focus) #studio-focus-nav{display:none}
-@media(max-width:780px){.studio-focus-mode main{padding:12px}.studio-focus-mode #messages{max-height:none}}
+@media(max-width:780px){.studio-focus-mode main{padding:12px}}
 
-/* Phase 43: one truthful primary chat action in focused view; archive stays explicit. */
 #studio-compose{display:none}
-.studio-focus-mode #studio-compose{display:block;border:1px solid #c9dbcf;border-radius:12px;background:#f6faf7;padding:14px;margin:10px 0 16px;max-width:100%}
+.studio-focus-mode #studio-compose{display:block;margin:10px 0 16px;max-width:100%}
 .studio-focus-mode #studio-compose-heading{display:block;margin-bottom:8px}
-.studio-compose-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}
+.studio-compose-row{display:flex;flex-wrap:wrap}
 .studio-compose-row label{flex:1 1 190px;min-width:0}
 .studio-compose-row select{display:block;width:100%;min-height:48px}
 .studio-compose-row button{flex:1 1 125px;min-height:48px;margin:0}
@@ -42,7 +38,7 @@ html.studio-focus-mode:has(input:focus,textarea:focus,select:focus) #studio-focu
 #studio-capability-directory>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;max-height:320px;overflow:auto}
 #studio-capability-directory>div button{margin:0;text-align:start;white-space:normal}
 .studio-focus-mode #guide,.studio-focus-mode #prepare{display:none}
-@media(max-width:480px){.studio-compose-row label{flex:1 1 100%}.studio-compose-row button{flex:1 1 125px}}
+@media(max-width:480px){.studio-compose-row label{flex:1 1 100%}}
 .music-fa{display:none}html[lang="fa"] .music-en{display:none}html[lang="fa"] .music-fa{display:initial}#music-card progress{accent-color:#185e48}#music-card pre{max-height:360px}
 :root {
   --studio-ink: #172e28;
@@ -244,7 +240,6 @@ section h2:focus, #studio-focus-tools-title:focus {outline: none;}
 }
 
 
-/* Unified Zen Chat — the legacy full workspace stays available on demand. */
 html.studio-focus-mode{
  --studio-ink:#edf4f0;--studio-muted:#a9b9b3;--studio-paper:#0c0e13;
  --studio-card:#151920;--studio-line:#343946;--studio-green:#51c5a4;
@@ -294,14 +289,14 @@ html.studio-focus-mode{
 #studio-install-card>summary{padding:9px 0;cursor:pointer}
 .studio-focus-mode #conversation-card>[data-t="temporary"],
 .studio-focus-mode #branch:not(:has(option+option)),
-.studio-focus-mode #messages:not(:has(.message)){display:none}
-.studio-focus-mode #messages{min-height:min(38vh,330px);max-height:min(52vh,650px);overflow:auto;scrollbar-color:#4d5561 transparent}
+.studio-focus-mode #messages:not(:has(.message)),
+.studio-focus-mode #studio-transcript:not(:has(.message:not([hidden]))){display:none}
+.studio-focus-mode #studio-transcript{min-height:min(38vh,330px);max-height:min(52vh,650px);overflow:auto;scrollbar-color:#4d5561 transparent}
 .studio-focus-mode .message{border:1px solid #333c49;background:#1b2029;color:#edf4f1;max-width:94%;border-radius:17px}
 .studio-focus-mode .message.assistant{background:#20302d;border-color:#35514a}
-.studio-focus-mode #message{border:1px solid #595369;border-radius:17px;background:#1a1e27;color:#f1f6f4;min-height:95px;resize:vertical}
+.studio-focus-mode #message{border:1px solid #595369;border-radius:17px;background:#1a1e27;color:#f1f6f4;min-height:82px;resize:vertical}
 .studio-focus-mode input:not([type="checkbox"]):not([type="radio"]),
 .studio-focus-mode textarea,.studio-focus-mode select{background:#1b2029;color:#edf4f1;border-color:#404650}
-.studio-focus-mode #studio-compose{background:#1d1e29;border:1px solid #48405d;padding:13px;border-radius:18px}
 #studio-compose details{margin-top:8px}
 #studio-compose #studio-compose-heading{display:list-item;font-size:.85rem;color:#c6baf1;cursor:pointer}
 .studio-focus-mode #studio-compose-send{background:#6555a4;color:#fff;border-color:#7464b4}
@@ -322,7 +317,7 @@ html.studio-focus-mode{
 @media(max-width:600px){
  .studio-focus-mode main{padding:8px 11px}
  .studio-focus-mode #conversation-card{padding:13px;border-radius:17px}
- .studio-focus-mode #messages{min-height:23vh;max-height:45vh}
+ .studio-focus-mode #studio-transcript{min-height:23vh;max-height:45vh}
  .studio-focus-mode .studio-compose-row button{flex:1 1 120px}
 }
 
@@ -331,8 +326,7 @@ html.studio-focus-mode{
  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
  clip-path:inset(50%);white-space:nowrap;border:0;
 }
-.studio-focus-mode #message{min-height:82px}
-.studio-focus-mode #studio-focus-onboarding{padding:12px 14px;border-radius:13px}
+.studio-focus-mode #studio-focus-onboarding{border-radius:13px}
 .studio-focus-mode #studio-focus-onboarding button{min-height:44px}
 .studio-focus-mode #nexus-zen-suggestions button{white-space:nowrap}
 
@@ -431,7 +425,7 @@ html.studio-focus-mode{
 .studio-focus-mode #conversation-card:has(#studio-focus-onboarding:not([hidden])) > .row:first-child {display:none;}
 .studio-focus-mode #studio-focus-onboarding {border:0;background:transparent;text-align:center;padding:clamp(22px,6vh,60px) 0 16px;}
 #studio-focus-onboarding h2 {margin:0;font-size:clamp(1.35rem,4vw,2rem);}
-.studio-focus-mode #studio-compose {background:transparent;border:0;padding:0;}
+.studio-focus-mode #studio-compose {background:transparent;border:0;padding:0;border-radius:18px;}
 #studio-compose > .studio-compose-row {align-items:center;justify-content:space-between;gap:10px;overflow:visible;}
 #studio-compose-actions {position:relative;margin:0;}
 #studio-compose-actions > summary {display:grid;place-items:center;list-style:none;width:44px;height:44px;border:1px solid var(--studio-line);border-radius:13px;font-size:1.55rem;line-height:1;cursor:pointer;}
@@ -456,7 +450,7 @@ html.studio-focus-mode{
 /* Live chat */
 #conversation-card[data-answering="true"] #request-review{display:none}
 #conversation-card[data-answering="true"] #message{opacity:.7}
-#studio-outgoing-turn .body,#model-stream-preview .body{max-height:28vh;overflow:auto}
+#studio-transcript:focus-visible{outline:2px solid #a68fe0;outline-offset:2px}
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
 #messages .chat-answer-more[open]{display:block;margin:6px 0}
@@ -506,8 +500,8 @@ html.studio-focus-mode{
 <button id="training-download" type="button" data-t="trainingDownload" hidden></button>
 </details><input id="restore-file" type="file" accept="application/json" hidden></section>
 </aside><div>
-<section class="card" id="conversation-card"><div class="row"><h2 data-t="conversation">Conversation</h2><button id="new-temporary-chat" type="button" class="secondary" data-t="isolatedChat"></button><button id="rename-thread" class="secondary" data-t="rename">Rename</button><button id="archive-thread" class="secondary" data-t="archiveChat">Archive / reopen</button><button id="delete-thread" class="secondary" data-t="deleteChat">Delete chat</button><button id="export-thread" class="secondary" data-t="exportChat">Export transcript</button><button id="export-thread-html" type="button" class="secondary" data-t="chatExportThread"></button><button id="export-thread-word" type="button" class="secondary" data-t="chatExportThreadWord"></button></div><p id="isolated-chat-note" class="help" data-t="isolatedChatNote" hidden></p><p class="help" data-t="temporary">Until you explicitly save, this session exists only in this tab. Closing it can lose your work.</p><select id="branch" aria-label="Conversation branch"></select><div id="messages" role="log" aria-live="polite"></div>
-<section id="model-stream-preview" class="message assistant" aria-labelledby="model-stream-title" hidden><strong id="model-stream-title" data-t="streamPreview">Answer in progress</strong><div id="model-stream-text" class="body" dir="auto"></div></section>
+<section class="card" id="conversation-card"><div class="row"><h2 id="studio-conversation-title" data-t="conversation">Conversation</h2><button id="new-temporary-chat" type="button" class="secondary" data-t="isolatedChat"></button><button id="rename-thread" class="secondary" data-t="rename">Rename</button><button id="archive-thread" class="secondary" data-t="archiveChat">Archive / reopen</button><button id="delete-thread" class="secondary" data-t="deleteChat">Delete chat</button><button id="export-thread" class="secondary" data-t="exportChat">Export transcript</button><button id="export-thread-html" type="button" class="secondary" data-t="chatExportThread"></button><button id="export-thread-word" type="button" class="secondary" data-t="chatExportThreadWord"></button></div><p id="isolated-chat-note" class="help" data-t="isolatedChatNote" hidden></p><p class="help" data-t="temporary">Until you explicitly save, this session exists only in this tab. Closing it can lose your work.</p><select id="branch" aria-label="Conversation branch"></select><div id="studio-transcript" role="region" aria-labelledby="studio-conversation-title" tabindex="0"><div id="messages" role="log" aria-live="polite"></div>
+<section id="model-stream-preview" class="message assistant" aria-labelledby="model-stream-title" hidden><strong id="model-stream-title" data-t="streamPreview">Answer in progress</strong><div id="model-stream-text" class="body" dir="auto"></div></section></div>
 <label for="message" data-t="message">Your message</label><textarea id="message" maxlength="12000" dir="auto" enterkeyhint="send"></textarea><label class="inline"><input id="study-mode" type="checkbox"><span data-t="studyMode">Study mode</span></label><p id="branch-notice" class="help"></p>
 <details id="chat-file-panel"><summary data-t="chatAttachments">Attach text files to this message</summary><p class="help" data-t="chatAttachmentsHelp"></p>
 <input id="chat-file" type="file" multiple accept=".txt,.md,.csv,.tsv,.json,.docx,.pptx,.xlsx" aria-label="Attach files for reviewed model context"><div id="chat-attachment-tray" class="row" aria-live="polite"></div>
@@ -2532,6 +2526,8 @@ root.NexusOfficeZip=Object.freeze({readDocx,readPptx,readXlsx,readXlsxAttachment
 const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSlot=new S.UndoSlot(),localePacks=new NexusLocales.Registry();
 let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,'en'),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let answerLanguage=NexusLocales.savedPreference('answer-language',NexusLocales.isAnswer,'auto');
+const parkedDrafts=new Map();
+const chatOptions=['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'];
 let chatAttachments=[],attachmentEpoch=0,attachmentLoading=false,trainingReview=null;
 const EN={subtitle:'An AI assistant built to support human judgment.',projects:'Projects',projectName:'New project name',createProject:'Create project',deleteProject:'Delete project',history:'Conversation history',search:'Search all conversations',showArchived:'Include archived',newChat:'New conversation',archive:'Private archive',archiveHelp:'Saving is explicit and encrypted in this browser. Keep an encrypted backup and its passphrase separately.',pass:'Passphrase: at least 12 characters',repeat:'Repeat for a new archive or backup',createVault:'Create archive',unlock:'Unlock',lock:'Lock & clear',save:'Save session',backup:'Encrypted backup',restore:'Open encrypted file',erase:'Erase archive',conversation:'Conversation',rename:'Rename',archiveChat:'Archive / reopen',deleteChat:'Delete chat',exportChat:'Export transcript',temporary:'Until you explicitly save, this session exists only in this tab. Closing it can lose your work.',message:'Your message',useMemory:"Include this project's reviewed memory",useSources:'Include relevant project source excerpts',guide:'Use local reflection guide',prepare:'Prepare model request',regenerate:'Prepare another answer',stop:'Stop',modelSettings:'Optional generative model connection',modelHelp:'An operator must configure a model gateway. A ChatGPT subscription is not an API credential. Provider keys stay on the gateway; only its access token is entered here, for this tab.',checkModel:'Check configured model',requestReview:'Exact context to send',consent:'Send this exact context to the configured provider once.',send:'Send to provider',profile:'Project assistant & memory',instructions:'Custom instructions (preferences, not authority)',memories:'Reviewed memory — one item per line, up to 30',applyProfile:'Apply project preferences',memoryHelp:'Nothing is learned automatically. Memory is isolated to this project and sent only when selected. Removing memory does not remove earlier transcript text.',sources:'Local source search',sourceHelp:'Select UTF-8 TXT, Markdown, CSV, TSV or JSON files together, up to 256 KiB each and 12 per project. A batch is added only if every file is valid. Excerpts are local lexical search results, not verified facts. Files are never executed.',sourceQuery:'Words to find in project sources',searchSources:'Search sources',canvas:'Versioned writing canvas',documentTitle:'Document title',newDocument:'New document',saveVersion:'Save new version',exportDocument:'Export Markdown',deleteDocument:'Delete document',loadVersion:'Load version into editor',canvasHelp:'Every saved version remains available, up to 30 per document. Text and code are edited as inert text and never executed.',boundary:'NEXUS assists judgment. It cannot make a human decision or take external actions from a conversation.',unsaved:'Temporary session / unsaved changes',saved:'Applied session saved as encrypted data. Unapplied form text is excluded.',failed:'Operation failed. Check input, capacity, passphrase or archive conflicts. Work has not been silently overwritten.',discard:'Replace or delete this work? Unsaved work and form text can be lost.',plain:'Export unencrypted text? It may include private information.',needApply:'Apply preferences / astrology profiles and save document versions before saving/exporting the session.',branching:'Your next message creates a new branch; the original remains available.',local:'Guide — not a generative model',human:'You',model:'Model draft',edit:'Edit into a new branch',toCanvas:'Copy to canvas',speak:'Read aloud (device voice)',empty:'Create a project, then choose New conversation.',noModel:'No model configured. Local guide remains available.',configured:'Configured model',apply:'Applied locally. Save explicitly to retain this change.'};
 Object.assign(EN,{languagePacks:'Interface language packs',languageHelp:'Up to eight complete translation packs can be kept in this tab. They contain labels only, not your projects.',languageTemplate:'Download English label template',gatewayOrigin:'Model gateway origin',gatewayAccess:'Gateway access token (not the provider API key)'});
@@ -2539,34 +2535,34 @@ const FA={subtitle:'دستیار هوش مصنوعی برای کمک به قضا
 Object.assign(FA,{languagePacks:'بسته‌های زبان رابط',languageHelp:'تا هشت بستهٔ ترجمهٔ کامل در همین برگه نگه داشته می‌شوند. فقط برچسب‌ها را شامل می‌شوند، نه پروژه‌هایت.',languageTemplate:'دانلود الگوی برچسب‌های انگلیسی',gatewayOrigin:'آدرس درگاه مدل',gatewayAccess:'توکن درگاه — کلید API ارائه‌دهنده نیست'});
 Object.assign(EN,{archiveDamaged:'The browser archive is damaged or unsupported. It was not replaced; your open session remains available for encrypted backup.'});
 Object.assign(FA,{archiveDamaged:'آرشیو مرورگر آسیب‌دیده یا ناسازگار است؛ جایگزین نشد. نشست باز برای تهیهٔ پشتیبان رمزگذاری‌شده در دسترس است.'});
-Object.assign(EN,{routeMismatch:'The gateway reply did not match the model or configuration you approved. Nothing was added to the conversation. Check the gateway and review the request again.'});
-Object.assign(FA,{routeMismatch:'پاسخ درگاه با مدل یا تنظیماتی که تأیید کرده‌اید مطابقت نداشت. چیزی به گفتگو اضافه نشد. اتصال درگاه را بررسی کنید و درخواست را دوباره بازبینی کنید.'});
 Object.assign(EN,{
- gatewayUnauthorized:'Gateway access denied (401/403). Check its token and permissions. Nothing was saved.',
- gatewayConfigurationChanged:'Gateway model changed (409). Check settings and review a fresh request. No answer was saved.',
- gatewayInvalidRequest:'Gateway rejected the request (415/422). Review the model, mode and context. No answer was saved.',
- gatewayBusy:'Gateway busy or local request budget exhausted (429). Check readiness; no automatic retry.',
- gatewayUnavailable:'Gateway or provider unavailable (503). Check its status; the attempt may have reached the provider.',
- gatewayUpstreamFailure:'Gateway/provider error (408/500/502/504). No answer saved; check usage before manually retrying.',
- gatewayRejected:'Gateway rejected the request. No answer was saved; check its status.',
- gatewayNetwork:'Gateway connection failed. Check URL, network and CORS. The attempt may have reached the server.',
- gatewayTimeout:'Model request timed out. No answer saved; check usage before manually retrying.',
- gatewayMalformedReply:'Incomplete or invalid model reply was not saved. Check gateway health before retrying.'
+ routeMismatch:'The reply did not match the model or configuration you approved. Nothing was added.',
+ gatewayUnauthorized:'Gateway access denied (401/403). Check token and permissions.',
+ gatewayConfigurationChanged:'Gateway model changed (409). Check model settings.',
+ gatewayInvalidRequest:'Gateway rejected the request (415/422). Check mode and context.',
+ gatewayBusy:'Gateway busy or local request budget exhausted (429). Check readiness.',
+ gatewayUnavailable:'Gateway or provider unavailable (503). Check usage before retrying.',
+ gatewayUpstreamFailure:'Gateway/provider error (408/500/502/504). Check usage before retrying.',
+ gatewayRejected:'Gateway rejected the request. Check its status.',
+ gatewayNetwork:'Gateway connection failed. Check your connection and usage.',
+ gatewayTimeout:'Model request timed out. Check usage before retrying.',
+ gatewayMalformedReply:'Incomplete or invalid model reply. Check gateway health.'
 });
 Object.assign(FA,{
- gatewayUnauthorized:'دسترسی به درگاه رد شد (401/403). توکن و مجوز را بررسی کنید. چیزی ذخیره نشد.',
- gatewayConfigurationChanged:'مدل درگاه تغییر کرد (409). تنظیمات را بررسی و درخواست تازه‌ای را تأیید کنید. پاسخی ذخیره نشد.',
- gatewayInvalidRequest:'درگاه درخواست را نپذیرفت (415/422). مدل، حالت و زمینه را بررسی کنید. پاسخی ذخیره نشد.',
- gatewayBusy:'درگاه مشغول یا سهمیهٔ محلی تمام است (429). وضعیت را بررسی کنید؛ تکرار خودکار انجام نشد.',
- gatewayUnavailable:'درگاه یا ارائه‌دهنده در دسترس نیست (503). وضعیت را بررسی کنید؛ شاید درخواست به ارائه‌دهنده رسیده باشد.',
- gatewayUpstreamFailure:'خطای درگاه یا مدل (408/500/502/504). پاسخی ذخیره نشد؛ پیش از تکرار دستی، مصرف را بررسی کنید.',
- gatewayRejected:'درگاه درخواست را نپذیرفت. پاسخی ذخیره نشد؛ وضعیت درگاه را بررسی کنید.',
- gatewayNetwork:'اتصال درگاه برقرار نشد. نشانی، شبکه و CORS را بررسی کنید؛ شاید درخواست به سرور رسیده باشد.',
- gatewayTimeout:'مهلت پاسخ مدل تمام شد. پاسخی ذخیره نشد؛ پیش از تلاش مجدد، مصرف را بررسی کنید.',
- gatewayMalformedReply:'پاسخ مدل ناقص یا نامعتبر بود و ذخیره نشد. پیش از تکرار، وضعیت درگاه را بررسی کنید.'
+ routeMismatch:'پاسخ با مدل یا تنظیمات تأییدشده مطابقت نداشت. چیزی به گفتگو اضافه نشد.',
+ gatewayUnauthorized:'دسترسی به درگاه رد شد (401/403). توکن و مجوز را بررسی کن.',
+ gatewayConfigurationChanged:'مدل درگاه تغییر کرد (409). تنظیمات مدل را بررسی کن.',
+ gatewayInvalidRequest:'درگاه درخواست را نپذیرفت (415/422). حالت مدل و متن ارسالی را بررسی کن.',
+ gatewayBusy:'درگاه مشغول است یا سهمیهٔ محلی تمام شده (429). وضعیت را بررسی کن.',
+ gatewayUnavailable:'درگاه یا مدل در دسترس نیست (503). پیش از تلاش دوباره، مصرف را بررسی کن.',
+ gatewayUpstreamFailure:'خطای درگاه یا مدل (408/500/502/504). مصرف را بررسی کن.',
+ gatewayRejected:'درگاه درخواست را نپذیرفت. وضعیت درگاه را بررسی کن.',
+ gatewayNetwork:'اتصال درگاه برقرار نشد. اتصال و مصرف را بررسی کن.',
+ gatewayTimeout:'مهلت پاسخ تمام شد. پیش از تلاش دوباره، مصرف را بررسی کن.',
+ gatewayMalformedReply:'پاسخ مدل ناقص یا نامعتبر است. وضعیت درگاه را بررسی کن.'
 });
-Object.assign(EN,{chatAttachments:'Attach files to this message',chatAttachmentsHelp:'Up to four files. Text formats are limited to 128 KiB per file. Word and PowerPoint are limited to 2 MiB. For Excel (.xlsx), use up to 1 MiB and a visible first worksheet with column headers and values. Formulas are refused. Only short, clearly marked excerpts enter the exact reviewed model request. This is not image/PDF understanding. The original files are not stored in chat or archive; filenames are retained with your turn. Nothing is sent until you explicitly approve the model request.',chatAttachedDocument:'Include latest saved writing document as a temporary excerpt',chatClearAttachments:'Clear attachments',chatNoFiles:'No text files attached',chatAttachmentAdded:'Local files added to next reviewed model request.',chatAttachmentInvalid:'Could not read text files; check size, format and capacity.',chatAttachmentRequiresModel:'Attached file excerpts require a configured model request; the local guide cannot read them.',chatAttachedUsed:'One-turn excerpts supplied (not verified):',chatRegenRequiresFiles:'A response grounded in temporary files cannot be regenerated from the filenames alone. Edit the user message to a new branch and attach the files again.',chatFilesNotSaved:'Files are held only in this tab and their bytes are never saved to the chat archive.'});
-Object.assign(FA,{chatAttachments:'پیوست فایل برای همین پیام',chatAttachmentsHelp:'حداکثر چهار فایل. سقف هر فایل متنی ۱۲۸ کیبی‌بایت است. فایل‌های Word و PowerPoint تا ۲ مِبی‌بایت پذیرفته می‌شوند. برای Excel، سقف ۱ میبی‌بایت است و برگهٔ اول باید نمایان و دارای عنوان ستون و داده باشد. فرمول پذیرفته نمی‌شود. فقط گزیده‌های کوتاه و مشخص وارد درخواست مدل پس از بازبینی می‌شوند. تصویر و PDF تحلیل نمی‌شوند. محتوای فایل‌ها در تاریخچه یا آرشیو ذخیره نمی‌شود؛ فقط نامشان کنار پیام می‌ماند. تا تأیید صریح شما چیزی فرستاده نمی‌شود.',chatAttachedDocument:'افزودن گزیده‌ای از آخرین نسخهٔ ذخیره‌شدهٔ سند',chatClearAttachments:'پاک‌کردن پیوست‌ها',chatNoFiles:'فایل متنی پیوست نشده است',chatAttachmentAdded:'فایل‌های محلی به درخواست بعدی اضافه شدند؛ قبل از ارسال بازبینی می‌شوند.',chatAttachmentInvalid:'خواندن فایل‌های متنی انجام نشد؛ اندازه، قالب یا ظرفیت را بررسی کن.',chatAttachmentRequiresModel:'گزیدهٔ فایل‌ها فقط در درخواست مدل پیکربندی‌شده استفاده می‌شود؛ راهنمای محلی فایل را نمی‌خواند.',chatAttachedUsed:'گزیده‌های موقت ارائه‌شده (تأییدنشده):',chatRegenRequiresFiles:'پاسخ مبتنی بر فایل موقت را نمی‌توان فقط از نام فایل بازتولید کرد. پیام را در شاخهٔ تازه ویرایش کن و فایل‌ها را دوباره اضافه کن.',chatFilesNotSaved:'محتوای فایل‌ها فقط در همین برگه است و در آرشیو گفتگو ذخیره نمی‌شود.'});
+Object.assign(EN,{chatAttachments:'Attach files to this message',chatAttachmentsHelp:'Up to four files: text ≤128 KiB, Word/PowerPoint ≤2 MiB, Excel ≤1 MiB. Excel needs a visible first sheet with headers and values, without formulas. Review excerpts before sending. Only filenames stay in chat and archive.',chatAttachedDocument:'Include latest saved writing document as a temporary excerpt',chatClearAttachments:'Clear attachments',chatNoFiles:'No text files attached',chatAttachmentAdded:'Local files added to next reviewed model request.',chatAttachmentInvalid:'Could not read text files; check size, format and capacity.',chatAttachmentRequiresModel:'Attached file excerpts require a configured model request; the local guide cannot read them.',chatAttachedUsed:'One-turn excerpts supplied (not verified):',chatRegenRequiresFiles:'To regenerate with files, edit the original message and attach the files again.',chatFilesNotSaved:'Files are held only in this tab and their bytes are never saved to the chat archive.'});
+Object.assign(FA,{chatAttachments:'پیوست فایل برای همین پیام',chatAttachmentsHelp:'تا چهار فایل. سقف فایل متنی ۱۲۸ کیبی‌بایت، Word و PowerPoint دو میبی‌بایت و Excel یک میبی‌بایت است. برگهٔ اول Excel باید نمایان و دارای سرستون و دادهٔ بدون فرمول باشد. گزیده‌ها را قبل از ارسال بازبینی کن. فقط نام فایل در چت و آرشیو می‌ماند.',chatAttachedDocument:'افزودن گزیده‌ای از آخرین نسخهٔ ذخیره‌شدهٔ سند',chatClearAttachments:'پاک‌کردن پیوست‌ها',chatNoFiles:'فایل متنی پیوست نشده است',chatAttachmentAdded:'فایل‌های محلی به درخواست بعدی اضافه شدند؛ قبل از ارسال بازبینی می‌شوند.',chatAttachmentInvalid:'خواندن فایل‌های متنی انجام نشد؛ اندازه، قالب یا ظرفیت را بررسی کن.',chatAttachmentRequiresModel:'گزیدهٔ فایل‌ها فقط در درخواست مدل پیکربندی‌شده استفاده می‌شود؛ راهنمای محلی فایل را نمی‌خواند.',chatAttachedUsed:'گزیده‌های موقت ارائه‌شده (تأییدنشده):',chatRegenRequiresFiles:'برای پاسخ دوباره با پیوست، پیام اصلی را ویرایش کن و فایل‌ها را دوباره اضافه کن.',chatFilesNotSaved:'محتوای فایل‌ها فقط در همین برگه است و در آرشیو گفتگو ذخیره نمی‌شود.'});
 Object.assign(EN,{
  storageCenter:'Storage & unsaved work',storageHelp:'Only applied conversations, projects and document versions enter an explicitly saved encrypted browser archive. Draft text, temporary tool work and Music/Orchestra output remain in this tab. Export audio and keep an encrypted backup separately.',
  storageArchive:'Projects and applied conversations',storageChat:'Unsent chat and attachments',storageWriting:'Writing and preferences',storageMedia:'Music and original vocals',
@@ -2743,7 +2739,7 @@ function hasToolWork(){
 // It deliberately exposes flags only, never prompt text, original vocal bytes or keys.
 function storageSnapshot(){
  const drafts=Object.freeze({
-  chat:hasChatDraft()||Boolean(pending),
+  chat:hasChatDraft()||parkedDrafts.size>0||Boolean(pending),
   writing:Boolean(editorDirty),
   preferences:Boolean(profileDirty||window.NexusAstrologyUI?.hasDraft?.()===true),
   tools:hasToolWork(),
@@ -2781,6 +2777,7 @@ function toolLifecycle(phase){
   catch{complete=false} // Continue clearing independent tools even if one fails.
  }
  if(phase==='private'){
+  parkedDrafts.clear();
   $('study-mode').checked=false;
   $('auto-speak').checked=false;
   $('training-opt-in').checked=false;clearTrainingReview();
@@ -2799,7 +2796,27 @@ outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoi
 $('model-stream-preview').before(outgoingTurn);
 const inlineNotice=el('p','');inlineNotice.id='studio-answer-notice';inlineNotice.className='help';
 inlineNotice.hidden=true;inlineNotice.setAttribute('role','status');
-$('model-stream-preview').after(inlineNotice);
+const recoverAnswer=el('button','');
+recoverAnswer.id='studio-answer-recover';recoverAnswer.type='button';recoverAnswer.className='secondary';
+recoverAnswer.hidden=true;
+const transcript=$('studio-transcript');
+transcript.after(inlineNotice,recoverAnswer);
+const reconnectReasons=['gatewayUnauthorized','gatewayConfigurationChanged','routeMismatch'];
+const retryReasons=['cancelled','gatewayNetwork','gatewayTimeout','gatewayUnavailable',
+ 'gatewayUpstreamFailure','gatewayMalformedReply'];
+recoverAnswer.onclick=()=>{
+ if(!answerNotice||recoverAnswer.hidden||busy||attachmentLoading)return;
+ if(reconnectReasons.includes(answerNotice.reason)){$('studio-compose-config').click();return}
+ prepare(answerNotice.regenerate);
+ if(pending){
+  const heading=$('request-review').querySelector('h3');
+  heading.tabIndex=-1;heading.focus();
+ }
+};
+function nearTranscriptEnd(){
+ return transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop<=32;
+}
+function scrollTranscriptToEnd(){transcript.scrollTop=transcript.scrollHeight}
 function refreshAnswerNotice(){
  const active=Boolean(activeAnswer);
  $('conversation-card').dataset.answering=String(active);
@@ -2807,10 +2824,15 @@ function refreshAnswerNotice(){
  outgoingTurn.hidden=!active||!activeAnswer.newMessage;
  outgoingLabel.textContent=t('human');
  outgoingBody.textContent=active?activeAnswer.text:'';
- inlineNotice.hidden=!answerNotice;
- inlineNotice.textContent=!answerNotice?'':(answerNotice==='cancelled'?
-  NexusLocales.label(language,'Stopped. Your message is still available to send again.','پاسخ متوقف شد. پیامت برای ارسال دوباره باقی مانده است.'):
-  t(answerNotice)+' '+NexusLocales.label(language,'Your draft is retained. Retry manually if appropriate.','پیش‌نویس پیام حفظ شده است. در صورت نیاز دوباره ارسال کن.'));
+ const reason=answerNotice?.reason;
+ inlineNotice.hidden=!reason;
+ inlineNotice.textContent=!reason?'':reason==='cancelled'?
+  NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
+ const reconnect=reconnectReasons.includes(reason);
+ recoverAnswer.hidden=!reconnect&&!retryReasons.includes(reason);
+ recoverAnswer.disabled=busy||attachmentLoading;
+ recoverAnswer.textContent=reconnect?NexusLocales.label(language,'Model settings','تنظیمات مدل'):
+  NexusLocales.label(language,'Review and retry','بازبینی و تلاش دوباره');
 }
 function showAnswerProgress(request){
  const last=S.path(request.thread).at(-1);
@@ -2819,10 +2841,11 @@ function showAnswerProgress(request){
  $('model-stream-text').textContent=NexusLocales.label(language,'Waiting for the answer…','در انتظار پاسخ…');
  $('model-stream-preview').hidden=false;
  refreshAnswerNotice();
- requestAnimationFrame(()=>{if(activeAnswer)$('model-stream-preview').scrollIntoView({block:'nearest'})});
+ scrollTranscriptToEnd();
 }
 function finishAnswerProgress(notice=null){
- activeAnswer=null;answerNotice=notice;
+ answerNotice=notice?{reason:notice,regenerate:activeAnswer?.newMessage===false}:null;
+ activeAnswer=null;
  outgoingTurn.hidden=true;outgoingBody.textContent='';
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
  refreshAnswerNotice();
@@ -2900,7 +2923,7 @@ function clearModelReview(){
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
 }
 function stop({refresh=true}={}){
- if(activeAnswer)finishAnswerProgress('cancelled');
+ if(activeAnswer){directChatGrant=null;finishAnswerProgress('cancelled')}
  languageImport++;toolLifecycle('cancel');revision++;controller?.abort();controller=null;busy=false;
  clearModelReview();window.NexusSpeechPlayback?.stop();if(refresh)controls();
 }
@@ -2931,7 +2954,7 @@ function controls(){
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
  $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
-function mutate(fn,{undoable=false,afterCommit}={}){
+function mutate(fn,{undoable=false,afterCommit,transcriptTop}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
  try{
@@ -2942,14 +2965,13 @@ function mutate(fn,{undoable=false,afterCommit}={}){
  }catch{status('failed');return false}
  dirty=true;
  afterCommit?.();
- stop({refresh:false});render();status('apply');return true;
+ stop({refresh:false});render({transcriptTop});status('apply');return true;
 }
 function projectIn(v){return v.projects.find(x=>x.id===projectId)}
 function option(value,label){const o=el('option',label);o.value=value;return o}
 function stageMemoryNote(note,remove=false,replacement=null){
  if(busy||!p()||chat()?.temporary||chat()?.isolated||chat()?.archived||profileDirty||
-    branchBase!==undefined||attachmentLoading||chatAttachments.length||$('attach-document').checked||
-    window.NexusStudioVision?.hasTransientWork?.()===true||
+    branchBase!==undefined||hasChatMaterials()||
     typeof note!=='string'||!note.trim()||note.length>500||/[\r\n]/.test(note)||
     typeof remove!=='boolean'||(replacement!==null&&(remove||typeof replacement!=='string'||!replacement.trim()||replacement.length>500||/[\r\n]/.test(replacement)))||(!remove&&replacement===null&&p().memories.length>=30)||p().memories.some(m=>/[\r\n]/.test(m))||
     $('memories').value!==p().memories.join('\n')||$('instructions').value!==p().instructions)return false;
@@ -3023,11 +3045,12 @@ function renderMessage(n){
  }
  return item;
 }
-function render(){
+function render({transcriptTop}={}){
  $('projects').replaceChildren(...data.projects.map(x=>option(x.id,x.title)));$('projects').value=projectId||'';
  $('history').replaceChildren();
  for(const h of S.search(data,$('search').value,$('archived').checked)){
   const b=el('button',h.project_title+' · '+h.title+(h.archived?' ◇':''));
+  if(hasParkedDraft(h.project,h.thread))b.title=NexusLocales.label(language,'Unsent draft','پیش‌نویس ارسال‌نشده');
   b.className=h.project===projectId&&h.thread===threadId?'active':'secondary';
   b.disabled=busy;b.onclick=()=>openHistoryThread(h);$('history').append(b);
  }
@@ -3036,15 +3059,34 @@ function render(){
  const chatView=[projectId,threadId,c?.head].join(':');
  if(chatView!==lastChatView){
   lastChatView=chatView;
-  requestAnimationFrame(()=>{const messages=$('messages');messages.scrollTop=messages.scrollHeight});
+  if(transcriptTop!==undefined)transcript.scrollTop=transcriptTop;
+  else requestAnimationFrame(()=>{if(lastChatView===chatView)scrollTranscriptToEnd()});
  }
  const parents=new Set(c?.nodes.map(n=>n.parent));const leaves=c?.nodes.filter(n=>!parents.has(n.id))||[];$('branch').replaceChildren(...leaves.map((n,i)=>option(n.id,(i+1)+' · '+n.text.slice(0,60))));$('branch').value=c?.head||'';
  $('source-list').replaceChildren();for(const s of p()?.sources||[]){const row=el('div',s.name+' · '+s.text.length);const b=el('button','×');b.disabled=busy;b.setAttribute('aria-label',language==='fa'?'حذف منبع':'Remove source');b.onclick=()=>mutate(v=>{const q=projectIn(v);q.sources=q.sources.filter(x=>x.id!==s.id)},{undoable:true});row.append(b);$('source-list').append(row)}
  $('documents').replaceChildren(...(p()?.documents||[]).map(d=>option(d.id,d.title)));$('documents').value=documentId||'';window.NexusLabUI?.render();window.NexusAstrologyUI?.render();window.NexusQualityUI?.render();renderChatAttachments();controls();
 }
-function hasChatDraft(){return Boolean($('message').value||attachmentLoading||chatAttachments.length||$('attach-document').checked||window.NexusStudioVision?.hasTransientWork?.()===true)}
+function hasChatMaterials(){
+ return attachmentLoading||chatAttachments.length>0||$('attach-document').checked||
+  window.NexusStudioVision?.hasTransientWork?.()===true;
+}
+function hasChatDraft(){return Boolean($('message').value)||hasChatMaterials()}
+function canParkDraft(){
+ const thread=chat();
+ return thread&&!thread.isolated&&!thread.archived&&branchBase===undefined&&
+  !hasChatMaterials()&&!chatOptions.some(id=>$(id).checked);
+}
+function maySwitchChat(){return canParkDraft()||mayReplaceChat()}
+function switchChat(id){
+ const text=$('message').value;
+ if(text&&canParkDraft())parkedDrafts.set(threadId,text);
+ resetConversation(id);
+ $('message').value=parkedDrafts.get(id)||'';
+ parkedDrafts.delete(id);
+ clearModelReview();
+}
 function mayReplaceChat(){return !hasChatDraft()||confirm(t('discard'))}
-function mayReplace(){return (!forms()&&!hasChatDraft()&&!hasToolWork())||confirm(t('discard'))}
+function mayReplace(){return (!forms()&&!hasChatDraft()&&!parkedDrafts.size&&!hasToolWork())||confirm(t('discard'))}
 function clearChatDraft(){
  clearChatAttachments();$('message').value='';branchBase=undefined;$('branch-notice').textContent='';
 }
@@ -3059,9 +3101,10 @@ function resetConversation(id){
  // Only first-chat setup may preserve a selected image when there is no prior thread.
  if(threadId!==null&&threadId!==id)window.NexusStudioVision?.clear?.();
  threadId=id;clearChatDraft();
- for(const key of ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode','auto-speak'])$(key).checked=false;
+ for(const key of [...chatOptions,'auto-speak'])$(key).checked=false;
 }
 function resetProject(id){
+ parkedDrafts.clear();
  toolLifecycle('project');
  projectId=id;selectDocument(p()?.documents[0]?.id||null);
  resetConversation(p()?.threads.find(x=>!x.archived&&!x.isolated)?.id||null);
@@ -3071,9 +3114,8 @@ function selectProject(id){resetProject(id);stop({refresh:false})}
 function openHistoryThread(entry){
  if(busy)return;
  if(entry.project===projectId){
-  if(entry.thread===threadId||!mayReplaceChat())return;
-  resetConversation(entry.thread);
-  clearModelReview();
+  if(entry.thread===threadId||!maySwitchChat())return;
+  switchChat(entry.thread);
  }else{
   if(!mayReplace())return;
   selectProject(entry.project);threadId=entry.thread;
@@ -3115,12 +3157,12 @@ function newThread(isolated=false){
 }
 function startConversation(fresh=false,{isolated=false}={}){
  if(busy)return false;
- if(isolated&&(attachmentLoading||chatAttachments.length||$('attach-document').checked||window.NexusStudioVision?.hasTransientWork?.()===true)){status('temporaryAttachments');return false;}
+ if(isolated&&hasChatMaterials()){status('temporaryAttachments');return false;}
  const current=chat();
  if(current&&!current.archived&&!isolated){
   if(!fresh)return true;
   const before=threadId;
-  $('new-thread').click(); // Existing draft-discard confirmation remains authoritative.
+  $('new-thread').click();
   return Boolean(chat()&&threadId!==before);
  }
  const draft=isolated?'':$('message').value;
@@ -3152,8 +3194,8 @@ function startConversation(fresh=false,{isolated=false}={}){
 }
 function noForms(){if(forms()||hasChatDraft()){status('needApply');return false}return true}
 function candidate(regenerate=false,materials=[]){const c=chat();if(!c||!p()||c.archived)throw Error('select-chat');if(regenerate){const path=S.path(c),last=path.at(-1);if(last?.role!=='assistant')throw Error('no-answer');if(path.at(-2)?.attached_files?.length)throw Error('reattach-required');return {...S.copy(c),head:last.parent}}return S.append(c,'user',$('message').value.trim(),'human',branchBase===undefined?c.head:branchBase,materials.map(x=>x.name))}
-function installThread(next){
- const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft});
+function installThread(next,transcriptTop){
+ const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft,transcriptTop});
  if(installed&&$('auto-speak').checked&&!document.hidden){
   const reply=$('messages').lastElementChild;
   const trigger=reply?.querySelector('[data-chat-speak]');
@@ -3247,9 +3289,9 @@ $('new-temporary-chat').onclick=()=>{
  if(mayReplaceChat()&&startConversation(true,{isolated:true}))$('message').focus();
 };
 $('new-thread').onclick=()=>{
- if(!p()||!mayReplaceChat())return;
+ if(!p()||!maySwitchChat())return;
  const c=newThread();
- mutate(v=>projectIn(v).threads.push(c),{afterCommit:()=>resetConversation(c.id)});
+ mutate(v=>projectIn(v).threads.push(c),{afterCommit:()=>switchChat(c.id)});
 };
 $('rename-thread').onclick=()=>{if(!chat())return;const name=prompt(t('rename'),chat().title);if(name?.trim())mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).title=name.trim())};
 $('archive-thread').onclick=()=>{if(!chat())return;directChatGrant=null;finishAnswerProgress();mutate(v=>{const c=projectIn(v).threads.find(x=>x.id===threadId);c.archived=!c.archived})};
@@ -3355,11 +3397,11 @@ $('send-model').onclick=async()=>{
     body:JSON.stringify(request.body),signal:abort.signal});
    out=request.stream?await streamedAnswer(response,delta=>{
     if(!current())return;
-    const preview=$('model-stream-preview');
+    const follow=nearTranscriptEnd();
     const body=$('model-stream-text');
     if(!activeAnswer?.receivedDelta){body.textContent='';if(activeAnswer)activeAnswer.receivedDelta=true}
     body.append(delta);
-    if(preview.hidden){preview.hidden=false;preview.scrollIntoView({block:'nearest'})}
+    if(follow)scrollTranscriptToEnd();
    }):await boundedJson(response);
   }
   if(timedOut)throw Error('gateway-timeout');
@@ -3380,11 +3422,12 @@ $('send-model').onclick=async()=>{
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
   // Validate before committing.
   const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
+  const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
-  const installed=installThread(next);
+  const installed=installThread(next,transcriptTop);
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
- }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);finishAnswerProgress(reason);status(reason)}}
+ }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);directChatGrant=null;finishAnswerProgress(reason);status(reason)}}
  finally{clearTimeout(timer);if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}}
 };
 function validatedModelChoices(out){
@@ -3567,6 +3610,8 @@ $('training-download').onclick=()=>{
 $('save').onclick=()=>{
  if(!noForms())return;
  const now=Date.now(),snapshot=S.retainHistory(data,{now,inSession:true});
+ const kept=snapshot.projects.find(q=>q.id===projectId)?.threads;
+ if([...parkedDrafts.keys()].some(id=>!kept?.some(c=>c.id===id)))return status('needApply');
  operation(async(rev,abort)=>{
   await vault.save(snapshot,{signal:abort.signal,now});if(rev!==revision)return;
   if(JSON.stringify(data)!==JSON.stringify(snapshot)){
@@ -3666,7 +3711,8 @@ function selectModelSlot(slot){
  $('model-status').textContent=t('configured')+': '+choice.model+' · '+choice.provider_host;
  controls();return true;
 }
-window.NexusStudioUI=Object.freeze({schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){
@@ -4238,6 +4284,7 @@ function render(){
    b.removeAttribute('id');b.className='nexus-zen-chat-result';
    const detail=document.createElement('small');
    detail.textContent=project.title+(thread.archived?' · '+tr('Archived','آرشیوشده'):'');
+   if(window.NexusStudioUI?.hasParkedDraft?.(project.id,thread.id))detail.textContent+=' · '+tr('Draft','پیش‌نویس');
    b.append(detail);
    const selection=window.NexusStudioUI?.selection?.();
    b.setAttribute('aria-current',thread.id===selection?.threadId&&project.id===selection?.projectId?'page':'false');
@@ -4865,9 +4912,9 @@ function refresh(){
   words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
         'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
  storage.textContent=state.vaultUnlocked?
-  state.dirty||state.unsavedForms||pendingDraft?
-   words('Work is not fully saved. Finish or clear draft fields, then save explicitly.',
-         'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها را تکمیل یا پاک کن و سپس صریحاً ذخیره کن.'):
+  state.lossRisk?
+   words('Work is not fully saved. Drafts stay in this tab.',
+         'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها در همین برگه می‌مانند.'):
    words('Encrypted archive unlocked. Use Save to retain changes; keep a separate encrypted backup.',
          'آرشیو رمزگذاری‌شده باز است. برای نگهداری تغییرات ذخیره کن و پشتیبان رمزگذاری‌شدهٔ جدا داشته باش.'):
   words('No encrypted archive is unlocked. This work can be lost if the tab closes.',

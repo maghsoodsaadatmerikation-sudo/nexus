@@ -277,6 +277,7 @@ function render(){
    b.removeAttribute('id');b.className='nexus-zen-chat-result';
    const detail=document.createElement('small');
    detail.textContent=project.title+(thread.archived?' · '+tr('Archived','آرشیوشده'):'');
+   if(window.NexusStudioUI?.hasParkedDraft?.(project.id,thread.id))detail.textContent+=' · '+tr('Draft','پیش‌نویس');
    b.append(detail);
    const selection=window.NexusStudioUI?.selection?.();
    b.setAttribute('aria-current',thread.id===selection?.threadId&&project.id===selection?.projectId?'page':'false');

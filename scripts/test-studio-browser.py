@@ -443,6 +443,28 @@ window.addEventListener('load',async()=>{
   assert($('documents').value===canvasId&&$('editor').value==='Preserve the current canvas draft'&&
    $('task-plan').value==='Preserve the project task draft'&&$('source-results').textContent.includes('notes.txt:1'),
    'same-project-chat-switch-keeps-canvas-tools-and-search-results');
+  confirmations=0;window.confirm=()=>{confirmations++;return false};
+  const plainDraft='  Keep this plain draft\nSecond line  ',draftSelection=NexusStudioUI.selection();
+  const draftSnapshot=JSON.stringify(snapshot()),draftCalls=network;
+  fill('message',plainDraft);$('prepare').click();
+  assert(!$('request-review').hidden,'plain-draft-had-a-pending-review-before-switch');
+  historyButton(EN.newChat).click();
+  assert(!$('message').value&&$('request-review').hidden&&!$('request-context').textContent&&confirmations===0&&
+   NexusStudioUI.storageStatus().drafts.chat&&NexusStudioUI.hasParkedDraft(draftSelection.projectId,draftSelection.threadId),
+   'same-project-switch-keeps-plain-draft-without-preserving-approval');
+  $('nexus-zen-menu').click();
+  assert(!$('nexus-zen-drawer').hidden&&[...$('nexus-zen-history').children].some(
+   entry=>entry.textContent.includes('Renamed conversation')&&entry.querySelector('small')?.textContent.endsWith(' · Draft')),
+   'chat-drawer-marks-the-thread-with-an-unsent-draft');
+  $('nexus-zen-close').click();
+  fill('message','Draft in the other chat');
+  historyButton('Renamed conversation').click();
+  assert($('message').value===plainDraft&&$('request-review').hidden&&network===draftCalls,
+   'returning-restores-the-exact-draft-without-sending');
+  fill('message','');historyButton(EN.newChat).click();
+  assert($('message').value==='Draft in the other chat'&&confirmations===0&&JSON.stringify(snapshot())===draftSnapshot,
+   'each-chat-gets-its-own-unarchived-draft');
+  fill('message','');historyButton('Renamed conversation').click();
   fill('instructions','Preserve unapplied project preferences');
   confirmations=0;window.confirm=()=>{confirmations++;return false};
   historyButton(EN.newChat).click();historyButton('Renamed conversation').click();
@@ -452,9 +474,20 @@ window.addEventListener('load',async()=>{
   fill('passphrase','long private password 123');fill('repeat-passphrase','long private password 123');$('create-vault').click();await wait(()=>!$('save').disabled);$('save').click();await wait(()=>$('status').textContent.includes('session saved'));
   const store=new NexusStudio.IndexedStore(),raw=await store.read();assert(raw&&!raw.includes('PRIVATE PROJECT')&&!raw.includes('REVIEWED SECRET MEMORY'),'indexeddb-contains-ciphertext-only');assert(!raw.includes('TRANSIENT ACCESS TOKEN'),'credentials-not-in-encrypted-state');
   fill('editor','UNSAVED CANVAS');fill('instructions','CHANGED PREFERENCE');$('apply-profile').click();$('save').click();assert($('status').textContent.includes('save document versions'),'profile-apply-does-not-hide-canvas-draft');$('save-version').click();$('save').click();await wait(()=>$('status').textContent.includes('session saved'));
+  const draftToClear=NexusStudioUI.selection();
+  fill('message','Do not retain this draft after locking');historyButton(EN.newChat).click();
+  assert(!$('message').value&&NexusStudioUI.hasParkedDraft(draftToClear.projectId,draftToClear.threadId),
+   'locking-test-starts-with-a-draft-in-another-chat');
+  $('save').click();await wait(()=>!NexusStudioUI.uiStatus().busy);
+  const decrypted=await NexusStudio.decrypt(await store.read(),'long private password 123');
+  assert($('status').textContent.includes('session saved')&&NexusStudioUI.storageStatus().drafts.chat&&
+   !JSON.stringify(decrypted.data).includes('Do not retain this draft after locking'),
+   'saving-applied-conversations-keeps-parked-drafts-outside-the-archive');
   const projectId=current().id;$('lock').click();assert(snapshot().projects.length===0&&$('gateway-token').value===''&&$('editor').value==='','lock-clears-working-data-and-credential');
   fill('passphrase','wrong password 123');$('unlock').click();await wait(()=>$('status').textContent.includes('Operation failed'));assert(snapshot().projects.length===0,'wrong-password-does-not-open');
   fill('passphrase','long private password 123');$('unlock').click();await wait(()=>snapshot().projects.length===1);assert(current().id===projectId&&current().documents[0].versions.at(-1).text==='UNSAVED CANVAS','encrypted-reopen-restores-chats-memory-and-canvas');
+  assert(!NexusStudioUI.hasParkedDraft(draftToClear.projectId,draftToClear.threadId)&&!$('message').value,
+   'locking-and-reopening-do-not-restore-unsent-drafts');
   const unchangedDraftState=JSON.stringify(snapshot());fill('message','UNSENT PRIVATE DRAFT');fill('passphrase','long private password 123');window.confirm=()=>false;$('unlock').click();await sleep(30);assert($('message').value==='UNSENT PRIVATE DRAFT'&&JSON.stringify(snapshot())===unchangedDraftState&&$('passphrase').value==='long private password 123','unlock-requires-confirmation-for-unsent-draft');window.confirm=()=>true;fill('message','');fill('passphrase','');
   const oldId=current().id;fill('project-title','SECOND PROJECT');$('new-project').click();$('new-thread').click();assert(current().id!==oldId&&current().memories.length===0&&!$('use-memory').checked,'new-project-isolates-memory-and-context');
   fill('task-plan','Second project only');
@@ -474,7 +507,7 @@ window.addEventListener('load',async()=>{
   await wait(()=>document.documentElement.lang==='es');assert($('conversation-card').textContent.includes('Conversación'),'complete-local-language-pack');assert(JSON.stringify(snapshot())===unchanged,'language-import-does-not-touch-projects');
   const nativeBuffer=File.prototype.arrayBuffer;let rejectFile;File.prototype.arrayBuffer=()=>new Promise((_,reject)=>rejectFile=reject);const pendingFile=new DataTransfer();pendingFile.items.add(new File(['pending'],'late.txt'));$('source-file').files=pendingFile.files;$('source-file').dispatchEvent(new Event('change'));await wait(()=>rejectFile);$('lock').click();const lockedFileStatus=$('status').textContent;rejectFile(Error('late file failure'));await sleep(40);File.prototype.arrayBuffer=nativeBuffer;assert($('status').textContent===lockedFileStatus&&snapshot().projects.length===0,'late-file-failure-cannot-change-locked-session-status');
   let rejectStatus;window.fetch=()=>new Promise((_,reject)=>rejectStatus=reject);$('check-model').click();await wait(()=>rejectStatus);$('lock').click();const lockedStatus=$('status').textContent;rejectStatus(Error('late network failure'));await sleep(40);assert($('status').textContent===lockedStatus&&snapshot().projects.length===0,'late-failure-cannot-change-locked-session-status');
-  const transcript=$('messages');
+  const transcript=$('studio-transcript');
   for(let i=0;i<3;i++){
    fill('message',('Long local turn '+i+' ').repeat(170));compose.click();
   }
