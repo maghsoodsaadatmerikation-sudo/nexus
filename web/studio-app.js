@@ -9,31 +9,31 @@ const FA={subtitle:'دستیار هوش مصنوعی برای کمک به قضا
 Object.assign(FA,{languagePacks:'بسته‌های زبان رابط',languageHelp:'تا هشت بستهٔ ترجمهٔ کامل در همین برگه نگه داشته می‌شوند. فقط برچسب‌ها را شامل می‌شوند، نه پروژه‌هایت.',languageTemplate:'دانلود الگوی برچسب‌های انگلیسی',gatewayOrigin:'آدرس درگاه مدل',gatewayAccess:'توکن درگاه — کلید API ارائه‌دهنده نیست'});
 Object.assign(EN,{archiveDamaged:'The browser archive is damaged or unsupported. It was not replaced; your open session remains available for encrypted backup.'});
 Object.assign(FA,{archiveDamaged:'آرشیو مرورگر آسیب‌دیده یا ناسازگار است؛ جایگزین نشد. نشست باز برای تهیهٔ پشتیبان رمزگذاری‌شده در دسترس است.'});
-Object.assign(EN,{routeMismatch:'The gateway reply did not match the model or configuration you approved. Nothing was added to the conversation. Check the gateway and review the request again.'});
-Object.assign(FA,{routeMismatch:'پاسخ درگاه با مدل یا تنظیماتی که تأیید کرده‌اید مطابقت نداشت. چیزی به گفتگو اضافه نشد. اتصال درگاه را بررسی کنید و درخواست را دوباره بازبینی کنید.'});
 Object.assign(EN,{
- gatewayUnauthorized:'Gateway access denied (401/403). Check its token and permissions. Nothing was saved.',
- gatewayConfigurationChanged:'Gateway model changed (409). Check settings and review a fresh request. No answer was saved.',
- gatewayInvalidRequest:'Gateway rejected the request (415/422). Review the model, mode and context. No answer was saved.',
- gatewayBusy:'Gateway busy or local request budget exhausted (429). Check readiness; no automatic retry.',
- gatewayUnavailable:'Gateway or provider unavailable (503). Check its status; the attempt may have reached the provider.',
- gatewayUpstreamFailure:'Gateway/provider error (408/500/502/504). No answer saved; check usage before manually retrying.',
- gatewayRejected:'Gateway rejected the request. No answer was saved; check its status.',
- gatewayNetwork:'Gateway connection failed. Check URL, network and CORS. The attempt may have reached the server.',
- gatewayTimeout:'Model request timed out. No answer saved; check usage before manually retrying.',
- gatewayMalformedReply:'Incomplete or invalid model reply was not saved. Check gateway health before retrying.'
+ routeMismatch:'The reply did not match the model or configuration you approved. Nothing was added.',
+ gatewayUnauthorized:'Gateway access denied (401/403). Check token and permissions.',
+ gatewayConfigurationChanged:'Gateway model changed (409). Check model settings.',
+ gatewayInvalidRequest:'Gateway rejected the request (415/422). Check mode and context.',
+ gatewayBusy:'Gateway busy or local request budget exhausted (429). Check readiness.',
+ gatewayUnavailable:'Gateway or provider unavailable (503). Check usage before retrying.',
+ gatewayUpstreamFailure:'Gateway/provider error (408/500/502/504). Check usage before retrying.',
+ gatewayRejected:'Gateway rejected the request. Check its status.',
+ gatewayNetwork:'Gateway connection failed. Check your connection and usage.',
+ gatewayTimeout:'Model request timed out. Check usage before retrying.',
+ gatewayMalformedReply:'Incomplete or invalid model reply. Check gateway health.'
 });
 Object.assign(FA,{
- gatewayUnauthorized:'دسترسی به درگاه رد شد (401/403). توکن و مجوز را بررسی کنید. چیزی ذخیره نشد.',
- gatewayConfigurationChanged:'مدل درگاه تغییر کرد (409). تنظیمات را بررسی و درخواست تازه‌ای را تأیید کنید. پاسخی ذخیره نشد.',
- gatewayInvalidRequest:'درگاه درخواست را نپذیرفت (415/422). مدل، حالت و زمینه را بررسی کنید. پاسخی ذخیره نشد.',
- gatewayBusy:'درگاه مشغول یا سهمیهٔ محلی تمام است (429). وضعیت را بررسی کنید؛ تکرار خودکار انجام نشد.',
- gatewayUnavailable:'درگاه یا ارائه‌دهنده در دسترس نیست (503). وضعیت را بررسی کنید؛ شاید درخواست به ارائه‌دهنده رسیده باشد.',
- gatewayUpstreamFailure:'خطای درگاه یا مدل (408/500/502/504). پاسخی ذخیره نشد؛ پیش از تکرار دستی، مصرف را بررسی کنید.',
- gatewayRejected:'درگاه درخواست را نپذیرفت. پاسخی ذخیره نشد؛ وضعیت درگاه را بررسی کنید.',
- gatewayNetwork:'اتصال درگاه برقرار نشد. نشانی، شبکه و CORS را بررسی کنید؛ شاید درخواست به سرور رسیده باشد.',
- gatewayTimeout:'مهلت پاسخ مدل تمام شد. پاسخی ذخیره نشد؛ پیش از تلاش مجدد، مصرف را بررسی کنید.',
- gatewayMalformedReply:'پاسخ مدل ناقص یا نامعتبر بود و ذخیره نشد. پیش از تکرار، وضعیت درگاه را بررسی کنید.'
+ routeMismatch:'پاسخ با مدل یا تنظیمات تأییدشده مطابقت نداشت. چیزی به گفتگو اضافه نشد.',
+ gatewayUnauthorized:'دسترسی به درگاه رد شد (401/403). توکن و مجوز را بررسی کن.',
+ gatewayConfigurationChanged:'مدل درگاه تغییر کرد (409). تنظیمات مدل را بررسی کن.',
+ gatewayInvalidRequest:'درگاه درخواست را نپذیرفت (415/422). حالت مدل و متن ارسالی را بررسی کن.',
+ gatewayBusy:'درگاه مشغول است یا سهمیهٔ محلی تمام شده (429). وضعیت را بررسی کن.',
+ gatewayUnavailable:'درگاه یا مدل در دسترس نیست (503). پیش از تلاش دوباره، مصرف را بررسی کن.',
+ gatewayUpstreamFailure:'خطای درگاه یا مدل (408/500/502/504). مصرف را بررسی کن.',
+ gatewayRejected:'درگاه درخواست را نپذیرفت. وضعیت درگاه را بررسی کن.',
+ gatewayNetwork:'اتصال درگاه برقرار نشد. اتصال و مصرف را بررسی کن.',
+ gatewayTimeout:'مهلت پاسخ تمام شد. پیش از تلاش دوباره، مصرف را بررسی کن.',
+ gatewayMalformedReply:'پاسخ مدل ناقص یا نامعتبر است. وضعیت درگاه را بررسی کن.'
 });
 Object.assign(EN,{chatAttachments:'Attach files to this message',chatAttachmentsHelp:'Up to four files. Text formats are limited to 128 KiB per file. Word and PowerPoint are limited to 2 MiB. For Excel (.xlsx), use up to 1 MiB and a visible first worksheet with column headers and values. Formulas are refused. Only short, clearly marked excerpts enter the exact reviewed model request. This is not image/PDF understanding. The original files are not stored in chat or archive; filenames are retained with your turn. Nothing is sent until you explicitly approve the model request.',chatAttachedDocument:'Include latest saved writing document as a temporary excerpt',chatClearAttachments:'Clear attachments',chatNoFiles:'No text files attached',chatAttachmentAdded:'Local files added to next reviewed model request.',chatAttachmentInvalid:'Could not read text files; check size, format and capacity.',chatAttachmentRequiresModel:'Attached file excerpts require a configured model request; the local guide cannot read them.',chatAttachedUsed:'One-turn excerpts supplied (not verified):',chatRegenRequiresFiles:'A response grounded in temporary files cannot be regenerated from the filenames alone. Edit the user message to a new branch and attach the files again.',chatFilesNotSaved:'Files are held only in this tab and their bytes are never saved to the chat archive.'});
 Object.assign(FA,{chatAttachments:'پیوست فایل برای همین پیام',chatAttachmentsHelp:'حداکثر چهار فایل. سقف هر فایل متنی ۱۲۸ کیبی‌بایت است. فایل‌های Word و PowerPoint تا ۲ مِبی‌بایت پذیرفته می‌شوند. برای Excel، سقف ۱ میبی‌بایت است و برگهٔ اول باید نمایان و دارای عنوان ستون و داده باشد. فرمول پذیرفته نمی‌شود. فقط گزیده‌های کوتاه و مشخص وارد درخواست مدل پس از بازبینی می‌شوند. تصویر و PDF تحلیل نمی‌شوند. محتوای فایل‌ها در تاریخچه یا آرشیو ذخیره نمی‌شود؛ فقط نامشان کنار پیام می‌ماند. تا تأیید صریح شما چیزی فرستاده نمی‌شود.',chatAttachedDocument:'افزودن گزیده‌ای از آخرین نسخهٔ ذخیره‌شدهٔ سند',chatClearAttachments:'پاک‌کردن پیوست‌ها',chatNoFiles:'فایل متنی پیوست نشده است',chatAttachmentAdded:'فایل‌های محلی به درخواست بعدی اضافه شدند؛ قبل از ارسال بازبینی می‌شوند.',chatAttachmentInvalid:'خواندن فایل‌های متنی انجام نشد؛ اندازه، قالب یا ظرفیت را بررسی کن.',chatAttachmentRequiresModel:'گزیدهٔ فایل‌ها فقط در درخواست مدل پیکربندی‌شده استفاده می‌شود؛ راهنمای محلی فایل را نمی‌خواند.',chatAttachedUsed:'گزیده‌های موقت ارائه‌شده (تأییدنشده):',chatRegenRequiresFiles:'پاسخ مبتنی بر فایل موقت را نمی‌توان فقط از نام فایل بازتولید کرد. پیام را در شاخهٔ تازه ویرایش کن و فایل‌ها را دوباره اضافه کن.',chatFilesNotSaved:'محتوای فایل‌ها فقط در همین برگه است و در آرشیو گفتگو ذخیره نمی‌شود.'});
@@ -269,8 +269,23 @@ outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoi
 $('model-stream-preview').before(outgoingTurn);
 const inlineNotice=el('p','');inlineNotice.id='studio-answer-notice';inlineNotice.className='help';
 inlineNotice.hidden=true;inlineNotice.setAttribute('role','status');
+const recoverAnswer=el('button','');
+recoverAnswer.id='studio-answer-recover';recoverAnswer.type='button';recoverAnswer.className='secondary';
+recoverAnswer.hidden=true;
 const transcript=$('studio-transcript');
-transcript.after(inlineNotice);
+transcript.after(inlineNotice,recoverAnswer);
+const reconnectReasons=['gatewayUnauthorized','gatewayConfigurationChanged','routeMismatch'];
+const retryReasons=['cancelled','gatewayNetwork','gatewayTimeout','gatewayUnavailable',
+ 'gatewayUpstreamFailure','gatewayMalformedReply'];
+recoverAnswer.onclick=()=>{
+ if(!answerNotice||recoverAnswer.hidden||busy||attachmentLoading)return;
+ if(reconnectReasons.includes(answerNotice.reason)){$('studio-compose-config').click();return}
+ prepare(answerNotice.regenerate);
+ if(pending){
+  const heading=$('request-review').querySelector('h3');
+  heading.tabIndex=-1;heading.focus();
+ }
+};
 function nearTranscriptEnd(){
  return transcript.scrollHeight-transcript.clientHeight-transcript.scrollTop<=32;
 }
@@ -282,10 +297,15 @@ function refreshAnswerNotice(){
  outgoingTurn.hidden=!active||!activeAnswer.newMessage;
  outgoingLabel.textContent=t('human');
  outgoingBody.textContent=active?activeAnswer.text:'';
- inlineNotice.hidden=!answerNotice;
- inlineNotice.textContent=!answerNotice?'':(answerNotice==='cancelled'?
-  NexusLocales.label(language,'Stopped. Your message is still available to send again.','پاسخ متوقف شد. پیامت برای ارسال دوباره باقی مانده است.'):
-  t(answerNotice)+' '+NexusLocales.label(language,'Your draft is retained. Retry manually if appropriate.','پیش‌نویس پیام حفظ شده است. در صورت نیاز دوباره ارسال کن.'));
+ const reason=answerNotice?.reason;
+ inlineNotice.hidden=!reason;
+ inlineNotice.textContent=!reason?'':reason==='cancelled'?
+  NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
+ const reconnect=reconnectReasons.includes(reason);
+ recoverAnswer.hidden=!reconnect&&!retryReasons.includes(reason);
+ recoverAnswer.disabled=busy||attachmentLoading;
+ recoverAnswer.textContent=reconnect?NexusLocales.label(language,'Model settings','تنظیمات مدل'):
+  NexusLocales.label(language,'Review and retry','بازبینی و تلاش دوباره');
 }
 function showAnswerProgress(request){
  const last=S.path(request.thread).at(-1);
@@ -297,7 +317,8 @@ function showAnswerProgress(request){
  scrollTranscriptToEnd();
 }
 function finishAnswerProgress(notice=null){
- activeAnswer=null;answerNotice=notice;
+ answerNotice=notice?{reason:notice,regenerate:activeAnswer?.newMessage===false}:null;
+ activeAnswer=null;
  outgoingTurn.hidden=true;outgoingBody.textContent='';
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
  refreshAnswerNotice();
@@ -375,7 +396,7 @@ function clearModelReview(){
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
 }
 function stop({refresh=true}={}){
- if(activeAnswer)finishAnswerProgress('cancelled');
+ if(activeAnswer){directChatGrant=null;finishAnswerProgress('cancelled')}
  languageImport++;toolLifecycle('cancel');revision++;controller?.abort();controller=null;busy=false;
  clearModelReview();window.NexusSpeechPlayback?.stop();if(refresh)controls();
 }
@@ -861,7 +882,7 @@ $('send-model').onclick=async()=>{
   const installed=installThread(next,transcriptTop);
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
- }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);finishAnswerProgress(reason);status(reason)}}
+ }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);directChatGrant=null;finishAnswerProgress(reason);status(reason)}}
  finally{clearTimeout(timer);if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}}
 };
 function validatedModelChoices(out){
