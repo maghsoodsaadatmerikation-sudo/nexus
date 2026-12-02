@@ -474,7 +474,7 @@ window.addEventListener('load',async()=>{
   await wait(()=>document.documentElement.lang==='es');assert($('conversation-card').textContent.includes('Conversación'),'complete-local-language-pack');assert(JSON.stringify(snapshot())===unchanged,'language-import-does-not-touch-projects');
   const nativeBuffer=File.prototype.arrayBuffer;let rejectFile;File.prototype.arrayBuffer=()=>new Promise((_,reject)=>rejectFile=reject);const pendingFile=new DataTransfer();pendingFile.items.add(new File(['pending'],'late.txt'));$('source-file').files=pendingFile.files;$('source-file').dispatchEvent(new Event('change'));await wait(()=>rejectFile);$('lock').click();const lockedFileStatus=$('status').textContent;rejectFile(Error('late file failure'));await sleep(40);File.prototype.arrayBuffer=nativeBuffer;assert($('status').textContent===lockedFileStatus&&snapshot().projects.length===0,'late-file-failure-cannot-change-locked-session-status');
   let rejectStatus;window.fetch=()=>new Promise((_,reject)=>rejectStatus=reject);$('check-model').click();await wait(()=>rejectStatus);$('lock').click();const lockedStatus=$('status').textContent;rejectStatus(Error('late network failure'));await sleep(40);assert($('status').textContent===lockedStatus&&snapshot().projects.length===0,'late-failure-cannot-change-locked-session-status');
-  const transcript=$('messages');
+  const transcript=$('studio-transcript');
   for(let i=0;i<3;i++){
    fill('message',('Long local turn '+i+' ').repeat(170));compose.click();
   }
