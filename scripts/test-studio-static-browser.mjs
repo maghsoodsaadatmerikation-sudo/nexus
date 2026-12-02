@@ -237,6 +237,42 @@ try{
    $('message').value===draft&&$('request-review').hidden&&NexusDevice.worker===null&&
    NexusStudioUI.snapshot().projects.length===0;
  })()`),'no-token-model-send-opens-device-panel-without-generation-or-empty-chat');
+ assert(await js(`(async()=>{
+  const $=id=>document.getElementById(id);
+  const engine=NexusDevice, load=engine.load, button=$('device-load'), choice=$('model-engine');
+  const draft=$('message').value;
+  let finish;
+  engine.load=async({consent})=>{
+   if(consent!==true)throw Error('missing-download-consent');
+   engine.state='loading';
+   await new Promise(resolve=>{finish=resolve});
+   engine.state='ready';engine.details={model:'Synthetic ready model'};
+   engine.onStatus({type:'ready'});
+  };
+  const resetEngine=()=>{
+   engine.unload();choice.value='gateway';
+   choice.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  try{
+   const first=button.onclick();finish();await first;
+   if(NexusStudioFocus.active()!=='conversation-card'||choice.value!=='device'||
+      $('message').value!==draft||document.activeElement!==$('message')||
+      NexusStudioUI.snapshot().projects.length!==0||engine.report().generation_observed)return false;
+   resetEngine();
+   NexusStudioFocus.openPanel('device-model-card');
+   const second=button.onclick();
+   NexusStudioFocus.openPanel('conversation-card');
+   finish();await second;
+   if(choice.value!=='gateway'||$('message').value!==draft||
+      button.disabled||!button.textContent.includes('Use model in chat'))return false;
+   NexusStudioFocus.openPanel('device-model-card');
+   button.click();
+   return NexusStudioFocus.active()==='conversation-card'&&choice.value==='device'&&
+    $('message').value===draft&&$('request-review').hidden&&!engine.report().generation_observed&&
+    NexusStudioUI.snapshot().projects.length===0;
+  }finally{engine.load=load;resetEngine()}
+ })()`),'model-readiness-restores-chat-with-draft-only-and-respects-navigation');
+ checks.push('model-setup-resumes-chat-without-sending');
  await js(`(()=>{
   const $=id=>document.getElementById(id);
   NexusStudioFocus.openPanel('conversation-card');

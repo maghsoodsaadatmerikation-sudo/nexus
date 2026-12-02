@@ -1,5 +1,14 @@
 import {DeviceEngine,inspectReadiness} from './device-engine.js';
 const $=id=>document.getElementById(id),text=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
+const loadButton=$('device-load');
+const [loadEnglish,loadPersian]=loadButton.children;
+const initialLabels=[loadEnglish.textContent,loadPersian.textContent];
+function updateLoadButton(){
+ const ready=engine.state==='ready';
+ loadButton.disabled=!ready&&engine.state!=='idle';
+ loadEnglish.textContent=ready?'Use model in chat':initialLabels[0];
+ loadPersian.textContent=ready?'استفاده از مدل در چت':initialLabels[1];
+}
 const engine=new DeviceEngine({workerURL:new URL('./device-worker.js',import.meta.url),onStatus:data=>{
  if(data.type==='phase')$('device-state').textContent=text('Loading local runtime: ','بارگذاری موتور محلی: ')+data.stage;
  else if(data.type==='download')$('device-state').textContent=text('Downloading public model file: ','دانلود فایل عمومی مدل: ')+data.file+' · '+Math.round(data.loaded/1048576)+' / '+Math.ceil(data.total/1048576)+' MiB';
@@ -7,7 +16,7 @@ const engine=new DeviceEngine({workerURL:new URL('./device-worker.js',import.met
  else if(data.type==='generating')$('device-state').textContent=text('Generating locally. Stop terminates the Worker.','تولید روی دستگاه؛ توقف، پردازش مدل را قطع می‌کند.');
  else if(data.type==='error')$('device-state').textContent=data.code==='context-too-large'?text('Context exceeds the small model limit. Shorten it manually, then prepare again.','ورودی از ظرفیت مدل کوچک بیشتر است؛ آن را دستی کوتاه کن و دوباره آماده کن.'):text('Local generation failed. Try again or unload the model.','تولید محلی انجام نشد؛ دوباره تلاش کن یا مدل را از حافظه خارج کن.');
  else if(data.type==='idle')$('device-state').textContent=data.reason&&data.reason!=='cancelled'?recovery(data.reason):text('Model is unloaded. Conversations were retained.','مدل از حافظه خارج است؛ گفت‌وگوها حفظ شدند.');
- $('device-load').disabled=engine.state!=='idle';
+ updateLoadButton();
 }});
 window.NexusDevice=engine;
 let previous={mode:$('model-mode').value,budget:$('model-budget').value};
@@ -17,18 +26,30 @@ $('model-engine').onchange=()=>{
  else{$('model-mode').value=previous.mode;$('model-budget').value=previous.budget;$('model-budget').max='8192'}
  $('model-mode').disabled=local;
 };
-$('device-load').onclick=async()=>{
- const engineChoice=$('model-engine'),initialChoice=engineChoice.value;
- window.NexusStudioUI.resetModel();$('device-load').disabled=true;$('device-state').textContent=text('Loading verified public model files…','بارگذاری فایل‌های عمومیِ بررسی‌شدهٔ مدل…');
+function continueInChat(){
+ if(window.NexusStudioUI.uiStatus().busy)return;
+ const choice=$('model-engine');
+ if(choice.value!=='device'){
+  choice.value='device';choice.dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ window.NexusStudioCompose?.useDevice();
+ if(window.NexusStudioFocus?.openPanel('conversation-card'))$('message').focus({preventScroll:true});
+}
+loadButton.onclick=async()=>{
+ if(engine.state==='ready'){continueInChat();return}
+ if(engine.state!=='idle'||window.NexusStudioUI.uiStatus().busy)return;
+ const ui=window.NexusStudioUI, focus=window.NexusStudioFocus, compose=window.NexusStudioCompose;
+ const initialChoice=$('model-engine').value, initialMode=compose?.mode(), panel=focus?.active();
+ const {projectId,threadId,head,branchBase}=ui.selection();
+ ui.resetModel();loadButton.disabled=true;
+ $('device-state').textContent=text('Loading verified public model files…','بارگذاری فایل‌های عمومیِ بررسی‌شدهٔ مدل…');
  try{
   await engine.load({consent:true});
-  if(engine.state==='ready'&&engineChoice.value===initialChoice&&!window.NexusStudioUI.uiStatus().busy){
-   if(engineChoice.value!=='device'){
-    engineChoice.value='device';engineChoice.dispatchEvent(new Event('change',{bubbles:true}));
-   }
-   window.NexusStudioCompose?.useDevice();
-  }
- }catch(error){$('device-state').textContent=recovery(error.message)}finally{$('device-load').disabled=engine.state!=='idle'}
+  const current=ui.selection();
+  if(engine.state==='ready'&&$('model-engine').value===initialChoice&&compose?.mode()===initialMode&&
+     focus?.active()===panel&&current.projectId===projectId&&current.threadId===threadId&&
+     current.head===head&&current.branchBase===branchBase)continueInChat();
+ }catch(error){$('device-state').textContent=recovery(error.message)}finally{updateLoadButton()}
 };
 $('device-unload').onclick=()=>{engine.unload();window.NexusStudioUI.resetModel()};
 $('device-erase').onclick=async()=>{try{await engine.erase();window.NexusStudioUI.resetModel();$('device-state').textContent=text('Downloaded model/runtime cache removed. Conversations and encrypted archives were retained.','کش مدل و موتور اجرا حذف شد؛ گفت‌وگوها و آرشیوهای رمزگذاری‌شده حفظ شدند.')}catch{$('device-state').textContent=text('Model cache could not be removed.','کش مدل حذف نشد.')}};

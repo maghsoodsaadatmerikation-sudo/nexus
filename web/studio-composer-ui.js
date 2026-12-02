@@ -525,10 +525,10 @@ function refresh(){
   words('Check local model','بررسی مدل روی دستگاه'):
   words('Check gateway settings','بررسی تنظیمات درگاه');
  modelState.textContent=!model?'':availability.kind==='device'?
-  (availability.configured?words('On-device · '+availability.model+' · small model, limited accuracy; no provider request yet.',
-   'روی دستگاه · '+availability.model+' · مدل کوچک با دقت محدود؛ هنوز درخواستی به ارائه‌دهنده ارسال نشده است.'):
-   words('On-device model not ready; load it separately before reviewing a request.',
-    'مدل روی دستگاه آماده نیست؛ پیش از بازبینی درخواست، آن را جداگانه بارگذاری کن.')):
+  (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
+   'روی دستگاه · '+availability.model+' · دقت محدود.'):
+   words('Load the on-device model to continue.',
+    'برای ادامه، مدل را روی دستگاه بارگذاری کن.')):
   !availability.checked?words('Gateway model not checked. Check settings before requesting an AI reply.',
     'مدل درگاه هنوز بررسی نشده است. پیش از درخواست پاسخ، تنظیمات را بررسی کن.'):
   !availability.configured?words('No model configured at this gateway. Local guide is still available.',

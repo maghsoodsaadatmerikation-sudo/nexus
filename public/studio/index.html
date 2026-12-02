@@ -1190,10 +1190,11 @@ function relatedChatExcerpts(project,thread,query,historyDays){
   title:hit.name,thread:hit.source_id,turn:byId.get(hit.source_id).turns[hit.line-1].turn,text:hit.text
  }));
 }
-function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,answerLanguage='auto'}={}){
+function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,withoutHistory=false,answerLanguage='auto'}={}){
  if(t.isolated){p={...p,instructions:'',memories:[],sources:[]};astrology=skyTone=false;}
  let messages=path(t).map(n=>({role:n.role,content:n.text}));const total=messages.length;
  if(!messages.length||messages.at(-1).role!=='user')fail('user-message-required');
+ if(onDevice&&withoutHistory)messages=messages.slice(-1);
  const presentation=root.NexusSky?.presentation({enabled:skyTone})||null;
  const pieces=[];
  if(!onDevice){
@@ -2321,6 +2322,7 @@ Object.assign(EN,{archiveDamaged:'The browser archive is damaged or unsupported.
 Object.assign(FA,{archiveDamaged:'آرشیو مرورگر آسیب‌دیده یا ناسازگار است؛ جایگزین نشد. نشست باز برای تهیهٔ پشتیبان رمزگذاری‌شده در دسترس است.'});
 Object.assign(EN,{
  routeMismatch:'The reply did not match the model or configuration you approved. Nothing was added.',
+ deviceContextLimit:'The on-device input is too long. Shorten the message or attached context.',
  gatewayUnauthorized:'Gateway access denied (401/403). Check token and permissions.',
  gatewayConfigurationChanged:'Gateway model changed (409). Check model settings.',
  gatewayInvalidRequest:'Gateway rejected the request (415/422). Check mode and context.',
@@ -2334,6 +2336,7 @@ Object.assign(EN,{
 });
 Object.assign(FA,{
  routeMismatch:'پاسخ با مدل یا تنظیمات تأییدشده مطابقت نداشت. چیزی به گفتگو اضافه نشد.',
+ deviceContextLimit:'ورودی مدل روی دستگاه طولانی است. پیام یا محتوای پیوست را کوتاه کن.',
  gatewayUnauthorized:'دسترسی به درگاه رد شد (401/403). توکن و مجوز را بررسی کن.',
  gatewayConfigurationChanged:'مدل درگاه تغییر کرد (409). تنظیمات مدل را بررسی کن.',
  gatewayInvalidRequest:'درگاه درخواست را نپذیرفت (415/422). حالت مدل و متن ارسالی را بررسی کن.',
@@ -2591,7 +2594,7 @@ const retryReasons=['cancelled','gatewayNetwork','gatewayTimeout','gatewayUnavai
 recoverAnswer.onclick=()=>{
  if(!answerNotice||recoverAnswer.hidden||busy||attachmentLoading)return;
  if(reconnectReasons.includes(answerNotice.reason)){$('studio-compose-config').click();return}
- prepare(answerNotice.regenerate);
+ prepare(answerNotice.regenerate,answerNotice.canOmitHistory);
  if(pending){
   const heading=$('request-review').querySelector('h3');
   heading.tabIndex=-1;heading.focus();
@@ -2613,9 +2616,11 @@ function refreshAnswerNotice(){
  inlineNotice.textContent=!reason?'':reason==='cancelled'?
   NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
  const reconnect=reconnectReasons.includes(reason);
- recoverAnswer.hidden=!reconnect&&!retryReasons.includes(reason);
+ const omit=answerNotice?.canOmitHistory&&selectedModelEngine()==='device';
+ recoverAnswer.hidden=!omit&&!reconnect&&!retryReasons.includes(reason);
  recoverAnswer.disabled=busy||attachmentLoading;
  recoverAnswer.textContent=reconnect?NexusLocales.label(language,'Model settings','تنظیمات مدل'):
+  omit?NexusLocales.label(language,'Review without earlier turns','بازبینی بدون پیام‌های قبلی'):
   NexusLocales.label(language,'Review and retry','بازبینی و تلاش دوباره');
 }
 function showAnswerProgress(request){
@@ -2627,8 +2632,8 @@ function showAnswerProgress(request){
  refreshAnswerNotice();
  scrollTranscriptToEnd();
 }
-function finishAnswerProgress(notice=null){
- answerNotice=notice?{reason:notice,regenerate:activeAnswer?.newMessage===false}:null;
+function finishAnswerProgress(notice=null,canOmitHistory=false){
+ answerNotice=notice?{reason:notice,regenerate:activeAnswer?.newMessage===false,canOmitHistory}:null;
  activeAnswer=null;
  outgoingTurn.hidden=true;outgoingBody.textContent='';
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
@@ -2989,11 +2994,37 @@ function installThread(next,transcriptTop){
 }
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
 function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
-function prepare(regenerate=false){if(!busy){answerNotice=null;refreshAnswerNotice()}if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');try{const destination=selectedModelEngine();if(destination==='device'){const info=window.NexusDevice?.info();if(!info?.ready)return status('noModel');modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'}}if(!modelInfo?.configured||modelInfo.gateway!==(destination==='device'?'device':gateway()))return status('noModel');stop();const mode=$('model-mode').value,budget=Number($('model-budget').value);if(!Number.isInteger(budget)||budget<1||budget>(destination==='device'?64:8192)||(mode!=='standard'&&(destination==='device'||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');const materials=selectedAttachments(),c=candidate(regenerate,materials),ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,onDevice:destination==='device',answerLanguage});if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');if(destination==='device'&&JSON.stringify(ctx.messages).length>6000)throw Error('device-context-too-large');const privacyAudit=destination==='gateway'?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=destination==='gateway'&&modelInfo.streaming===true;
- pending={destination,stream,regenerate,directKey:!regenerate&&destination==='gateway'?directChatKey():null,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(destination==='gateway'&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:destination==='device'?'on-device; no prompt transmission':gateway(),...(destination==='device'?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(destination==='gateway'?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',answer_language:destination==='device'?'en':answerLanguage,omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=destination==='device'?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
+function prepare(regenerate=false,withoutHistory=false){
+ if(!busy){answerNotice=null;refreshAnswerNotice()}
+ if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');
+ try{
+ const destination=selectedModelEngine(),onDevice=destination==='device';
+ if(onDevice){
+  const info=window.NexusDevice?.info();
+  if(!info?.ready)return status('noModel');
+  modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'};
+ }
+ if(!modelInfo?.configured||modelInfo.gateway!==(onDevice?'device':gateway()))return status('noModel');
+ stop();
+ const mode=$('model-mode').value,budget=Number($('model-budget').value);
+ if(!Number.isInteger(budget)||budget<1||budget>(onDevice?64:8192)||
+    (mode!=='standard'&&(onDevice||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');
+ const materials=selectedAttachments(),c=candidate(regenerate,materials);
+ const ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,
+  relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,
+  astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,
+  onDevice,withoutHistory,answerLanguage});
+ const canOmitHistory=onDevice&&!withoutHistory&&S.path(c).length-ctx.omitted_messages>1;
+ if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');
+ if(onDevice&&JSON.stringify(ctx.messages).length>6000){
+  answerNotice={reason:'deviceContextLimit',regenerate,canOmitHistory};
+  status('deviceContextLimit');controls();return;
+ }
+ const privacyAudit=!onDevice?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=!onDevice&&modelInfo.streaming===true;
+ pending={destination,stream,regenerate,canOmitHistory,directKey:!regenerate&&!onDevice?directChatKey():null,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(!onDevice&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:onDevice?'on-device; no prompt transmission':gateway(),...(onDevice?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(!onDevice?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',answer_language:onDevice?'en':answerLanguage,omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=onDevice?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
 function gateway(){const value=$('gateway').value.trim();const u=new URL(value||location.origin);if((u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','[::1]'].includes(u.hostname)))||u.username||u.password||u.search||u.hash||!['','/'].includes(u.pathname))throw Error('gateway-url');return u.origin}
-function gatewayFailureLabel(error,request,timedOut=false){
- if(request.destination!=='gateway')return request.stream?'streamFailed':'failed';
+function answerFailureLabel(error,request,timedOut=false){
+ if(request.destination==='device')return error?.message==='context-too-large'?'deviceContextLimit':'failed';
  if(timedOut)return 'gatewayTimeout';
  const code=typeof error?.message==='string'&&/^gateway-status-[1-5][0-9]{2}$/.test(error.message)?
   Number(error.message.slice('gateway-status-'.length)):null;
@@ -3211,7 +3242,7 @@ $('send-model').onclick=async()=>{
   const installed=installThread(next,transcriptTop);
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
- }catch(error){if(rev===revision){const reason=gatewayFailureLabel(error,request,timedOut);directChatGrant=null;finishAnswerProgress(reason);status(reason)}}
+ }catch(error){if(rev===revision){const reason=answerFailureLabel(error,request,timedOut);directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);status(reason)}}
  finally{clearTimeout(timer);if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}}
 };
 function validatedModelChoices(out){
@@ -3423,7 +3454,7 @@ $('language-file').onchange=async event=>{
  if(!f||busy)return;if(f.size>NexusLocales.MAX_BYTES)return status('failed');
  const current=()=>task===languageImport&&rev===revision&&!busy;
  try{
-  const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste'))]});
+  const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')||key==='deviceContextLimit'),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste'))]});
   if(!$('language').querySelector('option[value="'+pack.code+'"]'))$('language').append(option(pack.code,pack.code));
   language=pack.code;$('language').value=pack.code;stop();if(NexusLocales.isBuiltin(language))NexusLocales.savePreference('interface-language',language);applyLanguage();
  }catch{if(current())status('failed')}
@@ -4662,10 +4693,10 @@ function refresh(){
   words('Check local model','بررسی مدل روی دستگاه'):
   words('Check gateway settings','بررسی تنظیمات درگاه');
  modelState.textContent=!model?'':availability.kind==='device'?
-  (availability.configured?words('On-device · '+availability.model+' · small model, limited accuracy; no provider request yet.',
-   'روی دستگاه · '+availability.model+' · مدل کوچک با دقت محدود؛ هنوز درخواستی به ارائه‌دهنده ارسال نشده است.'):
-   words('On-device model not ready; load it separately before reviewing a request.',
-    'مدل روی دستگاه آماده نیست؛ پیش از بازبینی درخواست، آن را جداگانه بارگذاری کن.')):
+  (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
+   'روی دستگاه · '+availability.model+' · دقت محدود.'):
+   words('Load the on-device model to continue.',
+    'برای ادامه، مدل را روی دستگاه بارگذاری کن.')):
   !availability.checked?words('Gateway model not checked. Check settings before requesting an AI reply.',
     'مدل درگاه هنوز بررسی نشده است. پیش از درخواست پاسخ، تنظیمات را بررسی کن.'):
   !availability.configured?words('No model configured at this gateway. Local guide is still available.',
