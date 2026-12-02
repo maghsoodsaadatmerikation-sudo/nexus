@@ -4162,7 +4162,7 @@ const selectLabel=document.createElement('label');selectLabel.htmlFor='studio-co
 const select=document.createElement('select');select.id='studio-compose-mode';
 for(const [value,en,fa] of [
  ['guide','Local reflection guide','راهنمای تأمل محلی'],
- ['model','Connected AI model','مدل متصل']
+ ['model','AI model','مدل هوش مصنوعی']
 ]){const o=document.createElement('option');o.value=value;o.dataset.en=en;o.dataset.fa=fa;select.append(o)}
 const modeLabel=document.createElement('span');modeLabel.id='studio-compose-current-mode';
 const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
@@ -4610,6 +4610,9 @@ function memoryCommand(value){
  const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
  return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
 }
+function needsModelSetup(){
+ return select.value==='model'&&window.NexusStudioUI.modelAvailability().kind==='gateway'&&!$('gateway-token').value.trim();
+}
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
  if(!state)return;
@@ -4638,7 +4641,7 @@ function refresh(){
  const tool=suggestion($('message').value);
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):model&&!direct&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
+ send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&!direct&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(state.answering)send.textContent=words('Stop','توقف');
  send.disabled=state.answering?false:!ready||!$('message').value.trim();
  send.setAttribute('aria-label',send.textContent);
@@ -4728,15 +4731,18 @@ function run({routeTools=true}={}){
  const tool=routeTools&&suggestion(message);
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
+ if(needsModelSetup()){
+  if(!window.NexusStudioFocus?.openPanel('device-model-card')){
+   config.click();$('gateway-token').focus();
+  }
+  return;
+ }
  if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
   refresh();return;
  }
  running=true;
  try{
   if(select.value==='model'){
-   if(window.NexusStudioUI.modelAvailability().kind==='gateway'&&!$('gateway-token').value.trim()){
-    config.click();$('gateway-token').focus();return;
-   }
    $('prepare').click();
    if(!$('request-review').hidden){
     if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}

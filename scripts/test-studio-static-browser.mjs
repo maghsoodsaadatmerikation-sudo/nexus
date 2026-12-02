@@ -213,6 +213,29 @@ try{
  assert(await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC NO-KEY DRAFT';m.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('studio-compose-actions').open=true;document.getElementById('nexus-zen-tools').click();document.querySelector('#studio-focus-tools button[data-panel=device-model-card]').click();const panel=document.getElementById('device-model-card');return NexusStudioFocus.active()==='device-model-card'&&!panel.hidden&&panel.getBoundingClientRect().height>0&&!panel.closest('details')&&!document.getElementById('conversation-card').hidden&&m.value==='SYNTHETIC NO-KEY DRAFT'&&document.getElementById('device-load').textContent.includes('167 MB')&&NexusDevice.worker===null&&NexusStudioUI.snapshot().projects.length===0})()"),'no-key-chip-must-open-visible-tool-without-download-or-chat-mutation');
  await js("NexusStudioFocus.openPanel('conversation-card');document.getElementById('message').value='';document.getElementById('message').dispatchEvent(new Event('input',{bubbles:true}));true");
  checks.push('no-key-ai-discovery-preserves-draft-and-separate-download-consent');
+ assert(await js(`(()=>{
+  const $=id=>document.getElementById(id);
+  const draft='Keep this draft when opening an on-device model';
+  $('message').value=draft;$('message').dispatchEvent(new Event('input',{bubbles:true}));
+  $('studio-compose-mode').value='model';
+  $('studio-compose-mode').dispatchEvent(new Event('change',{bubbles:true}));
+  const send=$('studio-compose-send');
+  if(send.textContent!=='Set up AI')return false;
+  send.click();
+  return NexusStudioFocus.active()==='device-model-card'&&!$('device-model-card').hidden&&
+   $('message').value===draft&&$('request-review').hidden&&NexusDevice.worker===null&&
+   NexusStudioUI.snapshot().projects.length===0;
+ })()`),'no-token-model-send-opens-device-panel-without-generation-or-empty-chat');
+ await js(`(()=>{
+  const $=id=>document.getElementById(id);
+  NexusStudioFocus.openPanel('conversation-card');
+  $('message').value='';$('message').dispatchEvent(new Event('input',{bubbles:true}));
+  $('studio-compose-mode').value='guide';
+  $('studio-compose-mode').dispatchEvent(new Event('change',{bubbles:true}));
+  return true;
+ })()`);
+ checks.push('compose-without-token-keeps-draft-and-opens-local-model-setup');
+
  assert(await js("document.getElementById('gateway').value") === (PUBLIC_MODE?'https://nexus-studio-connections.onrender.com':''),'official-gateway-default-only-on-official-origin');
  assert(await js("!document.getElementById('gateway-token').value&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/'))"),'default-must-not-authorize-or-contact-gateway');
  await js("document.getElementById('gateway').value='';document.getElementById('check-model').click();true");
