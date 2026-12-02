@@ -203,8 +203,19 @@ try{
  checks.push('install-prompt-single-use-and-privacy-link');
  assert(await js("NexusStudioFocus.isFocused()&&NexusStudioFocus.active()==='conversation-card'&&!document.getElementById('conversation-card').hidden&&document.getElementById('projects-card').hidden&&!document.getElementById('studio-focus-onboarding').hidden&&document.getElementById('studio-focus-nav').getAttribute('aria-label')==='Primary Studio navigation'"),'mobile-default-chat-not-focused');checks.push('chat-first-first-project-guidance');
  assert(await js("Boolean(window.NexusStudioCompose)&&NexusStudioCompose.mode()==='guide'&&document.getElementById('studio-compose-send').disabled&&document.getElementById('studio-compose-privacy').textContent.includes('not generative AI')&&document.getElementById('studio-compose-storage').textContent.includes('No encrypted archive')"),'initial-honest-composer');
- assert(await js("(()=>{const h=document.getElementById('studio-compose-heading'),d=h.parentElement;const closed=!d.open;h.click();const opened=d.open;h.click();return closed&&opened&&!d.open&&h.textContent==='Response mode'})()"),'response-mode-default-disclosure');
+ assert(await js("(()=>{const h=document.getElementById('studio-compose-heading'),d=h.parentElement;const closed=!d.open;h.click();const opened=d.open;h.click();return closed&&opened&&!d.open&&h.textContent==='Response settings'})()"),'response-mode-default-disclosure');
  checks.push('composer-local-mode-honesty-before-project');
+ assert(await js(`(()=>{
+  const $=id=>document.getElementById(id);
+  const mode=$('studio-compose-mode'), send=$('studio-compose-send');
+  const bounds=mode.getBoundingClientRect();
+  return !$('studio-compose-actions').open&&mode.parentElement===send.parentElement&&
+   mode.getAttribute('aria-label')==='Choose how to respond'&&bounds.height>=44&&
+   mode.options[0].textContent.includes('not AI')&&mode.options[1].textContent==='AI model'&&
+   bounds.left>=0&&bounds.right<=innerWidth;
+ })()`),'first-visit-response-picker-visible-without-opening-tools');
+ checks.push('first-visit-mode-choice-is-inline');
+
  assert(await js("typeof NexusStudioUI.startConversation==='function'&&NexusStudioUI.snapshot().projects.length===0"),'one-step-start-api-missing');
  assert(await js("getComputedStyle(document.getElementById('messages')).display==='none'&&getComputedStyle(document.getElementById('branch')).display==='none'&&document.getElementById('studio-focus-onboarding').textContent.includes('How can I help?')&&getComputedStyle(document.getElementById('chat-file-panel')).display==='none'&&!document.getElementById('studio-compose-actions').open"),'first-visit-layout-not-compact');
  checks.push('one-step-onboarding-available-with-no-project');

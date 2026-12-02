@@ -21,13 +21,8 @@ const attach=document.createElement('button');attach.type='button';attach.id='st
 const files=$('chat-file-panel');
 attach.onclick=()=>{files.open=true;actions.open=false;$('chat-file').focus();$('chat-file').click()};
 const study=$('study-mode').closest('label');
-const selectLabel=document.createElement('label');selectLabel.htmlFor='studio-compose-mode';
 const select=document.createElement('select');select.id='studio-compose-mode';
-for(const [value,en,fa] of [
- ['guide','Local reflection guide','راهنمای تأمل محلی'],
- ['model','AI model','مدل هوش مصنوعی']
-]){const o=document.createElement('option');o.value=value;o.dataset.en=en;o.dataset.fa=fa;select.append(o)}
-const modeLabel=document.createElement('span');modeLabel.id='studio-compose-current-mode';
+select.add(new Option('','guide'));select.add(new Option('','model'));
 const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
 const directRevoke=document.createElement('button');directRevoke.type='button';directRevoke.className='secondary';directRevoke.hidden=true;
 directRevoke.onclick=()=>window.NexusStudioUI.revokeDirectChat();
@@ -44,8 +39,8 @@ modelStrip.append(modelState,modelSelectLabel,modelCheck);
 const privacy=document.createElement('p');privacy.id='studio-compose-privacy';privacy.className='help';
 privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
-selectLabel.append(select);row.append(actions,modeLabel,send);
-mode.append(heading,selectLabel,config,privacy);
+row.append(actions,select,send);
+mode.append(heading,config,privacy);
 actionPanel.append(toolsButton,attach,mode,modelStrip,study,directRevoke,save,storage);
 box.append(row);
 $('branch-notice').after(box);
@@ -480,8 +475,8 @@ function refresh(){
  const state=window.NexusStudioUI.uiStatus();
  if(!state)return;
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
- const readyModel=window.NexusStudioUI.modelAvailability?.();
- if(!chosenMode&&!temporaryModel&&readyModel?.configured)select.value='model';
+ const availability=window.NexusStudioUI.modelAvailability();
+ if(!chosenMode&&!temporaryModel&&availability.configured)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  directRevoke.hidden=!direct;
  directRevoke.textContent=words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
@@ -495,11 +490,10 @@ function refresh(){
  attach.textContent=words('Attach files','پیوست فایل');
  attach.disabled=state.busy||state.attachmentLoading||state.archived;
  $('stop').hidden=!state.busy||(state.answering&&window.NexusStudioFocus?.isFocused());
- heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response mode','روش پاسخ');
+ heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response settings','تنظیمات پاسخ');
  box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
- selectLabel.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
+ select.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
  for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
- for(const opt of select.options)opt.textContent=words(opt.dataset.en,opt.dataset.fa);
  const privateChat=/^\/temporary$/i.test($('message').value.trim());
  const tool=suggestion($('message').value);
  const planning=isWorkflowRequest($('message').value);
@@ -509,8 +503,9 @@ function refresh(){
  send.disabled=state.answering?false:!ready||!$('message').value.trim();
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
- const availability=window.NexusStudioUI.modelAvailability?.()||{kind:'gateway',checked:false,configured:false};
- modeLabel.textContent=!model?words('Local guide · not AI','راهنمای محلی؛ نه مدل مولد'):availability.kind==='device'?words('On-device AI','هوش مصنوعی روی دستگاه'):direct?words('Direct chat','گفتگوی مستقیم'):words('Connected AI','مدل متصل');
+ select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
+ select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
+  direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
  if(signature!==lastModelChoices){

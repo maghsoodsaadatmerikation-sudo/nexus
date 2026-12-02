@@ -397,7 +397,7 @@ html.studio-focus-mode{
 #studio-compose-send {flex:0 0 auto;min-width:76px;min-height:44px;margin:0;}
 .studio-focus-mode:not(.nexus-chat-options-open) #chat-file-panel:not([open]):not(:has(#chat-attachment-tray button, #attach-document:checked)),
 .studio-focus-mode:not(.nexus-chat-options-open) #studio-vision-panel:not([open]) {display:none;}
-#studio-compose-current-mode {margin-inline-end:auto;color:var(--studio-muted);font-size:.82rem;}
+#studio-compose-mode {flex:1 1 8rem;min-width:0;width:auto;margin:0;font-size:.88rem;}
 
 #studio-language-settings { margin-block: 0.6rem; }
 #studio-language-settings label { display: block; margin-block: 0.45rem 0.15rem; }
