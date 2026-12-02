@@ -1,7 +1,6 @@
 <!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="author" content="Maryam Najafi"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self' https: http://127.0.0.1:* http://[::1]:*; img-src 'self' data:; manifest-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'"><link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" href="./icons/nexus-192.png"><link rel="apple-touch-icon" href="./icons/nexus-192.png"><meta name="theme-color" content="#185e48"><link rel="canonical" href="https://nexus-studio-merikation.onrender.com/"><meta name="description" content="Chat, research, analyze files, make music and weigh decisions with NEXUS, an AI assistant built to support human judgment."><meta property="og:type" content="website"><meta property="og:title" content="NEXUS Studio"><meta property="og:description" content="Chat, research, analyze files, make music and weigh decisions with NEXUS, an AI assistant built to support human judgment."><meta property="og:url" content="https://nexus-studio-merikation.onrender.com/"><meta property="og:image" content="https://nexus-studio-merikation.onrender.com/icons/nexus-512.png"><meta name="twitter:card" content="summary"><title>NEXUS Studio</title><style>
 :root{font:16px/1.55 system-ui,sans-serif;color:#193831;background:#f1f5f3}*{box-sizing:border-box}body{margin:0}main{max-width:1250px;margin:auto;padding:22px}h1,h2{line-height:1.2}h1{margin:0}h2{font-size:1.15rem}.grid{display:grid;grid-template-columns:280px 1fr;gap:18px}.card{background:white;border:1px solid #cddcd5;border-radius:14px;padding:18px;margin:16px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:80px}input,textarea,select,button{font:inherit;padding:9px;border:1px solid #b7cfc3;border-radius:7px;max-width:100%}input:not([type=checkbox]),textarea,select{width:100%;margin:5px 0 9px}textarea{min-height:86px}button{background:#185e48;color:white;cursor:pointer;margin:4px 2px}button:disabled{opacity:.45;cursor:default}.secondary{background:#f0f6f2;color:#185e48}.help{color:#50695e;font-size:.88rem}.message{padding:14px;border:1px solid #dce6df;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}.message.assistant{background:#f3f8f5}.body{white-space:pre-wrap}label{display:block;font-weight:600;margin-top:10px}label.inline{font-weight:400}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto}#studio-transcript{max-height:560px;overflow:auto;overflow-anchor:none}#history button{display:block;width:100%;text-align:start}.active{outline:2px solid #cc9e51}.tool-nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}.tool-nav a{padding:7px 12px;border:1px solid #b7cfc3;border-radius:20px;background:white;color:#185e48;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #cc9e51;outline-offset:2px}section{scroll-margin-top:12px}.notice{background:#fff5dc;padding:12px;border-radius:9px}#status{min-height:1.6em}#editor{min-height:300px;font:15px/1.65 ui-monospace,monospace}.full{grid-column:1/-1}[hidden]{display:none!important}#conversation-card>.row:first-child h2{flex:1 0 100%;margin-bottom:0}#history{max-height:260px;overflow:auto}#language{max-width:150px}@media(max-width:780px){.grid{grid-template-columns:1fr}.grid>aside,.grid>div{display:contents}.grid .card{order:2}#projects-card{order:0}#conversation-card{order:1}#vault-card{order:3}main{padding:14px}}
 
-/* Mobile focus view: one complete tool at a time, preserving existing form state. */
 #studio-focus-top{display:flex;justify-content:flex-end;gap:8px;margin:6px 0}
 #studio-focus-toggle{min-height:44px}
 #studio-focus-tools{border:1px solid #cddcd5;border-radius:12px;padding:15px;margin:12px 0;background:#fff}
@@ -16,8 +15,6 @@
 #studio-focus-onboarding p{margin:0 0 9px}#studio-focus-onboarding button{margin:0;min-height:44px}
 .studio-focus-mode body{padding-bottom:calc(83px + env(safe-area-inset-bottom))}
 .studio-focus-mode .tool-nav{display:none}
-.studio-focus-mode .grid{display:block}
-.studio-focus-mode .grid>aside,.studio-focus-mode .grid>div{display:contents}
 .studio-focus-mode .grid .card{margin:12px 0}
 .studio-focus-mode #studio-focus-nav{direction:inherit}
 .studio-focus-mode .card{min-width:0}
@@ -27,13 +24,12 @@
 .studio-focus-mode pre,.studio-focus-mode .message{overflow-wrap:anywhere}
 .studio-focus-typing #studio-focus-nav{display:none}
 html.studio-focus-mode:has(input:focus,textarea:focus,select:focus) #studio-focus-nav{display:none}
-@media(max-width:780px){.studio-focus-mode main{padding:12px}.studio-focus-mode #studio-transcript{max-height:none}}
+@media(max-width:780px){.studio-focus-mode main{padding:12px}}
 
-/* Phase 43: one truthful primary chat action in focused view; archive stays explicit. */
 #studio-compose{display:none}
-.studio-focus-mode #studio-compose{display:block;border:1px solid #c9dbcf;border-radius:12px;background:#f6faf7;padding:14px;margin:10px 0 16px;max-width:100%}
+.studio-focus-mode #studio-compose{display:block;margin:10px 0 16px;max-width:100%}
 .studio-focus-mode #studio-compose-heading{display:block;margin-bottom:8px}
-.studio-compose-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}
+.studio-compose-row{display:flex;flex-wrap:wrap}
 .studio-compose-row label{flex:1 1 190px;min-width:0}
 .studio-compose-row select{display:block;width:100%;min-height:48px}
 .studio-compose-row button{flex:1 1 125px;min-height:48px;margin:0}
@@ -42,7 +38,7 @@ html.studio-focus-mode:has(input:focus,textarea:focus,select:focus) #studio-focu
 #studio-capability-directory>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;max-height:320px;overflow:auto}
 #studio-capability-directory>div button{margin:0;text-align:start;white-space:normal}
 .studio-focus-mode #guide,.studio-focus-mode #prepare{display:none}
-@media(max-width:480px){.studio-compose-row label{flex:1 1 100%}.studio-compose-row button{flex:1 1 125px}}
+@media(max-width:480px){.studio-compose-row label{flex:1 1 100%}}
 .music-fa{display:none}html[lang="fa"] .music-en{display:none}html[lang="fa"] .music-fa{display:initial}#music-card progress{accent-color:#185e48}#music-card pre{max-height:360px}
 :root {
   --studio-ink: #172e28;
@@ -244,7 +240,6 @@ section h2:focus, #studio-focus-tools-title:focus {outline: none;}
 }
 
 
-/* Unified Zen Chat — the legacy full workspace stays available on demand. */
 html.studio-focus-mode{
  --studio-ink:#edf4f0;--studio-muted:#a9b9b3;--studio-paper:#0c0e13;
  --studio-card:#151920;--studio-line:#343946;--studio-green:#51c5a4;
@@ -299,10 +294,9 @@ html.studio-focus-mode{
 .studio-focus-mode #studio-transcript{min-height:min(38vh,330px);max-height:min(52vh,650px);overflow:auto;scrollbar-color:#4d5561 transparent}
 .studio-focus-mode .message{border:1px solid #333c49;background:#1b2029;color:#edf4f1;max-width:94%;border-radius:17px}
 .studio-focus-mode .message.assistant{background:#20302d;border-color:#35514a}
-.studio-focus-mode #message{border:1px solid #595369;border-radius:17px;background:#1a1e27;color:#f1f6f4;min-height:95px;resize:vertical}
+.studio-focus-mode #message{border:1px solid #595369;border-radius:17px;background:#1a1e27;color:#f1f6f4;min-height:82px;resize:vertical}
 .studio-focus-mode input:not([type="checkbox"]):not([type="radio"]),
 .studio-focus-mode textarea,.studio-focus-mode select{background:#1b2029;color:#edf4f1;border-color:#404650}
-.studio-focus-mode #studio-compose{background:#1d1e29;border:1px solid #48405d;padding:13px;border-radius:18px}
 #studio-compose details{margin-top:8px}
 #studio-compose #studio-compose-heading{display:list-item;font-size:.85rem;color:#c6baf1;cursor:pointer}
 .studio-focus-mode #studio-compose-send{background:#6555a4;color:#fff;border-color:#7464b4}
@@ -332,8 +326,7 @@ html.studio-focus-mode{
  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
  clip-path:inset(50%);white-space:nowrap;border:0;
 }
-.studio-focus-mode #message{min-height:82px}
-.studio-focus-mode #studio-focus-onboarding{padding:12px 14px;border-radius:13px}
+.studio-focus-mode #studio-focus-onboarding{border-radius:13px}
 .studio-focus-mode #studio-focus-onboarding button{min-height:44px}
 .studio-focus-mode #nexus-zen-suggestions button{white-space:nowrap}
 
@@ -432,7 +425,7 @@ html.studio-focus-mode{
 .studio-focus-mode #conversation-card:has(#studio-focus-onboarding:not([hidden])) > .row:first-child {display:none;}
 .studio-focus-mode #studio-focus-onboarding {border:0;background:transparent;text-align:center;padding:clamp(22px,6vh,60px) 0 16px;}
 #studio-focus-onboarding h2 {margin:0;font-size:clamp(1.35rem,4vw,2rem);}
-.studio-focus-mode #studio-compose {background:transparent;border:0;padding:0;}
+.studio-focus-mode #studio-compose {background:transparent;border:0;padding:0;border-radius:18px;}
 #studio-compose > .studio-compose-row {align-items:center;justify-content:space-between;gap:10px;overflow:visible;}
 #studio-compose-actions {position:relative;margin:0;}
 #studio-compose-actions > summary {display:grid;place-items:center;list-style:none;width:44px;height:44px;border:1px solid var(--studio-line);border-radius:13px;font-size:1.55rem;line-height:1;cursor:pointer;}
