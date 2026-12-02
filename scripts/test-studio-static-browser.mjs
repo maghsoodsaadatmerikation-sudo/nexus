@@ -38,6 +38,7 @@ function samplePdf(){
  const rows=positions.map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('');
  return pdf+'xref\n0 6\n0000000000 65535 f \n'+rows+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
 }
+const PUBLIC_STATUS='https://nexus-studio-connections.onrender.com/studio-api/public/status';
 const ORIGIN=PUBLIC_MODE?'https://nexus-studio-merikation.onrender.com/':`http://127.0.0.1:${server.address().port}/`;
 for(const name of ['index.html','service-worker.js','manifest.json',astronomyModule,...pdfModules]){const response=await fetch(ORIGIN+(name==='index.html'?'':name),{redirect:'error',signal:AbortSignal.timeout(15000)});assert(response.status===200&&sha(Buffer.from(await response.arrayBuffer()))===sha(await readFile(new URL(name,root))),'public-source-identity-'+name)}
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -91,7 +92,8 @@ async function setOffline(offline){
   await rpc('Network.emulateNetworkConditions',conditions,10000,session);
  }
 }
-const checks=[];
+const checks=[],startupGatewayRequests=[];
+let startupDiscoveryError;
 try{
  const port=await poll(async()=>{
   try{const s=await readFile(path.join(profile,'DevToolsActivePort'),'utf8');
@@ -114,12 +116,25 @@ try{
   socket.addEventListener('error',()=>{clearTimeout(t);rej(Error('socket-connect-error'))},{once:true});
  });
  socket.addEventListener('message',e=>{
-  const msg=JSON.parse(e.data);if(!msg.sessionId&&msg.method==='Network.responseReceived'&&msg.params.type==='Document')lastDocumentStatus=msg.params.response.status;const p=pending.get(msg.id);
+  const msg=JSON.parse(e.data);
+  if(!msg.sessionId&&msg.method==='Network.requestWillBeSent'&&msg.params.request.url.includes('/studio-api/'))
+   startupGatewayRequests.push([msg.params.request.method,msg.params.request.url]);
+  if(!msg.sessionId&&msg.method==='Fetch.requestPaused'){
+   // Exercise the disabled route without calling a deployed gateway.
+   const {requestId}=msg.params;
+   void rpc('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[
+    {name:'content-type',value:'application/json'},
+    {name:'access-control-allow-origin',value:new URL(ORIGIN).origin}
+   ],body:Buffer.from('{"configured":false,"authority":"none"}').toString('base64')})
+    .catch(error=>{startupDiscoveryError=error});
+  }
+  if(!msg.sessionId&&msg.method==='Network.responseReceived'&&msg.params.type==='Document')lastDocumentStatus=msg.params.response.status;const p=pending.get(msg.id);
   if(!p)return;pending.delete(msg.id);
   msg.error?p.reject(Error('cdp-failure')):p.resolve(msg.result);
  });
 
  await rpc('Page.enable');await rpc('Network.enable');await rpc('Network.setCacheDisabled',{cacheDisabled:true});
+ if(PUBLIC_MODE)await rpc('Fetch.enable',{patterns:[{urlPattern:PUBLIC_STATUS}]});
  stage='bootstrap';await rpc('Page.navigate',{url:ORIGIN});
  await poll(()=>retryJs("document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'studio-not-rendered');
 
@@ -284,9 +299,12 @@ try{
  checks.push('compose-without-token-keeps-draft-and-opens-local-model-setup');
 
  assert(await js("document.getElementById('gateway').value") === (PUBLIC_MODE?'https://nexus-studio-connections.onrender.com':''),'official-gateway-default-only-on-official-origin');
- assert(await js("!document.getElementById('gateway-token').value&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/'))"),'default-must-not-authorize-or-contact-gateway');
+ assert(await js("!document.getElementById('gateway-token').value"),'default-must-not-authorize-gateway');
  await js("document.getElementById('gateway').value='';document.getElementById('check-model').click();true");
- assert(await js("document.getElementById('model-status').textContent.includes('No model hosted here')&&performance.getEntriesByType('resource').every(r=>!r.name.includes('/studio-api/'))"),'static-model-truthfulness');checks.push('no-model-no-api-contact');
+ assert(await js("document.getElementById('model-status').textContent.includes('No model hosted here')"),'static-model-truthfulness');
+ assert(!startupDiscoveryError&&JSON.stringify(startupGatewayRequests)===
+  JSON.stringify(PUBLIC_MODE?[['GET',PUBLIC_STATUS]]:[]),'startup-must-only-check-public-configuration');
+ checks.push('no-automatic-model-request');
  await js("(()=>{const m=document.getElementById('message');m.value='SYNTHETIC FIRST DRAFT';m.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
  assert(await js("!document.getElementById('studio-compose-send').disabled&&NexusStudioUI.snapshot().projects.length===0"),'message-first-must-enable-composer');
  await js("document.getElementById('nexus-zen-new').click();true");
