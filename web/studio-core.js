@@ -201,10 +201,11 @@ function relatedChatExcerpts(project,thread,query,historyDays){
   title:hit.name,thread:hit.source_id,turn:byId.get(hit.source_id).turns[hit.line-1].turn,text:hit.text
  }));
 }
-function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,answerLanguage='auto'}={}){
+function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,withoutHistory=false,answerLanguage='auto'}={}){
  if(t.isolated){p={...p,instructions:'',memories:[],sources:[]};astrology=skyTone=false;}
  let messages=path(t).map(n=>({role:n.role,content:n.text}));const total=messages.length;
  if(!messages.length||messages.at(-1).role!=='user')fail('user-message-required');
+ if(onDevice&&withoutHistory)messages=messages.slice(-1);
  const presentation=root.NexusSky?.presentation({enabled:skyTone})||null;
  const pieces=[];
  if(!onDevice){
