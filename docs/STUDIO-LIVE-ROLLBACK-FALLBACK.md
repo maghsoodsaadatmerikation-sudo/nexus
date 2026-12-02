@@ -1,6 +1,6 @@
 # Current-live NEXUS Studio public-source recovery candidate
 
-## Read-only Render metadata — 1 December 2026
+## Read-only Render metadata — 2 December 2026
 
 The owner-confirmed Render workspace \`My Workspace\` (\`tea-dabhioe10ojc73acbs8g\`) reported:
 
@@ -8,13 +8,13 @@ The owner-confirmed Render workspace \`My Workspace\` (\`tea-dabhioe10ojc73acbs8
 |---|---|
 | Static service | \`nexus-studio-merikation\`, \`srv-dbrjurc9v7es73cqe0v0\` |
 | Public origin | \`https://nexus-studio-merikation.onrender.com/\` |
-| **Live deploy** | \`dep-dc75f640916s73el2200\`, status \`live\` |
-| **Live source Git commit** | \`906f0530aa9ce5a9150265f9540e21bafd0920aa\` |
-| Render deployed time | 1 December 2026, finished 05:14:24 UTC |
+| **Live deploy** | \`dep-dc7jlde1egvs73d0ncu0\`, status \`live\` |
+| **Live source Git commit** | \`18e701771a0769fa90cb32f601c54190f25fe8ee\` |
+| Render deployed time | 1 December 2026, finished 21:23:24 UTC |
 | Branch and repo | \`main\`, \`maghsoodsaadatmerikation-sudo/nexus\` |
 | Build / publish | \`python3 scripts/build-studio-static.py --check\`, \`public/studio\` |
 | Studio AutoDeploy | **OFF**, as reported in the connected Render service settings |
-| Immediately preceding deploy | \`dep-dc75a6s9v7es73aefbd0\`, source \`c22fd9dda1e63dea09156cb8f0d1f63d6f2dd4f9\`, status \`deactivated\` |
+| Immediately preceding deploy | \`dep-dc7c3ds9v7es73b20e6g\`, source \`96f62ad3aeefdef82cf17536001783604140cf9f\`, status \`deactivated\` |
 
 The older snapshot \`8b5da6a192e6be68283282afcb2ac9b5d0fdcd91\`, deploy \`dep-dbvvvil9fdbs73c6qb80\`, was **already deactivated** when checked. It was used by the previous 13-file/nine-HTTPS-path fallback workflow and **must not** be described as a snapshot of the currently live Studio site.
 
@@ -27,7 +27,7 @@ The independently observed Git \`main\` branch points to a different revision th
 The [Current-Live Complete Public Source Fallback workflow](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/workflows/studio-live-source-fallback.yml) checks out two revisions without persistent credentials:
 
 1. The exact candidate tool source (\`github.sha\`) containing the tested verification code.
-2. The independently observed live Render Git revision \`906f0530aa9ce5a9150265f9540e21bafd0920aa\` with exactly **18** reviewed \`public/studio/\` files.
+2. The independently observed live Render Git revision \`18e701771a0769fa90cb32f601c54190f25fe8ee\` with exactly **18** reviewed \`public/studio/\` files.
 
 It rejects any unlisted private file, symlink, missing module or over-limit asset and verifies that the old source's \`service-worker.js\` pins its own HTML hash. It then performs **18 real read-only GETs** at the fixed public HTTPS origin (the original 13 files, four bundled PDF module/license files and the pinned astronomy module). Strict MIME checks, redirects disabled, response byte bounds and PNG RGBA pixel equality prevent wrong-endpoint responses or reencoded icon containers from misleading the source match.
 
@@ -40,7 +40,7 @@ On successful completion GitHub Actions retains for 30 days:
 
 The archive does **not** include user conversations, encrypted vaults, saved drafts, private environment variables, provider API keys, real model weights, Render service state or Railway Stage D volumes. It does not perform a deploy, a rollback or a recovery of browser IndexedDB storage.
 
-The verifier and restore drill still accept the previously reviewed 17-file package and the 30 November 2026 18-file package under their original source and deploy IDs.
+The verifier and restore drill still accept the previously reviewed 17-file package and the previous 30 November and 1 December 2026 18-file packages under their original source and deploy IDs.
 
 ## Disposable ZIP-to-browser restore drill (no Render mutation)
 

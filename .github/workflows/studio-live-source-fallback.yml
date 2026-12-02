@@ -34,7 +34,7 @@ jobs:
       - name: Checkout immutable current live Render source snapshot
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
-          ref: 906f0530aa9ce5a9150265f9540e21bafd0920aa
+          ref: 18e701771a0769fa90cb32f601c54190f25fe8ee
           path: previous-live
           persist-credentials: false
       - name: Reject ambient provider credentials and unexpected live Git commit
@@ -45,7 +45,7 @@ jobs:
           test -z "${RAILWAY_TOKEN:-}"
           test -z "${RAILWAY_API_TOKEN:-}"
           test -z "${NEXUS_MODEL_API_KEY:-}"
-          test "$(git -C previous-live rev-parse HEAD)" = "906f0530aa9ce5a9150265f9540e21bafd0920aa"
+          test "$(git -C previous-live rev-parse HEAD)" = "18e701771a0769fa90cb32f601c54190f25fe8ee"
           test "$(git -C review rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Verify synthetic negative cases, archive reproducibility and exact live SHA
         working-directory: review
