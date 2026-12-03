@@ -118,14 +118,25 @@ async function main() {
     assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
     assert.equal(await page.locator('#messages .message').count(), 6);
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 0);
+    const recover = id('studio-answer-recover');
+    await recover.waitFor({state:'visible'});
+    assert.match(await recover.textContent(), /بررسی دوباره/);
+    const failedCheck = page.waitForResponse(gateway+'/studio-api/public/status');
+    await recover.tap();
+    await failedCheck;
+    await page.waitForFunction(() => !document.querySelector('#studio-answer-recover').disabled);
+    assert.equal(sent().length, 3, 'an unavailable status check must not send the draft');
+    assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
     reject = false;
     remaining = 1;
-    await send.tap();
-    await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 1);
+    await recover.tap();
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 1 &&
+      document.querySelector('#studio-answer-recover').textContent.includes('بازبینی'));
     assert.equal(sent().length, 3, 'metadata refresh must not resend a private draft');
     assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
-    await send.tap();
+    await recover.tap();
     await review.waitFor({state:'visible'});
+    assert.equal(sent().length, 3, 'review must not dispatch before explicit send');
     await id('send-model').tap();
     await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 8);
     assert.equal(sent().length, 4);

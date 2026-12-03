@@ -2592,9 +2592,24 @@ const transcript=$('studio-transcript');
 transcript.after(inlineNotice,recoverAnswer);
 const reconnectReasons=['gatewayUnauthorized','gatewayConfigurationChanged','routeMismatch'];
 const retryReasons=['cancelled','gatewayNetwork','gatewayTimeout','gatewayUnavailable',
- 'gatewayUpstreamFailure','gatewayMalformedReply'];
-recoverAnswer.onclick=()=>{
+ 'gatewayUpstreamFailure','gatewayMalformedReply','publicChatRecovered'];
+recoverAnswer.onclick=async()=>{
  if(!answerNotice||recoverAnswer.hidden||busy||attachmentLoading)return;
+ if(answerNotice.reason==='publicChatUnavailable'){
+  if(publicChatChecking||!usePublicChat())return;
+  const notice=answerNotice,rev=revision;
+  status('publicChatChecking');
+  const check=checkPublicChat();
+  refreshAnswerNotice();
+  await check;
+  if(rev!==revision||answerNotice!==notice||!usePublicChat())return;
+  if(publicChatInfo.remaining_process_attempts){
+   answerNotice={...notice,reason:'publicChatRecovered'};
+   status('publicChatRecovered');
+  }else status('publicChatUnavailable');
+  refreshAnswerNotice();
+  return; // A status check must never send or prepare a private draft.
+ }
  if(reconnectReasons.includes(answerNotice.reason)){$('studio-compose-config').click();return}
  prepare(answerNotice.regenerate,answerNotice.canOmitHistory);
  if(pending){
@@ -2619,9 +2634,11 @@ function refreshAnswerNotice(){
   NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
  const reconnect=reconnectReasons.includes(reason);
  const omit=answerNotice?.canOmitHistory&&selectedModelEngine()==='device';
- recoverAnswer.hidden=!omit&&!reconnect&&!retryReasons.includes(reason);
- recoverAnswer.disabled=busy||attachmentLoading;
- recoverAnswer.textContent=reconnect?NexusLocales.label(language,'Model settings','تنظیمات مدل'):
+ const publicRecovery=reason==='publicChatUnavailable'&&usePublicChat();
+ recoverAnswer.hidden=!publicRecovery&&!omit&&!reconnect&&!retryReasons.includes(reason);
+ recoverAnswer.disabled=busy||attachmentLoading||(publicRecovery&&publicChatChecking);
+ recoverAnswer.textContent=publicRecovery?NexusLocales.label(language,'Check online chat','بررسی دوبارهٔ گفتگوی آنلاین'):
+  reconnect?NexusLocales.label(language,'Model settings','تنظیمات مدل'):
   omit?NexusLocales.label(language,'Review without earlier turns','بازبینی بدون پیام‌های قبلی'):
   NexusLocales.label(language,'Review and retry','بازبینی و تلاش دوباره');
 }
