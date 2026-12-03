@@ -1,0 +1,31 @@
+name: NEXUS Live Public Chat Status
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify-live-public-chat-status.py'
+      - '.github/workflows/live-public-chat-status.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-chat-status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - run: python3 scripts/verify-live-public-chat-status.py --self-test
+      - name: Observe public endpoint without sending messages
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-live-public-chat-status.py | tee public-chat-status.json
+      - name: Retain redacted result
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: live-public-chat-status
+          path: public-chat-status.json
+          if-no-files-found: warn
+          retention-days: 7
