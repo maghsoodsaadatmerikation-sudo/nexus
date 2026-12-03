@@ -28,6 +28,20 @@ MAX_METADATA_BYTES = 16_384
 SAMPLE_PROMPT = "به فارسی و در یک جمله بگو برنامه‌ریزی روزانه چه فایده‌ای دارد."
 
 
+def matches_persian_sample(content: str) -> bool:
+    """Check script and planning-benefit cues for this fixed prompt only."""
+    normalized = content.translate(str.maketrans("يىك\u200c", "ییک "))
+    letters = [char for char in normalized if char.isalpha()]
+    if not letters:
+        return False
+    arabic_script_count = sum("\u0600" <= char <= "\u06ff" for char in letters)
+    words = set(re.findall(r"[^\W\d_]+", normalized))
+    persian_cue = bool(set("پچژگ") & set(normalized) or words & {"را", "می", "شود", "کند"})
+    benefit_cue = bool(words & {"زمان", "وقت", "اولویت", "تمرکز", "نظم", "استرس", "کارها", "بهره"})
+    mostly_arabic_script = 10 * arabic_script_count >= 7 * len(letters)
+    return len(words) >= 5 and mostly_arabic_script and persian_cue and benefit_cue
+
+
 class ProviderResponse(NamedTuple):
     status_code: int
     body: bytes
@@ -144,7 +158,7 @@ async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> 
         return ProbeResult("SAMPLE_INVALID_RESPONSE", http_status=200)
 
     try:
-        accepted_buffered_answer(response.body)
+        content, truncated = accepted_buffered_answer(response.body)
     except ValueError:
         choices = reply.get("choices")
         if isinstance(choices, list) and len(choices) == 1 and isinstance(choices[0], dict):
@@ -155,6 +169,10 @@ async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> 
                 if content is None or (isinstance(content, str) and not content.strip()):
                     return ProbeResult("SAMPLE_TEXT_BUDGET_EXHAUSTED", True, 200)
         return ProbeResult("SAMPLE_INVALID_RESPONSE", True, 200)
+    if truncated:
+        return ProbeResult("SAMPLE_TEXT_TRUNCATED", True, 200)
+    if not matches_persian_sample(content):
+        return ProbeResult("SAMPLE_PERSIAN_CHECK_UNMET", True, 200)
     return ProbeResult("SAMPLE_ZERO_COST_REPORTED", True, 200)
 
 

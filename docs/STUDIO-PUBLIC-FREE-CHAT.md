@@ -68,17 +68,18 @@ uv run --project nexus-cloud --frozen python nexus-cloud/public_free_readiness.p
 
 The flag confirms the absence of linked upstream keys and opts in to one fixed
 Persian sample with the same 512-output-token ceiling as public Studio. After a
-successful metadata check it
-calls the same free-model adapter as Studio, with a zero-price filter and no
-fallback. It prints only fixed diagnostic fields. The probe succeeds only when
-the named model returns a valid text answer and OpenRouter reports numeric
-zero for that request's cost. The report distinguishes provider rate limits,
-transport errors and budget exhaustion without visible text. For an HTTP
-rejection it records the numeric status and, when provided as bounded seconds,
-the retry delay. It never prints upstream error text or follows retry hints.
-A reported zero cost is recorded independently of answer validity. The probe does not expose a route, retry a failed
-attempt, or verify account-wide billing, future requests, Persian quality,
-provider quota, or end-to-end browser delivery.
+successful metadata check it uses the Studio provider adapter with a zero-price
+filter and fallback disabled. The probe passes when it receives a complete
+text answer with mostly Arabic-script letters, Persian cues, and a topic word
+from the fixed prompt's expected benefits. OpenRouter must report numeric zero
+for the request's cost. This is a basic check for one prompt.
+
+The report describes rate limits, transport errors, and budget exhaustion.
+For HTTP rejections it records the numeric status and any bounded retry delay,
+in seconds. It records confirmed zero cost independently of answer validity.
+The probe does not expose a route, retry a failed attempt, print the response
+or upstream errors, or verify account-wide billing, future requests, general
+Persian quality, provider quota, or end-to-end browser delivery.
 
 After the workflow is on the default branch, the same private probe can be run
 in GitHub Actions from a phone. In the repository's `nexus-free-chat-probe`
