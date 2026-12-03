@@ -4830,7 +4830,7 @@ directory.after(workflow);
 let workflowState=null;
 function workflowScope(){
  const selection=window.NexusStudioUI.selection?.()||{};
- return JSON.stringify([selection.projectId||null,selection.threadId||null]);
+ return JSON.stringify([selection.projectId||null,selection.threadId||null,selection.head||null,selection.branchBase??null]);
 }
 function isWorkflowRequest(message){return /^\/plan(?:\s|$)/i.test(message.trimStart())}
 function parseWorkflow(message){
@@ -4912,7 +4912,8 @@ function workflowReport(){
   steps:workflowState.steps.map(step=>({
    command:step.result.route[0],request:step.line,
    opened:step.opened===true,acknowledged_by_user:step.acknowledged===true,
-   local_ui_outcome:step.observed||null,next_review:workflowAction(step.observed)
+   local_ui_outcome:step.observed||null,next_review:step.inputMismatch?'reconcile':workflowAction(step.observed),
+   input_mismatch:step.inputMismatch===true
   }))
  };
 }
@@ -4936,6 +4937,12 @@ function showWorkflow(){
   const boundary=document.createElement('small');boundary.className='help';
   boundary.textContent=' · '+toolBoundary(step.result.route[0]);
   item.append(boundary);
+  if(step.inputMismatch){
+   const mismatch=document.createElement('small');mismatch.className='help';
+   mismatch.textContent=' · '+words('Tool input does not match the planned step; result not credited.',
+    'ورودی ابزار با گام برنامه هماهنگ نیست؛ نتیجه به این گام نسبت داده نشد.');
+   item.append(mismatch);
+  }
   if(step.observed){
    const observation=document.createElement('small');observation.className='help';
    const phase=step.observed;
@@ -4961,7 +4968,7 @@ function showWorkflow(){
     }
    };
    const done=document.createElement('button');done.type='button';done.className='secondary';
-   done.textContent=['failed','cancelled','partial'].includes(step.observed)?
+   done.textContent=step.inputMismatch||['failed','cancelled','partial'].includes(step.observed)?
     words('Acknowledge incomplete result · continue','ثبت نتیجهٔ ناقص یا ناموفق و ادامه'):
     words('I reviewed this step · continue','این گام را بازبینی کردم؛ ادامه');
    done.disabled=!workflowState.opened||step.observed==='started';
@@ -4999,10 +5006,11 @@ function showWorkflow(){
 }
 function reviewWorkflow(message){
  closeDirectory();clearOffer();
+ if(retainedWorkflow()&&workflowState.draft===message){showWorkflow();return}
  const parsed=parseWorkflow(message);
  if(parsed.error){workflowError(parsed.error);return}
  workflowState={draft:message,scope:workflowScope(),steps:parsed.steps.map(step=>({
-  ...step,opened:false,acknowledged:false,runId:null,observed:null
+  ...step,opened:false,acknowledged:false,runId:null,observed:null,inputMismatch:false
  })),index:0,opened:false};
  showWorkflow();
 }
@@ -5016,7 +5024,19 @@ document.addEventListener('nexus-studio-local-tool-lifecycle',event=>{
     !['started','succeeded','partial','failed','cancelled'].includes(detail.phase))return;
  const step=workflowState.steps[workflowState.index];
  if(!step||step.result.route[0]!==detail.tool)return;
- if(detail.phase==='started'){step.runId=detail.runId;step.observed='started'}
+ if(detail.phase==='started'){
+  // A named query must match the actual reviewed input at execution start.
+  // Bare /code or /research means review the input selected in that tool.
+  // A prose code description cannot establish that its implementation matches.
+  const query=step.result.query;
+  const matches=detail.tool==='research'?(!query||$('research-query').value.trim()===query):
+   !query;
+  if(!matches){
+   step.runId=null;step.observed=null;step.inputMismatch=true;showWorkflow();return;
+  }
+  if(step.runId!==null&&detail.runId<=step.runId)return;
+  step.inputMismatch=false;step.runId=detail.runId;step.observed='started';
+ }
  else if(step.runId===detail.runId&&step.observed==='started')step.observed=detail.phase;
  else return;
  showWorkflow();
