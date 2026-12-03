@@ -111,6 +111,29 @@ ok(()=>assert.doesNotMatch(S.context(intentProject,{...intentThread,isolated:tru
 ok(()=>assert.doesNotMatch(S.context(intentProject,intentThread,{onDevice:true}).messages[0].content,/Selected verbatim excerpts/));
 ok(()=>assert.doesNotMatch(S.context(intentProject,intentThread,{onDevice:true,withoutHistory:true}).messages[0].content,/ORIGINAL GOAL/));
 
+// Short continuation chains should recover substantive intent, not just repeated cues.
+let chain=S.thread('Continuation chain');
+for(let i=0;i<30;i++){
+ const prompt=i===0?'INITIAL OBJECTIVE: release a private assistant':i===7?'LATEST OMITTED CONSTRAINT: use no new paid service':'گام بعدی';
+ chain=S.append(chain,'user',prompt,'human');
+ chain=S.append(chain,'assistant','Unverified step '+i,'model');
+}
+for(const cue of ['گام بعد','ادامه بده؟','گام‌بعدی','next step','Continue please.','weiter','étape suivante','siguiente paso','الخطوة التالية','devam et','继续','次のステップ']){
+ const result=S.context(S.project('Continuation'),S.append(chain,'user',cue,'human'));
+ ok(()=>assert.match(result.messages[0].content,/explicit continuation cue/));
+ ok(()=>assert.match(result.messages[0].content,/LATEST OMITTED CONSTRAINT: use no new paid service/));
+ ok(()=>assert.equal(result.messages.at(-1).content,cue));
+}
+for(const standalone of ['continue the blue design','what is the next step?','yes','"ادامه بده"','گام بعد را توضیح بده']){
+ const result=S.context(S.project('Ordinary'),S.append(chain,'user',standalone,'human'));
+ ok(()=>assert.doesNotMatch(result.messages[0].content,/explicit continuation cue/));
+}
+const emptyCue=S.context(S.project('Empty'),S.append(S.thread('Empty'),'user','ادامه بده','human'));
+ok(()=>assert.match(emptyCue.messages[0].content,/no prior turn/));
+const privateCue=S.context(S.project('Private'),S.append({...chain,isolated:true},'user','next step','human'));
+ok(()=>assert.doesNotMatch(privateCue.messages[0].content,/LATEST OMITTED CONSTRAINT/));
+const deviceCue=S.context(S.project('Device'),S.append(chain,'user','next step','human'),{onDevice:true});
+ok(()=>assert.doesNotMatch(deviceCue.messages[0].content,/explicit continuation cue/));
 const pass='long private passphrase 123';
 class Store{raw=null;async read(){return this.raw}async commit(expected,raw,guard){if(!guard())throw Error('locked');if((this.raw?JSON.parse(this.raw).revision:null)!==expected)throw Error('conflict');this.raw=raw}}
 const store=new Store(),a=new S.Vault(store);await a.create(pass);checks++;await a.save(v);checks++;ok(()=>assert(!store.raw.includes('PRIVATE-MEMORY')));const raw=await a.export(v,pass);checks++;const opened=await S.decrypt(raw,pass);ok(()=>assert.deepEqual(opened.data,S.state(v)));await reject(()=>S.decrypt(raw,'wrong passphrase long'));const env=JSON.parse(raw);env.revision=S.uid();await reject(()=>S.decrypt(JSON.stringify(env),pass));
