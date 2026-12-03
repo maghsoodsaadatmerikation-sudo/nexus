@@ -4,7 +4,7 @@ import anyio
 import httpx
 import pytest
 
-from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, main, provider_key_status
+from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, main, matches_persian_sample, provider_key_status
 from studio_model import OPENROUTER_CHAT_COMPLETIONS, PUBLIC_FREE_MAX_TOKENS, public_free_settings
 
 
@@ -48,6 +48,8 @@ def test_disabled_preflight_never_opens_provider_client(monkeypatch, capsys):
 @pytest.mark.parametrize(("cap", "response_code", "reply_model", "cost", "expected"), [
     (0, 200, "test/model:free", 0, "SAMPLE_ZERO_COST_REPORTED"),
     (0, 200, "test/model:free", 0, "SAMPLE_TEXT_BUDGET_EXHAUSTED"),
+    (0, 200, "test/model:free", 0, "SAMPLE_TEXT_TRUNCATED"),
+    (0, 200, "test/model:free", 0, "SAMPLE_PERSIAN_CHECK_UNMET"),
     (None, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
     (False, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
     (0.01, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
@@ -65,6 +67,9 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
     monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", "test/model:free")
     monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "synthetic-dedicated-key")
     calls = []
+    answer = ("Planning helps prioritize everyday tasks."
+              if expected == "SAMPLE_PERSIAN_CHECK_UNMET"
+              else "برنامه‌ریزی به تو کمک می‌کند وقتت را بهتر مدیریت کنی و کارها را در اولویت بگذاری.")
 
     def provider(request):
         calls.append((request.method, str(request.url)))
@@ -83,6 +88,7 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
             "allow_fallbacks": False,
         }
         empty = expected == "SAMPLE_TEXT_BUDGET_EXHAUSTED"
+        truncated = empty or expected == "SAMPLE_TEXT_TRUNCATED"
         retry_headers = {
             402: [("Retry-After", "synthetic-private-value")],
             404: [("Retry-After", "5"), ("Retry-After", "7")],
@@ -91,8 +97,8 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
         }
         return httpx.Response(response_code, headers=retry_headers.get(response_code), json={
             "model": reply_model, "usage": {"cost": cost}, "choices": [{
-                "message": {"role": "assistant", "content": "" if empty else "synthetic completion"},
-                "finish_reason": "length" if empty else "stop",
+                "message": {"role": "assistant", "content": "" if empty else answer},
+                "finish_reason": "length" if truncated else "stop",
             }]})
 
     new_client = httpx.AsyncClient
@@ -106,6 +112,7 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
         "status": expected, "inference_attempted": attempted,
         "sample_zero_cost_reported": expected in {
             "SAMPLE_ZERO_COST_REPORTED", "SAMPLE_TEXT_BUDGET_EXHAUSTED",
+            "SAMPLE_TEXT_TRUNCATED", "SAMPLE_PERSIAN_CHECK_UNMET",
         },
         "sample_http_status": response_code if attempted else None,
         "sample_retry_after_seconds": 17 if attempted and response_code == 429 else None,
@@ -115,6 +122,7 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
     assert calls == ([("GET", OPENROUTER_CURRENT_KEY)] +
                      ([("POST", OPENROUTER_CHAT_COMPLETIONS)] if attempted else []))
     assert "synthetic" not in report
+    assert answer not in report
 
 
 def test_private_probe_missing_or_shared_key_makes_no_http_call(monkeypatch, capsys):
@@ -127,3 +135,14 @@ def test_private_probe_missing_or_shared_key_makes_no_http_call(monkeypatch, cap
     monkeypatch.setenv("NEXUS_MODEL_SECONDARY_API_KEY", "synthetic-shared")
     assert anyio.run(main, True) == 1
     assert json.loads(capsys.readouterr().out)["status"] == "DEDICATED_MODEL_UNCONFIGURED"
+
+@pytest.mark.parametrize(("answer", "expected"), [
+    ("برنامه‌ریزی روزانه باعث صرفه‌جویی در زمان و کاهش استرس می‌شود.", True),
+    ("می‌توانید کارها را مرتب کنید و با تمرکز بیشتری انجام دهید.", True),
+    ("امروز آسمان ابری است و شاید باران ببارد.", False),
+    ("يساعد التخطيط اليومي على توفير الوقت وتقليل التوتر.", False),
+    ("Daily planning helps manage time and prioritize work.", False),
+    ("", False),
+])
+def test_fixed_sample_script_and_topic(answer, expected):
+    assert matches_persian_sample(answer) is expected
