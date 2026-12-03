@@ -21,6 +21,7 @@ from studio_model import (
     provider_headers,
     provider_payload,
     public_free_settings,
+    strict_provider_json,
 )
 
 OPENROUTER_CURRENT_KEY = "https://openrouter.ai/api/v1/key"
@@ -99,7 +100,7 @@ async def provider_key_status(
             return "KEY_REJECTED"
         if response.status_code != 200:
             return "METADATA_UNAVAILABLE"
-        data = json.loads(response.body, parse_float=Decimal)["data"]
+        data = strict_provider_json(response.body)["data"]
         if not isinstance(data, dict):
             return "INVALID_METADATA"
         free_tier, management = data.get("is_free_tier"), data.get("is_management_key")
@@ -160,7 +161,7 @@ async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> 
         return ProbeResult("SAMPLE_INVALID_RESPONSE")
 
     try:
-        reply = json.loads(response.body, parse_float=Decimal)
+        reply = strict_provider_json(response.body)
         if not isinstance(reply, dict) or reply.get("model") != config.model_id:
             return ProbeResult("SAMPLE_MODEL_MISMATCH", http_status=200)
         usage = reply.get("usage")

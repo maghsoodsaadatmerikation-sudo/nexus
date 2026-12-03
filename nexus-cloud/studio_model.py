@@ -40,6 +40,23 @@ PUBLIC_FREE_MAX_TOKENS = 512
 PUBLIC_FREE_MAX_MESSAGES = 9
 
 
+def strict_provider_json(raw: bytes) -> object:
+    """Decode security-sensitive provider JSON without ambiguous object keys."""
+    def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        result: dict[str, object] = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate provider JSON key")
+            result[key] = value
+        return result
+
+    def reject_constant(value: str) -> object:
+        raise ValueError("nonfinite provider JSON constant")
+
+    return json.loads(raw, parse_float=Decimal, object_pairs_hook=unique_object,
+                      parse_constant=reject_constant)
+
+
 def verify_public_free_receipt(raw: bytes, expected_model: str) -> None:
     """Require provider-reported model identity and an exact numeric zero cost.
 
@@ -47,7 +64,7 @@ def verify_public_free_receipt(raw: bytes, expected_model: str) -> None:
     Never accept missing, boolean, string, or nonzero cost values.
     """
     try:
-        reply = json.loads(raw, parse_float=Decimal)
+        reply = strict_provider_json(raw)
         if not isinstance(reply, dict) or reply.get("model") != expected_model:
             raise ValueError("model mismatch")
         usage = reply.get("usage")
