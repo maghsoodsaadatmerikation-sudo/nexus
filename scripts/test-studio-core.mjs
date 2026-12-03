@@ -118,9 +118,9 @@ for(let i=0;i<30;i++){
  chain=S.append(chain,'user',prompt,'human');
  chain=S.append(chain,'assistant','Unverified step '+i,'model');
 }
-for(const cue of ['گام بعد','ادامه بده؟','گام‌بعدی','next step','Continue please.','weiter','étape suivante','siguiente paso','الخطوة التالية','devam et','继续','次のステップ']){
+for(const cue of ['گام بعد','ادامه بده؟','گام‌بعدی','next step','Continue please.','weiter','étape suivante','siguiente paso','الخطوة التالية','الخطوة التالیة','devam et','继续','次のステップ']){
  const result=S.context(S.project('Continuation'),S.append(chain,'user',cue,'human'));
- ok(()=>assert.match(result.messages[0].content,/explicit continuation cue/));
+ ok(()=>assert.match(result.messages[0].content,/explicit continuation cue/,cue));
  ok(()=>assert.match(result.messages[0].content,/LATEST OMITTED CONSTRAINT: use no new paid service/));
  ok(()=>assert.equal(result.messages.at(-1).content,cue));
 }
