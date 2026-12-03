@@ -3115,8 +3115,27 @@ function stageMemoryNote(note,remove=false,replacement=null){
  if(busy||!p()||chat()?.temporary||chat()?.isolated||chat()?.archived||profileDirty||
     branchBase!==undefined||hasChatMaterials()||
     typeof note!=='string'||!note.trim()||note.length>500||/[\r\n]/.test(note)||
-    typeof remove!=='boolean'||(replacement!==null&&(remove||typeof replacement!=='string'||!replacement.trim()||replacement.length>500||/[\r\n]/.test(replacement)))||(!remove&&replacement===null&&p().memories.length>=30)||p().memories.some(m=>/[\r\n]/.test(m))||
+    typeof remove!=='boolean'||(replacement!==null&&(remove||typeof replacement!=='string'||!replacement.trim()||replacement.length>500||/[\r\n]/.test(replacement)))||p().memories.some(m=>/[\r\n]/.test(m))||
     $('memories').value!==p().memories.join('\n')||$('instructions').value!==p().instructions)return false;
+ // A human's explicitly marked preference correction is staged for review,
+ // not appended as a conflicting instruction or learned from ordinary chat.
+ if(!remove&&replacement===null&&/^\[preference\](?:\s|$)/i.test(note.trim())){
+  const parse=value=>{
+   const match=/^\[preference\] ([\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,79}) = ([^\r\n]+)$/u.exec(value);
+   return match&&match[2].trim()?{key:match[1].normalize('NFC').trim(),value:match[2].normalize('NFC').trim()}:null;
+  };
+  const candidate=parse(note.trim());
+  if(!candidate)return false;
+  const canonical='[preference] '+candidate.key+' = '+candidate.value;
+  if(canonical.length>500)return false;
+  const prior=p().memories.filter(m=>parse(m)?.key===candidate.key);
+  if(prior.length>1)return false;
+  if(prior.length===1){
+   if(parse(prior[0]).value===candidate.value)return false;
+   note=prior[0];replacement=canonical;
+  }else note=canonical;
+ }
+ if(!remove&&replacement===null&&p().memories.length>=30)return false;
  const matches=p().memories.filter(m=>m===note.trim());
  if((remove||replacement!==null)&&matches.length!==1)return false;
  if(replacement!==null&&p().memories.includes(replacement.trim()))return false;
