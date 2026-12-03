@@ -4,7 +4,7 @@ import anyio
 import httpx
 import pytest
 
-from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, main, matches_persian_sample, provider_key_status
+from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, main, matches_persian_sample, provider_key_status, startup_key_preflight
 from studio_model import OPENROUTER_CHAT_COMPLETIONS, PUBLIC_FREE_MAX_TOKENS, public_free_settings
 
 
@@ -146,3 +146,36 @@ def test_private_probe_missing_or_shared_key_makes_no_http_call(monkeypatch, cap
 ])
 def test_fixed_sample_script_and_topic(answer, expected):
     assert matches_persian_sample(answer) is expected
+
+
+@pytest.mark.parametrize("changes,cap,expected,contact", [
+    ({}, 0, "FREE_TIER_KEY_REPORTED", True),
+    ({}, 1, "ZERO_LIMIT_NOT_REPORTED", True),
+    ({"NEXUS_PUBLIC_FREE_STARTUP_PREFLIGHT": "0"}, 0, None, False),
+    ({"NEXUS_PUBLIC_FREE_CHAT": "1"}, 0, "PREFLIGHT_SKIPPED_PUBLIC_ROUTE_NOT_EXPLICITLY_DISABLED", False),
+    ({"NEXUS_PUBLIC_FREE_CHAT": ""}, 0, "PREFLIGHT_SKIPPED_PUBLIC_ROUTE_NOT_EXPLICITLY_DISABLED", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_API_KEY": ""}, 0, "DEDICATED_MODEL_UNCONFIGURED", False),
+    ({"NEXUS_MODEL_API_KEY": "synthetic-dedicated-key"}, 0, "DEDICATED_MODEL_UNCONFIGURED", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": "test/model"}, 0, "DEDICATED_MODEL_UNCONFIGURED", False),
+])
+def test_startup_key_preflight_is_opt_in_and_metadata_only(changes, cap, expected, contact):
+    env = {"NEXUS_PUBLIC_FREE_STARTUP_PREFLIGHT": "1",
+           "NEXUS_PUBLIC_FREE_CHAT": "0",
+           "NEXUS_PUBLIC_FREE_MODEL_ID": "test/model:free",
+           "NEXUS_PUBLIC_FREE_MODEL_API_KEY": "synthetic-dedicated-key", **changes}
+    calls = []
+
+    def provider(request):
+        calls.append(str(request.url))
+        assert request.method == "GET" and not request.content
+        assert request.headers["authorization"] == "Bearer synthetic-dedicated-key"
+        return httpx.Response(200, json={"data": {"is_free_tier": True,
+            "is_management_key": False, "limit": cap, "limit_remaining": cap,
+            "label": "private fixture"}})
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as client:
+            return await startup_key_preflight(client, env)
+
+    assert anyio.run(run) == expected
+    assert calls == ([OPENROUTER_CURRENT_KEY] if contact else [])
