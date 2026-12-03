@@ -73,8 +73,10 @@ calls the same free-model adapter as Studio, with a zero-price filter and no
 fallback. It prints only fixed diagnostic fields. The probe succeeds only when
 the named model returns a valid text answer and OpenRouter reports numeric
 zero for that request's cost. The report distinguishes provider rate limits,
-transport errors and budget exhaustion without visible text. A reported zero
-cost is recorded independently of answer validity. The probe does not expose a route, retry a failed
+transport errors and budget exhaustion without visible text. For an HTTP
+rejection it records the numeric status and, when provided as bounded seconds,
+the retry delay. It never prints upstream error text or follows retry hints.
+A reported zero cost is recorded independently of answer validity. The probe does not expose a route, retry a failed
 attempt, or verify account-wide billing, future requests, Persian quality,
 provider quota, or end-to-end browser delivery.
 
