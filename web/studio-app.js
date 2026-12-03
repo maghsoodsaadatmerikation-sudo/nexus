@@ -3,6 +3,9 @@ const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSl
 let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,'en'),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let answerLanguage=NexusLocales.savedPreference('answer-language',NexusLocales.isAnswer,'auto');
 const parkedDrafts=new Map();
+const draftSaveButton=document.createElement('button');
+draftSaveButton.type='button';draftSaveButton.className='secondary';draftSaveButton.id='studio-save-draft';draftSaveButton.hidden=true;
+$('message').after(draftSaveButton);
 const chatOptions=['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'];
 let chatAttachments=[],attachmentEpoch=0,attachmentLoading=false,trainingReview=null;
 const EN={subtitle:'An AI assistant built to support human judgment.',projects:'Projects',projectName:'New project name',createProject:'Create project',deleteProject:'Delete project',history:'Conversation history',search:'Search all conversations',showArchived:'Include archived',newChat:'New conversation',archive:'Private archive',archiveHelp:'Saving is explicit and encrypted in this browser. Keep an encrypted backup and its passphrase separately.',pass:'Passphrase: at least 12 characters',repeat:'Repeat for a new archive or backup',createVault:'Create archive',unlock:'Unlock',lock:'Lock & clear',save:'Save session',backup:'Encrypted backup',restore:'Open encrypted file',erase:'Erase archive',conversation:'Conversation',rename:'Rename',archiveChat:'Archive / reopen',deleteChat:'Delete chat',exportChat:'Export transcript',temporary:'Until you explicitly save, this session exists only in this tab. Closing it can lose your work.',message:'Your message',useMemory:"Include this project's reviewed memory",useSources:'Include relevant project source excerpts',guide:'Use local reflection guide',prepare:'Prepare model request',regenerate:'Prepare another answer',stop:'Stop',modelSettings:'Optional generative model connection',modelHelp:'An operator must configure a model gateway. A ChatGPT subscription is not an API credential. Provider keys stay on the gateway; only its access token is entered here, for this tab.',checkModel:'Check configured model',requestReview:'Exact context to send',consent:'Send this exact context to the configured provider once.',send:'Send to provider',profile:'Project assistant & memory',instructions:'Custom instructions (preferences, not authority)',memories:'Reviewed memory — one item per line, up to 30',applyProfile:'Apply project preferences',memoryHelp:'Nothing is learned automatically. Memory is isolated to this project and sent only when selected. Removing memory does not remove earlier transcript text.',sources:'Local source search',sourceHelp:'Select UTF-8 TXT, Markdown, CSV, TSV or JSON files together, up to 256 KiB each and 12 per project. A batch is added only if every file is valid. Excerpts are local lexical search results, not verified facts. Files are never executed.',sourceQuery:'Words to find in project sources',searchSources:'Search sources',canvas:'Versioned writing canvas',documentTitle:'Document title',newDocument:'New document',saveVersion:'Save new version',exportDocument:'Export Markdown',deleteDocument:'Delete document',loadVersion:'Load version into editor',canvasHelp:'Every saved version remains available, up to 30 per document. Text and code are edited as inert text and never executed.',boundary:'NEXUS assists judgment. It cannot make a human decision or take external actions from a conversation.',unsaved:'Temporary session / unsaved changes',saved:'Applied session saved as encrypted data. Unapplied form text is excluded.',failed:'Operation failed. Check input, capacity, passphrase or archive conflicts. Work has not been silently overwritten.',discard:'Replace or delete this work? Unsaved work and form text can be lost.',plain:'Export unencrypted text? It may include private information.',needApply:'Apply preferences / astrology profiles and save document versions before saving/exporting the session.',branching:'Your next message creates a new branch; the original remains available.',local:'Guide — not a generative model',human:'You',model:'Model draft',edit:'Edit into a new branch',toCanvas:'Copy to canvas',speak:'Read aloud (device voice)',empty:'Create a project, then choose New conversation.',noModel:'No model configured. Local guide remains available.',configured:'Configured model',apply:'Applied locally. Save explicitly to retain this change.'};
@@ -92,6 +95,8 @@ Object.assign(FA,{
  reminderExport:'دریافت فایل تقویم',reminderDownloaded:'فایل آماده است. آن را در تقویمت وارد و اعلان را بررسی کن.',reminderInvalid:'عنوان یادآور و تاریخ و ساعت معتبر وارد کن.'
 });
 function status(k){$('status').textContent=t(k)}
+Object.assign(EN,{draftCheckpointSaved:'Draft and session encrypted. The last saved draft can be reopened until you save again.',draftCheckpointRestored:'Saved draft restored. Nothing was sent; review before sending.'});
+Object.assign(FA,{draftCheckpointSaved:'پیش‌نویس و نشست رمزگذاری شدند. آخرین نسخهٔ ذخیره‌شده تا ذخیرهٔ بعدی قابل بازیابی است.',draftCheckpointRestored:'پیش‌نویس ذخیره‌شده بازیابی شد. چیزی ارسال نشده است؛ پیش از ارسال بازبینی کن.'});
 Object.assign(EN,{streamPreview:'Answer in progress',streamFailed:'The answer did not finish. Your draft is still available.'});
 Object.assign(FA,{streamPreview:'پاسخ در حال تولید',streamFailed:'پاسخ کامل نشد. پیش‌نویس هنوز در دسترس است.'});
 Object.assign(EN,{
@@ -492,7 +497,7 @@ function controls(){
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
- $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
+ $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();refreshDraftCheckpoint();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
 function mutate(fn,{undoable=false,afterCommit,transcriptTop}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
@@ -614,6 +619,47 @@ function canParkDraft(){
  const thread=chat();
  return thread&&!thread.isolated&&!thread.archived&&branchBase===undefined&&
   !hasChatMaterials()&&!chatOptions.some(id=>$(id).checked);
+}
+function draftCheckpoint(){
+ if(!vault.unlocked||busy||forms()||pending||parkedDrafts.size||!canParkDraft()||
+    chat()?.temporary||data.history_days===0)return null;
+ const text=$('message').value;
+ if(!text.trim()||text.length>12000)return null;
+ return {project_id:projectId,thread_id:threadId,head:chat().head,text};
+}
+function refreshDraftCheckpoint(){
+ const eligible=Boolean(draftCheckpoint());
+ draftSaveButton.hidden=!eligible;
+ draftSaveButton.disabled=!eligible;
+ draftSaveButton.textContent=NexusLocales.label(language,'Save draft encrypted','ذخیرهٔ رمزگذاری‌شدهٔ پیش‌نویس');
+}
+draftSaveButton.onclick=()=>{
+ const checkpoint=draftCheckpoint();
+ if(!checkpoint)return;
+ const now=Date.now();
+ let snapshot,persisted;
+ try{
+  snapshot=S.retainHistory(data,{now,inSession:true});
+  persisted=S.retainHistory({...snapshot,draft_checkpoint:checkpoint},{now});
+  if(!persisted.draft_checkpoint)return status('needApply');
+ }catch{return status('failed')}
+ operation(async(rev,abort)=>{
+  await vault.save(persisted,{signal:abort.signal,now});
+  if(rev!==revision)return;
+  data=snapshot;dirty=false;undoSlot.clear();
+ },'draftCheckpointSaved');
+};
+function reopenCheckpoint(next){
+ const checkpoint=next.draft_checkpoint;
+ delete next.draft_checkpoint;
+ data=next;
+ selectProject(checkpoint?.project_id||data.projects[0]?.id||null);
+ if(checkpoint){
+  resetConversation(checkpoint.thread_id);
+  $('message').value=checkpoint.text;
+  status('draftCheckpointRestored');
+ }
+ render();
 }
 function maySwitchChat(){return canParkDraft()||mayReplaceChat()}
 function switchChat(id){
@@ -1208,7 +1254,7 @@ $('export-thread-word').onclick=()=>{
  downloadWord(thread.title,transcript,'nexus-conversation.docx');
 };
 $('create-vault').onclick=()=>{const pass=$('passphrase').value;if(pass!==$('repeat-passphrase').value)return status('failed');$('passphrase').value='';$('repeat-passphrase').value='';operation((rev,abort)=>vault.create(pass,{signal:abort.signal}))};
-$('unlock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const pass=$('passphrase').value;$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const next=await vault.unlock(pass,{signal:abort.signal});if(rev!==revision)return;undoSlot.clear();data=next;dirty=false;selectProject(data.projects[0]?.id||null);render()})};
+$('unlock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const pass=$('passphrase').value;$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const next=await vault.unlock(pass,{signal:abort.signal});if(rev!==revision)return;undoSlot.clear();dirty=false;reopenCheckpoint(next)})};
 $('history-days').onchange=()=>{
  const value=$('history-days').value,days=value===''?null:Number(value);
  if(days===0&&!confirm(t('historyConfirm'))){controls();return}
@@ -1251,7 +1297,7 @@ $('backup').onclick=()=>{if(!noForms())return;const pass=$('passphrase').value;i
 $('restore').onclick=()=>$('restore-file').click();$('restore-file').onchange=event=>{const f=event.target.files[0];event.target.value='';if(!f||f.size>6*1024*1024||!confirm(t('discard')))return;const pass=$('passphrase').value;$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const raw=await f.text();if(rev!==revision||abort.signal.aborted)return;const opened=await S.decrypt(raw,pass,{signal:abort.signal});if(rev!==revision)return;undoSlot.clear();
  const imported=opened.data;
  if(data.history_days!==undefined)imported.history_days=data.history_days;
- data=S.retainHistory(imported);dirty=true;selectProject(data.projects[0]?.id||null);render()})};
+ dirty=true;reopenCheckpoint(S.retainHistory(imported))})};
 $('erase').onclick=()=>{if(confirm(t('discard')))operation(async(rev,abort)=>{
   window.NexusDevice?.unload();await vault.erase({signal:abort.signal});
   if(rev!==revision){if(!vault.unlocked&&data.projects.length)dirty=true;return}
