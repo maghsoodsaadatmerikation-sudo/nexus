@@ -74,6 +74,25 @@ ok(()=>assert.equal(study.messages.at(-1).content,S.context(p,candidate).message
 ok(()=>assert(S.guide('Fractions',false,{study:true}).includes('Local study guide')));
 ok(()=>assert(S.guide('کسرها',true,{study:true}).includes('راهنمای مطالعهٔ محلی')));
 let long=S.thread('Long');for(let i=0;i<30;i++){long=S.append(long,'user','turn '+i,'human');long=S.append(long,'assistant','draft '+i,'model')}long=S.append(long,'user','final question','human');const bounded=S.context(S.project('Long project'),long);ok(()=>assert(bounded.messages.length<=42&&bounded.omitted_messages>0));ok(()=>assert.equal(bounded.messages.at(-1).content,'final question'));
+let intentThread=S.thread('Long intent');
+const userInputs=['ORIGINAL GOAL: protect Persian captions','Unrelated prior detail','Maintain the violet caption palette','LAST OMITTED LIMIT: no new spending'];
+for(let i=0;i<24;i++){
+ intentThread=S.append(intentThread,'user',userInputs[i]||'ordinary turn '+i,'human');
+ intentThread=S.append(intentThread,'assistant','UNVERIFIED ASSISTANT CLAIM '+i,'model');
+}
+intentThread=S.append(intentThread,'user','Continue violet caption palette','human');
+const intentProject=S.project('Intent project');
+const intentCtx=S.context(intentProject,intentThread),intentPrefix=intentCtx.messages[0].content;
+ok(()=>assert.match(intentPrefix,/ORIGINAL GOAL: protect Persian captions/));
+ok(()=>assert.match(intentPrefix,/Maintain the violet caption palette/));
+ok(()=>assert.doesNotMatch(intentPrefix,/UNVERIFIED ASSISTANT CLAIM/));
+ok(()=>assert.match(intentPrefix,/not a summary/));
+ok(()=>assert.equal(intentCtx.messages.at(-1).content,'Continue violet caption palette'));
+ok(()=>assert.doesNotMatch(S.context(intentProject,intentThread,{historyDays:0}).messages[0].content,/Selected verbatim excerpts/));
+ok(()=>assert.doesNotMatch(S.context(intentProject,{...intentThread,isolated:true}).messages[0].content,/Selected verbatim excerpts/));
+ok(()=>assert.doesNotMatch(S.context(intentProject,intentThread,{onDevice:true}).messages[0].content,/Selected verbatim excerpts/));
+ok(()=>assert.doesNotMatch(S.context(intentProject,intentThread,{onDevice:true,withoutHistory:true}).messages[0].content,/ORIGINAL GOAL/));
+
 const pass='long private passphrase 123';
 class Store{raw=null;async read(){return this.raw}async commit(expected,raw,guard){if(!guard())throw Error('locked');if((this.raw?JSON.parse(this.raw).revision:null)!==expected)throw Error('conflict');this.raw=raw}}
 const store=new Store(),a=new S.Vault(store);await a.create(pass);checks++;await a.save(v);checks++;ok(()=>assert(!store.raw.includes('PRIVATE-MEMORY')));const raw=await a.export(v,pass);checks++;const opened=await S.decrypt(raw,pass);ok(()=>assert.deepEqual(opened.data,S.state(v)));await reject(()=>S.decrypt(raw,'wrong passphrase long'));const env=JSON.parse(raw);env.revision=S.uid();await reject(()=>S.decrypt(JSON.stringify(env),pass));
