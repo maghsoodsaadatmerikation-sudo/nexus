@@ -17,7 +17,7 @@ import stat
 import sys
 import zipfile
 
-from studio_public_assets import FILES, asset_limit, check_historical_live_tree, check_public_tree
+from studio_public_assets import PRE_COMPOSER_FILES as FILES, asset_limit, check_snapshot_tree
 
 HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location(
@@ -37,8 +37,7 @@ def digest(data):
 def restored_tree(directory, files):
     """Only the reviewed snapshot paths may exist under public/studio."""
     dest = Path(directory) / "public" / "studio"
-    check_tree = check_public_tree if files == FILES else check_historical_live_tree
-    found = check_tree(dest)
+    found = check_snapshot_tree(dest, files)
     return {name: found[name].read_bytes() for name in files}
 
 
