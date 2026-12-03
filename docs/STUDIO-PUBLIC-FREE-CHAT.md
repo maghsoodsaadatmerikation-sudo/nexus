@@ -12,6 +12,11 @@ be the official HTTPS static site. The route rejects shared private-model keys,
 paid model IDs, arbitrary endpoints, nonstandard modes, other slots and streaming.
 The existing OpenRouter free adapter requests zero maximum prices and no fallback.
 Provider availability and enforcement are not established by this code.
+Each public reply must also report the exact configured model and numeric zero
+request cost. Missing or inconsistent receipts return HTTP 502 without exposing
+the upstream answer, refunding the attempt, retrying, or changing models. This
+is a post-request integrity check, not proof of account-wide billing safety or
+a substitute for provider-side hard limits.
 
 GET /studio-api/public/status returns configuration identity, local remaining
 attempts and a retry delay when the worker budget is exhausted. POST /studio-api/public/respond accepts the existing explicitly

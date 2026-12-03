@@ -4,6 +4,7 @@ from codecs import BOM_UTF8
 from collections import deque
 from collections.abc import Callable
 from contextlib import AsyncExitStack, aclosing
+from decimal import Decimal
 import hmac
 import hashlib
 import json
@@ -37,6 +38,24 @@ PUBLIC_FREE_WINDOW_SECONDS = 24 * 60 * 60
 PUBLIC_FREE_MAX_INPUT = 8192
 PUBLIC_FREE_MAX_TOKENS = 512
 PUBLIC_FREE_MAX_MESSAGES = 9
+
+
+def verify_public_free_receipt(raw: bytes, expected_model: str) -> None:
+    """Require provider-reported model identity and an exact numeric zero cost.
+
+    This is a response integrity check, not a provider-side spending control.
+    Never accept missing, boolean, string, or nonzero cost values.
+    """
+    try:
+        reply = json.loads(raw, parse_float=Decimal)
+        if not isinstance(reply, dict) or reply.get("model") != expected_model:
+            raise ValueError("model mismatch")
+        usage = reply.get("usage")
+        cost = usage.get("cost") if isinstance(usage, dict) else None
+        if type(cost) not in {int, Decimal} or cost != 0:
+            raise ValueError("zero cost unverified")
+    except (ValueError, TypeError, RecursionError, ArithmeticError):
+        raise ValueError("unverified public free receipt") from None
 
 
 def parse_model_request_limit(raw: str | None) -> int:
@@ -881,6 +900,8 @@ def register(app):
                             raise HTTPException(502, "Model response exceeded limit")
                         raw.extend(chunk)
             try:
+                if public_free:
+                    verify_public_free_receipt(bytes(raw), c.model_id)
                 content, truncated = (
                     accepted_anthropic_answer(bytes(raw)) if c.adapter == "anthropic"
                     else accepted_buffered_answer(bytes(raw))

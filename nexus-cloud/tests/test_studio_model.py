@@ -970,7 +970,7 @@ def test_public_free_route_bounds_quota_and_price_without_operator_access(monkey
         assert seen[-1]["provider"] == {"max_price":{"prompt":0,"completion":0,"request":0},
                                         "allow_fallbacks":False}
         assert seen[-1]["stream"] is False and "tools" not in seen[-1]
-        return httpx.Response(200,json={"choices":[{"message":{"content":"Draft"},"finish_reason":"stop"}]})
+        return httpx.Response(200,json={"model":"example/test-model:free","usage":{"cost":0},"choices":[{"message":{"content":"Draft"},"finish_reason":"stop"}]})
     with configured(monkeypatch, handler) as c:
         body = public_body(c)
         origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
@@ -1019,3 +1019,40 @@ def test_public_free_failed_attempt_is_not_refunded(monkeypatch):
         body=public_body(c)
         assert c.post("/studio-api/public/respond",json=body,headers={"Origin":model.PUBLIC_STUDIO_ORIGIN}).status_code==503
         assert c.get("/studio-api/public/status").json()["remaining_process_attempts"]==model.PUBLIC_FREE_MAX_ATTEMPTS-1
+
+
+@pytest.mark.parametrize("receipt,expected", [
+    ({"model": "example/test-model:free", "usage": {"cost": 0}}, 200),
+    ({"model": "example/test-model:free", "usage": {"cost": 0.0}}, 200),
+    ({"model": "example/test-model:free", "usage": {"cost": False}}, 502),
+    ({"model": "example/test-model:free", "usage": {"cost": "0"}}, 502),
+    ({"model": "example/test-model:free", "usage": {"cost": 0.000001}}, 502),
+    ({"model": "example/test-model:free", "usage": {}}, 502),
+    ({"model": "example/test-model:free"}, 502),
+    ({"model": "example/other-model:free", "usage": {"cost": 0}}, 502),
+    ({"usage": {"cost": 0}}, 502),
+])
+def test_public_free_response_receipt(monkeypatch, receipt, expected):
+    enable_public_free(monkeypatch)
+    calls = []
+
+    def provider(request):
+        calls.append(request)
+        return httpx.Response(200, json={
+            **receipt,
+            "choices": [{"message": {"content": "Synthetic private text"}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == expected
+        if expected == 200:
+            assert response.headers["cache-control"] == "no-store"
+        if expected != 200:
+            assert "Synthetic private text" not in response.text
+        else:
+            assert response.json()["text"] == "Synthetic private text"
+        assert len(calls) == 1
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
