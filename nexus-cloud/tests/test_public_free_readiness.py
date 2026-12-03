@@ -51,6 +51,8 @@ def test_disabled_preflight_never_opens_provider_client(monkeypatch, capsys):
     (None, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
     (False, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
     (0.01, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
+    (0, 402, "test/model:free", 0, "SAMPLE_CREDIT_OR_LIMIT_REJECTED"),
+    (0, 404, "test/model:free", 0, "SAMPLE_MODEL_OR_ROUTE_NOT_FOUND"),
     (0, 429, "test/model:free", 0, "SAMPLE_PROVIDER_RATE_LIMITED"),
     (0, 503, "test/model:free", 0, "SAMPLE_PROVIDER_UNAVAILABLE"),
     (0, 302, "test/model:free", 0, "SAMPLE_REJECTED"),
@@ -81,7 +83,13 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
             "allow_fallbacks": False,
         }
         empty = expected == "SAMPLE_TEXT_BUDGET_EXHAUSTED"
-        return httpx.Response(response_code, json={
+        retry_headers = {
+            402: [("Retry-After", "synthetic-private-value")],
+            404: [("Retry-After", "5"), ("Retry-After", "7")],
+            429: [("Retry-After", "17")],
+            503: [("Retry-After", "9999")],
+        }
+        return httpx.Response(response_code, headers=retry_headers.get(response_code), json={
             "model": reply_model, "usage": {"cost": cost}, "choices": [{
                 "message": {"role": "assistant", "content": "" if empty else "synthetic completion"},
                 "finish_reason": "length" if empty else "stop",
@@ -99,6 +107,8 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
         "sample_zero_cost_reported": expected in {
             "SAMPLE_ZERO_COST_REPORTED", "SAMPLE_TEXT_BUDGET_EXHAUSTED",
         },
+        "sample_http_status": response_code if attempted else None,
+        "sample_retry_after_seconds": 17 if attempted and response_code == 429 else None,
         "remaining_free_requests_verified": False,
         "billing_and_provider_controls_verified": False,
     }
