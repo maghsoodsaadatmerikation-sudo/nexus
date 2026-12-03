@@ -136,11 +136,38 @@ def test_policy_requires_direct_answers_and_honest_source_limits(monkeypatch):
     assert "interpret short follow-ups in context" in model.POLICY
     assert "directly in the chat by default" in model.POLICY
     assert "Never claim an unavailable tool ran" in model.POLICY
+    assert "missed requirements, contradictions, arithmetic" in model.POLICY
+    assert "unit errors, unsupported factual claims, and invented execution receipts" in model.POLICY
+    assert "Correct concrete defects within the same response" in model.POLICY
+    assert "planned, attempted, locally observed and independently verified results" in model.POLICY
+    assert "a user's approval as evidence of completion" in model.POLICY
+    assert "Do not claim independent verification from this self-check" in model.POLICY
     with configured(monkeypatch, lambda req: httpx.Response(200, json={
         "choices": [{"message": {"role": "assistant", "content": "Reviewed draft"},
                      "finish_reason": "stop"}],
     })) as c:
         assert c.post("/studio-api/respond", json=BODY, headers=AUTH).status_code == 200
+
+
+def test_quality_self_check_does_not_trigger_extra_inference(monkeypatch):
+    calls = []
+
+    def handler(req):
+        payload = json.loads(req.content)
+        calls.append(payload)
+        assert payload["messages"][0]["content"] == model.POLICY
+        assert payload["messages"][1:] == BODY["messages"]
+        return httpx.Response(200, json={
+            "choices": [{"message": {"role": "assistant", "content": "An action was planned, not executed."},
+                         "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, handler) as client:
+        response = client.post("/studio-api/respond", json=BODY, headers=AUTH)
+        assert response.status_code == 200
+        assert response.json()["text"] == "An action was planned, not executed."
+        assert response.json()["authority"] == "none"
+    assert len(calls) == 1
 
 
 def test_oversized_input_is_rejected(monkeypatch):
