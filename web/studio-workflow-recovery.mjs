@@ -32,14 +32,26 @@ export function reviewWorkflowRecovery(steps,observations,{enabled=false,isolate
   let disposition;
   if(observed==='succeeded')disposition=unresolved.length?'inconsistent_observation':'reported_success';
   else if(observed==='running'||observed==='unknown')disposition='reconcile_before_action';
-  else if(observed==='failed'||observed==='cancelled')disposition='review_retry';
+  // A retry is not ready if prerequisites are unresolved. A reported failure
+  // with unresolved prerequisites may also indicate an inconsistent run; the
+  // host must reconcile that observation rather than replay the operation.
+  else if(observed==='failed')disposition=unresolved.length?'inconsistent_observation':'review_retry';
   else if(unresolved.length)disposition='wait_for_dependencies';
+  else if(observed==='cancelled')disposition='review_retry';
   else if(observed==='blocked')disposition='review_blocked_state';
   else disposition='review_next_step';
   effective.set(id,disposition);
   items.push({id,observed,disposition,unresolved_dependencies:unresolved});
  }
- return {status:'review_only',basis:'supplied_statuses_not_verified_execution_evidence',execution_authorized:false,items};
+ // Separate independent ready work from recovery and uncertain observations.
+ // These identifiers are advisory only, not a schedule or execution grant.
+ const frontier={
+  next_review:items.filter(i=>i.disposition==='review_next_step').map(i=>i.id),
+  retry_review:items.filter(i=>i.disposition==='review_retry').map(i=>i.id),
+  reconcile:items.filter(i=>['inconsistent_observation','reconcile_before_action','review_blocked_state'].includes(i.disposition)).map(i=>i.id),
+  waiting:items.filter(i=>i.disposition==='wait_for_dependencies').map(i=>i.id)
+ };
+ return {status:'review_only',basis:'supplied_statuses_not_verified_execution_evidence',execution_authorized:false,items,frontier};
 }
 
 // Review recurring failure codes across explicitly scoped, distinct reported runs.

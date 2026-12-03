@@ -16,6 +16,27 @@ function testUnified(review){
  eq(review({...input,plan:{...plan,steps:[{...plan.steps[0],effect:'external_write'},plan.steps[1]]}},on).priority,'review_plan_boundaries');
  eq(review({...input,step_observations:[step('b','succeeded')]},on).priority,'reconcile_execution_status');
  eq(review({...input,step_observations:[step('a','succeeded'),step('b','failed')]},on).priority,'review_unfinished_steps');
+ // A failed dependent must not be suggested for replay while its prerequisites
+ // are unresolved. Independent queued work remains visible in the frontier.
+ const branching={...plan,steps:[
+  ...plan.steps,
+  {id:'c',needs:[],effect:'local_compute',success_criteria:'check'},
+  {id:'d',needs:['b'],effect:'local_read',success_criteria:'check'},
+  {id:'e',needs:['a'],effect:'local_read',success_criteria:'check'}
+ ]};
+ const broken=review({...input,plan:branching,step_observations:[
+  step('a','failed'),step('b','failed'),step('c','queued'),step('d','queued'),step('e','cancelled')
+ ]},on);
+ eq(broken.priority,'reconcile_execution_status');
+ eq(broken.recovery.frontier,{next_review:['c'],retry_review:['a'],reconcile:['b'],waiting:['d','e']});
+ eq(broken.recovery.execution_authorized,false);
+ const resolved=review({...input,plan:branching,step_observations:[
+  step('a','succeeded'),step('b','failed'),step('c','queued'),step('d','queued'),step('e','cancelled')
+ ]},on);
+ eq(resolved.recovery.frontier,{next_review:['c'],retry_review:['b','e'],reconcile:[],waiting:['d']});
+ const uncertain=review({...input,step_observations:[step('b','failed')]},on);
+ eq(uncertain.recovery.frontier,{next_review:[],retry_review:[],reconcile:['a','b'],waiting:[]});
+
  eq(review({...input,evidence:[]},on).priority,'review_outcome_evidence');
  eq(review({...input,evidence:[receipt(scope,'fail')]},on).priority,'review_outcome_evidence');
  const prior={...scope,run_id:'prior'};
