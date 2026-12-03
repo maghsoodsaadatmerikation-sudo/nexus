@@ -50,3 +50,30 @@ provider response. It sends a single metadata request and performs no inference.
 flags. Remaining free requests, account-wide billing controls and actual model
 availability still require separate verification. The command does not change
 model settings or enable the public route.
+
+## Private one-message provider probe
+
+With the dedicated OpenRouter key and the explicit free model set in the
+private operator environment, verify that its workspace has no linked upstream
+provider keys (BYOK). Use a key that reports a zero credit limit and zero
+remaining credit limit. The public route can stay disabled.
+
+```sh
+uv run --project nexus-cloud --frozen python nexus-cloud/public_free_readiness.py --probe-no-byok
+```
+
+The flag confirms the absence of linked upstream keys and opts in to one fixed
+Persian sample of up to 64 output tokens. After a successful metadata check it
+calls the same free-model adapter as Studio, with a zero-price filter and no
+fallback. It prints only fixed diagnostic fields. The probe succeeds only when
+the named model returns a valid text answer and OpenRouter reports numeric
+zero for that request's cost. It does not expose a route, retry a failed
+attempt, or verify account-wide billing, future requests, Persian quality,
+provider quota, or end-to-end browser delivery.
+
+After the workflow is on the default branch, the same private probe can be run
+in GitHub Actions from a phone. In the repository's `nexus-free-chat-probe`
+environment, set the dedicated key as the secret `NEXUS_PUBLIC_FREE_MODEL_API_KEY`.
+Use **NEXUS Private Free Chat Probe** from `main` and enter the exact free model
+ID. The key is available only to the sample step, and there is no automatic
+trigger or deployment. Use the fixed status in the run log as the result.

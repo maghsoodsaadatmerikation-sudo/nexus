@@ -263,6 +263,11 @@ def public_free_settings(snapshot: dict[str, str] | None = None) -> ModelSetting
     if (env.get("NEXUS_PUBLIC_FREE_CHAT") != "1"
             or env.get("NEXUS_STUDIO_ORIGIN") != PUBLIC_STUDIO_ORIGIN):
         return None
+    return dedicated_free_model_settings(env)
+
+
+def dedicated_free_model_settings(env: dict[str, str]) -> ModelSettings | None:
+    """Resolve the dedicated provider configuration without enabling a public route."""
     model_id = env.get("NEXUS_PUBLIC_FREE_MODEL_ID", "")
     key = env.get("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "").strip()
     private_keys = {env.get("NEXUS_MODEL_" + prefix + "API_KEY", "").strip()
