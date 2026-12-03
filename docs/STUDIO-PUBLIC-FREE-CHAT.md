@@ -63,11 +63,14 @@ uv run --project nexus-cloud --frozen python nexus-cloud/public_free_readiness.p
 ```
 
 The flag confirms the absence of linked upstream keys and opts in to one fixed
-Persian sample of up to 64 output tokens. After a successful metadata check it
+Persian sample with the same 512-output-token ceiling as public Studio. After a
+successful metadata check it
 calls the same free-model adapter as Studio, with a zero-price filter and no
 fallback. It prints only fixed diagnostic fields. The probe succeeds only when
 the named model returns a valid text answer and OpenRouter reports numeric
-zero for that request's cost. It does not expose a route, retry a failed
+zero for that request's cost. The report distinguishes provider rate limits,
+transport errors and budget exhaustion without visible text. A reported zero
+cost is recorded independently of answer validity. The probe does not expose a route, retry a failed
 attempt, or verify account-wide billing, future requests, Persian quality,
 provider quota, or end-to-end browser delivery.
 
