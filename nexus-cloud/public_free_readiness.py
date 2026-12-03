@@ -12,6 +12,7 @@ import httpx
 from studio_model import (
     MAX_OUTPUT,
     MODEL_TIMEOUT,
+    PUBLIC_FREE_MAX_TOKENS,
     ModelSettings,
     accepted_buffered_answer,
     dedicated_free_model_settings,
@@ -82,12 +83,12 @@ async def provider_key_status(
         return "INVALID_METADATA"
 
 
-async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> str:
-    """Use the production provider adapter once, without starting a gateway."""
+async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> tuple[str, bool]:
+    """Report a fixed result and whether the selected model reported zero cost."""
     payload = provider_payload(config.model_id, [
         {"role": "system", "content": config.policy},
         {"role": "user", "content": SAMPLE_PROMPT},
-    ], stream=False, max_output_tokens=64, adapter_name=config.adapter)
+    ], stream=False, max_output_tokens=PUBLIC_FREE_MAX_TOKENS, adapter_name=config.adapter)
     headers = {"Accept-Encoding": "identity",
                **provider_headers(config.adapter, config.provider_api_key)}
     try:
@@ -95,22 +96,36 @@ async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> 
             client, "POST", config.endpoint, headers, timeout=MODEL_TIMEOUT,
             max_bytes=MAX_OUTPUT, payload=payload,
         )
-        if code in {429, 503, 529}:
-            return "SAMPLE_PROVIDER_UNAVAILABLE"
+        if code == 429:
+            return "SAMPLE_PROVIDER_RATE_LIMITED", False
+        if code in {503, 529}:
+            return "SAMPLE_PROVIDER_UNAVAILABLE", False
         if code != 200:
-            return "SAMPLE_REJECTED"
+            return "SAMPLE_REJECTED", False
         reply = json.loads(raw, parse_float=Decimal)
         if not isinstance(reply, dict) or reply.get("model") != config.model_id:
-            return "SAMPLE_MODEL_MISMATCH"
+            return "SAMPLE_MODEL_MISMATCH", False
         usage = reply.get("usage")
         if not isinstance(usage, dict) or not is_reported_zero(usage.get("cost")):
-            return "SAMPLE_ZERO_COST_UNVERIFIED"
-        accepted_buffered_answer(raw)
-        return "SAMPLE_ZERO_COST_REPORTED"
+            return "SAMPLE_ZERO_COST_UNVERIFIED", False
     except (httpx.RequestError, TimeoutError):
-        return "SAMPLE_PROVIDER_UNAVAILABLE"
+        return "SAMPLE_TRANSPORT_UNAVAILABLE", False
     except (TypeError, ValueError, RecursionError, ArithmeticError):
-        return "SAMPLE_INVALID_RESPONSE"
+        return "SAMPLE_INVALID_RESPONSE", False
+
+    try:
+        accepted_buffered_answer(raw)
+    except ValueError:
+        choices = reply.get("choices")
+        if isinstance(choices, list) and len(choices) == 1 and isinstance(choices[0], dict):
+            choice = choices[0]
+            message = choice.get("message")
+            if choice.get("finish_reason") == "length" and isinstance(message, dict):
+                content = message.get("content")
+                if content is None or (isinstance(content, str) and not content.strip()):
+                    return "SAMPLE_TEXT_BUDGET_EXHAUSTED", True
+        return "SAMPLE_INVALID_RESPONSE", True
+    return "SAMPLE_ZERO_COST_REPORTED", True
 
 
 async def main(probe_no_byok: bool = False) -> int:
@@ -118,6 +133,7 @@ async def main(probe_no_byok: bool = False) -> int:
               if probe_no_byok else public_free_settings())
     status = "DEDICATED_MODEL_UNCONFIGURED" if probe_no_byok else "PUBLIC_ROUTE_UNCONFIGURED"
     attempted = False
+    zero_cost_reported = False
     if config is not None:
         async with httpx.AsyncClient(trust_env=False) as client:
             status = await provider_key_status(
@@ -125,11 +141,11 @@ async def main(probe_no_byok: bool = False) -> int:
             )
             if probe_no_byok and status == "FREE_TIER_KEY_REPORTED":
                 attempted = True
-                status = await probe_completion(client, config)
+                status, zero_cost_reported = await probe_completion(client, config)
     print(json.dumps({
         "status": status,
         "inference_attempted": attempted,
-        "sample_zero_cost_reported": status == "SAMPLE_ZERO_COST_REPORTED",
+        "sample_zero_cost_reported": zero_cost_reported,
         "remaining_free_requests_verified": False,
         "billing_and_provider_controls_verified": False,
     }))

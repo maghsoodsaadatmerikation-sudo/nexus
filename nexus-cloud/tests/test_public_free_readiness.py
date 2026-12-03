@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, main, provider_key_status
-from studio_model import OPENROUTER_CHAT_COMPLETIONS, public_free_settings
+from studio_model import OPENROUTER_CHAT_COMPLETIONS, PUBLIC_FREE_MAX_TOKENS, public_free_settings
 
 
 @pytest.mark.parametrize(("response", "expected"), [
@@ -47,10 +47,12 @@ def test_disabled_preflight_never_opens_provider_client(monkeypatch, capsys):
 
 @pytest.mark.parametrize(("cap", "response_code", "reply_model", "cost", "expected"), [
     (0, 200, "test/model:free", 0, "SAMPLE_ZERO_COST_REPORTED"),
+    (0, 200, "test/model:free", 0, "SAMPLE_TEXT_BUDGET_EXHAUSTED"),
     (None, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
     (False, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
     (0.01, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
-    (0, 429, "test/model:free", 0, "SAMPLE_PROVIDER_UNAVAILABLE"),
+    (0, 429, "test/model:free", 0, "SAMPLE_PROVIDER_RATE_LIMITED"),
+    (0, 503, "test/model:free", 0, "SAMPLE_PROVIDER_UNAVAILABLE"),
     (0, 302, "test/model:free", 0, "SAMPLE_REJECTED"),
     (0, 200, "test/other:free", 0, "SAMPLE_MODEL_MISMATCH"),
     (0, 200, "test/model:free", None, "SAMPLE_ZERO_COST_UNVERIFIED"),
@@ -73,15 +75,16 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
         body = json.loads(request.content)
         assert body["messages"][-1] == {"role": "user", "content": SAMPLE_PROMPT}
         assert body["model"] == "test/model:free"
-        assert body["max_tokens"] == 64 and body["stream"] is False
+        assert body["max_tokens"] == PUBLIC_FREE_MAX_TOKENS and body["stream"] is False
         assert body["provider"] == {
             "max_price": {"prompt": 0, "completion": 0, "request": 0},
             "allow_fallbacks": False,
         }
+        empty = expected == "SAMPLE_TEXT_BUDGET_EXHAUSTED"
         return httpx.Response(response_code, json={
             "model": reply_model, "usage": {"cost": cost}, "choices": [{
-                "message": {"role": "assistant", "content": "synthetic completion"},
-                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": "" if empty else "synthetic completion"},
+                "finish_reason": "length" if empty else "stop",
             }]})
 
     new_client = httpx.AsyncClient
@@ -93,7 +96,9 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
     attempted = expected != "ZERO_LIMIT_NOT_REPORTED"
     assert json.loads(report) == {
         "status": expected, "inference_attempted": attempted,
-        "sample_zero_cost_reported": expected == "SAMPLE_ZERO_COST_REPORTED",
+        "sample_zero_cost_reported": expected in {
+            "SAMPLE_ZERO_COST_REPORTED", "SAMPLE_TEXT_BUDGET_EXHAUSTED",
+        },
         "remaining_free_requests_verified": False,
         "billing_and_provider_controls_verified": False,
     }
