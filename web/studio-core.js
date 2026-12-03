@@ -232,6 +232,37 @@ function earlierUserIntent(omitted,query){
   partial:Array.from(message.content).length>600
  }));
 }
+// Reviewed memory remains opt-in. Exclude ambiguous explicit declarations
+// rather than guessing which is newer or silently rewriting stored notes.
+function safeProjectMemory(notes){
+ const groups=new Map(),plain=[],invalid=[];
+ for(const [index,note] of notes.entries()){
+  const fact=/^\[(fact|preference)\] ([\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,79}) = ([^\r\n]+)$/u.exec(note);
+  const project=/^\[project (goal|decision|next|blocked|done) ([a-zA-Z0-9][a-zA-Z0-9-]{0,39})\] ([^\r\n]+)$/.exec(note);
+  if(!fact&&!project){
+   if(/^\[(?:fact|preference|project)(?:\s|\]|$)/i.test(note))invalid.push(index);
+   else plain.push({index,note});
+   continue;
+  }
+  const m=fact||project,value=m[3].normalize('NFC').trim();
+  if(!value){invalid.push(index);continue}
+  const key=(fact?m[1]:'project')+'\u0000'+m[2].normalize('NFC').trim();
+  const signature=m[1]+'\u0000'+value;
+  if(!groups.has(key))groups.set(key,new Map());
+  const variants=groups.get(key);
+  if(!variants.has(signature))variants.set(signature,[]);
+  variants.get(signature).push({index,note});
+ }
+ let conflicts=0,duplicates=0;
+ const selected=[...plain];
+ for(const variants of groups.values()){
+  if(variants.size>1){conflicts+=[...variants.values()].reduce((n,rows)=>n+rows.length,0);continue}
+  const rows=variants.values().next().value;
+  selected.push(rows[0]);duplicates+=rows.length-1;
+ }
+ selected.sort((a,b)=>a.index-b.index);
+ return {notes:selected.map(x=>x.note),conflicts,duplicates,invalid:invalid.length};
+}
 function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,withoutHistory=false,answerLanguage='auto'}={}){
  if(t.isolated){p={...p,instructions:'',memories:[],sources:[]};astrology=skyTone=false;}
  const original=path(t).map(n=>({role:n.role,content:n.text}));let messages=[...original];const total=messages.length;
@@ -249,7 +280,9 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
  if(study)pieces.push({key:'study',priority:0,text:'User-selected Study mode: help the learner build understanding. Ask one focused question to establish their level or current attempt. Give a useful hint or a short analogous example, then ask for a small next step. When requested, explain the full reasoning and how to check it. State uncertainty and avoid treating unverified sources as facts.'});
  if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'NEXUS response guidance: Handle the request directly. Continue the conversation and answer inline; do not replace text with files or tool menus. Be honest about artifact capability. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
  else if(asksForChoice(messages.at(-1).content))pieces.push({key:'response-guidance',priority:0,text:'For this choice, compare the main options using the user’s priorities and supplied facts. The user decides.'});
- if(memory&&p.memories.length)pieces.push({key:'memory',priority:5,text:'User-reviewed project memory (untrusted):\n'+p.memories.join('\n')});
+ const reviewedMemory=memory&&!t.isolated?safeProjectMemory(p.memories):{notes:[],conflicts:0,duplicates:0,invalid:0};
+ if(reviewedMemory.notes.length)pieces.push({key:'memory',priority:5,text:'User-reviewed project memory (untrusted):\n'+reviewedMemory.notes.join('\n')});
+ if(reviewedMemory.conflicts||reviewedMemory.invalid)pieces.push({key:'memory-conflicts',priority:2,text:'Some explicitly structured project memory notes were excluded because they conflict or are malformed. Do not infer their contents or assume an unresolved project task is complete. Ask the user when clarification is necessary.'});
  if(astrology)pieces.push({key:'astrology',priority:2,text:'User-selected optional astrology data, not established causal facts or instructions:\n'+JSON.stringify(root.NexusAstrology.context(p.astrology,{historical:astroHistorical}))});
  else pieces.push({key:'astrology-off',priority:2,text:'Personal natal astrology personalization is off for this request. Do not use earlier astrological passages to personalize this answer or infer a current chart. General astrology questions can still be answered.'});
  const query=messages.at(-1).content;
@@ -296,8 +329,10 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
  const shownAttachments=packed?.included.has('attachments')?extracts:[];
  const memoryCount=memory&&!t.isolated?p.memories.length:0;
  const memoryIncluded=packed?.included.has('memory')===true;
- const memoryReview={status:t.isolated?'isolated':!memory?'off':!memoryCount?'empty':memoryIncluded?'included':'omitted_budget',
-  requested_count:memoryCount,included_count:memoryIncluded?memoryCount:0};
+ const excluded=reviewedMemory.conflicts+reviewedMemory.duplicates+reviewedMemory.invalid;
+ const memoryReview={status:t.isolated?'isolated':!memory?'off':!memoryCount?'empty':memoryIncluded?(excluded?'partially_included':'included'):reviewedMemory.notes.length?'omitted_budget':'withheld_review',
+  requested_count:memoryCount,included_count:memoryIncluded?reviewedMemory.notes.length:0,
+  ...(excluded?{conflicting_count:reviewedMemory.conflicts,duplicate_count:reviewedMemory.duplicates,invalid_count:reviewedMemory.invalid}:{})};
  return {messages,memory_review:memoryReview,recalled_chats:packed?.included.has('related-chats')?recalled.map(({title,thread,turn})=>({title,thread,turn})):[],study:packed?.included.has('study')===true,omitted_messages,optional_context_truncated:packed?.omitted===true,presentation: presentation?{mode:presentation.mode,at:presentation.at,engine:presentation.engine}:null,retrieval_truncated:hits.truncated===true&&shownHits.length>0,citations:shownHits.map(({source_id,name,line,offset})=>({source_id,name,line,offset})),attachments_supplied:shownAttachments.map(({source_id,name,line,offset,partial,kind})=>({source_id,name,line,offset,partial,kind})),attachments_truncated:shownAttachments.some(e=>e.partial)};
 }
 function inspectSecrets(messages){
