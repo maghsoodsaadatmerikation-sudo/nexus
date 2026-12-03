@@ -61,6 +61,24 @@ const isolated=S.context(related,privateThread,{relatedChats:true,memory:true,so
 ok(()=>assert.doesNotMatch(JSON.stringify(isolated),/PRIVATE PROFILE|PRIVATE MEMORY|PRIVATE SOURCE|PREFERRED VARIETY/));
 ok(()=>assert.deepEqual(S.context(related,recent).memory_review,{status:'off',requested_count:0,included_count:0}));
 ok(()=>assert.deepEqual(S.context(related,recent,{memory:true}).memory_review,{status:'included',requested_count:1,included_count:1}));
+const conflictingProject={...related,memories:[
+ '[preference] language = English','[preference] language = Persian',
+ '[project next task-a] execute old plan','[project done task-a] claimed finished',
+ '[fact] budget = 0','[fact] budget = 0','[project goal launch] publish safely',
+ '[project unknown bad] malformed private note','ordinary reviewed memory'
+]};
+const safeMemory=S.context(conflictingProject,recent,{memory:true});
+ok(()=>assert.deepEqual(safeMemory.memory_review,{status:'partially_included',requested_count:9,included_count:3,conflicting_count:4,duplicate_count:1,invalid_count:1}));
+ok(()=>assert.match(safeMemory.messages[0].content,/publish safely/));
+ok(()=>assert.match(safeMemory.messages[0].content,/ordinary reviewed memory/));
+ok(()=>assert.match(safeMemory.messages[0].content,/budget = 0/));
+ok(()=>assert.equal(safeMemory.messages[0].content.match(/budget = 0/g).length,1));
+ok(()=>assert.doesNotMatch(safeMemory.messages[0].content,/language = English|language = Persian|execute old plan|claimed finished|malformed private note/));
+ok(()=>assert.match(safeMemory.messages[0].content,/Do not infer their contents/));
+ok(()=>assert.deepEqual(S.context(conflictingProject,recent).memory_review,{status:'off',requested_count:0,included_count:0}));
+ok(()=>assert.equal(S.context({...related,memories:conflictingProject.memories.slice(0,2)},recent,{memory:true}).memory_review.status,'withheld_review'));
+ok(()=>assert.equal(conflictingProject.memories.length,9));
+
 ok(()=>assert.deepEqual(isolated.memory_review,{status:'isolated',requested_count:0,included_count:0}));
 ok(()=>assert.deepEqual(S.context(S.project('Empty memory'),recent,{memory:true}).memory_review,{status:'empty',requested_count:0,included_count:0}));
 const projectSession={schema:S.SCHEMA,projects:[related]};
