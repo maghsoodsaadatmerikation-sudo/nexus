@@ -1206,7 +1206,7 @@ function relatedChatExcerpts(project,thread,query,historyDays){
  // approvals, commands with objects, or quoted text. No external classifier.
 function isContinuation(text){
  const value=normalized(text).trim().replace(/[.!?؟。！？，،]+$/u,'').trim().replace(/\s+/gu,' ');
- return /^(?:continue(?: please)?|please continue|go on|keep going|next step|the next step|proceed|ادامه\s*(?:بده|دهید)?|(?:گام|قدم|مرحله)\s*بعد(?:ی)?|weiter(?: bitte)?|bitte weiter|nächster schritt|continuez|continuer|étape suivante|sigue|continúa|siguiente paso|تابع|واصل|الخطوة التالية|devam et|sonraki adım|继续|下一步|続けて|次のステップ)$/u.test(value);
+ return /^(?:continue(?: please)?|please continue|go on|keep going|next step|the next step|proceed|ادامه\s*(?:بده|دهید)?|(?:گام|قدم|مرحله)\s*بعد(?:ی)?|weiter(?: bitte)?|bitte weiter|nächster schritt|continuez|continuer|étape suivante|sigue|continúa|siguiente paso|تابع|واصل|الخطوة التالیة|devam et|sonraki adım|继续|下一步|続けて|次のステップ)$/u.test(value);
 }
 // Keep a small, verbatim window of omitted user intent. Never promote old
 // assistant output to facts or retrieve other chats without their own opt-in.
