@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from urllib.parse import quote, urlsplit
@@ -13,6 +14,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 import studio_connections
+import public_free_readiness
 import studio_model
 import studio_vision
 import studio_workflow
@@ -73,6 +75,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.vision_quota = studio_vision.ProcessVisionQuota()
         app.state.gateway_limiter = anyio.CapacityLimiter(MAX_DELEGATED_REQUESTS)
         try:
+            preflight = await public_free_readiness.startup_key_preflight(client, os.environ.copy())
+            if preflight is not None:
+                logging.getLogger("uvicorn.error").info("NEXUS_PUBLIC_KEY_PREFLIGHT %s", preflight)
             yield
         finally:
             app.state.model_budget.close()
