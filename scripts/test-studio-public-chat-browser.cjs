@@ -16,7 +16,7 @@ async function main() {
   try {
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});
     const calls = [];
-    let configured = false, reject = false, authLeaked = false;
+    let configured = false, reject = false, authLeaked = false, remaining = 8;
     await context.route('**/*', async route => {
       const request = route.request(), url = new URL(request.url());
       if (url.origin === site && request.method() === 'GET') {
@@ -33,7 +33,7 @@ async function main() {
         return route.fulfill({headers, json:{configured, authority:'none', slot:'primary', model,
           provider_host:'openrouter.ai', configuration_id:configuration, reply_receipt_version:1,
           max_input_bytes:8192, max_output_tokens:512, max_messages:9,
-          remaining_process_attempts:configured ? 8 : 0}});
+          remaining_process_attempts:configured ? remaining : 0}});
       }
       if (url.pathname === '/studio-api/public/respond' && request.method() === 'POST') {
         calls.push({type:'send', body:request.postDataJSON()});
@@ -110,15 +110,29 @@ async function main() {
     await id('clear-chat-files').evaluate(element => element.click());
 
     reject = true;
+    remaining = 0;
     await draft.fill('پیام باقی‌مانده');
     await send.tap();
     await id('studio-answer-notice').waitFor({state:'visible'});
     assert.equal(sent().length, 3);
     assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
     assert.equal(await page.locator('#messages .message').count(), 6);
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 0);
+    reject = false;
+    remaining = 1;
+    await send.tap();
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 1);
+    assert.equal(sent().length, 3, 'metadata refresh must not resend a private draft');
+    assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
+    await send.tap();
+    await review.waitFor({state:'visible'});
+    await id('send-model').tap();
+    await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 8);
+    assert.equal(sent().length, 4);
+    assert.equal(await draft.inputValue(), '');
     assert.equal(authLeaked, false);
     assert.ok(sent().every(body => body.consent === true && body.max_output_tokens === 512));
-    console.log('PASS: offline/default route, mobile first review, direct follow-up, credential review, local material isolation and draft recovery');
+    console.log('PASS: offline/default route, mobile first review, direct follow-up, credential review, local material isolation, draft recovery and replenished quota');
   } finally {
     await browser.close();
   }

@@ -959,6 +959,8 @@ def test_public_free_settings_fail_closed(monkeypatch, env, value):
 
 def test_public_free_route_bounds_quota_and_price_without_operator_access(monkeypatch):
     enable_public_free(monkeypatch)
+    now = [100.0]
+    monkeypatch.setattr(model, "monotonic", lambda: now[0])
     seen = []
     def handler(req):
         seen.append(json.loads(req.content))
@@ -987,13 +989,28 @@ def test_public_free_route_bounds_quota_and_price_without_operator_access(monkey
         ]:
             assert c.post("/studio-api/public/respond",json=bad,headers=origin).status_code == code
         assert not seen
-        for _ in range(model.PUBLIC_FREE_MAX_ATTEMPTS):
+        for attempt in range(model.PUBLIC_FREE_MAX_ATTEMPTS):
+            if attempt == model.PUBLIC_FREE_MAX_ATTEMPTS - 1:
+                now[0] += 20
             r=c.post("/studio-api/public/respond",json=body,headers=origin)
             assert r.status_code==200 and r.json()["authority"]=="none"
-        assert c.post("/studio-api/public/respond",json=body,headers=origin).status_code==429
-        assert len(seen)==model.PUBLIC_FREE_MAX_ATTEMPTS
-        assert c.app.state.model_budget.snapshot()["attempted"]==0
-        assert c.get("/studio-api/public/status").json()["remaining_process_attempts"]==0
+        exhausted = c.post("/studio-api/public/respond", json=body, headers=origin)
+        assert exhausted.status_code == 429
+        assert exhausted.headers["retry-after"] == str(model.PUBLIC_FREE_WINDOW_SECONDS - 20)
+        assert len(seen) == model.PUBLIC_FREE_MAX_ATTEMPTS
+        before = c.get("/studio-api/public/status").json()
+        assert before["remaining_process_attempts"] == 0
+        assert before["retry_after_seconds"] == model.PUBLIC_FREE_WINDOW_SECONDS - 20
+
+        now[0] = 100 + model.PUBLIC_FREE_WINDOW_SECONDS - 0.1
+        assert c.post("/studio-api/public/respond", json=body, headers=origin).status_code == 429
+        now[0] += 0.1
+        replenished = c.get("/studio-api/public/status").json()
+        assert replenished["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        assert replenished["retry_after_seconds"] == 0
+        assert c.post("/studio-api/public/respond", json=body, headers=origin).status_code == 200
+        assert len(seen) == model.PUBLIC_FREE_MAX_ATTEMPTS + 1
+        assert c.app.state.model_budget.snapshot()["attempted"] == 0
 
 
 def test_public_free_failed_attempt_is_not_refunded(monkeypatch):
