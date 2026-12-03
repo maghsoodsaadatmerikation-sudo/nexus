@@ -205,6 +205,23 @@ window.addEventListener('load',async()=>{
   assert(current().memories.length===2&&$('message').value==='/forget REVIEWED SECRET MEMORY','memory-removal-ambiguous-rejected');
   fill('message','');
   fill('memories','REVIEWED SECRET MEMORY');$('apply-profile').click();
+  // Explicit preference feedback updates one reviewed key, never the active archive automatically.
+  fill('message','/remember [preference] response length = detailed');compose.click();
+  assert(current().memories.length===1&&$('memories').value.includes('response length = detailed'),'preference-addition-staged');
+  $('apply-profile').click();
+  fill('message','/remember [preference] response length = concise');compose.click();
+  assert(current().memories[1]==='[preference] response length = detailed'&&
+   $('memories').value==='REVIEWED SECRET MEMORY\n[preference] response length = concise'&&network===memoryNetwork,
+   'preference-feedback-stages-one-replacement-without-network');
+  $('apply-profile').click();
+  assert(current().memories.length===2&&current().memories[1]==='[preference] response length = concise','preference-update-requires-apply');
+  fill('message','/remember [preference] response length = concise');compose.click();
+  assert(!NexusStudioUI.uiStatus().unsavedForms&&current().memories.length===2,'duplicate-preference-is-not-staged');
+  fill('message','');
+  fill('memories','REVIEWED SECRET MEMORY\n[preference] response length = concise\n[preference] response length = detailed');$('apply-profile').click();
+  fill('message','/remember [preference] response length = standard');compose.click();
+  assert(current().memories.length===3&&$('message').value.includes('standard')&&!NexusStudioUI.uiStatus().unsavedForms,'ambiguous-preference-needs-manual-resolution');
+  fill('message','');fill('memories','REVIEWED SECRET MEMORY');$('apply-profile').click();
   const transfer=new DataTransfer();transfer.items.add(new File(['The orchard has green trees.\nA source is not a verified fact.'],'notes.txt',{type:'text/plain'}));$('source-file').files=transfer.files;$('source-file').dispatchEvent(new Event('change'));
   await wait(()=>current().sources.length===1);fill('source-query','orchard');$('search-sources').click();assert($('source-results').textContent.includes('notes.txt:1'),'local-source-name-and-line');
   fill('document-title','PRIVATE DOC');$('new-document').click();fill('editor','version one');$('save-version').click();fill('editor','version two');$('save-version').click();assert(current().documents[0].versions.length===2,'append-only-document-versions');
