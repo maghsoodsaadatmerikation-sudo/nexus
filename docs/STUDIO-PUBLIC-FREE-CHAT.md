@@ -92,3 +92,25 @@ environment, set the dedicated key as the secret `NEXUS_PUBLIC_FREE_MODEL_API_KE
 Use **NEXUS Private Free Chat Probe** from `main` and enter the exact free model
 ID. The key is available only to the sample step, and there is no automatic
 trigger or deployment. Use the fixed status in the run log as the result.
+
+
+## Opt-in deployed-server key preflight
+
+On a private operator-managed server, set
+`NEXUS_PUBLIC_FREE_STARTUP_PREFLIGHT=1` and explicitly keep
+`NEXUS_PUBLIC_FREE_CHAT=0`. At process startup, the gateway makes at most
+one bounded GET to the fixed OpenRouter key metadata endpoint, and emits
+only a fixed `NEXUS_PUBLIC_KEY_PREFLIGHT` status in its operator logs.
+Missing or shared credentials, invalid model IDs, disabled preflight and
+non-disabled public routes never trigger this request. The public route
+remains disabled; the check never submits a prompt, mutates configuration
+or exposes a key. A restart repeats the opt-in check; set the flag back to
+`0` after diagnosis.
+
+`FREE_TIER_KEY_REPORTED` in this startup check means the provider reported
+a free-tier non-management key with both credit limits numerically zero.
+It does not verify BYOK configuration, remaining free requests, account-wide
+billing controls, actual model responses, or permission to activate public chat.
+Other fixed statuses identify missing/invalid configuration, rejected keys,
+unverified zero limits or unavailable/invalid metadata. No secret values,
+provider response body or exception text should be included in the diagnostic.
