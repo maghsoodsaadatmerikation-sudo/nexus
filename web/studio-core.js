@@ -47,7 +47,19 @@ function state(v){
   const astrology=p.astrology===undefined?{}:{astrology:(root.NexusAstrology||fail('astrology-not-loaded')).profile(p.astrology)};
   return {id:id(p.id),title:text(p.title,120,true),instructions:text(p.instructions,2000),memories:array(p.memories,30).map(m=>text(m,500,true)),threads,sources,documents,...astrology};
  });unique(projects.map(p=>p.id));
- const clean={schema:SCHEMA,projects,...(days===undefined?{}:{history_days:days})};if(enc.encode(JSON.stringify(clean)).length>MAX)fail('capacity');return clean;
+ const clean={schema:SCHEMA,projects,...(days===undefined?{}:{history_days:days})};
+ if(v.draft_checkpoint!==undefined){
+  const d=v.draft_checkpoint;
+  if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).length!==4||
+     !Object.keys(d).every(k=>['project_id','thread_id','head','text'].includes(k)))fail('draft-checkpoint');
+  const checkpoint={project_id:id(d.project_id),thread_id:id(d.thread_id),
+   head:d.head===null?null:id(d.head),text:text(d.text,12000,true)};
+  const target=projects.find(p=>p.id===checkpoint.project_id)?.threads.find(t=>t.id===checkpoint.thread_id);
+  // A checkpoint never overrides retention, a private thread, or a changed branch.
+  if(days!==0&&target&&!target.temporary&&!target.archived&&target.head===checkpoint.head)
+   clean.draft_checkpoint=checkpoint;
+ }
+ if(enc.encode(JSON.stringify(clean)).length>MAX)fail('capacity');return clean;
 }
 function retainHistory(value,{now=Date.now(),inSession=false}={}){
  const data=state(value),days=data.history_days;
@@ -60,7 +72,7 @@ function retainHistory(value,{now=Date.now(),inSession=false}={}){
    return thread.last_activity>now-days*DAY_MS;
   });
  }
- return data;
+ return data.draft_checkpoint?state(data):data;
 }
 function empty(){return {schema:SCHEMA,projects:[]}}
 function project(title){return {id:uid(),title:text(title,120,true),instructions:'',memories:[],threads:[],sources:[],documents:[]}}

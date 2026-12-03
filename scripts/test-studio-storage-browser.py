@@ -73,6 +73,26 @@ window.addEventListener('load',async()=>{
   $('language').value='en';$('language').dispatchEvent(new Event('change'));
   fill('passphrase',pass);$('unlock').click();await wait(()=>$('history-days').value==='30'&&!$('save').disabled);
   assert(!$('training-opt-in').checked&&$('training-review').disabled,'retaining-history-does-not-authorize-training');
+  const unfinished='  پیش‌نویس خصوصی\nSecond line  ';
+  fill('message',unfinished);
+  assert(!$('studio-save-draft').hidden,'eligible-draft-offers-encrypted-save');
+  $('studio-save-draft').click();
+  await wait(()=>$('status').textContent.includes('Draft and session encrypted'));
+  const encryptedDraft=await store.read();
+  assert(!encryptedDraft.includes('Second line'),'draft-is-not-plaintext-in-indexeddb');
+  const draftState=(await S.decrypt(encryptedDraft,pass)).data;
+  assert(draftState.draft_checkpoint.text===unfinished&&draftState.draft_checkpoint.thread_id===recent.id,
+   'draft-checkpoint-binds-exact-text-to-chat');
+  $('lock').click();
+  assert(!$('message').value,'locking-clears-open-draft');
+  fill('passphrase',pass);$('unlock').click();
+  await wait(()=>$('message').value===unfinished);
+  assert(NexusStudioUI.selection().threadId===recent.id&&$('request-review').hidden&&
+   !NexusStudioUI.directChatAllowed()&&!NexusStudioUI.uiStatus().answering,'unlock-restores-draft-without-request-or-consent');
+  assert(NexusStudioUI.snapshot().projects[0].threads[0].nodes.length===1,'restored-draft-is-not-a-transcript-turn');
+  fill('message','');$('save').click();
+  await wait(()=>$('status').textContent.includes('encrypted data')&&!$('save').disabled);
+  assert(!(await S.decrypt(await store.read(),pass)).data.draft_checkpoint,'ordinary-save-removes-previous-draft-copy');
   $('history-days').value='0';$('history-days').dispatchEvent(new Event('change',{bubbles:true}));
   $('save').click();await wait(()=>$('status').textContent.includes('encrypted data')&&!$('save').disabled);
   const off=(await S.decrypt(await store.read(),pass)).data;
