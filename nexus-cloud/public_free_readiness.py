@@ -118,6 +118,18 @@ async def provider_key_status(
         return "INVALID_METADATA"
 
 
+async def startup_key_preflight(client: httpx.AsyncClient, env: dict[str, str]) -> str | None:
+    """Opt-in, private startup metadata check; never sends model prompts."""
+    if env.get("NEXUS_PUBLIC_FREE_STARTUP_PREFLIGHT") != "1":
+        return None
+    if env.get("NEXUS_PUBLIC_FREE_CHAT") != "0":
+        return "PREFLIGHT_SKIPPED_PUBLIC_ROUTE_NOT_EXPLICITLY_DISABLED"
+    config = dedicated_free_model_settings(env)
+    if config is None:
+        return "DEDICATED_MODEL_UNCONFIGURED"
+    return await provider_key_status(client, config.provider_api_key, require_zero_limit=True)
+
+
 async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> ProbeResult:
     """Report a fixed result and whether the selected model reported zero cost."""
     payload = provider_payload(config.model_id, [
