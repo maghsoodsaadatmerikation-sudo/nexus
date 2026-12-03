@@ -13,12 +13,16 @@ paid model IDs, arbitrary endpoints, nonstandard modes, other slots and streamin
 The existing OpenRouter free adapter requests zero maximum prices and no fallback.
 Provider availability and enforcement are not established by this code.
 
-GET /studio-api/public/status returns configuration identity and local remaining
-attempts only. POST /studio-api/public/respond accepts the existing explicitly
+GET /studio-api/public/status returns configuration identity, local remaining
+attempts and a retry delay when the worker budget is exhausted. POST /studio-api/public/respond accepts the existing explicitly
 consented text-only completion schema, with at most 8192 request bytes,
 9 alternating messages, 512 output tokens, and a separate one-concurrent-request
-limiter. Eight provider attempts per process are allowed, charged before dispatch
-and never refunded. The operator model budget is separate. No per-user identity,
+limiter. Each worker allows eight provider attempts in any rolling 24-hour
+window. Each attempt is charged before dispatch and expires 24 hours after
+reservation, including failed attempts. When the local limit is reached, the
+gateway returns HTTP 429 with Retry-After. A tab with an exhausted snapshot
+checks availability when the user presses Send and preserves the draft until
+they send again. The operator model budget is separate. No per-user identity,
 persistent global quota, or anti-bot service is provided; Origin can be spoofed
 outside browsers. Restarts and multiple workers reset/multiply the process limit.
 A separate provider-side hard quota is required before public activation.

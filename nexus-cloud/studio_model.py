@@ -1,13 +1,17 @@
 """Opt-in, non-authoritative model bridge. Provider keys never reach the browser."""
 from __future__ import annotations
 from codecs import BOM_UTF8
+from collections import deque
+from collections.abc import Callable
 from contextlib import AsyncExitStack, aclosing
 import hmac
 import hashlib
 import json
+from math import ceil
 import os
 import re
 from threading import Lock
+from time import monotonic
 from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 from pathlib import Path
@@ -29,6 +33,7 @@ MAX_MODEL_REQUEST_LIMIT = 4096
 MODEL_REQUEST_LIMIT_ENV = "NEXUS_MODEL_MAX_REQUESTS_PER_PROCESS"
 PUBLIC_STUDIO_ORIGIN = "https://nexus-studio-merikation.onrender.com"
 PUBLIC_FREE_MAX_ATTEMPTS = 8
+PUBLIC_FREE_WINDOW_SECONDS = 24 * 60 * 60
 PUBLIC_FREE_MAX_INPUT = 8192
 PUBLIC_FREE_MAX_TOKENS = 512
 PUBLIC_FREE_MAX_MESSAGES = 9
@@ -76,6 +81,36 @@ class ModelRequestBudget:
 
     def close(self) -> None:
         pass
+
+
+class PublicFreeRequestBudget:
+    """Bound each worker to eight attempts across any sliding 24-hour window."""
+
+    def __init__(self, clock: Callable[[], float] | None = None) -> None:
+        self._clock = monotonic if clock is None else clock
+        self._attempts: deque[float] = deque()
+        self._lock = Lock()
+
+    def _expire(self, now: float) -> None:
+        while self._attempts and self._attempts[0] <= now - PUBLIC_FREE_WINDOW_SECONDS:
+            self._attempts.popleft()
+
+    def reserve(self) -> bool:
+        with self._lock:
+            now = self._clock()
+            self._expire(now)
+            if len(self._attempts) >= PUBLIC_FREE_MAX_ATTEMPTS:
+                return False
+            self._attempts.append(now)
+            return True
+
+    def snapshot(self) -> tuple[int, int]:
+        with self._lock:
+            now = self._clock()
+            self._expire(now)
+            remaining = PUBLIC_FREE_MAX_ATTEMPTS - len(self._attempts)
+            retry_after = 0 if remaining else ceil(self._attempts[0] + PUBLIC_FREE_WINDOW_SECONDS - now)
+            return remaining, retry_after
 
 
 def create_model_request_budget():
@@ -651,9 +686,10 @@ def register(app):
     @app.get("/studio-api/public/status")
     async def public_free_status(request: Request):
         c = public_free_settings()
-        remaining = request.app.state.public_free_budget.snapshot()["remaining"]
+        remaining, retry_after = request.app.state.public_free_budget.snapshot()
         summary = {"configured": c is not None, "authority": "none",
                    "remaining_process_attempts": remaining if c else 0,
+                   "retry_after_seconds": retry_after if c else None,
                    "max_input_bytes": PUBLIC_FREE_MAX_INPUT,
                    "max_output_tokens": PUBLIC_FREE_MAX_TOKENS,
                    "max_messages": PUBLIC_FREE_MAX_MESSAGES,
@@ -801,9 +837,13 @@ def register(app):
             # Never refund a charged attempt: an interrupted call can still
             # reach and be billed by the upstream provider.
             if not await anyio.to_thread.run_sync(budget.reserve):
+                response_headers = {"Cache-Control": "no-store"}
+                if public_free:
+                    _, retry_after = budget.snapshot()
+                    response_headers["Retry-After"] = str(max(1, retry_after))
                 raise HTTPException(
                     429, "Local model request budget exhausted or disabled",
-                    headers={"Cache-Control": "no-store"},
+                    headers=response_headers,
                 )
             if stream:
                 return CompletionStream(response_frames(request, c.endpoint, headers, payload,
