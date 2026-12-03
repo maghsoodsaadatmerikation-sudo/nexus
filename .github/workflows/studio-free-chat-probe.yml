@@ -1,0 +1,53 @@
+name: NEXUS Private Free Chat Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Exact OpenRouter vendor/model:free ID"
+        required: true
+        type: string
+      confirm_no_byok:
+        description: "I confirm no linked provider keys and authorize one fixed sample"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-private-free-chat-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_no_byok == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: nexus-free-chat-probe
+    defaults:
+      run:
+        working-directory: nexus-cloud
+    steps:
+      - name: Check out the selected main revision
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up pinned uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d
+        with:
+          version: "0.12.4"
+          enable-cache: "false"
+          working-directory: nexus-cloud
+
+      - name: Install locked dependencies before providing the key
+        run: uv sync --frozen --no-dev --python 3.13
+
+      - name: Check one fictional Persian message
+        env:
+          NEXUS_PUBLIC_FREE_MODEL_ID: ${{ inputs.model }}
+          NEXUS_PUBLIC_FREE_MODEL_API_KEY: ${{ secrets.NEXUS_PUBLIC_FREE_MODEL_API_KEY }}
+        run: uv run --offline --frozen --no-sync python public_free_readiness.py --probe-no-byok

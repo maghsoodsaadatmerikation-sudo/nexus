@@ -644,11 +644,11 @@ html.studio-focus-mode{
 <section class="card" id="studio-privacy">
 <div class="studio-en"><h2>NEXUS Studio privacy policy</h2>
 <p>Studio runs in your browser, including when you install it. It requires no Studio account. Chats, drafts, source files, audio and analysis stay on your device during local use. Saving a project creates an encrypted archive in your browser profile. Exporting a backup or other file creates a copy at the location you choose.</p>
-<p>The website host receives connection and request information, such as your IP address, when you load the site. If you request public research, the selected provider receives the approved query. If you approve an online model request, the configured gateway and its model provider process the reviewed content under their own policies. An optional on-device model download contacts its file host, then performs inference on your device. Browser speech and operating-system features are subject to your device and provider settings.</p>
+<p>The website host receives connection and request information, such as your IP address, when you load the site. The initial availability check also contacts the Studio gateway and sends no chat text. If you request public research, the selected provider receives the approved query. If you approve an online model request, the configured gateway and its model provider process the reviewed content under their own policies. An optional on-device model download contacts its file host, then performs inference on your device. Browser speech and operating-system features are subject to your device and provider settings.</p>
 <p>Use Private archive to erase the browser archive. Remove offline copy clears app code, and the device model panel can remove its downloaded model. You can also clear this site’s data in browser settings. Delete any exported copies separately. For privacy and security questions, email <a href="mailto:maryamnajafi4991@gmail.com">Maryam Najafi</a> and omit private data.</p></div>
 <div class="studio-fa" lang="fa" dir="rtl"><h2>سیاست حریم خصوصی نکسوس استودیو</h2>
 <p>استودیو در مرورگر اجرا می‌شود، حتی وقتی آن را نصب می‌کنی. برای استفاده به حساب نکسوس نیاز نداری. در استفادهٔ محلی، گفتگوها، پیش‌نویس‌ها، فایل‌ها، صدا و تحلیل روی دستگاه می‌مانند. ذخیرهٔ پروژه یک آرشیو رمزگذاری‌شده در پروفایل مرورگر می‌سازد. با خروجی گرفتن، یک کپی در محل انتخابی خودت ایجاد می‌شود.</p>
-<p>با باز کردن سایت، میزبان اطلاعات اتصال و درخواست، مانند IP، را دریافت می‌کند. در پژوهش عمومی، ارائه‌دهندهٔ انتخابی عبارت تأییدشده را دریافت می‌کند. اگر درخواست مدل آنلاین را تأیید کنی، درگاه انتخابی و ارائه‌دهندهٔ مدل محتوای بازبینی‌شده را طبق سیاست خود پردازش می‌کنند. مدل اختیاری روی دستگاه ابتدا از میزبان فایل دانلود می‌شود و سپس روی دستگاه اجرا می‌شود. امکانات گفتاری مرورگر تابع تنظیمات دستگاه و ارائه‌دهنده‌اند.</p>
+<p>با باز کردن سایت، میزبان اطلاعات اتصال و درخواست، مانند IP، را دریافت می‌کند. بررسی اولیهٔ وضعیت گفتگو هم با درگاه استودیو تماس می‌گیرد و متنی از گفتگو نمی‌فرستد. در پژوهش عمومی، ارائه‌دهندهٔ انتخابی عبارت تأییدشده را دریافت می‌کند. اگر درخواست مدل آنلاین را تأیید کنی، درگاه انتخابی و ارائه‌دهندهٔ مدل محتوای بازبینی‌شده را طبق سیاست خود پردازش می‌کنند. مدل اختیاری روی دستگاه ابتدا از میزبان فایل دانلود می‌شود و سپس روی دستگاه اجرا می‌شود. امکانات گفتاری مرورگر تابع تنظیمات دستگاه و ارائه‌دهنده‌اند.</p>
 <p>از بخش آرشیو خصوصی می‌توانی آرشیو مرورگر را پاک کنی. حذف نسخهٔ آفلاین، کد برنامه را پاک می‌کند. پنل مدل روی دستگاه امکان حذف فایل مدل را دارد. داده‌های سایت را می‌توانی از تنظیمات مرورگر هم پاک کنی. فایل‌های خروجی را جداگانه حذف کن. برای پرسش‌های حریم خصوصی و امنیت به <a href="mailto:maryamnajafi4991@gmail.com">مریم نجفی</a> ایمیل بزن و اطلاعات خصوصی را حذف کن.</p></div>
 </section></main><script>/* Shared bounded descriptive table engine; no DOM, execution or network. */
 (function(root){'use strict';
@@ -2318,6 +2318,8 @@ const EN={subtitle:'An AI assistant built to support human judgment.',projects:'
 Object.assign(EN,{languagePacks:'Interface language packs',languageHelp:'Up to eight complete translation packs can be kept in this tab. They contain labels only, not your projects.',languageTemplate:'Download English label template',gatewayOrigin:'Model gateway origin',gatewayAccess:'Gateway access token (not the provider API key)'});
 const FA={subtitle:'دستیار هوش مصنوعی برای کمک به قضاوت انسانی.',projects:'پروژه‌ها',projectName:'نام پروژهٔ جدید',createProject:'ساخت پروژه',deleteProject:'حذف پروژه',history:'تاریخچهٔ گفتگو',search:'جست‌وجو در همهٔ گفتگوها',showArchived:'نمایش بایگانی‌شده‌ها',newChat:'گفتگوی جدید',archive:'آرشیو خصوصی',archiveHelp:'ذخیره‌سازی دستی و رمزگذاری‌شده در همین مرورگر است. پشتیبان رمزگذاری‌شده و گذرواژه را جدا نگه دار.',pass:'گذرواژه: حداقل ۱۲ نویسه',repeat:'تکرار برای آرشیو یا پشتیبان جدید',createVault:'ساخت آرشیو',unlock:'بازکردن قفل',lock:'قفل و پاک‌کردن صفحه',save:'ذخیرهٔ نشست',backup:'پشتیبان رمزگذاری‌شده',restore:'بازکردن فایل رمزگذاری‌شده',erase:'حذف آرشیو',conversation:'گفتگو',rename:'تغییر نام',archiveChat:'بایگانی / بازگردانی',deleteChat:'حذف گفتگو',exportChat:'خروجی گفتگو',temporary:'تا وقتی خودت ذخیره نکنی، این نشست فقط در همین برگه است. بستن آن ممکن است کار را از بین ببرد.',message:'پیام تو',useMemory:'حافظهٔ بازبینی‌شدهٔ همین پروژه را اضافه کن',useSources:'بخش‌های مرتبط منابع پروژه را اضافه کن',guide:'استفاده از راهنمای تأمل محلی',prepare:'آماده‌سازی درخواست مدل',regenerate:'آماده‌سازی پاسخ دیگر',stop:'توقف',modelSettings:'اتصال اختیاری مدل مولد',modelHelp:'مدیر سرور باید درگاه مدل را پیکربندی کند. اشتراک ChatGPT کلید API نیست. کلید مدل روی سرور می‌ماند؛ فقط توکن دسترسی درگاه در همین برگه وارد می‌شود.',checkModel:'بررسی مدل پیکربندی‌شده',requestReview:'متن دقیق ارسالی',consent:'این متن دقیق را یک بار به ارائه‌دهندهٔ پیکربندی‌شده بفرست.',send:'ارسال به ارائه‌دهنده',profile:'دستیار و حافظهٔ پروژه',instructions:'دستورهای سفارشی — ترجیح، نه اختیار',memories:'حافظهٔ بازبینی‌شده — هر مورد یک خط، حداکثر ۳۰ مورد',applyProfile:'اعمال ترجیحات پروژه',memoryHelp:'یادگیری خودکار انجام نمی‌شود. حافظه فقط به همین پروژه تعلق دارد و با انتخاب تو ارسال می‌شود. حذف حافظه متن گفتگوهای قبلی را حذف نمی‌کند.',sources:'جست‌وجوی منابع محلی',sourceHelp:'فایل‌های متنی UTF-8 با قالب TXT، Markdown، CSV، TSV و JSON را گروهی انتخاب کن؛ هر فایل تا ۲۵۶ کیبی‌بایت و حداکثر ۱۲ فایل در پروژه. گروه فقط وقتی وارد می‌شود که همهٔ فایل‌ها معتبر باشند. نتیجهٔ جست‌وجوی واژگانی تأیید حقیقت نیست. فایل‌ها اجرا نمی‌شوند.',sourceQuery:'عبارت جست‌وجو در منابع پروژه',searchSources:'جست‌وجوی منابع',canvas:'ویرایشگر نسخه‌دار نوشته',documentTitle:'عنوان سند',newDocument:'سند جدید',saveVersion:'ذخیرهٔ نسخهٔ جدید',exportDocument:'خروجی Markdown',deleteDocument:'حذف سند',loadVersion:'بازکردن نسخه در ویرایشگر',canvasHelp:'هر نسخهٔ ذخیره‌شده تا سقف ۳۰ نسخه حفظ می‌شود. متن و کد اجرا نمی‌شوند.',boundary:'نکسوس به قضاوت کمک می‌کند؛ از داخل گفتگو تصمیم انسانی نمی‌گیرد و اقدام خارجی انجام نمی‌دهد.',unsaved:'نشست موقت / تغییرات ذخیره‌نشده',saved:'نشست اعمال‌شده رمزگذاری و ذخیره شد. متن فرم‌های اعمال‌نشده ذخیره نمی‌شود.',failed:'عملیات ناموفق بود. ورودی، ظرفیت، گذرواژه یا تداخل آرشیو را بررسی کن. کار بدون اطلاع بازنویسی نشده است.',discard:'این کار جایگزین یا حذف شود؟ تغییرات ذخیره‌نشده ممکن است از دست بروند.',plain:'خروجی متن بدون رمزگذاری تهیه شود؟ ممکن است شامل اطلاعات خصوصی باشد.',needApply:'پیش از ذخیره یا خروجی نشست، پروفایل‌ها و ترجیحات را اعمال و نسخهٔ سند را ذخیره کن.',branching:'پیام بعدی شاخهٔ تازه می‌سازد؛ شاخهٔ اصلی باقی می‌ماند.',local:'راهنما — پاسخ مدل مولد نیست',human:'تو',model:'پیش‌نویس مدل',edit:'ویرایش در شاخهٔ تازه',toCanvas:'کپی به ویرایشگر',speak:'خواندن با صدای دستگاه',empty:'یک پروژه بساز، سپس گفتگوی جدید را انتخاب کن.',noModel:'مدل پیکربندی نشده؛ راهنمای محلی در دسترس است.',configured:'مدل پیکربندی‌شده',apply:'محلی اعمال شد. برای نگهداری، خودت ذخیره کن.'};
 Object.assign(FA,{languagePacks:'بسته‌های زبان رابط',languageHelp:'تا هشت بستهٔ ترجمهٔ کامل در همین برگه نگه داشته می‌شوند. فقط برچسب‌ها را شامل می‌شوند، نه پروژه‌هایت.',languageTemplate:'دانلود الگوی برچسب‌های انگلیسی',gatewayOrigin:'آدرس درگاه مدل',gatewayAccess:'توکن درگاه — کلید API ارائه‌دهنده نیست'});
+Object.assign(EN,{publicChatUnavailable:'Online chat is temporarily unavailable. Your draft is still here.',publicChatTooLong:'Shorten the message to send it online.',publicChatTextOnly:'Online chat supports ordinary text. Turn off extra context or use a configured model for it.'});
+Object.assign(FA,{publicChatUnavailable:'گفتگوی آنلاین موقتاً در دسترس نیست. پیش‌نویس پیام اینجاست.',publicChatTooLong:'برای ارسال آنلاین، پیام را کوتاه‌تر کن.',publicChatTextOnly:'گفتگوی آنلاین فقط متن عادی می‌پذیرد. محتوای اضافه را بردار یا از مدل پیکربندی‌شده استفاده کن.'});
 Object.assign(EN,{archiveDamaged:'The browser archive is damaged or unsupported. It was not replaced; your open session remains available for encrypted backup.'});
 Object.assign(FA,{archiveDamaged:'آرشیو مرورگر آسیب‌دیده یا ناسازگار است؛ جایگزین نشد. نشست باز برای تهیهٔ پشتیبان رمزگذاری‌شده در دسترس است.'});
 Object.assign(EN,{
@@ -2639,6 +2641,38 @@ function finishAnswerProgress(notice=null,canOmitHistory=false){
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
  refreshAnswerNotice();
 }
+const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
+const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
+let publicChatInfo=null,publicChatChecking=false;
+const publicReplies=new Map(); // Only replies delivered by this tab's public route.
+function usePublicChat(){
+ return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
+  $('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
+}
+async function checkPublicChat(){
+ if(location.origin!==PUBLIC_CHAT_SITE||publicChatChecking)return;
+ publicChatChecking=true;
+ try{
+  const out=await boundedJson(await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
+   mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(75000)
+  }),8000);
+  const config=out.configured===true&&out.authority==='none'&&out.reply_receipt_version===1&&
+   out.provider_host==='openrouter.ai'&&out.slot==='primary'&&
+   typeof out.model==='string'&&out.model.length<=150&&/^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i.test(out.model)&&
+   typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
+   Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
+   out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
+  if(config){
+   if(publicChatInfo?.configuration_id!==out.configuration_id&&publicChatInfo&&usePublicChat())stop({refresh:false});
+   publicChatInfo=out;
+  }else if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
+ }catch{
+  if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
+ }finally{publicChatChecking=false;controls()}
+}
+const publicChatNotice=el('p','');
+publicChatNotice.className='help';publicChatNotice.hidden=true;publicChatNotice.id='studio-public-chat-review-note';
+$('request-context').before(publicChatNotice);
 const directChatButton=el('button','');
 directChatButton.id='studio-direct-chat-enable';directChatButton.type='button';
 directChatButton.className='secondary';directChatButton.hidden=true;
@@ -2646,10 +2680,11 @@ $('send-model').after(directChatButton);
 // Tab-local ordinary-text grant; extra context requires review.
 function directChatKey(){
  if(!chat()||chat().archived||branchBase!==undefined||selectedModelEngine()!=='gateway'||
-    !modelInfo?.configured||!p()||p().instructions.trim()||profileDirty||
+    !p()||p().instructions.trim()||profileDirty||
     chatAttachments.length||$('attach-document').checked||
-    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked)||
-    $('gateway-token').value.trim().length<32)return null;
+    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
+ if(usePublicChat())return JSON.stringify([projectId,threadId,'public',publicChatInfo.configuration_id]);
+ if(!modelInfo?.configured||$('gateway-token').value.trim().length<32)return null;
  try{
   if(modelInfo.gateway!==gateway())return null;
   return JSON.stringify([projectId,threadId,gateway(),modelInfo.configuration_id,
@@ -2665,7 +2700,14 @@ function directEligible(){
   pending.revision===revision&&privacyPanel.hidden&&!busy&&!attachmentLoading);
 }
 function refreshDirectChat(){
- directChatButton.hidden=!directEligible()||directChatAllowed();
+ const publicReview=pending?.destination==='public';
+ publicChatNotice.hidden=!publicReview;
+ if(publicReview)publicChatNotice.textContent=directEligible()?NexusLocales.label(language,
+  'OpenRouter receives the text shown below. Sending allows ordinary follow-ups in this chat to use the same online service until you leave the chat or turn off direct chat.',
+  'متن زیر به OpenRouter فرستاده می‌شود. با ارسال، پیام‌های عادی بعدی همین گفتگو هم از همین سرویس آنلاین استفاده می‌کنند، تا وقتی از گفتگو خارج شوی یا ارسال مستقیم را لغو کنی.'):
+  NexusLocales.label(language,'OpenRouter receives the text shown below.',
+   'متن زیر به OpenRouter فرستاده می‌شود.');
+ directChatButton.hidden=publicReview||!directEligible()||directChatAllowed();
  directChatButton.disabled=!directEligible();
  directChatButton.textContent=NexusLocales.label(language,
   'Send and allow follow-ups in this chat','ارسال و اجازهٔ ادامهٔ مستقیم همین گفتگو');
@@ -2680,7 +2722,7 @@ directChatButton.onclick=()=>{
  $('send-model').click();
 };
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{directChatGrant=null});
-document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null});
+document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear()});
 function sendDirectChat(){
  if(!directEligible()||!directChatAllowed())return false;
  $('send-model').click();return true;
@@ -2994,10 +3036,39 @@ function installThread(next,transcriptTop){
 }
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
 function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
+function preparePublicChat(regenerate){
+ if(!publicChatInfo.remaining_process_attempts)return status('publicChatUnavailable');
+ if(chatAttachments.length||$('attach-document').checked||
+    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))
+  return status('publicChatTextOnly');
+ if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
+  return status('publicChatTextOnly');
+ const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
+ const info=publicChatInfo;
+ const messages=[{role:'user',content:latest.text}];
+ const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
+ const bytes=()=>new TextEncoder().encode(JSON.stringify(body)).length;
+ if(bytes()>info.max_input_bytes)return status('publicChatTooLong');
+ for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
+  const [user,assistant]=turns.slice(i,i+2);
+  if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
+     publicReplies.get(assistant.id)!==info.configuration_id)break;
+  messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
+  if(bytes()>info.max_input_bytes){messages.splice(0,2);break}
+ }
+ stop();
+ pending={destination:'public',regenerate,directKey:!regenerate?directChatKey():null,thread,body,
+  model:info.model,revision,projectId,threadId};
+ $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,messages},null,2);
+ $('send-model').textContent=NexusLocales.label(language,'Send online','ارسال آنلاین');
+ showPrivacy(S.inspectSecrets(messages));
+ $('request-review').hidden=false;controls();
+}
 function prepare(regenerate=false,withoutHistory=false){
  if(!busy){answerNotice=null;refreshAnswerNotice()}
  if(!chat()?.isolated&&(profileDirty||($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft())))return status('needApply');
  try{
+ if(usePublicChat())return preparePublicChat(regenerate);
  const destination=selectedModelEngine(),onDevice=destination==='device';
  if(onDevice){
   const info=window.NexusDevice?.info();
@@ -3196,6 +3267,13 @@ $('send-model').onclick=async()=>{
  if(pending.destination==='gateway')modelReadiness=null;
  languageImport++;
  const request=pending,rev=revision,abort=new AbortController();
+ const publicReply=request.destination==='public';
+ if(publicReply){
+  if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
+     !publicChatInfo.remaining_process_attempts){clearModelReview();controls();return status('publicChatUnavailable')}
+  if(directEligible())directChatGrant=request.directKey;
+  else if(!privacyPanel.hidden)directChatGrant=null;
+ }
  const current=()=>rev===revision&&request.projectId===projectId&&request.threadId===threadId&&!abort.signal.aborted;
  controller=abort;
  let timedOut=false;
@@ -3205,6 +3283,12 @@ $('send-model').onclick=async()=>{
   let out;
   if(request.destination==='device'){
    out=await window.NexusDevice.generate(request.body,abort.signal);
+  }else if(publicReply){
+   publicChatInfo.remaining_process_attempts--;
+   const response=await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/respond',{
+    method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{'content-type':'application/json'},body:JSON.stringify(request.body),signal:abort.signal});
+   out=await boundedJson(response);
   }else{
    const endpoint=request.stream?'/studio-api/respond-stream':'/studio-api/respond';
    const response=await fetch(gateway()+endpoint,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
@@ -3221,17 +3305,17 @@ $('send-model').onclick=async()=>{
   }
   if(timedOut)throw Error('gateway-timeout');
   if(!current())return;
-  if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==modelInfo?.model)throw Error('model-response');
+  if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==(publicReply?request.model:modelInfo?.model))throw Error('model-response');
   const gatewayReply=request.destination==='gateway';
   const expectedSlot=request.body.model_slot||'primary';
   const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
   // Older gateways may omit receipt support; any explicit receipt must still
   // match. Upgraded gateways advertise v1 and MUST supply both exact values.
-  if(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)&&
+  if((publicReply||(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)))&&
      (out.model_slot!==expectedSlot||
       out.configuration_id!==request.body.configuration_id))
    throw Error('model-route-mismatch');
-  const receipt=gatewayReply&&reported?
+  const receipt=(publicReply||gatewayReply)&&reported?
    {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
   busy=false;
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
@@ -3240,9 +3324,16 @@ $('send-model').onclick=async()=>{
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
   const installed=installThread(next,transcriptTop);
+  if(installed&&publicReply)publicReplies.set(next.head,request.body.configuration_id);
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
- }catch(error){if(rev===revision){const reason=answerFailureLabel(error,request,timedOut);directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);status(reason)}}
+ }catch(error){if(rev===revision){
+  let reason=answerFailureLabel(error,request,timedOut);
+  if(publicReply&&['gatewayBusy','gatewayUnauthorized','gatewayConfigurationChanged','gatewayUnavailable','routeMismatch'].includes(reason)){
+   reason='publicChatUnavailable';
+   void checkPublicChat();
+  }
+  directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);status(reason)}}
  finally{clearTimeout(timer);if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}}
 };
 function validatedModelChoices(out){
@@ -3454,7 +3545,7 @@ $('language-file').onchange=async event=>{
  if(!f||busy)return;if(f.size>NexusLocales.MAX_BYTES)return status('failed');
  const current=()=>task===languageImport&&rev===revision&&!busy;
  try{
-  const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')||key==='deviceContextLimit'),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste'))]});
+  const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')||key.startsWith('publicChat')||key==='deviceContextLimit'),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste'))]});
   if(!$('language').querySelector('option[value="'+pack.code+'"]'))$('language').append(option(pack.code,pack.code));
   language=pack.code;$('language').value=pack.code;stop();if(NexusLocales.isBuiltin(language))NexusLocales.savePreference('interface-language',language);applyLanguage();
  }catch{if(current())status('failed')}
@@ -3492,6 +3583,8 @@ function appendVisionResult({prompt,answer,selection}){
 }
 function modelAvailability(){
  // Configuration is not a provider liveness or billing attestation.
+ if(usePublicChat())return {kind:'public',checked:true,configured:true,
+  model:publicChatInfo.model,remainingRequests:publicChatInfo.remaining_process_attempts};
  if($('model-engine')?.value==='device'){
   const info=window.NexusDevice?.info();
   return {kind:'device',checked:Boolean(info),configured:Boolean(info?.ready),
@@ -3509,6 +3602,7 @@ function modelAvailability(){
          ...(diagnostic?{localReadiness:diagnostic.state,remainingRequests:diagnostic.remaining}:{})};
 }
 function availableModelOptions(){
+ if(usePublicChat())return [];
  if($('model-engine')?.value==='device')return [];
  try{if(modelInfo?.gateway!==gateway())return []}catch{return []}
  return modelChoices.map(item=>({slot:item.slot,model:item.model,providerHost:item.provider_host}));
@@ -3527,7 +3621,7 @@ function selectModelSlot(slot){
  controls();return true;
 }
 function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
-window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){
@@ -4166,682 +4260,7 @@ more.addEventListener('click',()=>setChatOptions(more.getAttribute('aria-expande
 document.addEventListener('nexus-studio-show-chat-options',()=>setChatOptions(true));
 labels();
 })();
-</script><script>/* NEXUS Studio: honest chat composer and explicit archive shortcut.
- * Presentation only. All executions delegate to the existing reviewed actions.
- */
-(()=>{'use strict';
-const $=id=>document.getElementById(id);
-const required=['conversation-card','message','guide','prepare','request-review',
- 'send-model','save','vault-card','language','branch-notice'];
-if(required.some(id=>!$(id))||!window.NexusStudioUI?.uiStatus)return;
-const words=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
-const box=document.createElement('section');box.id='studio-compose';box.className='studio-compose';
-box.setAttribute('aria-label','Conversation actions');
-const mode=document.createElement('details'),heading=document.createElement('summary');heading.id='studio-compose-heading';
-const row=document.createElement('div');row.className='studio-compose-row';
-const actions=document.createElement('details');actions.id='studio-compose-actions';
-const actionToggle=document.createElement('summary');actionToggle.textContent='+';
-const actionPanel=document.createElement('div');actionPanel.className='studio-compose-action-panel';
-actions.append(actionToggle,actionPanel);
-const toolsButton=document.createElement('button');toolsButton.id='nexus-zen-tools';toolsButton.type='button';toolsButton.className='secondary';
-toolsButton.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('nexus-studio-open-tools'))};
-const attach=document.createElement('button');attach.type='button';attach.id='studio-compose-attach';attach.className='secondary';
-const files=$('chat-file-panel');
-attach.onclick=()=>{files.open=true;actions.open=false;$('chat-file').focus();$('chat-file').click()};
-const study=$('study-mode').closest('label');
-const select=document.createElement('select');select.id='studio-compose-mode';
-select.add(new Option('','guide'));select.add(new Option('','model'));
-const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
-const directRevoke=document.createElement('button');directRevoke.type='button';directRevoke.className='secondary';directRevoke.hidden=true;
-directRevoke.onclick=()=>window.NexusStudioUI.revokeDirectChat();
-const save=document.createElement('button');save.type='button';save.id='studio-compose-save';save.className='secondary';
-const config=document.createElement('button');config.type='button';config.id='studio-compose-config';config.className='secondary';
-const modelStrip=document.createElement('div');modelStrip.id='studio-compose-model-info';modelStrip.className='studio-compose-model-info';modelStrip.hidden=true;
-const modelState=document.createElement('p');modelState.id='studio-compose-model-state';modelState.className='help';modelState.setAttribute('role','status');modelState.setAttribute('aria-live','polite');
-const modelCheck=document.createElement('button');modelCheck.id='studio-compose-model-check';modelCheck.type='button';modelCheck.className='secondary';
-const modelSelectLabel=document.createElement('label');modelSelectLabel.id='studio-compose-choice-label';modelSelectLabel.htmlFor='studio-compose-choice';modelSelectLabel.hidden=true;
-const modelSelectTitle=document.createElement('span');modelSelectTitle.textContent=words('Model','مدل');
-const modelSelect=document.createElement('select');modelSelect.id='studio-compose-choice';
-modelSelectLabel.append(modelSelectTitle,modelSelect);
-modelStrip.append(modelState,modelSelectLabel,modelCheck);
-const privacy=document.createElement('p');privacy.id='studio-compose-privacy';privacy.className='help';
-privacy.setAttribute('role','note');
-const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
-row.append(actions,select,send);
-mode.append(heading,config,privacy);
-actionPanel.append(toolsButton,attach,mode,modelStrip,study,directRevoke,save,storage);
-box.append(row);
-$('branch-notice').after(box);
-
-/* Discover capability from a typed request; proposal only, never execute. */
-const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
-attach.after(suggestions);
-const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
-// One reviewed discovery catalog: command, UI destination, languages, prompt field, aliases.
-// Listing a capability never proves model or provider availability or grants execution.
-const routes=Object.freeze([
- ...($('device-model-card')?[['device','device-model-card','On-device AI','هوش مصنوعی روی دستگاه',null,'local-ai']]:[]),
- ['orchestra','orchestra-card','Orchestra & vocal','ارکستر و آواز','orchestra-prompt','vocal'],
- ['music','music-card','Music Lab','موسیقی',null,'song'],
- ['research','research-card','Research','پژوهش','research-query','search'],
- ['data','data-card','Data analysis','تحلیل داده',null,'analyze'],
- ['chart','chart-card','Charts','نمودارها',null,''],
- ['code','code-card','Code','کدنویسی',null,''],
- ['remind','reminders-card','Reminders','یادآورها','reminder-title','reminders'],
- ['tasks','tasks-card','Tasks','وظایف',null,'task'],
- ['write','canvas-card','Writing','نوشتن',null,''],
- ['sources','sources-card','Sources','منابع',null,''],
- ['astrology','astrology-card','Astrology','اخترشناسی',null,''],
- ['sky','sky-card','Sky','آسمان',null,''],
- ['memory','profile-card','Memory','حافظه',null,''],
- ['github','studio-connections','GitHub','گیت‌هاب',null,'repo'],
- ['render','studio-connections','Render','رندر',null,'deploy'],
- ['connections','studio-connections','Connections','اتصال‌ها',null,'connect'],
- ['tools','studio-tool-directory','Capabilities','قابلیت‌ها',null,'help capabilities']
-].map(row=>Object.freeze(row)));
-const catalog=Object.freeze(routes.filter(row=>row[0]!=='tools').map(
- row=>Object.freeze({command:row[0],en:row[2],fa:row[3],
-  kind:row[1]==='studio-connections'?'connection-review':'local-review'})));
-const directory=document.createElement('section');directory.id='studio-capability-directory';
-directory.hidden=true;directory.setAttribute('aria-label','Available capabilities');
-const directoryTitle=document.createElement('strong'),directoryNote=document.createElement('p'),
- directoryItems=document.createElement('div'),directoryClose=document.createElement('button');
-directoryClose.type='button';directoryClose.className='secondary';
-directory.append(directoryTitle,directoryNote,directoryItems,directoryClose);offer.after(directory);
-function closeDirectory(){directory.hidden=true;directoryItems.replaceChildren()}
-directoryClose.onclick=()=>{closeDirectory();$('message').focus()};
-function showDirectory(){
- closeDirectory();directory.hidden=false;
- directory.setAttribute('aria-label',words('Available capabilities','قابلیت‌های در دسترس'));
- directoryTitle.textContent=words('NEXUS capabilities','قابلیت‌های نکسوس');
- directoryNote.textContent=words('Choose a command to fill the chat. Nothing runs until you review and approve it.',
-  'یک فرمان را برای درج در گفتگو انتخاب کن. تا بازبینی و تأیید، هیچ کاری اجرا نمی‌شود.');
- directoryClose.textContent=words('Close','بستن');
- for(const item of catalog){
-  const b=document.createElement('button');b.type='button';b.className='secondary';
-  b.textContent='/'+item.command+' · '+words(item.en,item.fa)+' · '+
-   (item.kind==='connection-review'?words('Connection review','بازبینی اتصال'):words('Tool review','بازبینی ابزار'));
-  b.onclick=()=>{
-   const draft=$('message').value.trim();
-   if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)){
-    const result=intent('/'+item.command);
-    if(result)openReviewedSurface(result,draft);
-    closeDirectory();return;
-   }
-   $('message').value='/'+item.command+' ';
-   $('message').dispatchEvent(new Event('input',{bubbles:true}));
-   closeDirectory();$('message').focus();
-  };
-  directoryItems.append(b);
- }
- directoryItems.firstElementChild.focus();
-}
-const explicitResearch=/^(?:search\s+(?:the\s+web\s+)?for|جست[\s\u200c]*و[\s\u200c]*جو\s+کن)\s+(.+)$/is;
-function intent(value){
- const message=value.trim();
- const slash=/^\/([a-z-]+)(?:\s|$)/i.exec(message);
- if(slash){
-  const command=slash[1].toLowerCase();
-  const route=routes.find(x=>x[0]===command||(x[5]||'').split(' ').includes(command));
-  return route?{route,query:message.slice(slash[0].length).trim()}:null;
- }
- const search=explicitResearch.exec(message);
- if(search)return {route:routes.find(row=>row[0]==='research'),query:search[1]};
- const reminder=/^(?:remind me (?:to )?|set (?:a )?reminder(?: for)?\s+|یادآوری کن\s+)(.+)$/i.exec(message);
- if(reminder)return {route:routes.find(row=>row[0]==='remind'),query:reminder[1]};
- if(window.NexusStudio.asksForChoice(message))return null;
- const s=message.slice(0,340).toLocaleLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ');
- if(!/(بساز|ساخت|تولید|طراحی|بنویس|تنظیم|compose|create|make|generate|write|analy[sz]e|search|find|draw|run|open|launch|list|show|check|اجرا|بررسی|تحلیل|نمایش|نشان\s*بده|وضعیت|باز\s*کن|بازکردن|برو\s+به|جست\s*و\s*جو)/i.test(s))return null;
- const kind=/(github|گیت\s*هاب|گیتهاب|pull requests?|درخواست(?:‌|\s)*ادغام)/i.test(s)?'github':
-  /(render|رندر|deployment|deploy)/i.test(s)?'render':
-  /(ارکستر|گروه کر|وکال|orchestra|choir|vocal)/i.test(s)?'orchestra':
-  /(آهنگ|اهنگ|موسیقی|ملودی|music|song|melody)/i.test(s)?'music':
-  /(چارت تولد|طالع|astrology|transit)/i.test(s)?'astrology':
-  /(نمودار|chart|graph)/i.test(s)?'chart':
-  /(کدنویسی|برنامه نویسی|code|javascript|python)/i.test(s)?'code':
-  /(csv|tsv|json|داده|فایل|dataset|spreadsheet|data\s+analysis)/i.test(s)?'data':
-  /(پژوهش|منبع علمی|research|wikipedia|crossref)/i.test(s)?'research':
-  /(داستان|متن بنویس|essay|story|draft|writing\s+canvas|ویرایشگر\s+متن)/i.test(s)?'write':
-  /(وظایف|task|workflow)/i.test(s)?'tasks':
-  /(یادآور|reminders?)/i.test(s)?'remind':
-  /(اتصال(?:ات)?|connections?)/i.test(s)?'connections':
-  /(منابع|sources)/i.test(s)?'sources':
-  /(حافظه|memory)/i.test(s)?'memory':
-  /(آسمان|\bsky\b)/i.test(s)?'sky':null;
- const route=routes.find(x=>x[0]===kind);
- const prefix=kind==='research'?/^find\s+/i.exec(message):null;
- const query=kind==='research'||kind==='orchestra'?message.slice(prefix?.[0].length||0):'';
- return route?{route,query}:null;
-}
-/* Advisory mapping only; no operation is executed from text classification.
- * The connection dialog verifies actual provider permissions after a separate
- * user-triggered catalog load and requires explicit review before each action.
- */
-// Only a literal, fenced JavaScript body is eligible for a local editor handoff.
-// Descriptions such as "write code" are never converted into executable code.
-function reviewedJavaScript(message){
- const source=/^(?:\/code|(?:please\s+)?run javascript)\s*:?\s*\r?\n```(?:javascript|js)\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(message.trim());
- if(!source||!source[1].trim()||source[1].length>100000)return null;
- return source[1];
-}
-// A proposal explains permissions before opening any separate tool review.
-function toolBoundary(command){
- switch(command){
- case 'device': return words(
-  'Small English drafting model on this device. About 167 MB initial download; data and battery use remain. Opening does not download or generate.',
-  'مدل کوچک پیش‌نویس انگلیسی روی دستگاه؛ دانلود اولیه حدود ۱۶۷ مگابایت است و اینترنت و باتری مصرف می‌شود. بازکردن ابزار، دانلود یا تولید متن را شروع نمی‌کند.');
- case 'code': return words(
-  'Local JavaScript worker: a literal fenced snippet may be copied into an empty editor. Run executes only the code shown. No network or private archive access is granted.',
-  'اجرای محلی JavaScript: قطعه‌کد صریح و محصور ممکن است فقط در ویرایشگر خالی کپی شود. دکمهٔ اجرا فقط همان کد را اجرا می‌کند؛ دسترسی به شبکه یا آرشیو خصوصی داده نمی‌شود.');
- case 'research': return words(
-  'Public research: the selected query leaves this device when you choose Search in the tool.',
-  'پژوهش عمومی: عبارت انتخابی فقط با زدن دکمهٔ جست‌وجو در ابزار از دستگاه خارج می‌شود.');
- case 'github': case 'render': case 'connections': return words(
-  'External account: opening connections may fetch an available-action catalog. Account reads or changes require the connector’s separate operation-specific review and permission.',
-  'حساب خارجی: بازکردن اتصال‌ها ممکن است فهرست عملیات را دریافت کند. خواندن یا تغییر حساب نیازمند بازبینی و مجوز جداگانهٔ همان عملیات است.');
- case 'remind': return words(
-  'Calendar reminder: the tool creates a file to import; it does not schedule a notification by itself.',
-  'یادآور تقویمی: ابزار فایلی برای واردکردن به تقویم می‌سازد؛ خودش اعلان زمان‌بندی نمی‌کند.');
- case 'tasks': return words(
-  'Local task workers: Run executes the plan shown. No autonomous execution starts here.',
-  'کارهای محلی: دکمهٔ اجرا فقط طرح نمایش‌داده‌شده را اجرا می‌کند؛ اینجا اجرای خودکار شروع نمی‌شود.');
- default: return words(
-  'Tool-specific review required. Opening this screen does not approve execution, sharing, saving or a connected-account change.',
-  'بازبینی مخصوص ابزار الزامی است. بازکردن این صفحه مجوز اجرا، اشتراک‌گذاری، ذخیره یا تغییر حساب متصل نیست.');
- }
-}
-function connectionRequest(result,message){
- const kind=result.route[0];
- if(kind==='connections')return {};
- if(kind==='render')return {provider:'render',operation:'render.deploys'};
- if(kind!=='github')return null;
- const text=message.replace(/^\/[a-z-]+\s*/i,'').slice(0,340).toLocaleLowerCase();
- const operation=/(?:edit|commit|ویرایش|اصلاح\s+فایل|تغییر\s+فایل)/i.test(text)?'github.edit':
-  /(?:branch|شاخه)/i.test(text)?'github.branch':
-  /(?:file|readme|فایل)/i.test(text)?'github.file':
-  /(?:pull\s*requests?|\bpr\b|درخواست(?:‌|\s)*ادغام)/i.test(text)?'github.pulls':null;
- return {provider:'github',operation};
-}
-
-/* Review-only multi-step chat checklist. This is not autonomous planning:
- * each step is a reviewed slash command supplied by the human. No work runs
- * from parsing, opening, or marking a step; tools enforce their own consent.
- */
-const workflow=document.createElement('section');
-workflow.id='studio-chat-workflow';workflow.className='studio-compose';
-workflow.hidden=true;workflow.setAttribute('aria-label','Reviewed workflow');
-directory.after(workflow);
-let workflowState=null;
-function workflowScope(){
- const selection=window.NexusStudioUI.selection?.()||{};
- return JSON.stringify([selection.projectId||null,selection.threadId||null]);
-}
-function isWorkflowRequest(message){return /^\/plan(?:\s|$)/i.test(message.trimStart())}
-function parseWorkflow(message){
- const lines=message.replace(/\r\n?/g,'\n').split('\n');
- if(lines[0].trim().toLowerCase()!=='/plan'||lines.length<3||lines.length>7||
-    message.length>1900)return {error:'Use /plan on its own line, then 2–6 tool commands on separate lines.'};
- const steps=[];
- for(const raw of lines.slice(1)){
-  const line=raw.trim();
-  if(!line||line.length>260||/[\x00-\x1f\x7f]/.test(line)||
-     !/^\/[a-z-]+(?:[ \t]+\S.*)?$/i.test(line))
-   return {error:'Every step must be a short /tool command; empty or unrecognized steps are rejected.'};
-  const result=intent(line);
-  if(!result||result.route[0]==='tools')
-   return {error:'Unknown workflow tool. Use All tools to choose a supported /command.'};
-  steps.push({line,result});
- }
- return {steps};
-}
-function clearWorkflow(){
- workflowState=null;workflow.hidden=true;workflow.replaceChildren();
-}
-function retainedWorkflow(){
- const state=window.NexusStudioUI.uiStatus();
- return Boolean(workflowState&&state&&!state.archived&&
-  $('message').value===workflowState.draft&&workflowScope()===workflowState.scope);
-}
-function validWorkflow(){
- const state=window.NexusStudioUI.uiStatus();
- return Boolean(retainedWorkflow()&&state&&!state.busy&&!state.attachmentLoading);
-}
-function workflowError(reason){
- clearWorkflow();workflow.hidden=false;
- const p=document.createElement('p');p.textContent=words(reason,reason);
- const close=document.createElement('button');close.type='button';close.className='secondary';
- close.textContent=words('Close','بستن');close.onclick=()=>{clearWorkflow();$('message').focus()};
- workflow.append(p,close);
-}
-function openReviewedSurface(result,message){
- const state=window.NexusStudioUI.uiStatus();
- if(!state||state.busy||state.attachmentLoading||state.archived)return false;
- const [,panel,,,field]=result.route;
- const input=field?$(field):null;
- if(input&&!input.value&&result.query){
-  const limit=field==='research-query'?250:input.maxLength;
-  input.value=result.query.slice(0,limit>0?limit:480);
-  input.dispatchEvent(new Event('input',{bubbles:true}));
- }
- // Open is an editor handoff, never a run. Preserve an already written code draft.
- if(panel==='code-card'){
-  const snippet=reviewedJavaScript(message),code=$('code');
-  if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
-   code.value=snippet;
-   code.dispatchEvent(new Event('input',{bubbles:true}));
-  }
- }
- if(panel==='studio-connections'){
-  const request=connectionRequest(result,message);
-  if(!window.NexusStudioConnections?.openFor?.(request)){
-   const entry=$('studio-connections-open');
-   if(entry&&!entry.disabled)entry.click();
-  }
- }else window.NexusStudioFocus?.openPanel(panel);
- return true;
-}
-function workflowAction(p){return p==='started'?'wait':p==='succeeded'?'verify':p?'reconcile':'inspect'}
-function workflowOutcomes(){
- const counts={succeeded:0,incomplete:0,running:0,unobserved:0,verified:false};
- for(const {observed} of workflowState.steps)counts[observed==='succeeded'?'succeeded':observed==='started'?'running':observed?'incomplete':'unobserved']++;
- return counts;
-}
-function workflowReport(){
- if(!retainedWorkflow())return null;
- return {
-  schema:'nexus.workflow-review.v1',authority:'none',
-  evidence:'tab-local-ui-and-human-acknowledgment-not-independent-proof',
-  complete:workflowState.index===workflowState.steps.length,
-  outcome_review:workflowOutcomes(),
-  steps:workflowState.steps.map(step=>({
-   command:step.result.route[0],request:step.line,
-   opened:step.opened===true,acknowledged_by_user:step.acknowledged===true,
-   local_ui_outcome:step.observed||null,next_review:workflowAction(step.observed)
-  }))
- };
-}
-function showWorkflow(){
- if(!workflowState)return;
- workflow.hidden=false;workflow.replaceChildren();
- const title=document.createElement('strong');
- title.textContent=words('Your reviewed workflow','گردش‌کار قابل بازبینی');
- const info=document.createElement('p');info.className='help';
- info.textContent=words(
-  'Opening a step does not run it. Local code and research can show a tab-observed outcome, not independent proof. Progress still requires your acknowledgment.',
-  'بازکردن گام آن را اجرا نمی‌کند. نتیجهٔ اجرای کد و پژوهش فقط در همین برگه مشاهده می‌شود، نه به‌عنوان مدرک مستقل. پیشرفت همچنان به تأیید شما نیاز دارد.');
- const list=document.createElement('ol');
- workflowState.steps.forEach((step,i)=>{
-  const item=document.createElement('li'),span=document.createElement('span');
-  span.textContent=step.line+' · '+(i<workflowState.index?
-   words('confirmed by you','به تأیید شما'):
-   i===workflowState.index?words('current','گام فعلی'):words('not started','شروع‌نشده'));
-  if(step.opened)span.textContent+=' · '+words('Review: '+workflowAction(step.observed),'بازبینی: '+({wait:'انتظار',verify:'راستی‌آزمایی',reconcile:'رفع نقص',inspect:'بررسی'})[workflowAction(step.observed)]);
-  item.append(span);
-  const boundary=document.createElement('small');boundary.className='help';
-  boundary.textContent=' · '+toolBoundary(step.result.route[0]);
-  item.append(boundary);
-  if(step.observed){
-   const observation=document.createElement('small');observation.className='help';
-   const phase=step.observed;
-   observation.textContent=' · '+(phase==='started'?
-    words('Local tool started (awaiting result)','ابزار محلی شروع شد (در انتظار نتیجه)'):
-    phase==='succeeded'?
-    words('Local UI reported success · not independent proof','رابط محلی موفقیت را گزارش کرد؛ مدرک مستقل نیست'):
-    phase==='partial'?
-    words('Local UI reported partial result · not verified','رابط محلی نتیجهٔ ناقص گزارش کرد؛ راستی‌آزمایی نشده'):
-    phase==='cancelled'?
-    words('Local execution cancelled · no result','اجرای محلی لغو شد؛ نتیجه‌ای ثبت نشد'):
-    words('Local UI reported failure · do not treat as success','رابط محلی شکست را گزارش کرد؛ موفقیت محسوب نمی‌شود'));
-   item.append(observation);
-  }
-  if(i===workflowState.index){
-   const open=document.createElement('button');open.type='button';open.className='secondary';
-   open.textContent=words('Open tool for review','بازکردن ابزار برای بازبینی');
-   open.onclick=()=>{
-    if(!retainedWorkflow()){clearWorkflow();return}
-    if(!validWorkflow())return;
-    if(openReviewedSurface(step.result,step.line)){
-     workflowState.opened=true;step.opened=true;showWorkflow();
-    }
-   };
-   const done=document.createElement('button');done.type='button';done.className='secondary';
-   done.textContent=['failed','cancelled','partial'].includes(step.observed)?
-    words('Acknowledge incomplete result · continue','ثبت نتیجهٔ ناقص یا ناموفق و ادامه'):
-    words('I reviewed this step · continue','این گام را بازبینی کردم؛ ادامه');
-   done.disabled=!workflowState.opened||step.observed==='started';
-   done.onclick=()=>{
-    if(!retainedWorkflow()){clearWorkflow();return}
-    if(!validWorkflow()||!workflowState.opened||step.observed==='started')return;
-    step.acknowledged=true;workflowState.index++;workflowState.opened=false;showWorkflow();
-   };
-   item.append(open,done);
-  }
-  list.append(item);
- });
- const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';
- cancel.textContent=words('Discard workflow','حذف گردش‌کار');
- cancel.onclick=()=>{clearWorkflow();$('message').focus()};
- workflow.append(title,info,list);
- if(workflowState.index===workflowState.steps.length){
-  const note=document.createElement('p');note.setAttribute('role','status');
-  const {succeeded,incomplete,unobserved}=workflowOutcomes();
-  note.textContent=words('Review complete; execution not verified. Local success / incomplete / unobserved: ','بازبینی پایان یافت؛ اجرا تأیید نشده. موفق محلی / ناقص / مشاهده‌نشده: ')+[succeeded,incomplete,unobserved].join(' / ');
-  workflow.append(note);
- }
- workflow.append(cancel);
- const exportButton=document.createElement('button');exportButton.type='button';
- exportButton.className='secondary';exportButton.dataset.workflowReport='true';
- exportButton.textContent=words('Download review report','دریافت گزارش بازبینی');
- exportButton.onclick=()=>{
-  const record=workflowReport();
-  if(!record||!confirm(words(
-   'Download an unencrypted report containing your workflow commands and local status? This is not verified execution evidence.',
-   'گزارش بدون رمزگذاری شامل فرمان‌های گردش‌کار و وضعیت محلی دریافت شود؟ این مدرک اجرای تأییدشده نیست.')))return;
-  download(JSON.stringify(record,null,2),'nexus-workflow-review.json','application/json');
- };
- workflow.append(exportButton);
-}
-function reviewWorkflow(message){
- closeDirectory();clearOffer();
- const parsed=parseWorkflow(message);
- if(parsed.error){workflowError(parsed.error);return}
- workflowState={draft:message,scope:workflowScope(),steps:parsed.steps.map(step=>({
-  ...step,opened:false,acknowledged:false,runId:null,observed:null
- })),index:0,opened:false};
- showWorkflow();
-}
-// These UI events come from local tool controllers after an explicitly
-// consented action; they are not authorization tokens or signed attestations.
-document.addEventListener('nexus-studio-local-tool-lifecycle',event=>{
- if(!retainedWorkflow()||!workflowState.opened)return;
- const detail=event.detail;
- if(!detail||!['code','research'].includes(detail.tool)||
-    !Number.isSafeInteger(detail.runId)||detail.runId<1||
-    !['started','succeeded','partial','failed','cancelled'].includes(detail.phase))return;
- const step=workflowState.steps[workflowState.index];
- if(!step||step.result.route[0]!==detail.tool)return;
- if(detail.phase==='started'){step.runId=detail.runId;step.observed='started'}
- else if(step.runId===detail.runId&&step.observed==='started')step.observed=detail.phase;
- else return;
- showWorkflow();
-});
-
-let offeredDraft=null;
-function clearOffer(){
- offeredDraft=null;offer.hidden=true;offer.replaceChildren();
-}
-/* Model replies are text-only and cannot operate tools. Honor explicit user
- * requests to open a tool, but never infer permission from a generic question.
- * A suggestion only opens a separate local/connection review surface.
- */
-function explicitToolRequest(message){
- const value=message.trim();
- return value.startsWith('/')||explicitResearch.test(value)||
-  /^(?:remind me(?: to)?|set (?:a )?reminder(?: for)?|یادآوری کن)\s+/i.test(value)||
-  /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
-  /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
-  /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
-  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
-  /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
-}
-function suggestion(message){
- if(!window.NexusStudioFocus?.isFocused()||
-    !explicitToolRequest(message))return null;
- return intent(message);
-}
-function offerTool(message,result){
- const [,panel,en,fa,field]=result.route;
- clearOffer();offeredDraft=message;offer.hidden=false;
- const p=document.createElement('p');
- p.textContent=words('Open '+en+' to review its inputs.','برای بازبینی ورودی‌ها، '+fa+' را باز کن.');
- const boundary=document.createElement('p');boundary.className='help';
- boundary.textContent=toolBoundary(result.route[0]);
- const open=document.createElement('button');open.type='button';open.textContent=words('Open '+en,'بازکردن '+fa);
- open.addEventListener('click',()=>{
-  if($('message').value!==offeredDraft||window.NexusStudioUI.uiStatus().busy){clearOffer();return}
-  clearOffer();
-  openReviewedSurface(result,message);
- });
- const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='secondary';
- dismiss.textContent=words('Keep typing','ادامهٔ نوشتن');dismiss.addEventListener('click',()=>{clearOffer();$('message').focus()});
- const proceed=document.createElement('button');proceed.type='button';proceed.className='secondary';
- proceed.textContent=select.value==='model'?words('Review as model message','بازبینی برای ارسال به مدل'):
-  words('Continue with local guide','ادامه با راهنمای محلی');
- proceed.addEventListener('click',()=>{
-  // Bind continuation to this exact reviewed proposal, not a mutable
-  // suggestion slot that may have been invalidated by unrelated UI updates.
-  const current=$('message').value===message;
-  clearOffer();
-  const state=window.NexusStudioUI.uiStatus();
-  if(!current||state.busy||state.archived)return;
-  // The local guide is an existing consent-checked action and requires
-  // a thread. Start it explicitly; never infer permission for a model.
-  if(!state.threadReady&&!window.NexusStudioUI.startConversation()){
-   refresh();return;
-  }
-  if(select.value==='guide'){$('guide').click();refresh();return}
-  refresh();run({routeTools:false});
- });
- offer.append(p,boundary,open,proceed,dismiss);
-}
-
-let running=false,temporaryModel=false,lastModelChoices='',chosenMode=false;
-function memoryCommand(value){
- const edit=/^(?:\/replace-memory(?:\s+|$)|اصلاح حافظه\s*[:：]\s*)/i.exec(value.trim());
- if(edit){
-  const parts=value.trim().slice(edit[0].length).split('=>');
-  return {edit:true,remove:false,note:parts.length===2?parts[0].trim():'',replacement:parts.length===2?parts[1].trim():''};
- }
- const remove=/^(?:\/forget(?:\s+|$)|فراموش کن\s*[:：]\s*)/i.exec(value.trim());
- const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
- return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
-}
-function needsModelSetup(){
- return select.value==='model'&&window.NexusStudioUI.modelAvailability().kind==='gateway'&&!$('gateway-token').value.trim();
-}
-function refresh(){
- const state=window.NexusStudioUI.uiStatus();
- if(!state)return;
- if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
- const availability=window.NexusStudioUI.modelAvailability();
- if(!chosenMode&&!temporaryModel&&availability.configured)select.value='model';
- const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
- directRevoke.hidden=!direct;
- directRevoke.textContent=words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
- if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
- if(workflowState&&!retainedWorkflow())clearWorkflow();
- const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
- $('message').placeholder=words('Write a message…','پیامت را بنویس…');
- actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
- actionToggle.title=actionToggle.getAttribute('aria-label');
- toolsButton.textContent=words('Tools','ابزارها');
- attach.textContent=words('Attach files','پیوست فایل');
- attach.disabled=state.busy||state.attachmentLoading||state.archived;
- $('stop').hidden=!state.busy||(state.answering&&window.NexusStudioFocus?.isFocused());
- heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response settings','تنظیمات پاسخ');
- box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
- select.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
- for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
- const privateChat=/^\/temporary$/i.test($('message').value.trim());
- const tool=suggestion($('message').value);
- const planning=isWorkflowRequest($('message').value);
- const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&!direct&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
- if(state.answering)send.textContent=words('Stop','توقف');
- send.disabled=state.answering?false:!ready||!$('message').value.trim();
- send.setAttribute('aria-label',send.textContent);
- select.disabled=state.busy;
- select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
- select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
-  direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
- const available=window.NexusStudioUI.availableModelOptions?.()||[];
- const signature=JSON.stringify(available);
- if(signature!==lastModelChoices){
-  lastModelChoices=signature;
-  modelSelect.replaceChildren(...available.map(item=>{
-   const opt=document.createElement('option');opt.value=item.slot;
-   opt.textContent=item.model+' · '+item.providerHost;return opt;
-  }));
- }
- modelSelectLabel.hidden=!model||available.length<2;
- modelSelectTitle.textContent=words('Model','مدل');
- modelSelect.value=availability.slot||'primary';
- modelSelect.disabled=state.busy||state.attachmentLoading;
- modelStrip.hidden=!model;
- modelCheck.disabled=state.busy||state.attachmentLoading;
- modelCheck.textContent=availability.kind==='device'?
-  words('Check local model','بررسی مدل روی دستگاه'):
-  words('Check gateway settings','بررسی تنظیمات درگاه');
- modelState.textContent=!model?'':availability.kind==='device'?
-  (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
-   'روی دستگاه · '+availability.model+' · دقت محدود.'):
-   words('Load the on-device model to continue.',
-    'برای ادامه، مدل را روی دستگاه بارگذاری کن.')):
-  !availability.checked?words('Gateway model not checked. Check settings before requesting an AI reply.',
-    'مدل درگاه هنوز بررسی نشده است. پیش از درخواست پاسخ، تنظیمات را بررسی کن.'):
-  !availability.configured?words('No model configured at this gateway. Local guide is still available.',
-    'در این درگاه مدلی پیکربندی نشده است؛ راهنمای محلی همچنان در دسترس است.'):
-  availability.localReadiness==='LOCAL_BUDGET_UNAVAILABLE'?
-  words('Local request budget storage unavailable. Model requests are blocked; provider access unverified.',
-    'ذخیرهٔ سهمیهٔ محلی در دسترس نیست. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
-  availability.localReadiness==='LOCAL_BUDGET_EXHAUSTED'?
-  words('Local request budget exhausted. Model requests are blocked; provider access unverified.',
-    'سهمیهٔ محلی تمام شده است. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
-  availability.localReadiness==='READY_TO_TEST'?
-  words(availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' local attempt(s) remain. Ready to test configuration only; provider access, billing and quality unverified.',
-    availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' درخواست محلی باقی مانده است. فقط پیکربندی برای آزمایش آماده است؛ اتصال، هزینه و کیفیت تأیید نشده‌اند.'):
-  words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
-    availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
- save.textContent=state.vaultUnlocked?words('Save encrypted session','ذخیرهٔ رمزگذاری‌شدهٔ نشست'):words('Set up private archive','تنظیم آرشیو خصوصی');
- // Never bypass the existing noForms() gate, including unread chat drafts.
- const pendingDraft=Boolean($('message').value.trim());
- save.disabled=state.busy||(state.vaultUnlocked&&(state.unsavedForms||pendingDraft));
- config.hidden=!model;
- config.disabled=state.busy;
- config.textContent=words('Model settings','تنظیمات مدل');
- privacy.textContent=model?
-  words('The review shows what will be sent and where. The provider may charge for use.',
-        'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
-  words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
-        'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
- storage.textContent=state.vaultUnlocked?
-  state.lossRisk?
-   words('Work is not fully saved. Drafts stay in this tab.',
-         'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها در همین برگه می‌مانند.'):
-   words('Encrypted archive unlocked. Use Save to retain changes; keep a separate encrypted backup.',
-         'آرشیو رمزگذاری‌شده باز است. برای نگهداری تغییرات ذخیره کن و پشتیبان رمزگذاری‌شدهٔ جدا داشته باش.'):
-  words('No encrypted archive is unlocked. This work can be lost if the tab closes.',
-        'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
-}
-function run({routeTools=true}={}){
- // The send button can briefly lag a newly created first conversation.
- // Authoritative UI state and the draft, not a stale disabled flag, gate work.
- const state=window.NexusStudioUI.uiStatus();
- if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
-    !$('message').value.trim())return;
- const message=$('message').value;
- const note=memoryCommand(message);
- if(note!==null){
-  clearOffer();closeDirectory();
-  if(window.NexusStudioUI.stageMemoryNote?.(note.note,note.remove,note.replacement??null)){
-   window.NexusStudioFocus?.openPanel('profile-card');
-   $('status').textContent=words('Memory draft only. Review and Apply preferences; save separately.','فقط پیش‌نویس حافظه است. بازبینی و اعمال ترجیحات؛ ذخیره جداگانه.');
-  }else $('status').textContent=note.edit?words('Use /replace-memory exact old note => new note. One unique match is required.','اصلاح حافظه: متن دقیق قدیمی => متن جدید. یک تطابق یکتا لازم است.'):note.remove?words('Removal unavailable. Use one exact, unique saved note in a regular project with no pending draft.','حذف ممکن نیست. متن دقیق یک یادداشت یکتا را در پروژه عادی و بدون پیش‌نویس وارد کن.'):words('Memory draft unavailable. Select a regular project, finish existing drafts, and use one line (1–500 characters).','پیش‌نویس حافظه ممکن نیست. پروژه عادی را انتخاب کن، پیش‌نویس‌های قبلی را تکمیل کن و یک خط (۱ تا ۵۰۰ نویسه) بنویس.');
-  refresh();return;
- }
- if(isWorkflowRequest(message)){reviewWorkflow(message);return}
- if(/^\/temporary$/i.test(message.trim())){
-  if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
-  return;
- }
- const tool=routeTools&&suggestion(message);
- if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
- if(tool){closeDirectory();offerTool(message,tool);return}
- if(needsModelSetup()){
-  if(!window.NexusStudioFocus?.openPanel('device-model-card')){
-   config.click();$('gateway-token').focus();
-  }
-  return;
- }
- if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
-  refresh();return;
- }
- running=true;
- try{
-  if(select.value==='model'){
-   $('prepare').click();
-   if(!$('request-review').hidden){
-    if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
-    if(window.NexusStudioUI.sendDirectChat?.())return;
-    actions.open=false;
-    const reviewHeading=$('request-review').querySelector('h3');
-    if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
-    $('request-review').scrollIntoView({block:'nearest'});
-   }else {actions.open=true;mode.open=true;select.focus()}
-  }else{
-   $('guide').click(); // Existing source/attachment validation; never a network call.
-   $('message').focus({preventScroll:true});
-  }
- }finally{running=false;refresh()}
-}
-send.addEventListener('click',()=>{if(window.NexusStudioUI.uiStatus().answering){$('stop').click();return}run()});
-save.addEventListener('click',()=>{
- const state=window.NexusStudioUI.uiStatus();
- if(!state||state.busy||save.disabled)return;
- actions.open=false;
- if(!state.vaultUnlocked){window.NexusStudioFocus?.openPanel('vault-card');$('passphrase').focus({preventScroll:true});return}
- $('save').click(); // Existing noForms() gate, vault encryption and user feedback.
- refresh();
-});
-config.addEventListener('click',()=>{
- document.dispatchEvent(new Event('nexus-studio-show-chat-options'));
- const settings=$('studio-model-settings');if(!settings)return;
- settings.open=true;
- settings.scrollIntoView({block:'nearest'});
- settings.querySelector('summary')?.focus({preventScroll:true});
-});
-modelCheck.addEventListener('click',()=>{if(!modelCheck.disabled)$('check-model').click()});
-modelSelect.addEventListener('change',()=>{
- if(!window.NexusStudioUI.selectModelSlot?.(modelSelect.value))refresh();
- else {clearOffer();closeDirectory();refresh()}
-});
-select.addEventListener('change',()=>{
- chosenMode=true;temporaryModel=false;clearOffer();closeDirectory();
- if(select.value!=='model')window.NexusStudioUI.revokeDirectChat?.();
- window.NexusStudioUI.revokeModelReview?.();
- refresh();
-});
-suggestions.addEventListener('click',()=>{actions.open=false});
-document.addEventListener('click',event=>{if(actions.open&&!box.contains(event.target))actions.open=false});
-actions.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&actions.open){event.preventDefault();actions.open=false;actionToggle.focus()}
-});
-document.addEventListener('nexus-studio-private-clear',()=>{actions.open=false;clearOffer();closeDirectory();clearWorkflow()});
-$('message').addEventListener('input',refresh);
-$('message').addEventListener('keydown',event=>{
- if(event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
-    document.documentElement.classList.contains('studio-focus-mode')){
-  event.preventDefault();
-  // Studio's older window-level shortcut would otherwise also dispatch a
-  // local guide when no model was configured. Stop this duplicate event ONLY
-  // in focused mode; full-view shortcuts retain their previous behavior.
-  event.stopPropagation();
-  run(); // Connected models still open the provider review.
- }
-});
-document.addEventListener('nexus-studio-language',()=>{if(!directory.hidden)showDirectory();refresh()});
-document.addEventListener('nexus-studio-state',refresh);
-document.addEventListener('nexus-studio-chat-layout',refresh);
-document.addEventListener('nexus-studio-open-chat',()=>{
- clearOffer();closeDirectory();
- if(select.value==='guide'){temporaryModel=true;select.value='model'}
- $('chat-file-panel').open=true;refresh();
- $('message').focus({preventScroll:true});
-});
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
-refresh();
-})();
-</script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-TXqTxzGLO20ppU6vaCJhRiNlByGN4sTovI7ApBaTaLU="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
 (() => {'use strict';
 const $ = id => document.getElementById(id);
 if (!window.NexusStudioUI?.selection || !$('studio-compose') || !$('conversation-card')) return;
@@ -7473,7 +6892,10 @@ install.onclick=async()=>{
  try{await prompt.prompt();await prompt.userChoice}
  catch{installState.textContent=text('Use your browser menu to install.','برای نصب از منوی مرورگر استفاده کن.')}
 };
-if(base.origin==='https://nexus-studio-merikation.onrender.com')$('gateway').value='https://nexus-studio-connections.onrender.com';
+if(base.origin==='https://nexus-studio-merikation.onrender.com'){
+ $('gateway').value='https://nexus-studio-connections.onrender.com';
+ void window.NexusStudioUI.checkPublicChat();
+}
 const modelClick=$('check-model').onclick;
 $('check-model').onclick=e=>{if($('model-engine').value==='device'||$('gateway').value.trim())return modelClick(e);$('model-status').textContent=text('No model hosted here. Local guide is available.','اینجا مدلی میزبانی نمی‌شود؛ راهنمای محلی در دسترس است.')};
 let changing=false;

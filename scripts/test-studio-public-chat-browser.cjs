@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+// Run with Playwright available and NEXUS_PWA_CHROME pointing to Chromium.
+// Both the official static origin and the gateway are intercepted locally.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium, devices } = require('playwright');
+
+const site = 'https://nexus-studio-merikation.onrender.com';
+const gateway = 'https://nexus-studio-connections.onrender.com';
+const model = 'fixture/model:free';
+const configuration = 'a'.repeat(64);
+const root = path.resolve(__dirname, '../public/studio');
+
+async function main() {
+  const browser = await chromium.launch({executablePath: process.env.NEXUS_PWA_CHROME});
+  try {
+    const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});
+    const calls = [];
+    let configured = false, reject = false, authLeaked = false;
+    await context.route('**/*', async route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.origin === site && request.method() === 'GET') {
+        return route.fulfill({path:path.join(root, url.pathname === '/' ? 'index.html' : url.pathname)});
+      }
+      if (url.origin !== gateway) return route.abort();
+      const headers = {'access-control-allow-origin':site, 'access-control-allow-headers':'content-type',
+        'access-control-allow-methods':'GET, POST, OPTIONS'};
+      if (request.method() === 'OPTIONS') return route.fulfill({status:204, headers});
+      const actualHeaders = await request.allHeaders();
+      authLeaked ||= Boolean(actualHeaders.authorization || actualHeaders.cookie);
+      if (url.pathname === '/studio-api/public/status') {
+        calls.push({type:'status', body:request.postData()});
+        return route.fulfill({headers, json:{configured, authority:'none', slot:'primary', model,
+          provider_host:'openrouter.ai', configuration_id:configuration, reply_receipt_version:1,
+          max_input_bytes:8192, max_output_tokens:512, max_messages:9,
+          remaining_process_attempts:configured ? 8 : 0}});
+      }
+      if (url.pathname === '/studio-api/public/respond' && request.method() === 'POST') {
+        calls.push({type:'send', body:request.postDataJSON()});
+        return route.fulfill({headers, status:reject ? 503 : 200, json:reject ? {} : {
+          origin:'model', authority:'none', model, model_slot:'primary', configuration_id:configuration,
+          text:'پاسخ آزمایشی در گفتگو'
+        }});
+      }
+      return route.abort();
+    });
+
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('nexus-studio-interface-language', 'fa'));
+    const id = name => page.locator('#'+name);
+    const localStatus = () => page.evaluate(() => NexusStudioUI.modelAvailability().kind);
+    const sent = () => calls.filter(call => call.type === 'send').map(call => call.body);
+    const draft = id('message');
+    const send = id('studio-compose-send');
+    const review = id('request-review');
+    const open = async () => {
+      const probe = page.waitForResponse(gateway+'/studio-api/public/status');
+      await page.goto(site);
+      await probe;
+    };
+    await open();
+    assert.equal(await localStatus(), 'gateway');
+    assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
+    assert.equal(sent().length, 0);
+
+    configured = true;
+    await open();
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public');
+    assert.equal(sent().length, 0);
+    assert.ok(calls.every(call => call.body === null));
+    await id('studio-compose-mode').selectOption('guide');
+    await draft.fill('پیش‌نویس خصوصی همین گفتگو');
+    await send.tap();
+    await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 2);
+    await id('studio-compose-mode').selectOption('model');
+    const first = 'سلام، می‌توانی کمک کنی؟';
+    await draft.fill(first);
+    await send.tap();
+    await review.waitFor({state:'visible'});
+    assert.equal(sent().length, 0);
+    assert.match(await id('studio-public-chat-review-note').textContent(), /OpenRouter/);
+    await id('send-model').tap();
+    await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 4);
+    assert.deepEqual(sent()[0].messages, [{role:'user', content:first}]);
+    assert.match(await id('messages').textContent(), /پاسخ آزمایشی در گفتگو/);
+    assert.equal(await draft.inputValue(), '');
+
+    const followup = 'ادامهٔ همان گفتگو';
+    await draft.fill(followup);
+    await send.tap();
+    await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 6);
+    assert.deepEqual(sent()[1].messages.map(turn => turn.content),
+      [first, 'پاسخ آزمایشی در گفتگو', followup]);
+
+    await draft.fill('github_pat_'+'A'.repeat(40));
+    await send.tap();
+    await id('studio-credential-warning').waitFor({state:'visible'});
+    assert.equal(await id('send-model').isEnabled(), false);
+    assert.equal(sent().length, 2);
+
+    await draft.fill('لطفاً این پیام را مرور کن');
+    await page.evaluate(() => {
+      if (!NexusStudioUI.stageChatContext('fixture.txt', 'Local attachment')) {
+        throw Error('Could not stage local file fixture');
+      }
+    });
+    await send.tap();
+    assert.equal(await review.isVisible(), false);
+    assert.equal(sent().length, 2);
+    await id('clear-chat-files').evaluate(element => element.click());
+
+    reject = true;
+    await draft.fill('پیام باقی‌مانده');
+    await send.tap();
+    await id('studio-answer-notice').waitFor({state:'visible'});
+    assert.equal(sent().length, 3);
+    assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
+    assert.equal(await page.locator('#messages .message').count(), 6);
+    assert.equal(authLeaked, false);
+    assert.ok(sent().every(body => body.consent === true && body.max_output_tokens === 512));
+    console.log('PASS: offline/default route, mobile first review, direct follow-up, credential review, local material isolation and draft recovery');
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

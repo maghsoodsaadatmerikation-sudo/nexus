@@ -18,7 +18,8 @@ import sys
 import tempfile
 import zipfile
 from png_pixels import pixel_digest
-from studio_public_assets import FILES, HISTORICAL_LIVE_FILES, asset_limit, check_public_tree
+from studio_public_assets import PRE_COMPOSER_FILES as FILES
+from studio_public_assets import HISTORICAL_LIVE_FILES, asset_limit, check_snapshot_tree
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "studio-static-release-gate.py"
@@ -34,10 +35,11 @@ _obs_spec = importlib.util.spec_from_file_location(
 origin = importlib.util.module_from_spec(_obs_spec)
 _obs_spec.loader.exec_module(origin)
 
-LIVE_COMMIT = "906f0530aa9ce5a9150265f9540e21bafd0920aa"
-LIVE_DEPLOY = "dep-dc75f640916s73el2200"
+LIVE_COMMIT = "9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f"
+LIVE_DEPLOY = "dep-dc80vh3m8hqs73dsc3h0"
 SNAPSHOTS = {
     (LIVE_COMMIT, LIVE_DEPLOY): FILES,
+    ("906f0530aa9ce5a9150265f9540e21bafd0920aa", "dep-dc75f640916s73el2200"): FILES,
     ("c3d6b04978502e7047e8caea95ef8bbf11c93e3b", "dep-dc6igvh7lnhs73f9cod0"): FILES,
     ("826c91e2053f716b9aa7e40713f3c568e5272eba", "dep-dc0j4sh7lnhs738r3r00"): HISTORICAL_LIVE_FILES,
 }
@@ -61,7 +63,7 @@ def check_old_root(root):
     source = root / "public/studio"
     # Refuse private/unlisted files and any symlinks; allow the separate
     # PDF worker's bounded 1.3MB maximum.
-    reviewed_paths = check_public_tree(source)
+    reviewed_paths = check_snapshot_tree(source, FILES)
     assets = {name: reviewed_paths[name].read_bytes() for name in FILES}
     if b"const EXPECTED_SHA256='" + sha(assets["index.html"]).encode() + b"'" not in \
             assets["service-worker.js"]:

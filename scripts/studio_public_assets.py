@@ -37,7 +37,9 @@ LEGACY_FILES = (
 )
 ASTRONOMY_MODULE = "vendor/astronomy-2.1.19.min.js"
 HISTORICAL_LIVE_FILES = LEGACY_FILES + PDF_FILES
-FILES = HISTORICAL_LIVE_FILES + (ASTRONOMY_MODULE,)
+PRE_COMPOSER_FILES = HISTORICAL_LIVE_FILES + (ASTRONOMY_MODULE,)
+COMPOSER_MODULE = "studio-composer-ui.js"
+FILES = PRE_COMPOSER_FILES + (COMPOSER_MODULE,)
 
 # Public-browser witness paths and MIME contracts. The full source observer
 # uses FILES and independently checks every packaged asset.
@@ -67,9 +69,10 @@ def check_public_tree(root):
     return _check_tree(root, FILES)
 
 
-def check_historical_live_tree(root):
-    # Only for the immutable 17-file prior-live fallback and restore protocol.
-    return _check_tree(root, HISTORICAL_LIVE_FILES)
+def check_snapshot_tree(root, inventory):
+    if inventory not in (HISTORICAL_LIVE_FILES, PRE_COMPOSER_FILES, FILES):
+        raise ValueError("unreviewed Studio asset inventory")
+    return _check_tree(root, inventory)
 
 
 def _check_tree(root, inventory):

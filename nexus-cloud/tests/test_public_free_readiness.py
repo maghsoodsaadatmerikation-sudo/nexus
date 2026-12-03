@@ -1,0 +1,114 @@
+import json
+
+import anyio
+import httpx
+import pytest
+
+from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, main, provider_key_status
+from studio_model import OPENROUTER_CHAT_COMPLETIONS, public_free_settings
+
+
+@pytest.mark.parametrize(("response", "expected"), [
+    (httpx.Response(200, json={"data": {"is_free_tier": True, "is_management_key": False}}),
+     "FREE_TIER_KEY_REPORTED"),
+    (httpx.Response(200, json={"data": {"is_free_tier": False, "is_management_key": False}}),
+     "KEY_NOT_FREE_TIER"),
+    (httpx.Response(200, json={"data": {"is_free_tier": True, "is_management_key": True}}),
+     "KEY_NOT_FREE_TIER"),
+    (httpx.Response(200, json={"data": {"is_free_tier": "true", "is_management_key": False}}),
+     "INVALID_METADATA"),
+    (httpx.Response(200, content=b"x" * 16_385), "INVALID_METADATA"),
+    (httpx.Response(200, headers={"Content-Encoding": "gzip"}), "INVALID_METADATA"),
+    (httpx.Response(302, headers={"Location": "https://elsewhere.invalid/"}), "METADATA_UNAVAILABLE"),
+    (httpx.Response(401), "KEY_REJECTED"),
+    (httpx.Response(429), "METADATA_UNAVAILABLE"),
+])
+def test_key_metadata_is_bounded_and_never_runs_model(response, expected):
+    calls = []
+
+    def provider(request):
+        calls.append(str(request.url))
+        assert request.method == "GET" and not request.content
+        assert request.headers["authorization"] == "Bearer synthetic-key"
+        return response
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as client:
+            assert await provider_key_status(client, "synthetic-key") == expected
+
+    anyio.run(run)
+    assert calls == [OPENROUTER_CURRENT_KEY]
+
+
+def test_disabled_preflight_never_opens_provider_client(monkeypatch, capsys):
+    monkeypatch.delenv("NEXUS_PUBLIC_FREE_CHAT", raising=False)
+    assert anyio.run(main) == 1
+    assert "PUBLIC_ROUTE_UNCONFIGURED" in capsys.readouterr().out
+
+@pytest.mark.parametrize(("cap", "response_code", "reply_model", "cost", "expected"), [
+    (0, 200, "test/model:free", 0, "SAMPLE_ZERO_COST_REPORTED"),
+    (None, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
+    (False, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
+    (0.01, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
+    (0, 429, "test/model:free", 0, "SAMPLE_PROVIDER_UNAVAILABLE"),
+    (0, 302, "test/model:free", 0, "SAMPLE_REJECTED"),
+    (0, 200, "test/other:free", 0, "SAMPLE_MODEL_MISMATCH"),
+    (0, 200, "test/model:free", None, "SAMPLE_ZERO_COST_UNVERIFIED"),
+    (0, 200, "test/model:free", 0.00001, "SAMPLE_ZERO_COST_UNVERIFIED"),
+])
+def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypatch, capsys):
+    monkeypatch.delenv("NEXUS_PUBLIC_FREE_CHAT", raising=False)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", "test/model:free")
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "synthetic-dedicated-key")
+    calls = []
+
+    def provider(request):
+        calls.append((request.method, str(request.url)))
+        assert request.headers["authorization"] == "Bearer synthetic-dedicated-key"
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": {
+                "is_free_tier": True, "is_management_key": False,
+                "limit": cap, "limit_remaining": cap,
+            }})
+        body = json.loads(request.content)
+        assert body["messages"][-1] == {"role": "user", "content": SAMPLE_PROMPT}
+        assert body["model"] == "test/model:free"
+        assert body["max_tokens"] == 64 and body["stream"] is False
+        assert body["provider"] == {
+            "max_price": {"prompt": 0, "completion": 0, "request": 0},
+            "allow_fallbacks": False,
+        }
+        return httpx.Response(response_code, json={
+            "model": reply_model, "usage": {"cost": cost}, "choices": [{
+                "message": {"role": "assistant", "content": "synthetic completion"},
+                "finish_reason": "stop",
+            }]})
+
+    new_client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: new_client(
+        transport=httpx.MockTransport(provider), **kwargs))
+    assert public_free_settings() is None
+    assert anyio.run(main, True) == (0 if expected == "SAMPLE_ZERO_COST_REPORTED" else 1)
+    report = capsys.readouterr().out
+    attempted = expected != "ZERO_LIMIT_NOT_REPORTED"
+    assert json.loads(report) == {
+        "status": expected, "inference_attempted": attempted,
+        "sample_zero_cost_reported": expected == "SAMPLE_ZERO_COST_REPORTED",
+        "remaining_free_requests_verified": False,
+        "billing_and_provider_controls_verified": False,
+    }
+    assert calls == ([("GET", OPENROUTER_CURRENT_KEY)] +
+                     ([("POST", OPENROUTER_CHAT_COMPLETIONS)] if attempted else []))
+    assert "synthetic" not in report
+
+
+def test_private_probe_missing_or_shared_key_makes_no_http_call(monkeypatch, capsys):
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", "test/model:free")
+    monkeypatch.delenv("NEXUS_PUBLIC_FREE_MODEL_API_KEY", raising=False)
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: pytest.fail("unexpected HTTP client"))
+    assert anyio.run(main, True) == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "DEDICATED_MODEL_UNCONFIGURED"
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "synthetic-shared")
+    monkeypatch.setenv("NEXUS_MODEL_SECONDARY_API_KEY", "synthetic-shared")
+    assert anyio.run(main, True) == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "DEDICATED_MODEL_UNCONFIGURED"
