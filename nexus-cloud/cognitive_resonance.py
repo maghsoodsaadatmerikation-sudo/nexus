@@ -36,7 +36,7 @@ RULES = (
     ), "Offer distinct ideas and develop the most useful one; preserve the user's constraints and avoid needless variations."),
     ("continuity", (
         "continue from", "previous conversation", "remember what",
-        "ادامه بده", "گام بعد", "مرحله بعد", "گفتگوی قبلی", "weiter machen",
+        "ادامه بده", "گام بعد", "گام بعدی", "مرحله بعد", "مرحله بعدی", "گفتگوی قبلی", "weiter machen",
     ), "Use only relevant context already supplied in the reviewed messages. If insufficient, state the gap; never claim hidden memory or completed actions."),
 )
 # Bind rule contents and bounds to the reviewed policy identity.
