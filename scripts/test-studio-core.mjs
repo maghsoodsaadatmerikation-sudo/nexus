@@ -156,6 +156,43 @@ ok(()=>assert.equal((S.context(coherenceProject,duplicateThread).messages[0].con
 const pass='long private passphrase 123';
 class Store{raw=null;async read(){return this.raw}async commit(expected,raw,guard){if(!guard())throw Error('locked');if((this.raw?JSON.parse(this.raw).revision:null)!==expected)throw Error('conflict');this.raw=raw}}
 const store=new Store(),a=new S.Vault(store);await a.create(pass);checks++;await a.save(v);checks++;ok(()=>assert(!store.raw.includes('PRIVATE-MEMORY')));const raw=await a.export(v,pass);checks++;const opened=await S.decrypt(raw,pass);ok(()=>assert.deepEqual(opened.data,S.state(v)));await reject(()=>S.decrypt(raw,'wrong passphrase long'));const env=JSON.parse(raw);env.revision=S.uid();await reject(()=>S.decrypt(JSON.stringify(env),pass));
+// Giza longevity: export performs a real local readback and does not
+// modify the active archive. A valid but wrong ciphertext is also rejected.
+const portable=S.copy(receiptArchive);
+portable.projects[0].memories=['Reviewed project memory'];
+portable.projects[0].threads.push({...S.thread('Temporary'),temporary:true});
+const originalStored=store.raw,originalRevision=a.raw;
+const portableRaw=await a.export(portable,pass);
+const portableOpened=await S.decrypt(portableRaw,pass);
+ok(()=>assert.deepEqual(portableOpened.data,S.retainHistory(portable)));
+ok(()=>assert.deepEqual(portableOpened.data.projects[0].threads[0].nodes.at(-1).model_receipt,receipt));
+ok(()=>assert.equal(portableOpened.data.projects[0].threads.length,1));
+ok(()=>assert.equal(store.raw,originalStored));
+ok(()=>assert.equal(a.raw,originalRevision));
+const subtle=globalThis.crypto.subtle,normalEncrypt=subtle.encrypt,normalDecrypt=subtle.decrypt;
+try{
+ subtle.encrypt=async function(algorithm,key,bytes){
+  const encrypted=new Uint8Array(await normalEncrypt.call(this,algorithm,key,bytes));
+  encrypted[0]^=1;return encrypted.buffer;
+ };
+ await reject(()=>a.export(portable,pass));
+ subtle.encrypt=async function(algorithm,key,bytes){
+  const changed=JSON.parse(new TextDecoder().decode(bytes));
+  changed.projects[0].title='Unexpected replacement';
+  return normalEncrypt.call(this,algorithm,key,new TextEncoder().encode(JSON.stringify(changed)));
+ };
+ await assert.rejects(()=>a.export(portable,pass),/backup-verification/);checks++;
+}finally{subtle.encrypt=normalEncrypt}
+try{
+ const controller=new AbortController();
+ subtle.decrypt=async function(...args){
+  const result=await normalDecrypt.apply(this,args);controller.abort();return result;
+ };
+ await assert.rejects(()=>a.export(portable,pass,{signal:controller.signal}),/cancelled/);checks++;
+}finally{subtle.decrypt=normalDecrypt}
+ok(()=>assert.equal(store.raw,originalStored));
+ok(()=>assert.equal(a.raw,originalRevision));
+ok(()=>assert(a.unlocked));
 a.lock();ok(()=>assert.equal(a.key,null));ok(()=>assert.equal(a.data,null));await reject(()=>a.save(v));
 const b=new S.Vault(store),d=new S.Vault(store);await b.unlock(pass);await d.unlock(pass);await b.save(v);await reject(()=>d.save(v));ok(()=>assert.equal(d.unlocked,false));
 let resume;const gate=new Promise(r=>resume=r);const delayed=new Store();const old=delayed.commit.bind(delayed);delayed.commit=async(...args)=>{await gate;return old(...args)};const e=new S.Vault(delayed);const creation=e.create(pass);await new Promise(r=>setTimeout(r,150));e.lock();resume();await reject(()=>creation);ok(()=>assert.equal(delayed.raw,null));
