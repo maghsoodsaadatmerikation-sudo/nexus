@@ -222,7 +222,7 @@ POLICY = (
     "decisions. You have no tools and cannot execute external actions."
 )
 # The immutable adaptive-rule fingerprint is included in policy review identity.
-POLICY += "\\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
+POLICY += "\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
 
 class Message(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
