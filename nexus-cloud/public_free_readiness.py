@@ -18,6 +18,7 @@ from studio_model import (
     ModelSettings,
     accepted_buffered_answer,
     dedicated_free_model_settings,
+    dedicated_free_config_issue,
     provider_headers,
     provider_payload,
     public_free_settings,
@@ -125,6 +126,9 @@ async def startup_key_preflight(client: httpx.AsyncClient, env: dict[str, str]) 
         return None
     if env.get("NEXUS_PUBLIC_FREE_CHAT") != "0":
         return "PREFLIGHT_SKIPPED_PUBLIC_ROUTE_NOT_EXPLICITLY_DISABLED"
+    issue = dedicated_free_config_issue(env)
+    if issue is not None:
+        return issue
     config = dedicated_free_model_settings(env)
     if config is None:
         return "DEDICATED_MODEL_UNCONFIGURED"
