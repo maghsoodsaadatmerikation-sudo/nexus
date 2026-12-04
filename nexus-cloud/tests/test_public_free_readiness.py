@@ -192,3 +192,54 @@ def test_startup_key_preflight_is_opt_in_and_metadata_only(changes, cap, expecte
     if expected and expected.startswith("DEDICATED_"):
         from studio_model import dedicated_free_model_settings
         assert dedicated_free_model_settings(env) is None
+
+
+
+@pytest.mark.parametrize("changes,cap,code,expected,contact", [
+    ({}, 0, 200, "FREE_TIER_KEY_REPORTED", True),
+    ({}, 1, 200, "ZERO_LIMIT_NOT_REPORTED", True),
+    ({}, None, 200, "ZERO_LIMIT_NOT_REPORTED", True),
+    ({}, 0, 401, "KEY_REJECTED", True),
+    ({"NEXUS_PUBLIC_FREE_MODEL_API_KEY": ""}, 0, 200, "DEDICATED_KEY_MISSING", False),
+    ({"NEXUS_MODEL_API_KEY": "synthetic-dedicated-key"}, 0, 200, "DEDICATED_KEY_REUSES_OPERATOR_KEY", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": ""}, 0, 200, "DEDICATED_MODEL_ID_MISSING", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": "test/model"}, 0, 200, "DEDICATED_MODEL_ID_INVALID", False),
+])
+def test_dedicated_metadata_only(changes, cap, code, expected, contact, monkeypatch, capsys):
+    from public_free_readiness import dedicated_metadata_check
+    for name in ("NEXUS_MODEL_API_KEY", "NEXUS_MODEL_SECONDARY_API_KEY",
+                 "NEXUS_MODEL_TERTIARY_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in {
+        "NEXUS_PUBLIC_FREE_CHAT": "0",
+        "NEXUS_PUBLIC_FREE_MODEL_ID": "test/model:free",
+        "NEXUS_PUBLIC_FREE_MODEL_API_KEY": "synthetic-dedicated-key",
+        **changes,
+    }.items():
+        monkeypatch.setenv(name, value)
+    calls = []
+
+    def provider(request):
+        calls.append((request.method, str(request.url)))
+        assert request.method == "GET" and not request.content
+        assert request.headers["authorization"] == "Bearer synthetic-dedicated-key"
+        return httpx.Response(code, json={"data": {
+            "is_free_tier": True, "is_management_key": False,
+            "limit": cap, "limit_remaining": cap,
+            "label": "PRIVATE_LABEL",
+        }})
+
+    new_client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: new_client(
+        transport=httpx.MockTransport(provider), **kwargs))
+    assert anyio.run(dedicated_metadata_check) == (0 if expected == "FREE_TIER_KEY_REPORTED" else 1)
+    raw = capsys.readouterr().out
+    assert json.loads(raw) == {
+        "status": expected, "metadata_contact_attempted": contact,
+        "inference_attempted": False, "remaining_free_requests_verified": False,
+        "billing_and_provider_controls_verified": False,
+        "public_activation_authorized": False,
+    }
+    assert calls == ([("GET", OPENROUTER_CURRENT_KEY)] if contact else [])
+    assert "PRIVATE_LABEL" not in raw and "synthetic-dedicated-key" not in raw
+    assert public_free_settings() is None

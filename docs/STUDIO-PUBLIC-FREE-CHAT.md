@@ -123,3 +123,28 @@ Other fixed statuses identify rejected keys, unverified zero limits or
 unavailable/invalid metadata. No secret values, model ID, provider response body
 or exception text should be included in the startup diagnostic. This does not
 establish actual provider readiness or change the public HTTP response.
+
+
+## Dedicated credential check without inference
+
+After the metadata-only workflow is merged into main, open
+[NEXUS Private Free Key Check](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/workflows/studio-free-key-check.yml).
+Run it on main with the exact prospective free model ID and the existing
+dedicated secret in the `nexus-free-chat-probe` environment. Alternatively,
+in a trusted private shell with the dedicated configuration already loaded:
+
+```sh
+uv run --project nexus-cloud --frozen python nexus-cloud/public_free_readiness.py --dedicated-metadata-only
+```
+
+The check reports precise local configuration failures without making an
+HTTP request, or sends one bounded metadata GET to OpenRouter to check
+reported free-tier, non-management and exact zero credit limits.
+It cannot submit any model prompt, activate public chat, or change account
+settings. It is separate from the sample workflow and requires no
+no-BYOK inference confirmation. The selected ID is syntax-checked only;
+this does not establish model availability, quality, actual zero-cost
+generation, remaining free requests, absence of BYOK, or account-wide quota.
+The isolated workflow cannot compare the credential against operator keys
+held only in a different environment, so the owner must still ensure
+the key is dedicated. Never paste the secret into chat or logs.

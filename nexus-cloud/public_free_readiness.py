@@ -193,6 +193,36 @@ async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> 
     return ProbeResult("SAMPLE_ZERO_COST_REPORTED", True, 200)
 
 
+async def dedicated_metadata_check() -> int:
+    """Check a dedicated credential while public chat remains disabled.
+
+    Unlike the private sample, this path never invokes inference, regardless
+    of linked provider keys. A zero-limit report is not an account-wide cap.
+    """
+    env = os.environ.copy()
+    status = dedicated_free_config_issue(env)
+    contacted = False
+    if status is None:
+        config = dedicated_free_model_settings(env)
+        if config is None:
+            status = "DEDICATED_MODEL_UNCONFIGURED"
+        else:
+            contacted = True
+            async with httpx.AsyncClient(trust_env=False) as client:
+                status = await provider_key_status(
+                    client, config.provider_api_key, require_zero_limit=True,
+                )
+    print(json.dumps({
+        "status": status,
+        "metadata_contact_attempted": contacted,
+        "inference_attempted": False,
+        "remaining_free_requests_verified": False,
+        "billing_and_provider_controls_verified": False,
+        "public_activation_authorized": False,
+    }))
+    return 0 if status == "FREE_TIER_KEY_REPORTED" else 1
+
+
 async def main(probe_no_byok: bool = False) -> int:
     config = (dedicated_free_model_settings(os.environ.copy())
               if probe_no_byok else public_free_settings())
@@ -223,6 +253,12 @@ async def main(probe_no_byok: bool = False) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--probe-no-byok", action="store_true",
-                        help="Confirm no linked provider keys and attempt one fixed sample")
-    raise SystemExit(anyio.run(main, parser.parse_args().probe_no_byok))
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--probe-no-byok", action="store_true",
+                       help="Confirm no linked provider keys and attempt one fixed sample")
+    modes.add_argument("--dedicated-metadata-only", action="store_true",
+                       help="Check dedicated key metadata without model inference")
+    args = parser.parse_args()
+    if args.dedicated_metadata_only:
+        raise SystemExit(anyio.run(dedicated_metadata_check))
+    raise SystemExit(anyio.run(main, args.probe_no_byok))
