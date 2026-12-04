@@ -26,6 +26,7 @@ import httpx
 from transport_bounds import read_bounded_body
 from durable_model_budget import DurableModelRequestBudget, UnavailableModelRequestBudget
 from cognitive_resonance import RULESET_DIGEST, adapt_policy
+from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
 
 MAX_INPUT = 96000
@@ -796,6 +797,12 @@ def register(app):
                      else "LOCAL_BUDGET_UNAVAILABLE" if budget["attempted"] is None
                      else "LOCAL_BUDGET_EXHAUSTED" if budget["remaining"] == 0
                      else "READY_TO_TEST")
+        economy = request.app.state.cognitive_economy.snapshot()
+        if readiness == "READY_TO_TEST" and economy["enabled"]:
+            if not economy["configuration_valid"]:
+                readiness = "LOCAL_RESOURCE_ENVELOPE_INVALID"
+            elif any(economy[key]["remaining"] == 0 for key in ("output_token_ceiling", "canonical_message_bytes")):
+                readiness = "LOCAL_RESOURCE_ENVELOPE_EXHAUSTED"
         budget_scope = getattr(request.app.state.model_budget, "scope",
                                "one_process_until_restart")
         exhausted_next_step = (
@@ -812,6 +819,7 @@ def register(app):
             "streaming": c.streaming if c else False,
             "local_request_budget": budget,
             "budget_scope": budget_scope,
+            **({"resource_envelope": economy} if economy["enabled"] else {}),
             "provider_live_verification": "NOT_RECORDED",
             "provider_contact_attempted": False,
             "operator_next_step": ("configure_model_on_server" if c is None
@@ -819,6 +827,8 @@ def register(app):
                                    if budget["attempted"] is None
                                    else exhausted_next_step
                                    if budget["remaining"] == 0
+                                   else "review_local_resource_envelope"
+                                   if readiness in {"LOCAL_RESOURCE_ENVELOPE_INVALID", "LOCAL_RESOURCE_ENVELOPE_EXHAUSTED"}
                                    else "explicit_single_probe_smoke"),
             "authority": "none",
             **({"model_slot": slot} if requested else {}),
@@ -909,7 +919,16 @@ def register(app):
             # request bounds, explicit consent and configuration review pass.
             # Never refund a charged attempt: an interrupted call can still
             # reach and be billed by the upstream provider.
-            if not await anyio.to_thread.run_sync(budget.reserve):
+            economy = request.app.state.cognitive_economy
+            if public_free or not economy.enabled:
+                admitted = await anyio.to_thread.run_sync(budget.reserve)
+            else:
+                input_bytes = message_bytes(messages)
+                admitted = await anyio.to_thread.run_sync(
+                    lambda: economy.reserve(budget, input_bytes=input_bytes,
+                                            output_tokens=data.max_output_tokens)
+                )
+            if not admitted:
                 response_headers = {"Cache-Control": "no-store"}
                 if public_free:
                     _, retry_after = budget.snapshot()

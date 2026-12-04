@@ -1199,3 +1199,62 @@ def test_capability_awareness_preserves_one_call_and_no_tools(monkeypatch, promp
         assert response.status_code == 200
         assert response.json()["authority"] == "none"
     assert len(calls) == 1
+
+
+
+def test_resource_envelope_blocks_before_provider_and_preserves_output_limit(monkeypatch):
+    from cognitive_economy import OUTPUT_ENV
+    monkeypatch.setenv(OUTPUT_ENV, "512")
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        assert calls[-1]["max_completion_tokens"] == 256
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": "Synthetic draft"}, "finish_reason": "stop"
+        }]})
+
+    with configured(monkeypatch, provider) as client:
+        for _ in range(2):
+            response = client.post("/studio-api/respond", headers=AUTH,
+                                   json={**BODY, "max_output_tokens": 256})
+            assert response.status_code == 200
+            assert response.json()["max_output_tokens"] == 256
+        response = client.post("/studio-api/respond", headers=AUTH,
+                               json={**BODY, "max_output_tokens": 1})
+        assert response.status_code == 429
+        status = client.get("/studio-api/operator-readiness", headers=AUTH).json()
+        assert status["resource_envelope"]["output_token_ceiling"]["remaining"] == 0
+        assert status["local_request_budget"]["attempted"] == 2
+        assert status["readiness"] == "LOCAL_RESOURCE_ENVELOPE_EXHAUSTED"
+    assert len(calls) == 2
+
+
+def test_bad_resource_envelope_does_not_dispatch(monkeypatch):
+    from cognitive_economy import INPUT_ENV
+    monkeypatch.setenv(INPUT_ENV, "invalid")
+    with configured(monkeypatch, lambda _: pytest.fail("unexpected provider call")) as client:
+        assert client.post("/studio-api/respond", headers=AUTH, json=BODY).status_code == 429
+        status = client.get("/studio-api/operator-readiness", headers=AUTH).json()
+        assert status["local_request_budget"]["attempted"] == 0
+        assert status["readiness"] == "LOCAL_RESOURCE_ENVELOPE_INVALID"
+
+
+def test_public_free_independent_from_private_resource_envelope(monkeypatch):
+    from cognitive_economy import OUTPUT_ENV
+    monkeypatch.setenv(OUTPUT_ENV, "0")
+    enable_public_free(monkeypatch)
+    calls = []
+
+    def provider(req):
+        calls.append(req)
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": "Synthetic answer"}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        response = client.post("/studio-api/public/respond", json=public_body(client),
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200
+    assert len(calls) == 1
