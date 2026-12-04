@@ -170,3 +170,104 @@ def test_authenticated_existing_endpoint_includes_snapshot(monkeypatch):
         assert result.json()["execution"]["completion_verified"] is False
         body["execution"]["plan_sha256"] = "a" * 64
         assert client.post(url, json=body, headers=headers).status_code == 422
+
+
+
+def test_shared_graph_validation_runs_once_and_preserves_distinct_results(monkeypatch):
+    from studio_workflow import SimulationRequest, simulate_workflow
+    body = request_body()
+    body["simulation"] = {
+        "plan": body["execution"]["plan"],
+        "scenarios": [{"id": "hypothetical", "assumed_failed_steps": ["build"]}],
+    }
+    expected_simulation = simulate_workflow(SimulationRequest.model_validate(body["simulation"]))
+    expected_execution = review(body["execution"])
+    calls = []
+    original = engine.review_plan
+
+    def counted(plan):
+        calls.append(plan.model_dump())
+        return original(plan)
+
+    monkeypatch.setattr(engine, "review_plan", counted)
+    result = integrated(body)
+    assert len(calls) == 1
+    assert result["simulation"] == expected_simulation
+    assert result["execution"] == expected_execution
+    assert result["network"] == {
+        "active_components": ["resonance", "coordination", "simulation", "execution"],
+        "skipped_components": ["revisions", "experience"],
+        "plan_validations": 1,
+        "plan_validation_reuses": 1,
+        "reuse_scope": "request_only",
+        "automatic_learning": False,
+        "additional_inference_authorized": False,
+    }
+    assert result["completion_verified"] is False
+    assert integrated(body) == result
+    assert len(calls) == 2  # Never reuse across requests.
+
+
+@pytest.mark.parametrize("kind", ["neither", "simulation", "execution"])
+def test_optional_graph_activation(monkeypatch, kind):
+    body = request_body()
+    if kind == "simulation":
+        body["simulation"] = {
+            "plan": body["execution"]["plan"],
+            "scenarios": [{"id": "hypothetical", "assumed_failed_steps": ["build"]}],
+        }
+    if kind != "execution":
+        body.pop("execution")
+    calls = []
+    original = engine.review_plan
+
+    def counted(plan):
+        calls.append(plan)
+        return original(plan)
+
+    monkeypatch.setattr(engine, "review_plan", counted)
+    result = integrated(body)
+    assert len(calls) == int(kind != "neither")
+    assert result["network"]["plan_validations"] == len(calls)
+    assert result["network"]["plan_validation_reuses"] == 0
+    assert result["network"]["active_components"] == [
+        "resonance", "coordination", *([] if kind == "neither" else [kind])
+    ]
+
+
+def test_mismatched_plans_never_reuse_review(monkeypatch):
+    body = request_body()
+    body["simulation"] = {
+        "plan": {**body["execution"]["plan"], "goal": "Different goal"},
+        "scenarios": [{"id": "hypothetical", "assumed_failed_steps": ["build"]}],
+    }
+    monkeypatch.setattr(engine, "review_plan", lambda _: pytest.fail("unexpected plan validation"))
+    with pytest.raises(ValueError):
+        integrated(body)
+
+
+def test_matching_invalid_graph_still_rejected():
+    body = request_body()
+    body["execution"]["plan"]["steps"][0]["depends_on"] = ["publish"]
+    body["simulation"] = {
+        "plan": body["execution"]["plan"],
+        "scenarios": [{"id": "hypothetical", "assumed_failed_steps": ["build"]}],
+    }
+    with pytest.raises(ValueError, match="Cyclic"):
+        integrated(body)
+
+
+def test_private_helpers_reject_different_plan():
+    from studio_workflow import SimulationRequest, _simulate_reviewed_workflow
+    from cognitive_synchronization import _review_snapshot_with_plan
+    value = snapshot()
+    reviewed = review_plan(Plan.model_validate(value["plan"]))
+    value["plan"]["goal"] = "Changed goal"
+    sim = SimulationRequest.model_validate({
+        "plan": value["plan"],
+        "scenarios": [{"id": "hypothetical", "assumed_failed_steps": ["build"]}],
+    })
+    with pytest.raises(ValueError):
+        _simulate_reviewed_workflow(sim, reviewed)
+    with pytest.raises(ValueError):
+        _review_snapshot_with_plan(ExecutionSnapshot.model_validate(value), reviewed, now_epoch=NOW)

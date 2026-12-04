@@ -32,10 +32,20 @@ class ExecutionSnapshot(BaseModel):
 
 def review_snapshot(snapshot: ExecutionSnapshot, *, now_epoch: int,
                     simulation_plan_sha256: str | None = None) -> dict:
+    return _review_snapshot_with_plan(
+        snapshot, review_plan(snapshot.plan), now_epoch=now_epoch,
+        simulation_plan_sha256=simulation_plan_sha256,
+    )
+
+
+def _review_snapshot_with_plan(snapshot: ExecutionSnapshot, plan: dict, *,
+                               now_epoch: int,
+                               simulation_plan_sha256: str | None = None) -> dict:
     """Check exact plan identity, freshness and declared dependency consistency."""
     if type(now_epoch) is not int or not 0 <= now_epoch <= 4102444800:
         raise ValueError("Invalid clock")
-    plan = review_plan(snapshot.plan)
+    if plan["plan"] != snapshot.plan.model_dump():
+        raise ValueError("Reviewed snapshot plan mismatch")
     digest = plan["plan_sha256"]
     if digest != snapshot.plan_sha256 or (
         simulation_plan_sha256 is not None and digest != simulation_plan_sha256
