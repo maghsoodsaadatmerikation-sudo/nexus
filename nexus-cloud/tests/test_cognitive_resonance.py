@@ -249,3 +249,47 @@ def test_giza_feedback_and_guidance_budget_preserved():
     assert len(plan.profiles) <= MAX_PROFILES
     assert "PRIVATE_SENTINEL" not in plan.guidance
     assert adapt_policy("immutable policy", "Hello") == "immutable policy"
+
+
+@pytest.mark.parametrize("prompt", [
+    "brainstorm and compare options",
+    "خلاقانه بنویس و مقایسه کن",
+    "Kreative Ideen und Optionen vergleichen",
+    "lluvia de ideas y comparar opciones",
+    "idées créatives et comparer les options",
+    "عصف ذهني ثم قارن الخيارات",
+])
+def test_giza_equilibrium_creativity_and_evidence(prompt):
+    from cognitive_resonance import EQUILIBRIUM_CREATIVE
+    plan = plan_for_request(prompt)
+    assert set(plan.profiles) == {"creative", "analysis"}
+    assert "creative_evidence_boundary" in plan.equilibrium_hints
+    assert EQUILIBRIUM_CREATIVE in plan.guidance
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+
+
+def test_giza_equilibrium_conflicting_depth_has_bounded_compromise():
+    from cognitive_resonance import EQUILIBRIUM_DEPTH
+    plan = plan_for_request("briefly, step by step")
+    assert plan.depth == "standard"
+    assert plan.depth_basis == "conflicting_explicit"
+    assert plan.equilibrium_hints == ("conflicting_depth",)
+    assert plan.guidance == EQUILIBRIUM_DEPTH
+
+
+@pytest.mark.parametrize("prompt", [
+    "Hello", "brainstorm", "compare options", "search the web; briefly; in depth",
+    "send the email; brainstorm; compare options",
+])
+def test_giza_equilibrium_does_not_add_unnecessary_or_capability_hints(prompt):
+    assert plan_for_request(prompt).equilibrium_hints == ()
+
+
+def test_giza_equilibrium_feedback_and_ceiling():
+    plan = plan_for_request("too long", has_prior_answer=True)
+    assert plan.equilibrium_hints == ()
+    assert plan.depth == "brief"
+    crowded = plan_for_request("briefly; in depth; brainstorm; compare options; PRIVATE_SENTINEL")
+    assert crowded.equilibrium_hints[0] == "conflicting_depth"
+    assert len(crowded.guidance) <= MAX_GUIDANCE_CHARS
+    assert "PRIVATE_SENTINEL" not in crowded.guidance
