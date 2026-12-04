@@ -74,6 +74,79 @@ def review_plan(plan: Plan) -> dict:
     }
 
 
+class Scenario(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")
+    assumed_failed_steps: list[str] = Field(min_length=1, max_length=12)
+
+
+class SimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    plan: Plan
+    scenarios: list[Scenario] = Field(min_length=1, max_length=12)
+
+
+def simulate_workflow(request: SimulationRequest) -> dict:
+    """Propagate hypothetical failures in a validated dependency graph.
+
+    A deterministic counterfactual, not an execution forecast. A step without
+    a blocked dependency is only structurally unaffected, never proven safe.
+    """
+    reviewed = review_plan(request.plan)
+    order = reviewed["review_order"]
+    steps = {step.id: step for step in request.plan.steps}
+    seen = set()
+    outcomes = []
+    for scenario in request.scenarios:
+        failed = set(scenario.assumed_failed_steps)
+        if (scenario.id in seen or len(failed) != len(scenario.assumed_failed_steps)
+                or not failed <= steps.keys()):
+            raise ValueError("Invalid simulation scenario")
+        seen.add(scenario.id)
+        blocked = set()
+        items = []
+        for step_id in order:
+            step = steps[step_id]
+            prerequisites = [dep for dep in step.depends_on if dep in failed or dep in blocked]
+            if step_id in failed:
+                state = "assumed_failed"
+            elif prerequisites:
+                state = "dependency_blocked"
+                blocked.add(step_id)
+            else:
+                state = "structurally_unaffected"
+            items.append({
+                "step_id": step_id, "state": state,
+                "affected_dependencies": prerequisites,
+                "review_boundary": BOUNDARIES[step.tool],
+            })
+        outcomes.append({
+            "scenario_id": scenario.id,
+            "assumed_failed_steps": [step_id for step_id in order if step_id in failed],
+            "dependency_blocked_steps": [step_id for step_id in order if step_id in blocked],
+            "structurally_unaffected_steps": [
+                step_id for step_id in order if step_id not in failed and step_id not in blocked
+            ],
+            "items": items,
+        })
+    # Bind evidence to the exact validated plan and the complete assumption set.
+    canonical = json.dumps(request.model_dump(), sort_keys=True, ensure_ascii=True,
+                           separators=(",", ":")).encode("ascii")
+    return {
+        "schema_version": 1,
+        "plan_sha256": reviewed["plan_sha256"],
+        "simulation_sha256": hashlib.sha256(canonical).hexdigest(),
+        "status": "hypothetical_review_only",
+        "scenarios": outcomes,
+        "execution_authorized": False,
+        "execution_attempted": False,
+        "completion_verified": False,
+        "probabilities_estimated": False,
+        "real_world_outcomes_verified": False,
+        "reversibility_verified": False,
+        "authority": "none",
+    }
+
 def register(app):
     @app.post("/studio/api/workflow/review")
     async def workflow_review(request: Request):
@@ -89,4 +162,20 @@ def register(app):
         except (ValidationError, ValueError):
             # Never reflect arbitrary user content in an error.
             raise HTTPException(422, "Invalid workflow proposal", headers=NO_STORE) from None
+        return JSONResponse(result, headers=NO_STORE)
+
+
+    @app.post("/studio/api/workflow/simulate")
+    async def workflow_simulate(request: Request):
+        operator_auth(request)
+        body = await read_bounded_body(
+            request, max_bytes=32768, timeout_seconds=10.0,
+            too_large_detail="Simulation proposal too large",
+            timeout_detail="Simulation proposal timed out", timeout_status=408,
+        )
+        try:
+            proposal = SimulationRequest.model_validate_json(body)
+            result = simulate_workflow(proposal)
+        except (ValidationError, ValueError):
+            raise HTTPException(422, "Invalid simulation proposal", headers=NO_STORE) from None
         return JSONResponse(result, headers=NO_STORE)
