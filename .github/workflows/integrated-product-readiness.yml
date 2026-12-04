@@ -1,0 +1,114 @@
+name: NEXUS Integrated Product Readiness
+
+on:
+  pull_request:
+    paths:
+      - 'nexus-cloud/**'
+      - 'web/studio*'
+      - 'public/studio/**'
+      - 'scripts/verify-live-public-chat-status.py'
+      - '.github/workflows/integrated-product-readiness.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'nexus-cloud/**'
+      - 'web/studio*'
+      - 'public/studio/**'
+      - 'scripts/verify-live-public-chat-status.py'
+      - '.github/workflows/integrated-product-readiness.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  combined-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact tested revision
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install pinned uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d
+        with:
+          version: "0.12.4"
+          enable-cache: "false"
+          working-directory: nexus-cloud
+      - name: Validate combined source and browser context
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "${RENDER_API_KEY:-}"
+          test -z "${RAILWAY_TOKEN:-}"
+          test -z "${NEXUS_PUBLIC_FREE_MODEL_API_KEY:-}"
+          python3 scripts/build-studio.py --check
+          python3 scripts/build-studio-static.py --check
+          node scripts/test-studio-core.mjs
+          node scripts/test-studio-workflow-review.mjs
+          node scripts/test-studio-memory-edits.mjs
+          uv sync --project nexus-cloud --frozen --python 3.13
+          uv run --project nexus-cloud --offline --frozen --no-sync pytest -q nexus-cloud/tests
+          python3 scripts/verify-live-public-chat-status.py --self-test
+      - name: Retain exact-commit source evidence, never a deployment authorization
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, hashlib
+          from pathlib import Path
+          paths = sorted(p for p in Path("public/studio").rglob("*") if p.is_file())
+          assert len(paths) == 19
+          report = {
+              "source_commit": os.environ["GITHUB_SHA"],
+              "source_checks": "PASS",
+              "public_asset_count": len(paths),
+              "public_assets": [{"path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in paths],
+              "live_provider_inference_verified": False,
+              "production_deploy_verified": False,
+              "production_promotion_authorized": False,
+              "authority": "none",
+              "status": "HOLD_LIVE_PROVIDER_AND_PROMOTION_EVIDENCE",
+          }
+          Path("integrated-source-evidence.json").write_text(json.dumps(report, indent=2) + "\n")
+          PY
+      - name: Retain source evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: integrated-source-evidence
+          path: integrated-source-evidence.json
+          retention-days: 7
+
+  public-status:
+    needs: combined-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Observe fixed public status without credentials or inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-live-public-chat-status.py | tee integrated-public-status.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("integrated-public-status.json").read_text())
+          assert report["scope"] == "public_chat_status_only"
+          assert report["inference_performed"] is False
+          assert report["provider_access_verified"] is False
+          print("PUBLIC STATUS OBSERVED; NOT A PROVIDER OR DEPLOYMENT ACCEPTANCE")
+          PY
+      - name: Retain redacted public status
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: integrated-public-status
+          path: integrated-public-status.json
+          if-no-files-found: warn
+          retention-days: 7
