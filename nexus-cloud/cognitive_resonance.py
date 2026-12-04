@@ -16,6 +16,8 @@ MAX_GUIDANCE_CHARS = 480
 MAX_PROFILES = 2
 LAYERED_GUIDANCE = "Check premises and material conflicts before synthesizing the conclusion."
 LAYERED_PROFILES = ("simulation", "critique", "analysis", "creative")
+EQUILIBRIUM_DEPTH = "Keep the essential reasoning concise; expand only where needed for the requested depth or checks."
+EQUILIBRIUM_CREATIVE = "Keep invented possibilities distinct from factual claims; check only what matters."
 
 # Explicit request cues only. Rule order breaks tied evidence scores.
 # No user text is ever copied into the system-policy suffix.
@@ -93,7 +95,7 @@ CAPABILITY_RULES = (
 MAX_CAPABILITY_CHARS = 320
 # Bind rule contents and bounds to the reviewed policy identity.
 RULESET_DIGEST = hashlib.sha256(json.dumps(
-    ("v5", RULES, DEPTH_RULES, FEEDBACK_RULES, CAPABILITY_RULES, MAX_FEEDBACK_CHARS, MAX_CAPABILITY_CHARS, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES, LAYERED_GUIDANCE, LAYERED_PROFILES),
+    ("v6", RULES, DEPTH_RULES, FEEDBACK_RULES, CAPABILITY_RULES, MAX_FEEDBACK_CHARS, MAX_CAPABILITY_CHARS, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES, LAYERED_GUIDANCE, LAYERED_PROFILES, EQUILIBRIUM_DEPTH, EQUILIBRIUM_CREATIVE),
     ensure_ascii=True, separators=(",", ":"),
 ).encode("ascii")).hexdigest()
 
@@ -106,6 +108,7 @@ class CognitivePlan:
     feedback: str | None = None
     capability_limit: str | None = None
     depth_basis: str = "default"
+    equilibrium_hints: tuple[str, ...] = ()
 
 
 def _normalized(text: str) -> str:
@@ -174,6 +177,10 @@ def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitiveP
                    "conflicting_explicit" if depth_hits else "default")
     capability = _capability_limit(text)
     guidance = [capability[1]] if capability else []
+    equilibrium = []
+    if len(depth_hits) > 1 and not capability:
+        guidance.append(EQUILIBRIUM_DEPTH)
+        equilibrium.append("conflicting_depth")
     if len(depth_hits) == 1 and len(" ".join((*guidance, depth_hits[0][1]))) <= MAX_GUIDANCE_CHARS:
         guidance.append(depth_hits[0][1])
     ranked = [(_score(segments, cues), index, name, instruction)
@@ -197,9 +204,15 @@ def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitiveP
         guidance.append(LAYERED_GUIDANCE)
         depth = "deep"
         depth_basis = "layered_selected_cues"
+    if (not capability and "creative" in profiles
+            and any(p in {"analysis", "critique", "simulation"} for p in profiles)
+            and len(" ".join((*guidance, EQUILIBRIUM_CREATIVE))) <= MAX_GUIDANCE_CHARS):
+        guidance.append(EQUILIBRIUM_CREATIVE)
+        equilibrium.append("creative_evidence_boundary")
     return CognitivePlan(tuple(profiles), " ".join(guidance), depth,
                          capability_limit=capability[0] if capability else None,
-                         depth_basis=depth_basis)
+                         depth_basis=depth_basis,
+                         equilibrium_hints=tuple(equilibrium))
 
 
 def adapt_policy(policy: str, latest_user_text: str, *, has_prior_answer: bool = False) -> str:
