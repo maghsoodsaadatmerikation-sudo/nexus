@@ -15,6 +15,7 @@ from model_route_advice import Route
 from experiential_review import ExperienceRequest, review_experience
 from cognitive_synchronization import ExecutionSnapshot, _review_snapshot_with_plan
 from giza_architecture import review_giza
+from giza_integrity import IntegrityRequest, review_integrity
 from spiral_review import SpiralRequest, review_revisions
 from studio_workflow import SimulationRequest, review_plan, _simulate_reviewed_workflow
 from studio_connections import operator_auth
@@ -31,6 +32,7 @@ class OrchestrationRequest(BaseModel):
     revisions: SpiralRequest | None = None
     experience: ExperienceRequest | None = None
     execution: ExecutionSnapshot | None = None
+    integrity: IntegrityRequest | None = None
 
 
 def _digest(value: object) -> str:
@@ -75,7 +77,13 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         proposal.execution, shared_plan, now_epoch=now_epoch,
         simulation_plan_sha256=simulation["plan_sha256"] if simulation else None,
     ) if proposal.execution is not None else None)
+    integrity = (review_integrity(proposal.integrity, coordination["interference"])
+                 if proposal.integrity is not None else None)
     reasons = list(coordination["silence"]["review_reasons"])
+    if integrity is not None and integrity["affected_claims"]:
+        reasons.append("review_claim_prerequisite_gaps")
+    if integrity is not None and integrity["direct_review_claims"]:
+        reasons.append("review_direct_claim_evidence")
     if execution is not None:
         reasons.extend(execution["review_reasons"])
     if experience is not None:
@@ -102,6 +110,8 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         next_review = "reconcile_execution_observations"
     elif "review_regression_candidates" in reasons or "stop_revision_regression" in reasons:
         next_review = "review_regressions"
+    elif "review_claim_prerequisite_gaps" in reasons:
+        next_review = "review_claim_dependencies"
     elif reasons:
         next_review = "review_unresolved_conditions"
     else:
@@ -143,6 +153,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "experience_sha256": experience["experience_sha256"] if experience else None,
         "execution_snapshot_sha256": execution["snapshot_sha256"] if execution else None,
         "giza_review_sha256": giza["review_sha256"],
+        "integrity_review_sha256": integrity["review_sha256"] if integrity else None,
     }
     return {
         "schema_version": 1,
@@ -158,6 +169,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "execution": execution,
         "network": network,
         "giza": giza,
+        "integrity": integrity,
         "next_review": next_review,
         "review_reasons": reasons,
         "authority": "none",
