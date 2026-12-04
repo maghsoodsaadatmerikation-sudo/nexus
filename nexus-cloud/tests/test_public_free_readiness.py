@@ -154,9 +154,16 @@ def test_fixed_sample_script_and_topic(answer, expected):
     ({"NEXUS_PUBLIC_FREE_STARTUP_PREFLIGHT": "0"}, 0, None, False),
     ({"NEXUS_PUBLIC_FREE_CHAT": "1"}, 0, "PREFLIGHT_SKIPPED_PUBLIC_ROUTE_NOT_EXPLICITLY_DISABLED", False),
     ({"NEXUS_PUBLIC_FREE_CHAT": ""}, 0, "PREFLIGHT_SKIPPED_PUBLIC_ROUTE_NOT_EXPLICITLY_DISABLED", False),
-    ({"NEXUS_PUBLIC_FREE_MODEL_API_KEY": ""}, 0, "DEDICATED_MODEL_UNCONFIGURED", False),
-    ({"NEXUS_MODEL_API_KEY": "synthetic-dedicated-key"}, 0, "DEDICATED_MODEL_UNCONFIGURED", False),
-    ({"NEXUS_PUBLIC_FREE_MODEL_ID": "test/model"}, 0, "DEDICATED_MODEL_UNCONFIGURED", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_API_KEY": ""}, 0, "DEDICATED_KEY_MISSING", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_API_KEY": "   "}, 0, "DEDICATED_KEY_MISSING", False),
+    ({"NEXUS_MODEL_API_KEY": "synthetic-dedicated-key"}, 0, "DEDICATED_KEY_REUSES_OPERATOR_KEY", False),
+    ({"NEXUS_MODEL_SECONDARY_API_KEY": "synthetic-dedicated-key"}, 0, "DEDICATED_KEY_REUSES_OPERATOR_KEY", False),
+    ({"NEXUS_MODEL_TERTIARY_API_KEY": " synthetic-dedicated-key "}, 0, "DEDICATED_KEY_REUSES_OPERATOR_KEY", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": ""}, 0, "DEDICATED_MODEL_ID_MISSING", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": "   "}, 0, "DEDICATED_MODEL_ID_MISSING", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": "test/model"}, 0, "DEDICATED_MODEL_ID_INVALID", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": "test/" + "x" * 151 + ":free"}, 0, "DEDICATED_MODEL_ID_INVALID", False),
+    ({"NEXUS_PUBLIC_FREE_MODEL_ID": "test/model:free\n"}, 0, "DEDICATED_MODEL_ID_INVALID", False),
 ])
 def test_startup_key_preflight_is_opt_in_and_metadata_only(changes, cap, expected, contact):
     env = {"NEXUS_PUBLIC_FREE_STARTUP_PREFLIGHT": "1",
@@ -177,5 +184,11 @@ def test_startup_key_preflight_is_opt_in_and_metadata_only(changes, cap, expecte
         async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as client:
             return await startup_key_preflight(client, env)
 
-    assert anyio.run(run) == expected
+    status = anyio.run(run)
+    assert status == expected
+    assert "synthetic-dedicated-key" not in (status or "")
+    assert "test/model" not in (status or "")
     assert calls == ([OPENROUTER_CURRENT_KEY] if contact else [])
+    if expected and expected.startswith("DEDICATED_"):
+        from studio_model import dedicated_free_model_settings
+        assert dedicated_free_model_settings(env) is None

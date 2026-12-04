@@ -345,15 +345,29 @@ def public_free_settings(snapshot: dict[str, str] | None = None) -> ModelSetting
     return dedicated_free_model_settings(env)
 
 
-def dedicated_free_model_settings(env: dict[str, str]) -> ModelSettings | None:
-    """Resolve the dedicated provider configuration without enabling a public route."""
+def dedicated_free_config_issue(env: dict[str, str]) -> str | None:
+    """Fixed operator-only reason codes; never return environment values."""
     model_id = env.get("NEXUS_PUBLIC_FREE_MODEL_ID", "")
     key = env.get("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "").strip()
     private_keys = {env.get("NEXUS_MODEL_" + prefix + "API_KEY", "").strip()
                     for prefix in ("", "SECONDARY_", "TERTIARY_")}
-    if (not key or key in private_keys or len(model_id) > 150
-            or not FREE_MODEL_ID.fullmatch(model_id)):
+    if not key:
+        return "DEDICATED_KEY_MISSING"
+    if key in private_keys:
+        return "DEDICATED_KEY_REUSES_OPERATOR_KEY"
+    if not model_id.strip():
+        return "DEDICATED_MODEL_ID_MISSING"
+    if len(model_id) > 150 or not FREE_MODEL_ID.fullmatch(model_id):
+        return "DEDICATED_MODEL_ID_INVALID"
+    return None
+
+
+def dedicated_free_model_settings(env: dict[str, str]) -> ModelSettings | None:
+    """Resolve the dedicated provider configuration without enabling a public route."""
+    if dedicated_free_config_issue(env) is not None:
         return None
+    model_id = env["NEXUS_PUBLIC_FREE_MODEL_ID"]
+    key = env["NEXUS_PUBLIC_FREE_MODEL_API_KEY"].strip()
     return ModelSettings(endpoint=OPENROUTER_CHAT_COMPLETIONS, model_id=model_id,
                          studio_token="", provider_host="openrouter.ai",
                          adapter="openrouter-free", provider_api_key=key,
