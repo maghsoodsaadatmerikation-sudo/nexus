@@ -38,6 +38,31 @@ ok('partial long attachments are disclosed',()=>{
  assert(ctx.attachments_supplied[0].partial===true);
  assert(JSON.stringify(ctx.messages).length<24000);
 });
+ok('each matching file contributes evidence at its original coordinates',()=>{
+ const q=S.append(S.thread('compare'),'user','orchard harvest yield','human',null);
+ const strong={id:S.uid(),name:'harvest.txt',text:Array(20).fill('orchard harvest yield').join('\n')};
+ const weak={id:S.uid(),name:'field.txt',text:'unrelated introduction\n'+('plain '.repeat(40))+'orchard'};
+ for(const attachments of [[strong,weak],[weak,strong]]){
+  const ctx=S.context(p,q,{attachments});
+  assert(ctx.attachments_supplied.some(e=>e.source_id===weak.id&&e.line===2&&e.offset===1));
+  assert(ctx.messages[0].content.includes('plain orchard'));
+ }
+});
+ok('evidence after the old clipping boundary survives with a valid Unicode offset',()=>{
+ const q=S.append(S.thread('find'),'user','orchard','human',null);
+ const file={id:S.uid(),name:'long-line.txt',text:'a'.repeat(1599)+'🌱 orchard'};
+ const ctx=S.context(p,q,{attachments:[file]});
+ assert(ctx.messages[0].content.includes('🌱 orchard'));
+ assert.equal(ctx.attachments_supplied[0].offset,1600);
+});
+ok('partial scan is disclosed only when passages remain',()=>{
+ const q=S.append(S.thread('find'),'user','orchard','human',null);
+ for(const lines of [12000,12001]){
+  const file={id:S.uid(),name:'rows.txt',text:Array(lines).fill('row').join('\n')};
+  const ctx=S.context(p,q,{attachments:[file]});
+  assert.equal(ctx.messages[0].content.includes('passage limit'),lines>12000);
+ }
+});
 ok('automatic project source search is still opt-in',()=>{
  p.sources=[{id:S.uid(),name:'SENSITIVE-PRIVATE-RESOURCE.txt',text:'Secrets inside a project file.'}];
  assert(!JSON.stringify(S.context(p,t,{attachments:files})).includes('SENSITIVE-PRIVATE-RESOURCE'));
