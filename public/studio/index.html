@@ -1390,11 +1390,15 @@ function envelope(raw){if(typeof raw!=='string'||enc.encode(raw).length>6*1024*1
 const aad=e=>enc.encode([SCHEMA,e.iterations,e.revision,e.salt].join('|'));
 async function keyFor(pass,salt){text(pass,512);if(Array.from(pass).length<12)fail('passphrase');const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encrypt(v,key,salt){const e={schema:SCHEMA,iterations:310000,revision:uid(),salt:b64(salt),iv:b64(crypto.getRandomValues(new Uint8Array(12)))};e.ciphertext=b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:un64(e.iv,12),additionalData:aad(e)},key,enc.encode(JSON.stringify(state(v))))));return JSON.stringify(e)}
+async function readArchiveData(e,key,current){
+ let bytes;
+ try{bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(e.iv,12),additionalData:aad(e)},key,un64(e.ciphertext,MAX+16))}catch{fail('wrong-passphrase-or-damaged-archive')}
+ current();return state(JSON.parse(dec.decode(bytes)));
+}
 async function decrypt(raw,pass,{signal}={}){
  const current=()=>{if(signal?.aborted)fail('cancelled')};current();
- const e=envelope(raw),salt=un64(e.salt,16),key=await keyFor(pass,salt);current();let bytes;
- try{bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(e.iv,12),additionalData:aad(e)},key,un64(e.ciphertext,MAX+16))}catch{fail('wrong-passphrase-or-damaged-archive')}
- current();return {data:state(JSON.parse(dec.decode(bytes))),key,salt,raw};
+ const e=envelope(raw),salt=un64(e.salt,16),key=await keyFor(pass,salt);current();
+ const data=await readArchiveData(e,key,current);current();return {data,key,salt,raw};
 }
 class IndexedStore{
  async db(){return new Promise((resolve,reject)=>{const r=indexedDB.open('nexus-studio-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('vault');r.onsuccess=()=>resolve(r.result);r.onerror=r.onblocked=()=>reject(Error('storage'))})}
@@ -1458,7 +1462,14 @@ class Vault{
   check();this.raw=raw;
  },{signal})}
  async export(value,pass,{signal}={}){const data=retainHistory(value);return this.run(async(check,current)=>{
-  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await keyFor(pass,salt);current();const raw=await encrypt(data,key,salt);current();return raw;
+  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await keyFor(pass,salt);current();const raw=await encrypt(data,key,salt);current();
+  // Verify the exact serialized encrypted backup locally before exposing it.
+  // Reuse the derived key: no second PBKDF2, provider call or persistent write.
+  const e=envelope(raw);
+  if(e.salt!==b64(salt))fail('backup-verification');
+  const recovered=await readArchiveData(e,key,current);current();
+  if(JSON.stringify(recovered)!==JSON.stringify(data))fail('backup-verification');
+  return raw;
  },{signal})}
  async erase({signal}={}){return this.run(async(check,current)=>{
   if(!this.unlocked)fail('locked');
