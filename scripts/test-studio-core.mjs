@@ -111,6 +111,48 @@ ok(()=>assert.doesNotMatch(S.context(intentProject,{...intentThread,isolated:tru
 ok(()=>assert.doesNotMatch(S.context(intentProject,intentThread,{onDevice:true}).messages[0].content,/Selected verbatim excerpts/));
 ok(()=>assert.doesNotMatch(S.context(intentProject,intentThread,{onDevice:true,withoutHistory:true}).messages[0].content,/ORIGINAL GOAL/));
 
+
+let coherenceThread=S.thread('Long coherence');
+const coherenceInputs=[
+ 'Initial task: write a fictional report',
+ 'هدف: OLD_GOAL_SENTINEL',
+ 'محدودیت: OLD_CONSTRAINT_SENTINEL',
+ 'هدف: NEW_GOAL_SENTINEL',
+ 'محدودیت: NEW_CONSTRAINT_SENTINEL',
+ 'Relevant orchard '+ 'x'.repeat(700)+' END_CONSTRAINT_SENTINEL',
+ 'Omitted recent unrelated user turn'
+];
+for(let i=0;i<27;i++){
+ coherenceThread=S.append(coherenceThread,'user',coherenceInputs[i]||'ordinary turn '+i,'human');
+ coherenceThread=S.append(coherenceThread,'assistant','UNVERIFIED_MODEL_SENTINEL '+i,'model');
+}
+coherenceThread=S.append(coherenceThread,'user','Continue orchard','human');
+const coherenceProject=S.project('Coherence');
+const coherenceCtx=S.context(coherenceProject,coherenceThread);
+const coherencePrefix=coherenceCtx.messages[0].content;
+ok(()=>assert.match(coherencePrefix,/NEW_GOAL_SENTINEL/));
+ok(()=>assert.match(coherencePrefix,/NEW_CONSTRAINT_SENTINEL/));
+ok(()=>assert.doesNotMatch(coherencePrefix,/OLD_GOAL_SENTINEL|OLD_CONSTRAINT_SENTINEL/));
+ok(()=>assert.match(coherencePrefix,/"reason":"explicit_goal_heading"/));
+ok(()=>assert.match(coherencePrefix,/"reason":"explicit_constraint_heading"/));
+ok(()=>assert.match(coherencePrefix,/"tail":"[^"]*END_CONSTRAINT_SENTINEL"/));
+ok(()=>assert.match(coherencePrefix,/"partial":true/));
+ok(()=>assert.doesNotMatch(coherencePrefix,/UNVERIFIED_MODEL_SENTINEL/));
+ok(()=>assert.match(coherencePrefix,/newer explicit requests override conflicting earlier ones/));
+ok(()=>assert.equal(coherenceCtx.messages.at(-1).content,'Continue orchard'));
+ok(()=>assert(Buffer.byteLength(JSON.stringify(coherenceCtx.messages),'utf8')<=80000));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,coherenceThread,{historyDays:0}).messages[0].content,/NEW_CONSTRAINT_SENTINEL/));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,{...coherenceThread,temporary:true}).messages[0].content,/NEW_CONSTRAINT_SENTINEL/));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,{...coherenceThread,isolated:true}).messages[0].content,/NEW_CONSTRAINT_SENTINEL/));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,coherenceThread,{onDevice:true}).messages[0].content,/NEW_CONSTRAINT_SENTINEL/));
+let duplicateThread=S.thread('Duplicate omitted anchors');
+for(let i=0;i<27;i++){
+ duplicateThread=S.append(duplicateThread,'user',i<7?'GOAL: SAME_GOAL_SENTINEL':'ordinary turn '+i,'human');
+ duplicateThread=S.append(duplicateThread,'assistant','draft '+i,'model');
+}
+duplicateThread=S.append(duplicateThread,'user','Continue goal','human');
+ok(()=>assert.equal((S.context(coherenceProject,duplicateThread).messages[0].content.match(/SAME_GOAL_SENTINEL/g)||[]).length,1));
+
 const pass='long private passphrase 123';
 class Store{raw=null;async read(){return this.raw}async commit(expected,raw,guard){if(!guard())throw Error('locked');if((this.raw?JSON.parse(this.raw).revision:null)!==expected)throw Error('conflict');this.raw=raw}}
 const store=new Store(),a=new S.Vault(store);await a.create(pass);checks++;await a.save(v);checks++;ok(()=>assert(!store.raw.includes('PRIVATE-MEMORY')));const raw=await a.export(v,pass);checks++;const opened=await S.decrypt(raw,pass);ok(()=>assert.deepEqual(opened.data,S.state(v)));await reject(()=>S.decrypt(raw,'wrong passphrase long'));const env=JSON.parse(raw);env.revision=S.uid();await reject(()=>S.decrypt(JSON.stringify(env),pass));
