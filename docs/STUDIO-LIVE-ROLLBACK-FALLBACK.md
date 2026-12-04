@@ -27,16 +27,16 @@ The independently observed Git \`main\` branch points to a different revision th
 The [Current-Live Complete Public Source Fallback workflow](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/workflows/studio-live-source-fallback.yml) checks out two revisions without persistent credentials:
 
 1. The exact candidate tool source (\`github.sha\`) containing the tested verification code.
-2. The independently observed live Render Git revision \`8a9780d2727b095da3c3662ccb284badd5d2c6d3\` with exactly **18** reviewed \`public/studio/\` files.
+2. The independently observed live Render Git revision \`8a9780d2727b095da3c3662ccb284badd5d2c6d3\` with exactly **19** reviewed \`public/studio/\` files.
 
-It rejects any unlisted private file, symlink, missing module or over-limit asset and verifies that the old source's \`service-worker.js\` pins its own HTML hash. It then performs **18 real read-only GETs** at the fixed public HTTPS origin (the original 13 files, four bundled PDF module/license files and the pinned astronomy module). Strict MIME checks, redirects disabled, response byte bounds and PNG RGBA pixel equality prevent wrong-endpoint responses or reencoded icon containers from misleading the source match.
+It rejects any unlisted private file, symlink, missing module or over-limit asset and verifies that the old source's \`service-worker.js\` pins its own HTML hash. It then performs **19 real read-only GETs** at the fixed public HTTPS origin (the original 13 files, four bundled PDF module/license files the pinned astronomy module and the chat composer module). Strict MIME checks, redirects disabled, response byte bounds and PNG RGBA pixel equality prevent wrong-endpoint responses or reencoded icon containers from misleading the source match.
 
 All HTML, JavaScript, model metadata, PDF workers/modules and license files must match source **byte-for-byte**. Only the two PNG icons may be \`PIXEL_MATCH\`, meaning their decoded RGBA pixels match despite a different PNG container. If **any** source file is unavailable, altered or incorrectly typed, the source archive is not published. A successful report proves source **parity at observation time**, not user acceptance or Render deploy identity.
 
 On successful completion GitHub Actions retains for 30 days:
-- \`nexus-studio-previous-live-source.zip\` — deterministic, SHA-bound ZIP with exactly 18 reviewed public source files; the legacy filename is retained for continuity
+- \`nexus-studio-previous-live-source.zip\` — deterministic, SHA-bound ZIP with exactly 19 reviewed public source files; the legacy filename is retained for continuity
 - \`nexus-studio-previous-live-source.zip.sha256\` — archive SHA-256 sidecar
-- \`nexus-studio-previous-live-witness.json\` — source-commit/deploy-at-snapshot identifiers and 18 path status codes
+- \`nexus-studio-previous-live-witness.json\` — source-commit/deploy-at-snapshot identifiers and 19 path status codes
 
 The archive does **not** include user conversations, encrypted vaults, saved drafts, private environment variables, provider API keys, real model weights, Render service state or Railway Stage D volumes. It does not perform a deploy, a rollback or a recovery of browser IndexedDB storage.
 
@@ -46,7 +46,7 @@ The verifier and restore drill still accept the previously reviewed 17-file pack
 
 The fallback workflow also proves that the archived source can be **reconstituted into an entirely new, private temporary directory**, rather than relying on the already checked-out live Git source:
 
-1. `scripts/studio-source-restore-drill.py` verifies the 18-file ZIP, its SHA-256 and the exact source manifest. It extracts only reviewed member names using exclusive file creation, never `extractall`, and rechecks every restored byte, MIME-independent SHA and the offline service-worker's HTML pin. It refuses changed PDF workers, extra/private files, symlinks, stale source SHA and existing output directories.
+1. `scripts/studio-source-restore-drill.py` verifies the 19-file ZIP, its SHA-256 and the exact source manifest. It extracts only reviewed member names using exclusive file creation, never `extractall`, and rechecks every restored byte, MIME-independent SHA and the offline service-worker's HTML pin. It refuses changed PDF workers, extra/private files, symlinks, stale source SHA and existing output directories.
 2. The workflow copies the browser acceptance **test code from the pinned historical Git commit** into the restored temporary source tree, not the original historical `public/studio` checkout. It launches disposable **real Chromium** over a loopback HTTP server to exercise the historical app, its encrypted synthetic browser state, offline navigation and corrupt-cache fail-closed behavior. No owner data or model-provider endpoint is used.
 3. It retains `nexus-studio-restore-drill.json` and `nexus-studio-restore-browser.json` alongside the source-only ZIP, checksum and original live-source witness in one read-only Actions artifact.
 
