@@ -109,3 +109,47 @@ def test_default_disabled_keeps_existing_behavior(monkeypatch):
             assert client.post("/studio-api/respond", json=BODY, headers=AUTH).status_code == 503
         assert len(calls) == 3
         assert client.get(PATH, headers=AUTH).json()["adaptive_homeostasis"]["enabled"] is False
+
+
+def test_public_cooldown_does_not_charge_or_block_private_route(monkeypatch):
+    from fastapi.testclient import TestClient
+    import main
+    import studio_model as model
+    monkeypatch.setenv(ENV, "1")
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_CHAT", "1")
+    monkeypatch.setenv("NEXUS_STUDIO_ORIGIN", model.PUBLIC_STUDIO_ORIGIN)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", "test/model:free")
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "synthetic-public-only")
+    monkeypatch.setenv("NEXUS_STUDIO_TOKEN", AUTH["authorization"].removeprefix("Bearer "))
+    calls = []
+
+    def provider(request):
+        calls.append(request)
+        return httpx.Response(429)
+
+    with TestClient(main.app) as client:
+        original = client.app.state.client
+        upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+        client.app.state.client = upstream
+        try:
+            client.app.state.adaptive_homeostasis = AdaptiveHomeostasis(
+                enabled=True, clock=lambda: 100.0)
+            status = client.get("/studio-api/public/status").json()
+            body = {**BODY, "configuration_id": status["configuration_id"],
+                    "max_output_tokens": 512}
+            headers = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+            path = "/studio-api/public/respond"
+            for _ in range(2):
+                assert client.post(path, json=body, headers=headers).status_code == 503
+            before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+            blocked = client.post(path, json=body, headers=headers)
+            assert blocked.status_code == 503 and blocked.headers["retry-after"] == "30"
+            assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before
+            assert len(calls) == 2
+            report = client.get(PATH, headers=AUTH).json()
+            assert report["routes"]["public_buffered"]["local_rejections"]["cooldown"] == 1
+            assert report["adaptive_homeostasis"]["slots"]["public"]["retry_after_seconds"] == 30
+            assert report["adaptive_homeostasis"]["slots"]["primary"]["retry_after_seconds"] == 0
+        finally:
+            client.portal.call(upstream.aclose)
+            client.app.state.client = original
