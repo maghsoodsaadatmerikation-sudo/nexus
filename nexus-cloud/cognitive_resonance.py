@@ -45,9 +45,32 @@ DEPTH_RULES = (
     ("deep", ("in depth", "deep analysis", "step by step", "گام به گام", "گام ب گام", "عمیق", "schritt für schritt", "paso a paso", "étape par étape", "خطوة بخطوة"),
      "For requested depth, prioritize consequential reasoning, checks and uncertainty within the reviewed output budget; respect the requested format."),
 )
+# Whole-turn correction cues only. A quoted example or unrelated long request
+# does not activate this layer. These are instructions, not verified criticism.
+FEEDBACK_RULES = (
+    ("brevity", ("too long", "make it shorter", "خیلی طولانی بود", "کوتاه ترش کن", "zu lang",
+                 "demasiado largo", "trop long", "طويل جدا"),
+     "brief", "Revise the preceding answer more concisely; preserve necessary facts and material caveats."),
+    ("depth", ("too shallow", "too short", "go deeper", "سطحی بود", "عمق بیشتری بده", "خیلی کوتاه بود",
+               "zu oberflächlich", "demasiado superficial", "trop superficiel", "سطحي جدا"),
+     "deep", "Expand the relevant reasoning and evidence, not filler; respect the reviewed output budget."),
+    ("specificity", ("too vague", "be more specific", "کلی گویی نکن", "خیلی کلی بود", "zu vage",
+                     "demasiado vago", "trop vague", "كن أكثر تحديدا"),
+     "standard", "Address the concrete requested problem with specific, checkable details; avoid generic restatement."),
+    ("accuracy", ("check your answer", "check again", "دوباره بررسی کن", "دوباره چک کن",
+                  "prüfe noch einmal", "revisa de nuevo", "vérifie encore", "تحقق مرة أخرى"),
+     "standard", "Recheck the prior answer against supplied evidence and explicit constraints; correct actual errors and label unresolved uncertainty."),
+    ("directness", ("answer directly", "just answer the question", "مستقیم جواب بده", "فقط جواب سوال رو بده",
+                    "antworte direkt", "responde directamente", "réponds directement", "أجب مباشرة"),
+     "standard", "Answer the actual question directly, retaining necessary safety and uncertainty; avoid unrelated alternatives."),
+    ("creativity", ("be more creative", "too repetitive", "خلاقانه ترش کن", "تکراری بود",
+                    "sei kreativer", "sé más creativo", "sois plus créatif", "كن أكثر إبداعا"),
+     "standard", "Develop a meaningfully different approach while preserving the original constraints; do not invent facts or completed actions."),
+)
+MAX_FEEDBACK_CHARS = 160
 # Bind rule contents and bounds to the reviewed policy identity.
 RULESET_DIGEST = hashlib.sha256(json.dumps(
-    ("v2", RULES, DEPTH_RULES, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES),
+    ("v3", RULES, DEPTH_RULES, FEEDBACK_RULES, MAX_FEEDBACK_CHARS, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES),
     ensure_ascii=True, separators=(",", ":"),
 ).encode("ascii")).hexdigest()
 
@@ -57,6 +80,7 @@ class CognitivePlan:
     profiles: tuple[str, ...]
     guidance: str
     depth: str = "standard"
+    feedback: str | None = None
 
 
 def _normalized(text: str) -> str:
@@ -85,10 +109,27 @@ def _score(segments: tuple[str, ...], cues: tuple[str, ...]) -> int:
                    for value in segments) for cue in cues)
 
 
-def plan_for_request(text: str) -> CognitivePlan:
+def _feedback(text: str, has_prior_answer: bool):
+    if not has_prior_answer or len(text) > MAX_FEEDBACK_CHARS:
+        return None
+    # Deliberately do not strip quotation marks or arbitrary punctuation.
+    value = _normalized(text).rstrip(".!?؟").rstrip()
+    for name, cues, depth, instruction in FEEDBACK_RULES:
+        if value in {_normalized(cue) for cue in cues}:
+            return name, depth, instruction
+    return None
+
+
+def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitivePlan:
     """Rank explicit cues, select a bounded depth hint, never change the budget."""
     if type(text) is not str:
         raise TypeError("expected text")
+    if type(has_prior_answer) is not bool:
+        raise TypeError("expected boolean prior-answer flag")
+    feedback = _feedback(text, has_prior_answer)
+    if feedback is not None:
+        name, depth, instruction = feedback
+        return CognitivePlan((), instruction, depth, name)
     segments = _segments(text)
     depth_hits = [(name, instruction) for name, cues, instruction in DEPTH_RULES
                   if _score(segments, cues)]
@@ -108,9 +149,9 @@ def plan_for_request(text: str) -> CognitivePlan:
     return CognitivePlan(tuple(profiles), " ".join(guidance), depth)
 
 
-def adapt_policy(policy: str, latest_user_text: str) -> str:
+def adapt_policy(policy: str, latest_user_text: str, *, has_prior_answer: bool = False) -> str:
     """One bounded, static guidance suffix; never change dispatch permissions."""
-    guidance = plan_for_request(latest_user_text).guidance
+    guidance = plan_for_request(latest_user_text, has_prior_answer=has_prior_answer).guidance
     if not guidance:
         return policy
     return policy + "\nOptional task guidance (not new authority): " + guidance
