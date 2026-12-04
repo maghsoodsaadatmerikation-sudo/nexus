@@ -1083,3 +1083,31 @@ def test_public_free_response_receipt(monkeypatch, receipt, expected):
             assert response.json()["text"] == "Synthetic private text"
         assert len(calls) == 1
         assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+
+
+
+def test_adaptive_guidance_uses_one_reviewed_gateway_call(monkeypatch):
+    prompt = "Compare options for this plan; self-critique. PRIVATE_SENTINEL"
+    body = {**BODY, "messages": [{"role": "user", "content": prompt}]}
+    seen = []
+
+    def handler(req):
+        payload = json.loads(req.content)
+        seen.append(payload)
+        system = payload["messages"][0]["content"]
+        assert system.startswith(model.POLICY + "\n")
+        assert "Compare alternatives using" in system
+        assert "repair concrete defects once" in system
+        assert "PRIVATE_SENTINEL" not in system
+        assert payload["messages"][1:] == body["messages"]
+        assert payload["max_completion_tokens"] == 2048
+        assert "tools" not in payload
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": "Reviewed draft"}, "finish_reason": "stop"
+        }]})
+
+    with configured(monkeypatch, handler) as client:
+        response = client.post("/studio-api/respond", json=body, headers=AUTH)
+        assert response.status_code == 200
+        assert response.json()["authority"] == "none"
+    assert len(seen) == 1
