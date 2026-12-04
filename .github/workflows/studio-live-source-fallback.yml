@@ -74,9 +74,9 @@ jobs:
           from pathlib import Path
           report=json.loads((Path(os.environ['RUNNER_TEMP'])/'nexus-studio-previous-live-witness.json').read_text())
           assert report['origin_matches_pinned_live_source'] is True
-          assert len(report['observed_paths'])==18
-          assert report['reviewed_file_count']==18
-          assert len(report['source_assets'])==18
+          assert len(report['observed_paths'])==19
+          assert report['reviewed_file_count']==19
+          assert len(report['source_assets'])==19
           assert {item['path'] for item in report['observed_paths']}==set(report['source_assets'])
           assert report['provider_metadata_rechecked_during_workflow'] is False
           for item in report['observed_paths']:
@@ -88,7 +88,7 @@ jobs:
           assert report['production_deploy_executed'] is False
           assert report['actual_rollback_executed'] is False
           assert report['rollback_render_build_artifact_confirmed'] is False
-          print('CURRENT LIVE 18-ASSET SOURCE SNAPSHOT MATCHED, PROVIDER ROLLBACK STILL UNVERIFIED')
+          print('CURRENT LIVE 19-ASSET SOURCE SNAPSHOT MATCHED, PROVIDER ROLLBACK STILL UNVERIFIED')
           PY
       - name: Reconstitute verified public source ZIP in disposable local root
         working-directory: review
@@ -126,7 +126,7 @@ jobs:
           a=json.loads((root/"nexus-studio-restore-drill.json").read_text())
           b=json.loads((root/"nexus-studio-restore-browser.json").read_text())
           assert a["source_exact_bytes_reconstituted"] is True
-          assert a["restored_public_files"] == 18
+          assert a["restored_public_files"] == 19
           assert a["actual_render_rollback_executed"] is False
           assert a["render_build_artifact_retained_confirmed"] is False
           assert b["status"] == "PASS" and b["authority"] == "none"
