@@ -14,6 +14,7 @@ from cognitive_resonance import RULESET_DIGEST, plan_for_request
 from model_route_advice import Route
 from experiential_review import ExperienceRequest, review_experience
 from cognitive_synchronization import ExecutionSnapshot, _review_snapshot_with_plan
+from giza_architecture import review_giza
 from spiral_review import SpiralRequest, review_revisions
 from studio_workflow import SimulationRequest, review_plan, _simulate_reviewed_workflow
 from studio_connections import operator_auth
@@ -125,6 +126,11 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "automatic_learning": False,
         "additional_inference_authorized": False,
     }
+    giza = review_giza(
+        coordination=coordination, shared_plan=shared_plan, simulation=simulation,
+        revisions=revisions, experience=experience, execution=execution,
+        network=network, next_review=next_review, review_reasons=reasons,
+    )
     # Bind every review to the same complete request and evaluated route
     # capabilities/time, not to an asserted source, identity or approval.
     receipt = {
@@ -136,6 +142,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "revision_review_sha256": revisions["review_sha256"] if revisions else None,
         "experience_sha256": experience["experience_sha256"] if experience else None,
         "execution_snapshot_sha256": execution["snapshot_sha256"] if execution else None,
+        "giza_review_sha256": giza["review_sha256"],
     }
     return {
         "schema_version": 1,
@@ -150,6 +157,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "experience": experience,
         "execution": execution,
         "network": network,
+        "giza": giza,
         "next_review": next_review,
         "review_reasons": reasons,
         "authority": "none",
