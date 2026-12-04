@@ -29,7 +29,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         # Synthetic fixture based on the current reviewed inventory.
         current = drill.fallback.gate.source_assets()
         self.assets = {name: current[name] for name in drill.FILES}
-        self.assertEqual(len(self.assets), 18)
+        self.assertEqual(len(self.assets), 19)
         drill.fallback.archive(self.assets, self.zip)
         statuses = {name: "MATCH" for name in drill.FILES}
         doc = drill.fallback.make_report(
@@ -45,7 +45,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         output = self.build()
         self.assertEqual(output["schema"], drill.SCHEMA)
         self.assertEqual(output["source_commit"], drill.fallback.LIVE_COMMIT)
-        self.assertEqual(output["restored_public_files"], 18)
+        self.assertEqual(output["restored_public_files"], 19)
         self.assertTrue(output["source_exact_bytes_reconstituted"])
         self.assertFalse(output["real_browser_tested_by_this_step"])
         self.assertFalse(output["actual_render_rollback_executed"])
@@ -102,6 +102,12 @@ class SourceRestoreDrillTests(unittest.TestCase):
     def test_current_snapshot_requires_its_astronomy_module(self):
         self.build()
         (self.dest / "public/studio/vendor/astronomy-2.1.19.min.js").unlink()
+        with self.assertRaises(ValueError):
+            drill.verify_restored(self.dest, self.zip, self.witness)
+
+    def test_current_snapshot_requires_composer_module(self):
+        self.build()
+        (self.dest / 'public/studio/studio-composer-ui.js').unlink()
         with self.assertRaises(ValueError):
             drill.verify_restored(self.dest, self.zip, self.witness)
 
