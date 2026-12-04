@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from typing import Literal
 import httpx
 from transport_bounds import read_bounded_body
+from studio_connections import operator_auth
 from durable_model_budget import DurableModelRequestBudget, UnavailableModelRequestBudget
 from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
@@ -672,12 +673,19 @@ def is_model_event_stream(headers):
 
 async def response_frames(request, endpoint, headers, payload, *, receipt=None):
     limiter = request.app.state.model_limiter
+    # Tests and embedded callers can use a minimal request state.
+    tomography = getattr(request.app.state, "operational_tomography", None)
+    route = "private_stream"
     try:
         limiter.acquire_nowait()
     except anyio.WouldBlock:
+        if tomography is not None:
+            tomography.reject(route, "capacity")
         yield stream_frame("error", reason="busy")
         return
     stack = AsyncExitStack()
+    started = tomography.begin(route) if tomography is not None else None
+    outcome = "interrupted"
     try:
         deadline = anyio.current_time() + MODEL_TIMEOUT
         with anyio.fail_after(MODEL_TIMEOUT):
@@ -687,9 +695,11 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
             ))
         if upstream.status_code in {429, 503, 529}:
             # Do not expose provider bodies or automatically replay the prompt.
+            outcome = "provider_capacity"
             yield stream_frame("error", reason="provider_unavailable")
             return
         if upstream.status_code != 200:
+            outcome = "provider_rejected"
             yield stream_frame("error", reason="provider_rejected")
             return
         if not is_model_event_stream(upstream.headers):
@@ -704,14 +714,18 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
                 raise ValueError("incomplete stream") from None
             for content in answer.feed(chunk):
                 yield stream_frame("delta", text=content)
+        outcome = "truncated" if answer.truncated else "complete"
         yield stream_frame("done", origin="model", model=payload["model"],
                            truncated=answer.truncated, authority="none",
                            **(receipt or {}))
     except (TimeoutError, httpx.TimeoutException):
+        outcome = "timeout"
         yield stream_frame("error", reason="timeout")
     except httpx.RequestError:
+        outcome = "transport_error"
         yield stream_frame("error", reason="provider_unavailable")
     except (KeyError, TypeError, ValueError, RecursionError):
+        outcome = "invalid_response"
         yield stream_frame("error", reason="incomplete")
     finally:
         try:
@@ -719,6 +733,8 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
                 await stack.aclose()
         finally:
             limiter.release()
+            if tomography is not None and started is not None:
+                tomography.finish(route, started, outcome)
 
 
 def register(app):
@@ -834,6 +850,12 @@ def register(app):
             **({"model_slot": slot} if requested else {}),
         }, headers={"Cache-Control": "no-store"})
 
+    @app.get("/studio-api/operator-tomography")
+    async def operator_tomography(request: Request):
+        operator_auth(request)
+        return JSONResponse(request.app.state.operational_tomography.snapshot(),
+                            headers={"Cache-Control": "no-store"})
+
     async def handle_response(request: Request, stream: bool, *, public_free: bool = False):
         authorization_values = request.headers.getlist("authorization")
         if public_free:
@@ -859,9 +881,14 @@ def register(app):
         media_values = request.headers.getlist("content-type")
         if len(media_values) != 1 or media_values[0].split(";", 1)[0].strip().lower() != "application/json":
             raise HTTPException(415, "JSON required")
+        tomography = request.app.state.operational_tomography
+        route = "public_buffered" if public_free else "private_stream" if stream else "private_buffered"
+        started = None
+        outcome = "interrupted"
         try:
             limiter.acquire_nowait()
         except anyio.WouldBlock:
+            tomography.reject(route, "capacity")
             raise HTTPException(429, "Model capacity is busy", headers={"Retry-After": "5"}) from None
         try:
             body = await read_bounded_body(
@@ -929,6 +956,7 @@ def register(app):
                                             output_tokens=data.max_output_tokens)
                 )
             if not admitted:
+                tomography.reject(route, "budget")
                 response_headers = {"Cache-Control": "no-store"}
                 if public_free:
                     _, retry_after = budget.snapshot()
@@ -942,6 +970,7 @@ def register(app):
                                                         receipt=receipt),
                                         media_type="application/x-ndjson",
                                         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+            started = tomography.begin(route)
             raw = bytearray()
             # Both first-byte and total-response deadlines apply; no redirects.
             with anyio.fail_after(MODEL_TIMEOUT):
@@ -950,6 +979,7 @@ def register(app):
                     json=payload,
                 ) as upstream:
                     if upstream.status_code in {429, 503, 529}:
+                        outcome = "provider_capacity"
                         # Provider capacity/quota is distinct from the local 429
                         # budget. Never replay the prompt or select another model.
                         retry_values = upstream.headers.get_list("retry-after")
@@ -965,11 +995,14 @@ def register(app):
                             headers=response_headers,
                         )
                     if upstream.status_code != 200:
+                        outcome = "provider_rejected"
                         raise HTTPException(502, "Model provider rejected the request")
                     if upstream.headers.get("content-encoding", "identity").lower() != "identity":
+                        outcome = "invalid_response"
                         raise HTTPException(502, "Encoded model response is unsupported")
                     async for chunk in upstream.aiter_bytes(chunk_size=8192):
                         if len(raw) + len(chunk) > MAX_OUTPUT:
+                            outcome = "invalid_response"
                             raise HTTPException(502, "Model response exceeded limit")
                         raw.extend(chunk)
             try:
@@ -980,17 +1013,23 @@ def register(app):
                     else accepted_buffered_answer(bytes(raw))
                 )
             except ValueError:
+                outcome = "invalid_response"
                 raise HTTPException(502, "Invalid text-only model response") from None
+            outcome = "truncated" if truncated else "complete"
             return JSONResponse({"text": content, "origin": "model", "model": c.model_id,
                                  "mode": data.mode, "max_output_tokens": data.max_output_tokens,
                                  "truncated": truncated, "authority": "none", **receipt},
                                 headers={"Cache-Control": "no-store"})
         except TimeoutError:
+            outcome = "timeout"
             raise HTTPException(504, "Model request timed out") from None
-        except httpx.RequestError:
+        except httpx.RequestError as exc:
+            outcome = "timeout" if isinstance(exc, httpx.TimeoutException) else "transport_error"
             raise HTTPException(503, "Model provider unavailable") from None
         finally:
             limiter.release()
+            if started is not None:
+                tomography.finish(route, started, outcome)
 
     @app.post("/studio-api/public/respond")
     async def public_free_respond(request: Request):
