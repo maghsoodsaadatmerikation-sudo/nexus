@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from cognitive_coordination import CoordinationRequest, coordinate, configured_routes
 from cognitive_resonance import RULESET_DIGEST, plan_for_request
 from model_route_advice import Route
+from experiential_review import ExperienceRequest, review_experience
 from spiral_review import SpiralRequest, review_revisions
 from studio_workflow import SimulationRequest, simulate_workflow
 from studio_connections import operator_auth
@@ -26,6 +27,7 @@ class OrchestrationRequest(BaseModel):
     coordination: CoordinationRequest
     simulation: SimulationRequest | None = None
     revisions: SpiralRequest | None = None
+    experience: ExperienceRequest | None = None
 
 
 def _digest(value: object) -> str:
@@ -53,7 +55,13 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
     revisions = (review_revisions(proposal.revisions)
                  if proposal.revisions is not None else None)
 
+    experience = (review_experience(proposal.experience)
+                  if proposal.experience is not None else None)
     reasons = list(coordination["silence"]["review_reasons"])
+    if experience is not None:
+        reasons.append("review_experience_candidate" if
+                       experience["disposition"] == "candidate_for_human_review"
+                       else "review_insufficient_experience_support")
     if simulation is not None and any(
         case["dependency_blocked_steps"] for case in simulation["scenarios"]
     ):
@@ -84,6 +92,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "evaluated_at_epoch": now_epoch,
         "simulation_sha256": simulation["simulation_sha256"] if simulation else None,
         "revision_review_sha256": revisions["review_sha256"] if revisions else None,
+        "experience_sha256": experience["experience_sha256"] if experience else None,
     }
     return {
         "schema_version": 1,
@@ -95,6 +104,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "coordination": coordination,
         "simulation": simulation,
         "revisions": revisions,
+        "experience": experience,
         "next_review": next_review,
         "review_reasons": reasons,
         "authority": "none",
