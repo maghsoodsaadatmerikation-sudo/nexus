@@ -16,6 +16,7 @@ from experiential_review import ExperienceRequest, review_experience
 from cognitive_synchronization import ExecutionSnapshot, _review_snapshot_with_plan
 from giza_architecture import review_giza
 from giza_integrity import IntegrityRequest, review_integrity
+from giza_reconstruction import ReconstructionRequest, review_reconstruction
 from spiral_review import SpiralRequest, review_revisions
 from studio_workflow import SimulationRequest, review_plan, _simulate_reviewed_workflow
 from studio_connections import operator_auth
@@ -33,6 +34,7 @@ class OrchestrationRequest(BaseModel):
     experience: ExperienceRequest | None = None
     execution: ExecutionSnapshot | None = None
     integrity: IntegrityRequest | None = None
+    reconstruction: ReconstructionRequest | None = None
 
 
 def _digest(value: object) -> str:
@@ -79,7 +81,16 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
     ) if proposal.execution is not None else None)
     integrity = (review_integrity(proposal.integrity, coordination["interference"])
                  if proposal.integrity is not None else None)
+    if proposal.reconstruction is not None and integrity is None:
+        raise ValueError("Reconstruction requires a reviewed claim graph")
+    reconstruction = (review_reconstruction(
+        proposal.reconstruction, claims=proposal.coordination.claims,
+        current_evidence=proposal.coordination.evidence, graph=proposal.integrity,
+        integrity=integrity,
+    ) if proposal.reconstruction is not None else None)
     reasons = list(coordination["silence"]["review_reasons"])
+    if reconstruction is not None and reconstruction["targeted_review_order"]:
+        reasons.append("review_changed_claim_evidence")
     if integrity is not None and integrity["affected_claims"]:
         reasons.append("review_claim_prerequisite_gaps")
     if integrity is not None and integrity["direct_review_claims"]:
@@ -112,6 +123,8 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         next_review = "review_regressions"
     elif "review_claim_prerequisite_gaps" in reasons:
         next_review = "review_claim_dependencies"
+    elif "review_changed_claim_evidence" in reasons:
+        next_review = "review_targeted_reconstruction"
     elif reasons:
         next_review = "review_unresolved_conditions"
     else:
@@ -138,6 +151,8 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
     }
     if integrity is not None:
         network["active_components"].append("integrity")
+    if reconstruction is not None:
+        network["active_components"].append("reconstruction")
     giza = review_giza(
         coordination=coordination, shared_plan=shared_plan, simulation=simulation,
         revisions=revisions, experience=experience, execution=execution,
@@ -156,6 +171,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "execution_snapshot_sha256": execution["snapshot_sha256"] if execution else None,
         "giza_review_sha256": giza["review_sha256"],
         "integrity_review_sha256": integrity["review_sha256"] if integrity else None,
+        "reconstruction_review_sha256": reconstruction["review_sha256"] if reconstruction else None,
     }
     return {
         "schema_version": 1,
@@ -172,6 +188,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "network": network,
         "giza": giza,
         "integrity": integrity,
+        "reconstruction": reconstruction,
         "next_review": next_review,
         "review_reasons": reasons,
         "authority": "none",
