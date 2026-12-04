@@ -5,7 +5,7 @@ from time import monotonic
 ROUTES = ("private_buffered", "private_stream", "public_buffered")
 OUTCOMES = ("complete", "truncated", "provider_capacity", "provider_rejected",
             "invalid_response", "timeout", "transport_error", "interrupted")
-REJECTIONS = ("capacity", "budget")
+REJECTIONS = ("capacity", "budget", "cooldown")
 DURATION_BOUNDS = (1, 5, 15, 45)
 DURATION_BUCKETS = ("under_1s", "1_to_5s", "5_to_15s", "15_to_45s", "45s_or_more")
 
