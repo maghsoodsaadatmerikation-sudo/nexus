@@ -25,6 +25,7 @@ from typing import Literal
 import httpx
 from transport_bounds import read_bounded_body
 from durable_model_budget import DurableModelRequestBudget, UnavailableModelRequestBudget
+from cognitive_resonance import RULESET_DIGEST, adapt_policy
 
 MAX_INPUT = 96000
 MAX_OUTPUT = 128000
@@ -220,6 +221,8 @@ POLICY = (
     "causal facts or diagnoses. Do not substitute astrology for evidence-based health "
     "decisions. You have no tools and cannot execute external actions."
 )
+# The immutable adaptive-rule fingerprint is included in policy review identity.
+POLICY += "\\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
 
 class Message(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -883,7 +886,10 @@ def register(app):
                 raise HTTPException(422, "Final message must be from the user")
             if data.mode != "standard" and c.adapter != "deepseek":
                 raise HTTPException(422, "Execution mode is unsupported by this adapter")
-            messages = [{"role": "system", "content": c.policy}]
+            # Only the authenticated gateway receives task-adaptive guidance.
+            # Public free chat keeps its fixed policy and resource bounds.
+            policy = c.policy if public_free else adapt_policy(c.policy, data.messages[-1].content)
+            messages = [{"role": "system", "content": policy}]
             messages.extend(m.model_dump() for m in data.messages)
             headers = {"accept-encoding": "identity", **provider_headers(
                 c.adapter, c.provider_api_key, c.anthropic_workspace_id)}
