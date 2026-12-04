@@ -128,6 +128,20 @@ def review_interference(claims: list[str], evidence: list[Evidence]) -> list[dic
     return results
 
 
+def reviewed_claim_state(row: dict) -> str:
+    """Shared classification of server-computed declared evidence, not truth."""
+    state = row["disposition"]
+    if row["declared_source_family_count"] == 0:
+        if state != "insufficient_or_uncertain_reports":
+            raise ValueError("Inconsistent internal evidence summary")
+        return "missing_evidence"
+    if state == "insufficient_or_uncertain_reports":
+        return "uncertain_reports"
+    if state in {"supporting_reports", "opposing_reports", "conflicting_reports"}:
+        return state
+    raise ValueError("Unknown internal evidence disposition")
+
+
 def review_resistance(cases: list[RegressionCase]) -> dict:
     """Compare exact supplied observations with expected values.
 
@@ -200,6 +214,8 @@ def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...], *,
         reasons.append("reconcile_conflicting_reports")
     if any(c["disposition"] == "insufficient_or_uncertain_reports" for c in evidence):
         reasons.append("review_missing_or_uncertain_evidence")
+    if any(c["disposition"] == "opposing_reports" for c in evidence):
+        reasons.append("review_opposing_reports")
     if resistance["regression_candidate_count"]:
         reasons.append("review_regression_candidates")
     if proposal.progress in {"unchanged", "regressed"}:
