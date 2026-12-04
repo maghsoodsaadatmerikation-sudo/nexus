@@ -87,12 +87,17 @@ class SimulationRequest(BaseModel):
 
 
 def simulate_workflow(request: SimulationRequest) -> dict:
+    return _simulate_reviewed_workflow(request, review_plan(request.plan))
+
+
+def _simulate_reviewed_workflow(request: SimulationRequest, reviewed: dict) -> dict:
     """Propagate hypothetical failures in a validated dependency graph.
 
     A deterministic counterfactual, not an execution forecast. A step without
     a blocked dependency is only structurally unaffected, never proven safe.
     """
-    reviewed = review_plan(request.plan)
+    if reviewed["plan"] != request.plan.model_dump():
+        raise ValueError("Reviewed simulation plan mismatch")
     order = reviewed["review_order"]
     steps = {step.id: step for step in request.plan.steps}
     seen = set()
