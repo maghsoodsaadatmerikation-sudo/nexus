@@ -72,9 +72,9 @@ def _segments(text: str) -> tuple[str, ...]:
     half = MAX_INSPECTED_CHARS // 2
     # Do not let a cut in the middle of a word create a new cue.
     first, last = text[:half], text[-half:]
-    if text[half - 1].isalnum() and text[half].isalnum():
+    if re.fullmatch(r"\w\w", text[half - 1:half + 1]):
         first = re.sub(r"\w+$", "", first)
-    if text[-half - 1].isalnum() and text[-half].isalnum():
+    if re.fullmatch(r"\w\w", text[-half - 1:-half + 1]):
         last = re.sub(r"^\w+", "", last)
     return (_normalized(first), _normalized(last))
 
