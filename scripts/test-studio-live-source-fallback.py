@@ -94,9 +94,9 @@ class SourceFallbackTests(unittest.TestCase):
                            fallback.gate.MAX_FILE)
         self.build()
         report = fallback.verify(self.zip_path, self.report_path)
-        self.assertEqual(report["reviewed_file_count"], 18)
-        self.assertEqual(len(report["observed_paths"]), 18)
-        self.assertEqual(len(report["source_assets"]), 18)
+        self.assertEqual(report["reviewed_file_count"], 19)
+        self.assertEqual(len(report["observed_paths"]), 19)
+        self.assertEqual(len(report["source_assets"]), 19)
         self.assertIn("pdf/pdf.worker.min.mjs", report["source_assets"])
         self.assertIs(report["provider_metadata_rechecked_during_workflow"], False)
 
@@ -117,7 +117,7 @@ class SourceFallbackTests(unittest.TestCase):
         self.report_path.write_text(json.dumps(baseline))
         self.assertEqual(fallback.verify(self.zip_path, self.report_path), baseline)
 
-    def test_fixed_https_observer_is_shared_with_eighteen_asset_release_review(self):
+    def test_fixed_https_observer_is_shared_with_nineteen_asset_release_review(self):
         self.assertIs(fallback.origin.fetch_live.__module__.startswith("nexus_studio"), True)
         self.assertEqual(fallback.origin.gate.ORIGIN, fallback.gate.ORIGIN)
         with self.assertRaises(ValueError):
@@ -178,7 +178,7 @@ class SourceFallbackTests(unittest.TestCase):
         self.report_path.write_text(json.dumps(baseline))
         self.assertEqual(fallback.verify(self.zip_path, self.report_path)["authority"], "none")
 
-    def test_report_requires_all_eighteen_public_exact_matches(self):
+    def test_report_requires_all_nineteen_public_exact_matches(self):
         good={name:"MATCH" for name in fallback.FILES}
         report = fallback.make_report(self.assets, good, "a"*64)
         self.assertTrue(report["origin_matches_pinned_live_source"])
@@ -196,13 +196,24 @@ class SourceFallbackTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fallback.make_report(self.assets, good, "UNPINNED")
 
+    def test_composer_is_required_for_current_snapshot_and_not_historical(self):
+        self.assertIn('studio-composer-ui.js', fallback.FILES)
+        self.assertNotIn('studio-composer-ui.js', fallback.PRE_COMPOSER_FILES)
+        historical = fallback.snapshot_files({'source_commit': '9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f', 'current_live_deploy_at_snapshot': 'dep-dc80vh3m8hqs73dsc3h0'})
+        self.assertEqual(historical, fallback.PRE_COMPOSER_FILES)
+        with self.assertRaises(ValueError):
+            fallback.make_report(self.assets, {name: 'MATCH' for name in fallback.FILES if name != 'studio-composer-ui.js'}, 'a'*64)
+        with self.assertRaises(ValueError):
+            self.build(fetch=lambda name: b'changed composer' if name == 'studio-composer-ui.js' else self.assets[name])
+        self.assertFalse(self.zip_path.exists())
+
     def test_public_only_allowlist(self):
-        self.assertEqual(len(fallback.FILES), 18)
-        self.assertEqual(len(set(fallback.FILES)), 18)
+        self.assertEqual(len(fallback.FILES), 19)
+        self.assertEqual(len(set(fallback.FILES)), 19)
         self.assertIn('vendor/astronomy-2.1.19.min.js', fallback.FILES)
         self.assertEqual(fallback.SERVICE, "srv-dbrjurc9v7es73cqe0v0")
-        self.assertEqual(fallback.LIVE_COMMIT, "9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f")
-        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dc80vh3m8hqs73dsc3h0")
+        self.assertEqual(fallback.LIVE_COMMIT, "8a9780d2727b095da3c3662ccb284badd5d2c6d3")
+        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dc8kj26q1p3s738ddmcg")
 
 
 if __name__ == "__main__":
