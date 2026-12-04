@@ -153,6 +153,29 @@ for(let i=0;i<27;i++){
 duplicateThread=S.append(duplicateThread,'user','Continue goal','human');
 ok(()=>assert.equal((S.context(coherenceProject,duplicateThread).messages[0].content.match(/SAME_GOAL_SENTINEL/g)||[]).length,1));
 
+// Giza compression: free-form duplicates affect context only, never archive state.
+const compressionProject=S.project('Compression fixture');
+const compressionNote='EXACT_DUPLICATE_SENTINEL: keep the original budget.';
+compressionProject.memories=[compressionNote,'Independent note',compressionNote,
+ 'CASE SENSITIVE','case sensitive','Spacing matters','Spacing  matters',
+ 'Unicode é','Unicode e\u0301','[fact] status = open','[fact] status = closed'];
+const compressionOriginal=S.copy(compressionProject);
+const compressionThread=S.append(S.thread('Compression fixture'),'user','Continue the project','human');
+const compressed=S.context(compressionProject,compressionThread,{memory:true});
+ok(()=>assert.deepEqual(compressed.memory_review,{status:'partially_included',requested_count:11,included_count:8,conflicting_count:2,duplicate_count:1,invalid_count:0}));
+ok(()=>assert.equal((compressed.messages[0].content.match(/EXACT_DUPLICATE_SENTINEL/g)||[]).length,1));
+for(const distinct of ['Independent note','CASE SENSITIVE','case sensitive','Spacing matters','Spacing  matters','Unicode é','Unicode e\u0301'])
+ ok(()=>assert(compressed.messages[0].content.includes(distinct)));
+ok(()=>assert(!compressed.messages[0].content.includes('[fact] status = open')));
+ok(()=>assert.deepEqual(compressionProject,compressionOriginal));
+ok(()=>assert.equal(S.state({schema:S.SCHEMA,projects:[compressionProject]}).projects[0].memories.length,11));
+ok(()=>assert(!JSON.stringify(S.context(compressionProject,compressionThread)).includes(compressionNote)));
+ok(()=>assert(!JSON.stringify(S.context(compressionProject,{...compressionThread,isolated:true},{memory:true})).includes(compressionNote)));
+const repetitive={...compressionProject,memories:Array(30).fill('UNIQUE_NOTE_SENTINEL '+ 'm'.repeat(450))};
+const compact=S.context(repetitive,compressionThread,{memory:true});
+ok(()=>assert.deepEqual(compact.memory_review,{status:'partially_included',requested_count:30,included_count:1,conflicting_count:0,duplicate_count:29,invalid_count:0}));
+ok(()=>assert(Buffer.byteLength(JSON.stringify(compact.messages),'utf8')<4000));
+ok(()=>assert.equal(repetitive.memories.length,30));
 const pass='long private passphrase 123';
 class Store{raw=null;async read(){return this.raw}async commit(expected,raw,guard){if(!guard())throw Error('locked');if((this.raw?JSON.parse(this.raw).revision:null)!==expected)throw Error('conflict');this.raw=raw}}
 const store=new Store(),a=new S.Vault(store);await a.create(pass);checks++;await a.save(v);checks++;ok(()=>assert(!store.raw.includes('PRIVATE-MEMORY')));const raw=await a.export(v,pass);checks++;const opened=await S.decrypt(raw,pass);ok(()=>assert.deepEqual(opened.data,S.state(v)));await reject(()=>S.decrypt(raw,'wrong passphrase long'));const env=JSON.parse(raw);env.revision=S.uid();await reject(()=>S.decrypt(JSON.stringify(env),pass));
