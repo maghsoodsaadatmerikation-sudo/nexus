@@ -13,9 +13,9 @@ from cognitive_coordination import CoordinationRequest, coordinate, configured_r
 from cognitive_resonance import RULESET_DIGEST, plan_for_request
 from model_route_advice import Route
 from experiential_review import ExperienceRequest, review_experience
-from cognitive_synchronization import ExecutionSnapshot, review_snapshot
+from cognitive_synchronization import ExecutionSnapshot, _review_snapshot_with_plan
 from spiral_review import SpiralRequest, review_revisions
-from studio_workflow import SimulationRequest, simulate_workflow
+from studio_workflow import SimulationRequest, review_plan, _simulate_reviewed_workflow
 from studio_connections import operator_auth
 from transport_bounds import read_bounded_body
 
@@ -52,15 +52,26 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
 
     resonance = plan_for_request(proposal.request_text)
     coordination = coordinate(proposal.coordination, routes, now_epoch=now_epoch)
-    simulation = (simulate_workflow(proposal.simulation)
+    # One request-local graph review when either workflow subsystem needs it.
+    # Structural equality is checked before reuse; no external review object
+    # or previous request's result can be injected into this path.
+    shared_plan = None
+    if proposal.simulation is not None and proposal.execution is not None:
+        if proposal.simulation.plan.model_dump() != proposal.execution.plan.model_dump():
+            raise ValueError("Simulation and execution plans differ")
+    if proposal.simulation is not None:
+        shared_plan = review_plan(proposal.simulation.plan)
+    elif proposal.execution is not None:
+        shared_plan = review_plan(proposal.execution.plan)
+    simulation = (_simulate_reviewed_workflow(proposal.simulation, shared_plan)
                   if proposal.simulation is not None else None)
     revisions = (review_revisions(proposal.revisions)
                  if proposal.revisions is not None else None)
 
     experience = (review_experience(proposal.experience)
                   if proposal.experience is not None else None)
-    execution = (review_snapshot(
-        proposal.execution, now_epoch=now_epoch,
+    execution = (_review_snapshot_with_plan(
+        proposal.execution, shared_plan, now_epoch=now_epoch,
         simulation_plan_sha256=simulation["plan_sha256"] if simulation else None,
     ) if proposal.execution is not None else None)
     reasons = list(coordination["silence"]["review_reasons"])
@@ -95,6 +106,25 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
     else:
         next_review = "manual_final_review"
 
+    network = {
+        "active_components": ["resonance", "coordination"] + [
+            name for name, result in (
+                ("simulation", simulation), ("revisions", revisions),
+                ("experience", experience), ("execution", execution),
+            ) if result is not None
+        ],
+        "skipped_components": [
+            name for name, result in (
+                ("simulation", simulation), ("revisions", revisions),
+                ("experience", experience), ("execution", execution),
+            ) if result is None
+        ],
+        "plan_validations": int(shared_plan is not None),
+        "plan_validation_reuses": int(simulation is not None and execution is not None),
+        "reuse_scope": "request_only",
+        "automatic_learning": False,
+        "additional_inference_authorized": False,
+    }
     # Bind every review to the same complete request and evaluated route
     # capabilities/time, not to an asserted source, identity or approval.
     receipt = {
@@ -119,6 +149,7 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "revisions": revisions,
         "experience": experience,
         "execution": execution,
+        "network": network,
         "next_review": next_review,
         "review_reasons": reasons,
         "authority": "none",
