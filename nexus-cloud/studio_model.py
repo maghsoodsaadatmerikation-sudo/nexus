@@ -890,7 +890,14 @@ def register(app):
                 raise HTTPException(422, "Execution mode is unsupported by this adapter")
             # Only the authenticated gateway receives task-adaptive guidance.
             # Public free chat keeps its fixed policy and resource bounds.
-            policy = c.policy if public_free else adapt_policy(c.policy, data.messages[-1].content)
+            has_prior_answer = (
+                len(data.messages) >= 3
+                and data.messages[-2].role == "assistant"
+                and data.messages[-3].role == "user"
+            )
+            policy = c.policy if public_free else adapt_policy(
+                c.policy, data.messages[-1].content, has_prior_answer=has_prior_answer
+            )
             messages = [{"role": "system", "content": policy}]
             messages.extend(m.model_dump() for m in data.messages)
             headers = {"accept-encoding": "identity", **provider_headers(
