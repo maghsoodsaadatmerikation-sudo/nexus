@@ -23,7 +23,7 @@ Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")]
 Slot = Literal["primary", "secondary", "tertiary"]
 Mode = Literal["standard", "thinking", "non-thinking"]
 
-# This is also used in the authenticated single-call chat policy. The phases
+# This is also used in the fixed single-call chat policy. The phases
 # are complementary lenses within one answer, not independent model votes.
 POLYPHASE_GUIDANCE = (
     "For complex tasks, coordinate analytic, creative and critical perspectives "
@@ -131,6 +131,9 @@ def review_resistance(cases: list[RegressionCase]) -> dict:
     cache is destroyed at return, never shared across requests or identities.
     """
     _unique([c.id for c in cases])
+    if any(0xD800 <= ord(ch) <= 0xDFFF for case in cases
+           for value in (case.expected, case.observed) for ch in value):
+        raise ValueError("Invalid comparison text")
     memo: dict[tuple[str, str], bool] = {}
     reused = 0
     findings = []
@@ -143,7 +146,6 @@ def review_resistance(cases: list[RegressionCase]) -> dict:
         findings.append({
             "case_id": case.id,
             "disposition": "declared_values_match" if memo[key] else "regression_candidate",
-            "case_sha256": _fingerprint(case.model_dump()),
         })
     return {
         "cases": findings,
@@ -178,7 +180,7 @@ def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...]) -> dict
     if proposal.budget_state != "available":
         reasons.append("do_not_assume_inference_budget")
     if mesh["suggested_slot"] is None:
-        reasons.append("no_confirmed_compatible_cloud_route")
+        reasons.append("no_compatible_cloud_advice")
     if proposal.effect not in {"local_read", "local_compute"}:
         reasons.append("separate_exact_action_review_required")
     if proposal.timing == "external_condition":
@@ -191,6 +193,10 @@ def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...]) -> dict
     return {
         "schema_version": 1,
         "proposal_sha256": _fingerprint(proposal.model_dump()),
+        "route_capabilities_sha256": _fingerprint([
+            {"slot": route.slot, "streaming": route.streaming, "modes": route.modes}
+            for route in routes
+        ]),
         "status": "review_only",
         "polyphase": {"lenses": list(PHASES[proposal.task]),
                       "independent_model_runs": False},
