@@ -1,6 +1,6 @@
 # Current-live NEXUS Studio public-source recovery candidate
 
-## Read-only Render metadata — 1 December 2026
+## Read-only Render metadata — 4 December 2026
 
 The owner-confirmed Render workspace \`My Workspace\` (\`tea-dabhioe10ojc73acbs8g\`) reported:
 
@@ -8,17 +8,17 @@ The owner-confirmed Render workspace \`My Workspace\` (\`tea-dabhioe10ojc73acbs8
 |---|---|
 | Static service | \`nexus-studio-merikation\`, \`srv-dbrjurc9v7es73cqe0v0\` |
 | Public origin | \`https://nexus-studio-merikation.onrender.com/\` |
-| **Live deploy** | \`dep-dc75f640916s73el2200\`, status \`live\` |
-| **Live source Git commit** | \`906f0530aa9ce5a9150265f9540e21bafd0920aa\` |
-| Render deployed time | 1 December 2026, finished 05:14:24 UTC |
+| **Live deploy** | \`dep-dc8kj26q1p3s738ddmcg\`, status \`live\` |
+| **Live source Git commit** | \`8a9780d2727b095da3c3662ccb284badd5d2c6d3\` |
+| Render deployed time | 3 December 2026, finished 10:51:11 UTC |
 | Branch and repo | \`main\`, \`maghsoodsaadatmerikation-sudo/nexus\` |
 | Build / publish | \`python3 scripts/build-studio-static.py --check\`, \`public/studio\` |
 | Studio AutoDeploy | **OFF**, as reported in the connected Render service settings |
-| Immediately preceding deploy | \`dep-dc75a6s9v7es73aefbd0\`, source \`c22fd9dda1e63dea09156cb8f0d1f63d6f2dd4f9\`, status \`deactivated\` |
+| Immediately preceding deploy | \`dep-dc80vh3m8hqs73dsc3h0\`, source \`9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f\`, status \`deactivated\` |
 
 The older snapshot \`8b5da6a192e6be68283282afcb2ac9b5d0fdcd91\`, deploy \`dep-dbvvvil9fdbs73c6qb80\`, was **already deactivated** when checked. It was used by the previous 13-file/nine-HTTPS-path fallback workflow and **must not** be described as a snapshot of the currently live Studio site.
 
-The independently observed Git \`main\` branch points to a different revision than the live Studio source; Studio AutoDeploy is disabled. The separate Render web service called \`nexus\` was also reported with **AutoDeploy OFF** on 1 December 2026; recheck both service settings before any production change.
+The independently observed Git \`main\` branch points to a different revision than the live Studio source; Studio AutoDeploy is disabled. The separate Render web service called \`nexus\` was also reported with **AutoDeploy OFF** on 4 December 2026; recheck both service settings before any production change.
 
 **Important separation of evidence:** the provider API attests deploy metadata at the time of the read-only query. The following GitHub workflow independently tests public HTTPS bytes. It does **not** re-query Render deploy metadata; a matching website does not prove the provider still reports the same deploy ID later. Both observations can become stale.
 
@@ -27,7 +27,7 @@ The independently observed Git \`main\` branch points to a different revision th
 The [Current-Live Complete Public Source Fallback workflow](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/workflows/studio-live-source-fallback.yml) checks out two revisions without persistent credentials:
 
 1. The exact candidate tool source (\`github.sha\`) containing the tested verification code.
-2. The independently observed live Render Git revision \`906f0530aa9ce5a9150265f9540e21bafd0920aa\` with exactly **18** reviewed \`public/studio/\` files.
+2. The independently observed live Render Git revision \`8a9780d2727b095da3c3662ccb284badd5d2c6d3\` with exactly **18** reviewed \`public/studio/\` files.
 
 It rejects any unlisted private file, symlink, missing module or over-limit asset and verifies that the old source's \`service-worker.js\` pins its own HTML hash. It then performs **18 real read-only GETs** at the fixed public HTTPS origin (the original 13 files, four bundled PDF module/license files and the pinned astronomy module). Strict MIME checks, redirects disabled, response byte bounds and PNG RGBA pixel equality prevent wrong-endpoint responses or reencoded icon containers from misleading the source match.
 
@@ -40,7 +40,7 @@ On successful completion GitHub Actions retains for 30 days:
 
 The archive does **not** include user conversations, encrypted vaults, saved drafts, private environment variables, provider API keys, real model weights, Render service state or Railway Stage D volumes. It does not perform a deploy, a rollback or a recovery of browser IndexedDB storage.
 
-The verifier and restore drill still accept the previously reviewed 17-file package and the 30 November 2026 18-file package under their original source and deploy IDs.
+The verifier and restore drill still accept the previously reviewed 17-file package and the previously allowlisted 18-file packages, including the immediately preceding 2 December deployment under their original source and deploy IDs.
 
 ## Disposable ZIP-to-browser restore drill (no Render mutation)
 
