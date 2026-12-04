@@ -22,6 +22,7 @@ import spiral_review
 import cognitive_coordination
 from cognitive_economy import CognitiveEconomyBudget
 from operational_tomography import OperationalTomography
+from adaptive_homeostasis import AdaptiveHomeostasis
 import cognitive_orchestrator
 from transport_bounds import read_bounded_body
 
@@ -77,6 +78,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.model_budget = studio_model.create_model_request_budget()
         app.state.cognitive_economy = CognitiveEconomyBudget.from_env()
         app.state.operational_tomography = OperationalTomography()
+        app.state.adaptive_homeostasis = AdaptiveHomeostasis.from_env()
         app.state.public_free_limiter = anyio.CapacityLimiter(1)
         app.state.public_free_budget = studio_model.PublicFreeRequestBudget()
         app.state.vision_quota = studio_vision.ProcessVisionQuota()
