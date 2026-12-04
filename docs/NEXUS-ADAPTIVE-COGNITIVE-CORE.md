@@ -1,4 +1,4 @@
-# NEXUS adaptive cognitive core — Tesla-inspired engineering, v3
+# NEXUS adaptive cognitive core — Tesla-inspired engineering, v4
 
 The analogy is architectural inspiration, not a physical theory of cognition.
 The core is integrated into the authenticated model gateway after consent and
@@ -53,3 +53,26 @@ consent, permissions and one-call contract remain unchanged. The fixed public
 free route does not use this adaptive feedback layer. The policy fingerprint
 changes, requiring normal configuration re-review. Offline tests verify the
 transport and deterministic classification, not actual model compliance.
+
+
+## Capability-aware metacognition v1
+
+The reviewed text gateway has no execution tools. The adaptive planner now
+prioritizes fixed capability guidance for selected explicit request prefixes
+in six languages: live lookup, external execution, and private retrieval.
+Only the first 320 characters are inspected for these prefixes. The guidance
+shares the existing 480-character ceiling with depth and task guidance.
+Ordinary requests do not receive a capability-specific disclaimer. Direct
+whole-turn feedback keeps its existing behavior. The original user messages
+and immutable policy remain intact. No user text is elevated into the
+policy suffix. No external actions, source verification, additional model
+calls, new permissions or persistence are introduced. Public free chat
+retains its fixed policy; normal configuration re-review is required.
+
+This is deterministic capability-aware prompt guidance, not a general
+semantic intent detector, factual verifier or output enforcement mechanism.
+Unmatched or ambiguous requests remain subject to the existing base policy.
+It cannot guarantee model compliance or detect all hallucinations. Synthetic
+fixtures check the selected prefixes, non-matches, bounds, and mocked
+single-call transport. No actual provider quality or production rollout
+is established by those tests.

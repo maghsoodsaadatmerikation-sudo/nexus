@@ -68,9 +68,30 @@ FEEDBACK_RULES = (
      "standard", "Develop a meaningfully different approach while preserving the original constraints; do not invent facts or completed actions."),
 )
 MAX_FEEDBACK_CHARS = 160
+# Prefixes of explicit requests, not a general intent classifier. The text
+# gateway has no tools; browsing and action completion cannot be claimed.
+CAPABILITY_RULES = (
+    ("live_lookup", (
+        "search the web", "browse the web", "look up the latest", "check live",
+        "جستجو در وب", "در اینترنت جستجو کن", "آخرین اخبار را پیدا کن",
+        "im web suchen", "busca en internet", "cherche sur internet", "ابحث في الإنترنت",
+    ), "Live lookup is unavailable in this text-only route. Do not claim a search or current verification; use supplied evidence or explain how to verify."),
+    ("external_action", (
+        "send the email", "send this email", "deploy the app", "deploy the project",
+        "publish the post", "publish this post", "book the flight", "ایمیل را بفرست",
+        "پروژه را مستقر کن", "پست را منتشر کن", "ایمیل رو بفرست",
+        "sende die e-mail", "envía el correo", "envoie le courriel", "أرسل البريد",
+    ), "External execution is unavailable in this text-only route. Provide a usable draft or precise next step; do not claim an action ran or succeeded."),
+    ("private_retrieval", (
+        "read my emails", "open my calendar", "check my inbox", "find my previous chat",
+        "ایمیل هایم را بخوان", "تقویم من را باز کن", "گفتگوی قبلی ام را پیدا کن",
+        "lies meine e-mails", "lee mis correos", "lis mes courriels", "اقرأ رسائلي",
+    ), "Private retrieval is unavailable in this text-only route. Use only supplied context; identify missing records without implying access or inventing details."),
+)
+MAX_CAPABILITY_CHARS = 320
 # Bind rule contents and bounds to the reviewed policy identity.
 RULESET_DIGEST = hashlib.sha256(json.dumps(
-    ("v3", RULES, DEPTH_RULES, FEEDBACK_RULES, MAX_FEEDBACK_CHARS, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES),
+    ("v4", RULES, DEPTH_RULES, FEEDBACK_RULES, CAPABILITY_RULES, MAX_FEEDBACK_CHARS, MAX_CAPABILITY_CHARS, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES),
     ensure_ascii=True, separators=(",", ":"),
 ).encode("ascii")).hexdigest()
 
@@ -81,6 +102,7 @@ class CognitivePlan:
     guidance: str
     depth: str = "standard"
     feedback: str | None = None
+    capability_limit: str | None = None
 
 
 def _normalized(text: str) -> str:
@@ -120,6 +142,17 @@ def _feedback(text: str, has_prior_answer: bool):
     return None
 
 
+def _capability_limit(text: str):
+    # Inspect the start only, without concatenating omitted text or scanning
+    # quoted examples later in a request. Match full prefix words.
+    value = _normalized(text[:MAX_CAPABILITY_CHARS])
+    for name, cues, instruction in CAPABILITY_RULES:
+        if any(re.match(re.escape(_normalized(cue)) + r"(?!\w)", value)
+               for cue in cues):
+            return name, instruction
+    return None
+
+
 def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitivePlan:
     """Rank explicit cues, select a bounded depth hint, never change the budget."""
     if type(text) is not str:
@@ -134,7 +167,10 @@ def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitiveP
     depth_hits = [(name, instruction) for name, cues, instruction in DEPTH_RULES
                   if _score(segments, cues)]
     depth = depth_hits[0][0] if len(depth_hits) == 1 else "standard"
-    guidance = [depth_hits[0][1]] if len(depth_hits) == 1 else []
+    capability = _capability_limit(text)
+    guidance = [capability[1]] if capability else []
+    if len(depth_hits) == 1 and len(" ".join((*guidance, depth_hits[0][1]))) <= MAX_GUIDANCE_CHARS:
+        guidance.append(depth_hits[0][1])
     ranked = [(_score(segments, cues), index, name, instruction)
               for index, (name, cues, instruction) in enumerate(RULES)]
     ranked.sort(key=lambda item: (-item[0], item[1]))
@@ -146,7 +182,8 @@ def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitiveP
         if len(candidate) <= MAX_GUIDANCE_CHARS:
             profiles.append(name)
             guidance.append(instruction)
-    return CognitivePlan(tuple(profiles), " ".join(guidance), depth)
+    return CognitivePlan(tuple(profiles), " ".join(guidance), depth,
+                         capability_limit=capability[0] if capability else None)
 
 
 def adapt_policy(policy: str, latest_user_text: str, *, has_prior_answer: bool = False) -> str:

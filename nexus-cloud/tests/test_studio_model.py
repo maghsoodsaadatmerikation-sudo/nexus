@@ -1168,3 +1168,34 @@ def test_public_free_feedback_keeps_fixed_policy(monkeypatch):
                                headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
         assert response.status_code == 200
     assert len(calls) == 1
+
+
+
+@pytest.mark.parametrize("prompt,expected", [
+    ("Search the web for PRIVATE_SENTINEL", "Live lookup is unavailable"),
+    ("Deploy the app PRIVATE_SENTINEL", "External execution is unavailable"),
+    ("Read my emails PRIVATE_SENTINEL", "Private retrieval is unavailable"),
+])
+def test_capability_awareness_preserves_one_call_and_no_tools(monkeypatch, prompt, expected):
+    calls = []
+
+    def provider(req):
+        payload = json.loads(req.content)
+        calls.append(payload)
+        system = payload["messages"][0]["content"]
+        assert system.startswith(model.POLICY + "\n")
+        assert expected in system
+        assert "PRIVATE_SENTINEL" not in system
+        assert payload["messages"][1:] == [{"role": "user", "content": prompt}]
+        assert payload["max_completion_tokens"] == 2048
+        assert "tools" not in payload
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": "Synthetic draft"}, "finish_reason": "stop"
+        }]})
+
+    with configured(monkeypatch, provider) as client:
+        response = client.post("/studio-api/respond", headers=AUTH,
+                               json={**BODY, "messages": [{"role": "user", "content": prompt}]})
+        assert response.status_code == 200
+        assert response.json()["authority"] == "none"
+    assert len(calls) == 1
