@@ -26,7 +26,7 @@ RULES = (
     ), "For hypothetical scenarios, label assumptions, compare plausible outcomes and identify what would falsify them. Do not claim a real-world simulation ran."),
     ("critique", (
         "self critique", "self-critique", "critique and revise", "خودنقدی",
-        "خود نقدی", "خودتو نقد کن", "selbstkritik", "autocrítica", "autocritique", "نقد ذاتي",
+        "خود نقدی", "خودتو نقد کن", "selbstkritik", "autocrítica", "autocritique", "نقد ذاتي", "ونقد ذاتي",
     ), "Check the draft against the explicit requirements, repair concrete defects once, and distinguish unverified claims from tested results."),
     ("analysis", (
         "compare options", "compare alternatives", "trade-offs", "tradeoffs",
