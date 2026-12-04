@@ -63,7 +63,25 @@ async function main() {
     assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
     assert.equal(sent().length, 0);
 
+    const firstRun = id('studio-public-first-run');
+    const firstRunCheck = id('studio-public-first-run-check');
+    await firstRun.waitFor({state:'visible'});
+    await page.waitForFunction(() => document.querySelector('#studio-public-first-run')?.textContent.includes('گفتگوی آنلاین فعال نیست'));
+    await draft.fill('پیش‌نویس هنگام بررسی اتصال');
+    const statusCheck = page.waitForResponse(gateway+'/studio-api/public/status');
+    await firstRunCheck.tap();
+    await statusCheck;
+    await page.waitForFunction(() => !document.querySelector('#studio-public-first-run-check').disabled);
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
+    assert.equal(sent().length, 0, 'disabled-route status checks never send the draft');
     configured = true;
+    const enabledCheck = page.waitForResponse(gateway+'/studio-api/public/status');
+    await firstRunCheck.tap();
+    await enabledCheck;
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public');
+    await firstRun.waitFor({state:'hidden'});
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
+    assert.equal(sent().length, 0, 'new configuration never sends the retained draft');
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public');
     assert.equal(sent().length, 0);

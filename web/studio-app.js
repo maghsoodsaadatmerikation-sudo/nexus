@@ -358,7 +358,7 @@ function finishAnswerProgress(notice=null,canOmitHistory=false){
 }
 const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
 const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
-let publicChatInfo=null,publicChatChecking=false;
+let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
 function usePublicChat(){
  return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
@@ -367,6 +367,7 @@ function usePublicChat(){
 async function checkPublicChat(){
  if(location.origin!==PUBLIC_CHAT_SITE||publicChatChecking)return;
  publicChatChecking=true;
+ refreshPublicChatFirstRun();
  try{
   const out=await boundedJson(await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
    mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(75000)
@@ -377,14 +378,41 @@ async function checkPublicChat(){
    typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
    Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
    out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
+  publicChatObservation=config?'configured':out.configured===false&&out.authority==='none'&&out.remaining_process_attempts===0?'disabled':'invalid';
   if(config){
    if(publicChatInfo?.configuration_id!==out.configuration_id&&publicChatInfo&&usePublicChat())stop({refresh:false});
    publicChatInfo=out;
   }else if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }catch{
+  publicChatObservation='unreachable';
   if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }finally{publicChatChecking=false;controls()}
 }
+// A first-run status is visible without opening advanced model settings.
+const publicFirstRun=el('div',''),publicFirstRunText=el('p',''),publicFirstRunCheck=el('button','');
+publicFirstRun.id='studio-public-first-run';publicFirstRun.hidden=true;
+publicFirstRunText.className='help';publicFirstRunText.setAttribute('role','status');
+publicFirstRunCheck.type='button';publicFirstRunCheck.className='secondary';
+publicFirstRunCheck.id='studio-public-first-run-check';
+publicFirstRun.append(publicFirstRunText,publicFirstRunCheck);
+recoverAnswer.after(publicFirstRun);
+publicFirstRunCheck.onclick=()=>{if(!publicChatChecking&&!busy)void checkPublicChat()};
+function refreshPublicChatFirstRun(){
+ const official=location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
+  !$('gateway-token').value.trim()&&$('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
+ publicFirstRun.hidden=!official||publicChatObservation==='configured';
+ publicFirstRunCheck.disabled=busy||publicChatChecking;
+ publicFirstRunCheck.textContent=NexusLocales.label(language,'Check online chat','بررسی گفتگوی آنلاین');
+ publicFirstRunText.textContent=publicChatChecking?NexusLocales.label(language,
+  'Checking online chat… No message is sent.','در حال بررسی گفتگوی آنلاین… هیچ پیامی ارسال نمی‌شود.'):
+  publicChatObservation==='disabled'?NexusLocales.label(language,
+   'Online AI chat is not enabled. The local guide is not generative AI.',
+   'گفتگوی آنلاین فعال نیست. راهنمای محلی هوش مصنوعی مولد نیست.'):
+   NexusLocales.label(language,'Online AI chat is not confirmed. You can check again without sending your message.',
+   'گفتگوی آنلاین هنوز تأیید نشده است. می‌توانی بدون ارسال پیام دوباره بررسی کنی.');
+}
+document.addEventListener('nexus-studio-state',refreshPublicChatFirstRun);
+document.addEventListener('nexus-studio-language',refreshPublicChatFirstRun);
 const publicChatNotice=el('p','');
 publicChatNotice.className='help';publicChatNotice.hidden=true;publicChatNotice.id='studio-public-chat-review-note';
 $('request-context').before(publicChatNotice);
