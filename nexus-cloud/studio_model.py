@@ -26,6 +26,7 @@ import httpx
 from transport_bounds import read_bounded_body
 from durable_model_budget import DurableModelRequestBudget, UnavailableModelRequestBudget
 from cognitive_resonance import RULESET_DIGEST, adapt_policy
+from cognitive_coordination import POLYPHASE_GUIDANCE
 
 MAX_INPUT = 96000
 MAX_OUTPUT = 128000
@@ -222,6 +223,7 @@ POLICY = (
     "decisions. You have no tools and cannot execute external actions."
 )
 # The immutable adaptive-rule fingerprint is included in policy review identity.
+POLICY += "\n" + POLYPHASE_GUIDANCE
 POLICY += "\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
 
 class Message(BaseModel):

@@ -19,6 +19,8 @@ import studio_model
 import studio_vision
 import studio_workflow
 import spiral_review
+import cognitive_coordination
+import cognitive_orchestrator
 from transport_bounds import read_bounded_body
 
 
@@ -100,6 +102,8 @@ studio_vision.register(app)
 studio_connections.register(app)
 studio_workflow.register(app)
 spiral_review.register(app)
+cognitive_coordination.register(app)
+cognitive_orchestrator.register(app)
 if studio_origin := os.getenv("NEXUS_STUDIO_ORIGIN", "").strip():
     app.add_middleware(CORSMiddleware, allow_origins=[studio_origin],
                        allow_methods=["GET", "POST"],
