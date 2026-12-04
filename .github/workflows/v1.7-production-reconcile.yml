@@ -13,6 +13,7 @@ permissions:
 jobs:
   reconcile-production-runtime:
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
     env:
       TARGET_SHA: 3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959
       EXPECTED_SOURCE_TREE_SHA256: d66021fc1e8c276df2c673d26b05f2de58ef4c81589261cb41aefa1ad047f1c7
@@ -40,12 +41,30 @@ jobs:
         run: |
           set -euo pipefail
           response="${RUNNER_TEMP}/production-runtime-identity.json"
-          code="$(curl --retry 5 --retry-all-errors --retry-delay 2 -sS -o "$response" -w '%{http_code}' "$PRODUCTION_URL/v1/runtime-identity")"
-          test "$code" = "200"
-          test "$(jq -r '.schema' "$response")" = "nexus.runtime-identity.v1"
-          test "$(jq -r '.authority' "$response")" = "non_authoritative_build_metadata"
-          observed="$(jq -r '.source_tree_sha256' "$response")"
-          test "$observed" = "$EXPECTED_SOURCE_TREE_SHA256"
+          block() {
+            printf '::error::PRODUCTION_RECONCILIATION_BLOCKED %s\n' "$1"
+            exit 1
+          }
+          # Bounded read-only GET. Never follow redirects or print response bodies.
+          if ! code="$(curl --proto '=https' --connect-timeout 8 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 65 --max-filesize 16384 --silent -o "$response" -w '%{http_code}' "$PRODUCTION_URL/v1/runtime-identity")"; then
+            block TRANSPORT_OR_RESPONSE_LIMIT
+          fi
+          if [[ "$code" != "200" ]]; then
+            if [[ "$code" =~ ^[1-5][0-9]{2}$ ]]; then
+              block "HTTP_$code"
+            fi
+            block INVALID_HTTP_STATUS
+          fi
+          if ! jq -e 'type == "object" and .schema == "nexus.runtime-identity.v1"' "$response" >/dev/null 2>&1; then
+            block INVALID_RUNTIME_SCHEMA
+          fi
+          if ! jq -e '.authority == "non_authoritative_build_metadata"' "$response" >/dev/null 2>&1; then
+            block INVALID_AUTHORITY
+          fi
+          if ! observed="$(jq -er '.source_tree_sha256 | select(type == "string" and test("^[0-9a-f]{64}$"))' "$response" 2>/dev/null)"; then
+            block INVALID_RUNTIME_DIGEST
+          fi
+          [[ "$observed" == "$EXPECTED_SOURCE_TREE_SHA256" ]] || block SOURCE_DIGEST_MISMATCH
           jq -n \
             --arg status "PASS" \
             --arg target_sha "$TARGET_SHA" \
@@ -71,7 +90,7 @@ jobs:
               expected_source_tree_sha256: $expected_source_tree_sha256,
               observed_runtime_source_tree_sha256: $observed_runtime_source_tree_sha256,
               digest_match: true,
-              claim_boundary: "observed production runtime identity matches independently computed source-tree identity; metadata is non-authoritative"
+              claim_boundary: "observed production runtime identity matches independently computed source-tree identity; metadata is non-authoritative; provider deployment ID and durable mount are historical pins, not independently rechecked"
             }' | tee v1.7-production-runtime-evidence.json
           sha256sum v1.7-production-runtime-evidence.json | tee v1.7-production-runtime-evidence.sha256
           echo "V1.7 PRODUCTION RECONCILIATION: PASS"
