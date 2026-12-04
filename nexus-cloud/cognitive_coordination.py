@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 import hashlib
 import json
+import time
 from typing import Annotated, Literal
 
 from fastapi import HTTPException, Request
@@ -63,6 +64,8 @@ class RegressionCase(Strict):
 class CoordinationRequest(Strict):
     task: Literal["routine", "analysis", "creative", "complex"]
     timing: Literal["now", "staged", "external_condition"]
+    not_before_epoch: int | None = Field(default=None, ge=0, le=4102444800)
+    deadline_epoch: int | None = Field(default=None, ge=0, le=4102444800)
     effect: Literal["local_read", "local_compute", "network_read",
                     "external_write", "destructive", "spending", "human_review", "unknown"]
     claims: list[Identifier] = Field(default_factory=list, max_length=12)
@@ -160,8 +163,31 @@ def review_resistance(cases: list[RegressionCase]) -> dict:
     }
 
 
-def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...]) -> dict:
+def review_temporal(proposal: CoordinationRequest, now_epoch: int) -> dict:
+    """Classify a declared UTC time window; never schedule a task or observe a trigger."""
+    if type(now_epoch) is not int or not 0 <= now_epoch <= 4102444800:
+        raise ValueError("Invalid clock")
+    start, deadline = proposal.not_before_epoch, proposal.deadline_epoch
+    if start is not None and deadline is not None and start > deadline:
+        raise ValueError("Invalid time window")
+    if deadline is not None and now_epoch > deadline:
+        state = "deadline_elapsed"
+    elif start is not None and now_epoch < start:
+        state = "not_before_pending"
+    elif proposal.timing == "external_condition":
+        state = "external_condition_unverified"
+    elif proposal.timing == "staged":
+        state = "review_step_dependencies"
+    else:
+        state = "review_current_request"
+    return {"review": state, "evaluated_at_epoch": now_epoch,
+            "scheduled": False, "trigger_verified": False}
+
+
+def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...], *,
+               now_epoch: int) -> dict:
     """Advisory coordination only, even when supplied metadata is favorable."""
+    temporal = review_temporal(proposal, now_epoch)
     evidence = review_interference(proposal.claims, proposal.evidence)
     resistance = review_resistance(proposal.regression_cases)
     mesh = recommend(routes, Needs(
@@ -185,11 +211,8 @@ def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...]) -> dict
         reasons.append("separate_exact_action_review_required")
     if proposal.timing == "external_condition":
         reasons.append("external_condition_not_observed")
-    temporal = {
-        "now": "review_current_request",
-        "staged": "review_step_dependencies",
-        "external_condition": "review_trigger_before_scheduling",
-    }[proposal.timing]
+    if temporal["review"] in {"deadline_elapsed", "not_before_pending"}:
+        reasons.append(temporal["review"])
     return {
         "schema_version": 1,
         "proposal_sha256": _fingerprint(proposal.model_dump()),
@@ -203,7 +226,7 @@ def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...]) -> dict
         "interference": evidence,
         "resistance": resistance,
         "mesh": mesh,
-        "temporal": {"review": temporal, "scheduled": False, "trigger_verified": False},
+        "temporal": temporal,
         "silence": {"review_reasons": reasons, "additional_inference_authorized": False},
         "selective_signal": {"effect": proposal.effect, "separate_review_required": True,
                              "execution_authorized": False},
@@ -236,7 +259,7 @@ def register(app):
                 modes=("standard", "thinking", "non-thinking")
                 if config.adapter == "deepseek" else ("standard",),
             ) for slot, config in catalog.items())
-            result = coordinate(proposal, routes)
+            result = coordinate(proposal, routes, now_epoch=int(time.time()))
         except (ValidationError, ValueError):
             raise HTTPException(422, "Invalid coordination proposal", headers=NO_STORE) from None
         return JSONResponse(result, headers=NO_STORE)
