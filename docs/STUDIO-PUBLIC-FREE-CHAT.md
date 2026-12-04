@@ -111,6 +111,15 @@ or exposes a key. A restart repeats the opt-in check; set the flag back to
 a free-tier non-management key with both credit limits numerically zero.
 It does not verify BYOK configuration, remaining free requests, account-wide
 billing controls, actual model responses, or permission to activate public chat.
-Other fixed statuses identify missing/invalid configuration, rejected keys,
-unverified zero limits or unavailable/invalid metadata. No secret values,
-provider response body or exception text should be included in the diagnostic.
+Startup diagnostics distinguish local configuration blockers, in this order:
+- `DEDICATED_KEY_MISSING`: set the dedicated secret in the operator environment.
+- `DEDICATED_KEY_REUSES_OPERATOR_KEY`: use a separate credential, never an operator key.
+- `DEDICATED_MODEL_ID_MISSING`: specify an explicit supported free model ID.
+- `DEDICATED_MODEL_ID_INVALID`: correct the bounded vendor/model:free identifier.
+
+These statuses make no outbound request and do not authorize activation. The
+private CLI retains its existing general unconfigured status for compatibility.
+Other fixed statuses identify rejected keys, unverified zero limits or
+unavailable/invalid metadata. No secret values, model ID, provider response body
+or exception text should be included in the startup diagnostic. This does not
+establish actual provider readiness or change the public HTTP response.
