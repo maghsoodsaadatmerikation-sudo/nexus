@@ -253,13 +253,17 @@ function earlierUserIntent(omitted,query){
 // Reviewed memory remains opt-in. Exclude ambiguous explicit declarations
 // rather than guessing which is newer or silently rewriting stored notes.
 function safeProjectMemory(notes){
- const groups=new Map(),plain=[],invalid=[];
+ const groups=new Map(),plain=[],invalid=[],plainSeen=new Set();
+ let plainDuplicates=0;
  for(const [index,note] of notes.entries()){
   const fact=/^\[(fact|preference)\] ([\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,79}) = ([^\r\n]+)$/u.exec(note);
   const project=/^\[project (goal|decision|next|blocked|done) ([a-zA-Z0-9][a-zA-Z0-9-]{0,39})\] ([^\r\n]+)$/.exec(note);
   if(!fact&&!project){
    if(/^\[(?:fact|preference|project)(?:\s|\]|$)/i.test(note))invalid.push(index);
-   else plain.push({index,note});
+   // Only exact duplicates of free-form notes are compressed. Preserve
+   // whitespace, case, punctuation, and distinct Unicode spellings.
+   else if(plainSeen.has(note))plainDuplicates++;
+   else {plainSeen.add(note);plain.push({index,note})}
    continue;
   }
   const m=fact||project,value=m[3].normalize('NFC').trim();
@@ -271,7 +275,7 @@ function safeProjectMemory(notes){
   if(!variants.has(signature))variants.set(signature,[]);
   variants.get(signature).push({index,note});
  }
- let conflicts=0,duplicates=0;
+ let conflicts=0,duplicates=plainDuplicates;
  const selected=[...plain];
  for(const variants of groups.values()){
   if(variants.size>1){conflicts+=[...variants.values()].reduce((n,rows)=>n+rows.length,0);continue}
