@@ -1111,3 +1111,60 @@ def test_adaptive_guidance_uses_one_reviewed_gateway_call(monkeypatch):
         assert response.status_code == 200
         assert response.json()["authority"] == "none"
     assert len(seen) == 1
+
+
+
+def test_direct_feedback_is_one_call_and_preserves_reviewed_context(monkeypatch):
+    history = [
+        {"role": "user", "content": "Explain the synthetic example."},
+        {"role": "assistant", "content": "A long synthetic answer. PRIVATE_PREVIOUS"},
+        {"role": "user", "content": "خیلی طولانی بود"},
+    ]
+    seen = []
+
+    def provider(req):
+        payload = json.loads(req.content)
+        seen.append(payload)
+        system = payload["messages"][0]["content"]
+        assert system.startswith(model.POLICY + "\n")
+        assert "more concisely" in system
+        assert "PRIVATE_PREVIOUS" not in system
+        assert payload["messages"][1:] == history
+        assert payload["max_completion_tokens"] == 2048
+        assert "tools" not in payload
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": "Short synthetic answer"}, "finish_reason": "stop"
+        }]})
+
+    with configured(monkeypatch, provider) as client:
+        response = client.post("/studio-api/respond",
+                               json={**BODY, "messages": history}, headers=AUTH)
+        assert response.status_code == 200
+        assert response.json()["authority"] == "none"
+    assert len(seen) == 1
+
+
+def test_public_free_feedback_keeps_fixed_policy(monkeypatch):
+    enable_public_free(monkeypatch)
+    calls = []
+
+    def provider(req):
+        payload = json.loads(req.content)
+        calls.append(payload)
+        assert payload["messages"][0]["content"] == model.POLICY
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": "Synthetic answer"}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        body["messages"] = [
+            {"role": "user", "content": "Explain the synthetic example"},
+            {"role": "assistant", "content": "Synthetic prior answer"},
+            {"role": "user", "content": "too long"},
+        ]
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200
+    assert len(calls) == 1
