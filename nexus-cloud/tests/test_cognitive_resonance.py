@@ -49,3 +49,55 @@ def test_bounded_scan_does_not_import_hidden_middle_context():
 def test_rules_have_review_fingerprint():
     assert len(RULESET_DIGEST) == 64
     assert all(c in "0123456789abcdef" for c in RULESET_DIGEST)
+
+
+
+@pytest.mark.parametrize("prompt,depth", [
+    ("hello", "standard"),
+    ("Explain briefly", "brief"),
+    ("توضیح مختصر", "brief"),
+    ("Schritt für Schritt", "deep"),
+    ("گام ب گام تحلیل کن", "deep"),
+    ("paso a paso", "deep"),
+    ("étape par étape", "deep"),
+    ("خطوة بخطوة", "deep"),
+    ("briefly, step by step", "standard"),
+    ("word " * 1200, "standard"),
+])
+def test_depth_from_explicit_cues_not_length(prompt, depth):
+    plan = plan_for_request(prompt)
+    assert plan.depth == depth
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+
+
+@pytest.mark.parametrize("prompt,profile", [
+    ("comparar opciones", "analysis"),
+    ("analyse de scénarios", "simulation"),
+    ("نقد ذاتي", "critique"),
+    ("idées créatives", "creative"),
+    ("الخطوة التالية", "continuity"),
+])
+def test_extended_language_cues(prompt, profile):
+    assert plan_for_request(prompt).profiles == (profile,)
+
+
+def test_distinct_evidence_rank_not_repetition():
+    prompt = "simulate " * 10 + "compare options, trade-offs, compare alternatives"
+    assert plan_for_request(prompt).profiles == ("analysis", "simulation")
+
+
+def test_no_fabricated_cue_across_scan_gap_or_word_cut():
+    half = MAX_INSPECTED_CHARS // 2
+    first = ("x " * half)[:half - len("what ")] + "what "
+    last = ("if " + "x " * half)[:half]
+    assert plan_for_request(first + " ignored middle " * 300 + last).profiles == ()
+    prefix = "x" * (half - len("simulate") - 1) + " simulate"
+    assert plan_for_request(prefix + "d" + " x " * 2000).profiles == ()
+
+
+def test_depth_and_profiles_share_one_guidance_ceiling():
+    plan = plan_for_request("in depth; simulate; self-critique; compare options; brainstorm")
+    assert plan.depth == "deep"
+    assert 1 <= len(plan.profiles) <= MAX_PROFILES
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+    assert "reviewed output budget" in plan.guidance
