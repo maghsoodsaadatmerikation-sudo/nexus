@@ -239,6 +239,17 @@ def coordinate(proposal: CoordinationRequest, routes: tuple[Route, ...], *,
     }
 
 
+def configured_routes() -> tuple[Route, ...]:
+    """One server-owned snapshot; no provider request or secret in result."""
+    from studio_model import read_model_catalog
+    catalog = read_model_catalog()
+    return tuple(Route(
+        slot=slot, streaming=config.streaming,
+        modes=("standard", "thinking", "non-thinking")
+        if config.adapter == "deepseek" else ("standard",),
+    ) for slot, config in catalog.items())
+
+
 def register(app):
     @app.post("/studio/api/cognitive/coordinate")
     async def cognitive_coordinate(request: Request):
@@ -252,14 +263,7 @@ def register(app):
             proposal = CoordinationRequest.model_validate_json(body)
             # Server configuration, never a caller-declared route catalog.
             # Import lazily to avoid a cycle with the shared chat policy.
-            from studio_model import read_model_catalog
-            catalog = read_model_catalog()
-            routes = tuple(Route(
-                slot=slot, streaming=config.streaming,
-                modes=("standard", "thinking", "non-thinking")
-                if config.adapter == "deepseek" else ("standard",),
-            ) for slot, config in catalog.items())
-            result = coordinate(proposal, routes, now_epoch=int(time.time()))
+            result = coordinate(proposal, configured_routes(), now_epoch=int(time.time()))
         except (ValidationError, ValueError):
             raise HTTPException(422, "Invalid coordination proposal", headers=NO_STORE) from None
         return JSONResponse(result, headers=NO_STORE)
