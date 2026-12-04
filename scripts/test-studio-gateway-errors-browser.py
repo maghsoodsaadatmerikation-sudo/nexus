@@ -93,6 +93,30 @@ window.addEventListener('load',async()=>{
    [504,'Gateway/provider error'],[404,'Gateway rejected the request']
   ];
   const recover=$('studio-answer-recover');
+  // Explicit offline signal must stop before any remote inference attempt.
+  const onlineDescriptor=Object.getOwnPropertyDescriptor(navigator,'onLine');
+  const setOnline=value=>Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>value});
+  try{
+   setOnline(false);
+   fill('message',draft);$('prepare').click();
+   const offlineCalls=calls;
+   $('send-model').click();
+   assert(calls===offlineCalls&&snapshot()===before&&$('message').value===draft,
+    'offline-preflight-keeps-draft-without-provider-attempt');
+   assert($('request-review').hidden&&!recover.hidden&&!NexusStudioUI.uiStatus().answering&&
+    $('status').textContent.includes('This message was not sent'),
+    'offline-preflight-explains-no-dispatch-and-offers-recovery');
+   setOnline(true);window.dispatchEvent(new Event('online'));
+   await new Promise(r=>setTimeout(r,60));
+   assert(calls===offlineCalls&&$('request-review').hidden,'reconnection-never-automatically-replays');
+   recover.click();
+   assert(calls===offlineCalls&&!$('request-review').hidden&&
+    JSON.parse($('request-context').textContent).messages.at(-1).content===draft,
+    'offline-recovery-prepares-fresh-review-only');
+  }finally{
+   if(onlineDescriptor)Object.defineProperty(navigator,'onLine',onlineDescriptor);
+   else delete navigator.onLine;
+  }
   for(const [status,phrase] of statuses){
    mode='http';code=status;await attempt();
    assert($('status').textContent.includes(phrase),'http-'+status+'-shows-actionable-status');
