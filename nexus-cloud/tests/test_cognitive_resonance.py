@@ -146,3 +146,57 @@ def test_feedback_does_not_replace_base_policy_or_persist():
     assert "more concisely" in first
     assert adapt_policy(policy, "hello", has_prior_answer=True) == policy
     assert adapt_policy(policy, "too long") == policy
+
+
+
+@pytest.mark.parametrize("prompt,limit", [
+    ("Search the web for a fictional report", "live_lookup"),
+    ("در اینترنت جستجو کن", "live_lookup"),
+    ("busca en internet", "live_lookup"),
+    ("cherche sur internet", "live_lookup"),
+    ("ابحث في الإنترنت", "live_lookup"),
+    ("Send the email to the fictional recipient", "external_action"),
+    ("پروژه را مستقر کن", "external_action"),
+    ("sende die e-mail", "external_action"),
+    ("Read my emails", "private_retrieval"),
+    ("تقویم من را باز کن", "private_retrieval"),
+    ("lis mes courriels", "private_retrieval"),
+])
+def test_capability_aware_guidance(prompt, limit):
+    plan = plan_for_request(prompt)
+    assert plan.capability_limit == limit
+    assert "unavailable in this text-only route" in plan.guidance
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+
+
+@pytest.mark.parametrize("prompt", [
+    'Translate "search the web"',
+    '"send the email"',
+    "Do not search the web",
+    "search the webpage",
+    "Explain how to deploy the app",
+    "Write an email",
+    "Hello",
+])
+def test_no_capability_hint_for_unmatched_request(prompt):
+    assert plan_for_request(prompt).capability_limit is None
+
+
+def test_capability_guidance_is_bounded_and_keeps_original_policy():
+    prompt = "Search the web. In depth; simulate; self-critique; PRIVATE_SENTINEL"
+    plan = plan_for_request(prompt)
+    assert plan.capability_limit == "live_lookup"
+    assert plan.depth == "deep"
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+    assert len(plan.profiles) <= MAX_PROFILES
+    result = adapt_policy("immutable policy", prompt)
+    assert result.startswith("immutable policy\n")
+    assert "PRIVATE_SENTINEL" not in result
+    assert "Do not claim a search" in result
+    assert adapt_policy("immutable policy", "Hello") == "immutable policy"
+
+
+def test_whole_turn_feedback_remains_local():
+    plan = plan_for_request("too long", has_prior_answer=True)
+    assert plan.feedback == "brevity"
+    assert plan.capability_limit is None
