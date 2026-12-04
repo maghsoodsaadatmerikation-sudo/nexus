@@ -1,5 +1,6 @@
 """Synthetic synchronization tests; no live observations or provider calls."""
 import json
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -157,7 +158,7 @@ def test_authenticated_existing_endpoint_includes_snapshot(monkeypatch):
     token = "test-token-" + "x" * 40
     monkeypatch.setenv("NEXUS_STUDIO_TOKEN", token)
     monkeypatch.setattr(engine, "configured_routes", lambda: (Route("primary"),))
-    monkeypatch.setattr(engine.time, "time", lambda: NOW)
+    monkeypatch.setattr(engine, "time", SimpleNamespace(time=lambda: NOW))
     body = request_body()
     with TestClient(main.app) as client:
         url = "/studio/api/cognitive/orchestrate"
