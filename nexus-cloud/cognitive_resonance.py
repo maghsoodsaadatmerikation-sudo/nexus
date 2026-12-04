@@ -14,6 +14,8 @@ import unicodedata
 MAX_INSPECTED_CHARS = 4096
 MAX_GUIDANCE_CHARS = 480
 MAX_PROFILES = 2
+LAYERED_GUIDANCE = "Check premises and material conflicts before synthesizing the conclusion."
+LAYERED_PROFILES = ("simulation", "critique", "analysis", "creative")
 
 # Explicit request cues only. Rule order breaks tied evidence scores.
 # No user text is ever copied into the system-policy suffix.
@@ -91,7 +93,7 @@ CAPABILITY_RULES = (
 MAX_CAPABILITY_CHARS = 320
 # Bind rule contents and bounds to the reviewed policy identity.
 RULESET_DIGEST = hashlib.sha256(json.dumps(
-    ("v4", RULES, DEPTH_RULES, FEEDBACK_RULES, CAPABILITY_RULES, MAX_FEEDBACK_CHARS, MAX_CAPABILITY_CHARS, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES),
+    ("v5", RULES, DEPTH_RULES, FEEDBACK_RULES, CAPABILITY_RULES, MAX_FEEDBACK_CHARS, MAX_CAPABILITY_CHARS, MAX_INSPECTED_CHARS, MAX_GUIDANCE_CHARS, MAX_PROFILES, LAYERED_GUIDANCE, LAYERED_PROFILES),
     ensure_ascii=True, separators=(",", ":"),
 ).encode("ascii")).hexdigest()
 
@@ -103,6 +105,7 @@ class CognitivePlan:
     depth: str = "standard"
     feedback: str | None = None
     capability_limit: str | None = None
+    depth_basis: str = "default"
 
 
 def _normalized(text: str) -> str:
@@ -162,11 +165,13 @@ def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitiveP
     feedback = _feedback(text, has_prior_answer)
     if feedback is not None:
         name, depth, instruction = feedback
-        return CognitivePlan((), instruction, depth, name)
+        return CognitivePlan((), instruction, depth, name, depth_basis="explicit_feedback")
     segments = _segments(text)
     depth_hits = [(name, instruction) for name, cues, instruction in DEPTH_RULES
                   if _score(segments, cues)]
     depth = depth_hits[0][0] if len(depth_hits) == 1 else "standard"
+    depth_basis = ("explicit" if len(depth_hits) == 1 else
+                   "conflicting_explicit" if depth_hits else "default")
     capability = _capability_limit(text)
     guidance = [capability[1]] if capability else []
     if len(depth_hits) == 1 and len(" ".join((*guidance, depth_hits[0][1]))) <= MAX_GUIDANCE_CHARS:
@@ -182,8 +187,19 @@ def plan_for_request(text: str, *, has_prior_answer: bool = False) -> CognitiveP
         if len(candidate) <= MAX_GUIDANCE_CHARS:
             profiles.append(name)
             guidance.append(instruction)
+    # A combination of distinct selected reasoning lenses can justify a
+    # small layered-review hint, but never override explicit depth, feedback
+    # or a capability boundary. Mere message length and continuity do not
+    # imply complexity. If the hint cannot fit, keep the original guidance.
+    if (not depth_hits and not capability
+            and sum(p in LAYERED_PROFILES for p in profiles) >= 2
+            and len(" ".join((*guidance, LAYERED_GUIDANCE))) <= MAX_GUIDANCE_CHARS):
+        guidance.append(LAYERED_GUIDANCE)
+        depth = "deep"
+        depth_basis = "layered_selected_cues"
     return CognitivePlan(tuple(profiles), " ".join(guidance), depth,
-                         capability_limit=capability[0] if capability else None)
+                         capability_limit=capability[0] if capability else None,
+                         depth_basis=depth_basis)
 
 
 def adapt_policy(policy: str, latest_user_text: str, *, has_prior_answer: bool = False) -> str:
