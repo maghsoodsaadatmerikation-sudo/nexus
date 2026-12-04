@@ -136,6 +136,8 @@ def orchestrate(proposal: OrchestrationRequest, routes: tuple[Route, ...], *,
         "automatic_learning": False,
         "additional_inference_authorized": False,
     }
+    if integrity is not None:
+        network["active_components"].append("integrity")
     giza = review_giza(
         coordination=coordination, shared_plan=shared_plan, simulation=simulation,
         revisions=revisions, experience=experience, execution=execution,
