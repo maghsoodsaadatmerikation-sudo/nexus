@@ -80,6 +80,18 @@ ok('repeated material preserves distinct sources and leaves room for differing e
   assert.equal(file.text.split('\n')[x.line-1],x.text??passages[x.same_text_as_passage-1].text);
  }
 });
+ok('numeric evidence crosses Persian, Arabic and Latin digit forms without changing its value or quotation',()=>{
+ for(const [query,amount,other] of [['20','۲۰','۱۰'],['٢٠','20','10'],['۲۰','٢٠','١٠'],['۷','7','17']]){
+  const q=S.append(S.thread('amount'),'user',query,'human',null);
+  const quote='مبلغ نهایی '+amount+' واحد';
+  const file={id:S.uid(),name:'مبالغ.txt',text:'مبلغ قبلی '+other+' واحد\n'+quote};
+  const ctx=S.context(p,q,{attachments:[file]});
+  assert.equal(ctx.attachments_supplied.length,1);
+  assert.equal(ctx.attachments_supplied[0].line,2);
+  assert(ctx.messages[0].content.includes(quote));
+  assert.equal(ctx.messages.at(-1).content,query);
+ }
+});
 ok('opening excerpts are labeled separately from lexical matches',()=>{
  const q=S.append(S.thread('find'),'user','orchard','human',null);
  const ctx=S.context(p,q,{attachments:files});

@@ -1312,8 +1312,12 @@ function append(t,role,body,origin,parent=t.head,attachedFiles=[],modelReceipt=u
  const p=project('validation');p.threads=[updated];state({schema:SCHEMA,projects:[p]});return updated;
 }
 function normalized(s){return String(s).normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'')}
-function words(s){const base=normalized(s).match(/[\p{L}\p{M}\p{N}]+/gu)||[];const out=[...base];for(const token of base)for(const run of token.matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu)){const chars=[...run[0]];out.push(...chars);for(let i=1;i<chars.length;i++)out.push(chars[i-1]+chars[i])}return out}
-function terms(s){return [...new Set(words(s).filter(w=>(w.length>=2||/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w))&&w.length<=80))].slice(0,40)}
+function words(s){
+ // Fold digit glyphs for lexical matching only. Keep source text and offsets verbatim.
+ const digits='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
+ const searchable=normalized(s).replace(/[۰-۹٠-٩]/g,digit=>String(digits.indexOf(digit)%10));
+ const base=searchable.match(/[\p{L}\p{M}\p{N}]+/gu)||[];const out=[...base];for(const token of base)for(const run of token.matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu)){const chars=[...run[0]];out.push(...chars);for(let i=1;i<chars.length;i++)out.push(chars[i-1]+chars[i])}return out}
+function terms(s){return [...new Set(words(s).filter(w=>(w.length>=2||/^[0-9]$/.test(w)||/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w))&&w.length<=80))].slice(0,40)}
 function retrieve(p,query,{coverAttachments=false}={}){
  const wanted=terms(query),candidates=[],df=new Map(wanted.map(w=>[w,0]));
  let scanned=0,totalLength=0,truncated=false;
