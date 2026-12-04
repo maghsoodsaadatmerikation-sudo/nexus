@@ -276,6 +276,25 @@ window.addEventListener('load',async()=>{
   workflow.querySelector(':scope > button').click();
   assert(workflow.hidden&&$('message').value==='/plan\n/research study\n/data',
    'discard-workflow-keeps-unsent-chat-text');
+  // Synthetic controller events test binding without making a network request.
+  fill('message','/plan\n/research expected topic\n/write');
+  chatSend.click();
+  const boundWorkflow=$('studio-chat-workflow');
+  boundWorkflow.querySelector('li button').click();
+  fill('research-query','different topic');
+  const lifecycle=(runId,phase)=>document.dispatchEvent(new CustomEvent('nexus-studio-local-tool-lifecycle',
+   {detail:{tool:'research',runId,phase}}));
+  lifecycle(10001,'started');lifecycle(10001,'succeeded');
+  assert(boundWorkflow.textContent.includes('Tool input does not match')&&
+   !boundWorkflow.textContent.includes('Local UI reported success'),'different-research-input-does-not-credit-planned-step');
+  fill('research-query','expected topic');
+  lifecycle(10002,'started');lifecycle(10002,'succeeded');
+  assert(boundWorkflow.textContent.includes('Local UI reported success')&&
+   !boundWorkflow.textContent.includes('Tool input does not match'),'matching-input-can-credit-tab-local-observation');
+  chatSend.click();
+  assert(boundWorkflow.textContent.includes('Local UI reported success'),'resubmitting-identical-plan-preserves-progress');
+  fill('message','/plan\n/research expected topic\n/write changed');
+  assert(boundWorkflow.hidden,'changed-plan-invalidates-tool-observation');
   // A reviewed /plan observes an actual local worker lifecycle without
   // mistaking opening a tool or a human checkmark for verified execution.
   fill('message','/plan\n/code\n/write');
