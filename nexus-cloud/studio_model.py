@@ -675,6 +675,8 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
     limiter = request.app.state.model_limiter
     # Tests and embedded callers can use a minimal request state.
     tomography = getattr(request.app.state, "operational_tomography", None)
+    homeostasis = getattr(request.app.state, "adaptive_homeostasis", None)
+    slot = (receipt or {}).get("model_slot")
     route = "private_stream"
     try:
         limiter.acquire_nowait()
@@ -696,6 +698,8 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
         if upstream.status_code in {429, 503, 529}:
             # Do not expose provider bodies or automatically replay the prompt.
             outcome = "provider_capacity"
+            if homeostasis is not None and slot in MODEL_SLOTS:
+                homeostasis.observe_capacity(slot)
             yield stream_frame("error", reason="provider_unavailable")
             return
         if upstream.status_code != 200:
@@ -853,8 +857,9 @@ def register(app):
     @app.get("/studio-api/operator-tomography")
     async def operator_tomography(request: Request):
         operator_auth(request)
-        return JSONResponse(request.app.state.operational_tomography.snapshot(),
-                            headers={"Cache-Control": "no-store"})
+        snapshot = request.app.state.operational_tomography.snapshot()
+        snapshot["adaptive_homeostasis"] = request.app.state.adaptive_homeostasis.snapshot()
+        return JSONResponse(snapshot, headers={"Cache-Control": "no-store"})
 
     async def handle_response(request: Request, stream: bool, *, public_free: bool = False):
         authorization_values = request.headers.getlist("authorization")
@@ -942,6 +947,16 @@ def register(app):
             payload = provider_payload(c.model_id, messages, stream=stream,
                                        max_output_tokens=data.max_output_tokens,
                                        mode=data.mode, adapter_name=c.adapter)
+            # Cooldown is checked after reviewed configuration and context,
+            # before reserving an attempt or sending any provider request.
+            # Already-admitted requests are not cancelled or replayed.
+            homeostasis = request.app.state.adaptive_homeostasis
+            cooldown_slot = "public" if public_free else c.slot
+            delay = homeostasis.retry_after(cooldown_slot)
+            if delay:
+                tomography.reject(route, "cooldown")
+                raise HTTPException(503, "Selected model provider is temporarily unavailable",
+                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
             # The per-process attempt is charged only after authentication,
             # request bounds, explicit consent and configuration review pass.
             # Never refund a charged attempt: an interrupted call can still
@@ -980,6 +995,7 @@ def register(app):
                 ) as upstream:
                     if upstream.status_code in {429, 503, 529}:
                         outcome = "provider_capacity"
+                        homeostasis.observe_capacity(cooldown_slot)
                         # Provider capacity/quota is distinct from the local 429
                         # budget. Never replay the prompt or select another model.
                         retry_values = upstream.headers.get_list("retry-after")
