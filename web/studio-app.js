@@ -27,6 +27,7 @@ Object.assign(EN,{
  gatewayUpstreamFailure:'Gateway/provider error (408/500/502/504). Check usage before retrying.',
  gatewayRejected:'Gateway rejected the request. Check its status.',
  gatewayNetwork:'Gateway connection failed. Check your connection and usage.',
+ gatewayOffline:'Your browser reports no network connection. This message was not sent. Your draft is still here; reconnect and review before retrying.',
  gatewayTimeout:'Model request timed out. Check usage before retrying.',
  gatewayMalformedReply:'Incomplete or invalid model reply. Check gateway health.'
 });
@@ -41,6 +42,7 @@ Object.assign(FA,{
  gatewayUpstreamFailure:'خطای درگاه یا مدل (408/500/502/504). مصرف را بررسی کن.',
  gatewayRejected:'درگاه درخواست را نپذیرفت. وضعیت درگاه را بررسی کن.',
  gatewayNetwork:'اتصال درگاه برقرار نشد. اتصال و مصرف را بررسی کن.',
+ gatewayOffline:'مرورگر قطع اتصال شبکه را گزارش می‌دهد. پیام ارسال نشده و پیش‌نویس محفوظ است؛ پس از اتصال، دوباره بازبینی کن.',
  gatewayTimeout:'مهلت پاسخ تمام شد. پیش از تلاش دوباره، مصرف را بررسی کن.',
  gatewayMalformedReply:'پاسخ مدل ناقص یا نامعتبر است. وضعیت درگاه را بررسی کن.'
 });
@@ -287,7 +289,7 @@ recoverAnswer.hidden=true;
 const transcript=$('studio-transcript');
 transcript.after(inlineNotice,recoverAnswer);
 const reconnectReasons=['gatewayUnauthorized','gatewayConfigurationChanged','routeMismatch'];
-const retryReasons=['cancelled','gatewayNetwork','gatewayTimeout','gatewayUnavailable',
+const retryReasons=['cancelled','gatewayOffline','gatewayNetwork','gatewayTimeout','gatewayUnavailable','streamFailed',
  'gatewayUpstreamFailure','gatewayMalformedReply','publicChatRecovered'];
 recoverAnswer.onclick=async()=>{
  if(!answerNotice||recoverAnswer.hidden||busy||attachmentLoading)return;
@@ -1026,6 +1028,15 @@ $('message').addEventListener('input',()=>{answerNotice=null;refreshAnswerNotice
 for(const id of ['message','gateway','gateway-token','use-memory','use-sources','use-related-chats','use-astrology','astro-historical','sky-tone','study-mode'])$(id).addEventListener('input',stop);
 $('send-model').onclick=async()=>{
  if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
+ // A browser-offline signal is only a local hint, not a provider health check.
+ // Do not block on-device inference or loopback gateways. Never queue/resend.
+ if(navigator.onLine===false&&pending.destination!=='device'&&
+    (pending.destination==='public'||!['127.0.0.1','[::1]','localhost'].includes(new URL(gateway()).hostname))){
+  const request=pending;
+  directChatGrant=null;
+  answerNotice={reason:'gatewayOffline',regenerate:request.regenerate,canOmitHistory:false};
+  clearModelReview();controls();status('gatewayOffline');return;
+ }
  // A reviewed gateway attempt can consume local budget even on failure;
  // invalidate the previous snapshot before any possible provider request.
  if(pending.destination==='gateway')modelReadiness=null;
