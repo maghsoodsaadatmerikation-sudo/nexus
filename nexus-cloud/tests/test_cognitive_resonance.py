@@ -88,11 +88,12 @@ def test_distinct_evidence_rank_not_repetition():
 
 def test_no_fabricated_cue_across_scan_gap_or_word_cut():
     half = MAX_INSPECTED_CHARS // 2
-    first = ("x " * half)[:half - len("what ")] + "what "
+    first = " " * (half - len("what ")) + "what "
     last = ("if " + "x " * half)[:half]
     assert plan_for_request(first + " ignored middle " * 300 + last).profiles == ()
     prefix = "x" * (half - len("simulate") - 1) + " simulate"
     assert plan_for_request(prefix + "d" + " x " * 2000).profiles == ()
+    assert plan_for_request(prefix + "_suffix" + " x " * 2000).profiles == ()
 
 
 def test_depth_and_profiles_share_one_guidance_ceiling():
