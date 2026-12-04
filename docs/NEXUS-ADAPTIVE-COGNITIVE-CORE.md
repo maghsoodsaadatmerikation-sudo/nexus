@@ -1,4 +1,4 @@
-# NEXUS adaptive cognitive core — Tesla-inspired engineering, v2
+# NEXUS adaptive cognitive core — Tesla-inspired engineering, v3
 
 The analogy is architectural inspiration, not a physical theory of cognition.
 The core is integrated into the authenticated model gateway after consent and
@@ -30,3 +30,26 @@ uv run --project nexus-cloud --frozen pytest nexus-cloud/tests/test_cognitive_re
 These tests verify deterministic behavior and mock transport, not real provider
 quality, actual cost savings or global readiness. Production activation and
 independent model-quality comparisons remain separate gates.
+
+
+## Cognitive plasticity v1
+
+The authenticated gateway recognizes selected whole-turn direct corrections
+only after a supplied user/assistant exchange. Six fixed response adjustment
+categories cover brevity, depth, specificity, accuracy, directness and
+creativity. Matching is deliberately narrow (up to 160 characters, normalized
+whole utterance, optional trailing sentence punctuation), with selected English,
+Persian, German, Spanish, French and Arabic cues. Quotes, mixed instructions
+and unrelated prose do not trigger this dedicated rule. General resonance
+matching continues unchanged for other requests.
+
+The adjustment affects only the next reviewed request. The prior answer and
+all user messages remain intact and untrusted; their text is not copied into
+the policy suffix. No feedback is stored, inferred from other conversations
+or treated as verified evidence. The supplied previous message roles indicate
+context only, not authenticated authorship. This is not semantic learning or
+a guarantee of better answers. Existing output cap, provider, credentials,
+consent, permissions and one-call contract remain unchanged. The fixed public
+free route does not use this adaptive feedback layer. The policy fingerprint
+changes, requiring normal configuration re-review. Offline tests verify the
+transport and deterministic classification, not actual model compliance.

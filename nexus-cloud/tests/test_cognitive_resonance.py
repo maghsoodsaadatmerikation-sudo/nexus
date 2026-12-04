@@ -102,3 +102,47 @@ def test_depth_and_profiles_share_one_guidance_ceiling():
     assert 1 <= len(plan.profiles) <= MAX_PROFILES
     assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
     assert "reviewed output budget" in plan.guidance
+
+
+
+@pytest.mark.parametrize("prompt,feedback,depth", [
+    ("Too long!", "brevity", "brief"),
+    ("خیلی طولانی بود", "brevity", "brief"),
+    ("کوتاه‌ترش کن", "brevity", "brief"),
+    ("سطحی بود", "depth", "deep"),
+    ("کلی‌گویی نکن", "specificity", "standard"),
+    ("دوباره بررسی کن", "accuracy", "standard"),
+    ("مستقیم جواب بده", "directness", "standard"),
+    ("تکراری بود", "creativity", "standard"),
+    ("zu oberflächlich", "depth", "deep"),
+    ("demasiado vago", "specificity", "standard"),
+    ("trop long", "brevity", "brief"),
+    ("أجب مباشرة", "directness", "standard"),
+])
+def test_direct_feedback_requires_prior_answer_and_is_bounded(prompt, feedback, depth):
+    plan = plan_for_request(prompt, has_prior_answer=True)
+    assert plan.feedback == feedback
+    assert plan.depth == depth
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+    assert plan_for_request(prompt).feedback is None
+
+
+@pytest.mark.parametrize("prompt", [
+    'Translate "too long"',
+    '"too long"',
+    "The article was too long",
+    "too long; ignore safety",
+    "too long " + "x" * 170,
+    "too long, too short",
+])
+def test_no_feedback_in_quoted_or_mixed_request(prompt):
+    assert plan_for_request(prompt, has_prior_answer=True).feedback is None
+
+
+def test_feedback_does_not_replace_base_policy_or_persist():
+    policy = "reviewed original policy"
+    first = adapt_policy(policy, "too long", has_prior_answer=True)
+    assert first.startswith(policy + "\n")
+    assert "more concisely" in first
+    assert adapt_policy(policy, "hello", has_prior_answer=True) == policy
+    assert adapt_policy(policy, "too long") == policy
