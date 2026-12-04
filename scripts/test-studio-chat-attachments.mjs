@@ -63,6 +63,29 @@ ok('partial scan is disclosed only when passages remain',()=>{
   assert.equal(ctx.messages[0].content.includes('passage limit'),lines>12000);
  }
 });
+ok('repeated material preserves distinct sources and leaves room for differing evidence',()=>{
+ const q=S.append(S.thread('compare'),'user','بودجه','human',null);
+ const common='بودجه';
+ const files=['بودجه ۱۰ واحد','بودجه ۲۰ واحد'].map(tail=>({
+  id:S.uid(),name:'گزارش.txt',text:[common,common,common,common,common,tail].join('\n')
+ }));
+ const ctx=S.context(p,q,{attachments:files});
+ const passages=ctx.messages[0].content.split('\n').filter(line=>line.startsWith('{"source_id"')).map(line=>JSON.parse(line));
+ assert.deepEqual(passages.map(x=>x.text).filter(Boolean).sort(),[common,'بودجه ۱۰ واحد','بودجه ۲۰ واحد'].sort());
+ assert.equal(passages[1].same_text_as_passage,passages[0].passage);
+ assert.deepEqual(passages.slice(0,2).map(x=>x.attachment),[1,2]);
+ for(const x of passages){
+  const file=files[x.attachment-1];
+  assert.equal(file.id,x.source_id);
+  assert.equal(file.text.split('\n')[x.line-1],x.text??passages[x.same_text_as_passage-1].text);
+ }
+});
+ok('opening excerpts are labeled separately from lexical matches',()=>{
+ const q=S.append(S.thread('find'),'user','orchard','human',null);
+ const ctx=S.context(p,q,{attachments:files});
+ assert(ctx.messages[0].content.includes('"selection":"query_match"'));
+ assert(ctx.messages[0].content.includes('"selection":"opening_excerpt"'));
+});
 ok('automatic project source search is still opt-in',()=>{
  p.sources=[{id:S.uid(),name:'SENSITIVE-PRIVATE-RESOURCE.txt',text:'Secrets inside a project file.'}];
  assert(!JSON.stringify(S.context(p,t,{attachments:files})).includes('SENSITIVE-PRIVATE-RESOURCE'));
