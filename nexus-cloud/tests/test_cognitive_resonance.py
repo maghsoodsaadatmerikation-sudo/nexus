@@ -200,3 +200,52 @@ def test_whole_turn_feedback_remains_local():
     plan = plan_for_request("too long", has_prior_answer=True)
     assert plan.feedback == "brevity"
     assert plan.capability_limit is None
+
+
+@pytest.mark.parametrize("prompt", [
+    "Simulate and self-critique",
+    "شبیه‌سازی کن و خودتو نقد کن",
+    "Simulieren und Selbstkritik",
+    "Análisis de escenarios y autocrítica",
+    "Analyse de scénarios et autocritique",
+    "تحليل السيناريوهات ونقد ذاتي",
+])
+def test_giza_layered_guidance_for_two_distinct_selected_lenses(prompt):
+    from cognitive_resonance import LAYERED_GUIDANCE
+    plan = plan_for_request(prompt)
+    assert plan.depth == "deep"
+    assert plan.depth_basis == "layered_selected_cues"
+    assert set(plan.profiles) == {"simulation", "critique"}
+    assert LAYERED_GUIDANCE in plan.guidance
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+
+
+@pytest.mark.parametrize("prompt,depth,basis", [
+    ("Hello", "standard", "default"),
+    ("simulate " * 20, "standard", "default"),
+    ("simulate; گام بعد", "standard", "default"),
+    ("briefly; simulate; self-critique", "brief", "explicit"),
+    ("in depth; simulate; self-critique", "deep", "explicit"),
+    ("briefly; in depth; simulate; self-critique", "standard", "conflicting_explicit"),
+    ("search the web; simulate; self-critique", "standard", "default"),
+    ("word " * 1200, "standard", "default"),
+])
+def test_giza_layering_respects_explicit_depth_and_capability_boundaries(prompt, depth, basis):
+    from cognitive_resonance import LAYERED_GUIDANCE
+    plan = plan_for_request(prompt)
+    assert plan.depth == depth
+    assert plan.depth_basis == basis
+    assert LAYERED_GUIDANCE not in plan.guidance
+
+
+def test_giza_feedback_and_guidance_budget_preserved():
+    from cognitive_resonance import LAYERED_GUIDANCE
+    feedback = plan_for_request("too long", has_prior_answer=True)
+    assert feedback.depth_basis == "explicit_feedback"
+    assert feedback.depth == "brief"
+    assert LAYERED_GUIDANCE not in feedback.guidance
+    plan = plan_for_request("simulate; self-critique; PRIVATE_SENTINEL")
+    assert len(plan.guidance) <= MAX_GUIDANCE_CHARS
+    assert len(plan.profiles) <= MAX_PROFILES
+    assert "PRIVATE_SENTINEL" not in plan.guidance
+    assert adapt_policy("immutable policy", "Hello") == "immutable policy"
