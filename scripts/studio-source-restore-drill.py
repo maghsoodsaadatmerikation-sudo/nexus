@@ -17,7 +17,7 @@ import stat
 import sys
 import zipfile
 
-from studio_public_assets import PRE_COMPOSER_FILES as FILES, asset_limit, check_snapshot_tree
+from studio_public_assets import FILES, asset_limit, check_snapshot_tree
 
 HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location(
