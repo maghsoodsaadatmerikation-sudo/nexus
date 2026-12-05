@@ -153,7 +153,7 @@ async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> 
             status = {
                 402: "SAMPLE_CREDIT_OR_LIMIT_REJECTED",
                 404: "SAMPLE_MODEL_OR_ROUTE_NOT_FOUND",
-                429: "SAMPLE_PROVIDER_RATE_LIMITED",
+                429: "SAMPLE_HTTP_429_UNCLASSIFIED",
                 503: "SAMPLE_PROVIDER_UNAVAILABLE",
                 529: "SAMPLE_PROVIDER_UNAVAILABLE",
             }.get(code, "SAMPLE_REJECTED")
