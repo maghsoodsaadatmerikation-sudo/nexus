@@ -476,7 +476,8 @@ function refresh(){
  if(!state)return;
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
  const availability=window.NexusStudioUI.modelAvailability();
- if(!chosenMode&&!temporaryModel&&availability.configured)select.value='model';
+ const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
+ if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  directRevoke.hidden=!direct;
  directRevoke.textContent=words('Turn off direct chat','لغو ارسال مستقیم گفتگو');

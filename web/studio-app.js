@@ -400,11 +400,15 @@ publicFirstRunCheck.onclick=()=>{if(!publicChatChecking&&!busy)void checkPublicC
 function refreshPublicChatFirstRun(){
  const official=location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
   !$('gateway-token').value.trim()&&$('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
- publicFirstRun.hidden=!official||publicChatObservation==='configured';
+ const configured=publicChatObservation==='configured';
+ publicFirstRun.hidden=!official||(configured&&publicChatInfo.remaining_process_attempts>0);
  publicFirstRunCheck.disabled=busy||publicChatChecking;
  publicFirstRunCheck.textContent=NexusLocales.label(language,'Check online chat','بررسی گفتگوی آنلاین');
  publicFirstRunText.textContent=publicChatChecking?NexusLocales.label(language,
   'Checking online chat… No message is sent.','در حال بررسی گفتگوی آنلاین… هیچ پیامی ارسال نمی‌شود.'):
+  configured?NexusLocales.label(language,
+   'Online chat has no requests remaining. You can check again later.',
+   'سهمیهٔ گفتگوی آنلاین تمام شده است. می‌توانی بعداً دوباره بررسی کنی.'):
   publicChatObservation==='disabled'?NexusLocales.label(language,
    'Online AI chat is not enabled. The local guide is not generative AI.',
    'گفتگوی آنلاین فعال نیست. راهنمای محلی هوش مصنوعی مولد نیست.'):
@@ -1386,7 +1390,8 @@ function appendVisionResult({prompt,answer,selection}){
 }
 function modelAvailability(){
  // Configuration is not a provider liveness or billing attestation.
- if(usePublicChat())return {kind:'public',checked:true,configured:true,
+ if(usePublicChat())return {kind:'public',checked:['configured','disabled'].includes(publicChatObservation),
+  configured:publicChatObservation==='configured',
   model:publicChatInfo.model,remainingRequests:publicChatInfo.remaining_process_attempts};
  if($('model-engine')?.value==='device'){
   const info=window.NexusDevice?.info();
