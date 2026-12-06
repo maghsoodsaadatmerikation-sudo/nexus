@@ -36,3 +36,9 @@ Do not create a second manifest, generic loader, dynamic import mechanism, or ne
 ## Acceptance
 
 LIM-2 is accepted at the ownership/dependency-manifest level. Broader runtime performance and duplicate-behavior claims remain **unverified** and require separate evidence. No production service, deployment, secret, authority, user data, or recovery volume was modified.
+
+## LIM-1 follow-up (2026-12-06)
+
+The strict read-only source-digest forensics step completed successfully in PR verification after the script was changed to exit non-zero when the observed digest matches neither audited Git ref. This proves the observed digest matches one of the two audited references; the exact matching reference remains pending retrieval of the job output. No production mutation was performed.
+
+The broader PR verification job is still running. This step-level success is not a full-suite pass and is not a deployment authorization.
