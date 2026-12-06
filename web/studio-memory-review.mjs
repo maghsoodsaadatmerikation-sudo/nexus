@@ -5,7 +5,7 @@ export function reviewMemory(notes, query, {enabled=false, isolated=false, limit
  if(!Array.isArray(notes)||notes.length>30||typeof query!=='string'||query.length>24000)throw Error('invalid-memory-input');
  for(const note of notes)if(typeof note!=='string'||!note.trim()||note.length>500)throw Error('invalid-note');
  const key=s=>s.normalize('NFC').trim();
- const terms=s=>new Set((s.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670]/g,'').match(/[\p{L}\p{M}\p{N}]+/gu)||[]).filter(w=>w.length>=2&&w.length<=80).slice(0,120));
+ const terms=s=>new Set((s.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').match(/[\p{L}\p{M}\p{N}]+/gu)||[]).filter(w=>w.length>=2&&w.length<=80).slice(0,120));
  const wanted=terms(query),seen=new Map(),duplicates=[],matches=[];
  for(let index=0;index<notes.length;index++){
   const k=key(notes[index]);
@@ -28,9 +28,9 @@ export function reviewMemoryConflicts(notes,{enabled=false,isolated=false}={}){
  for(let index=0;index<notes.length;index++){
   const note=notes[index];
   if(typeof note!=='string'||!note.trim()||note.length>500)throw Error('invalid-note');
-  const parts=/^\[fact\] ([\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,79}) = ([^\r\n]+)$/u.exec(note);
+  const parts=/^\[fact\] ([\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d _.-]{0,79}) = ([^\r\n]+)$/u.exec(note);
   if(!parts)continue;
-  const key=parts[1].normalize('NFC').trim(),value=parts[2].normalize('NFC').trim();
+  const key=parts[1].normalize('NFC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').trim(),value=parts[2].normalize('NFC').trim();
   if(!value)continue;
   if(!groups.has(key))groups.set(key,new Map());
   const values=groups.get(key);
@@ -47,14 +47,14 @@ export function rankMemoryContext(notes,query,{enabled=false,isolated=false,limi
  if(typeof enabled!=='boolean'||typeof isolated!=='boolean'||!Number.isInteger(limit)||limit<1||limit>10)throw Error('invalid-options');
  if(isolated||!enabled)return {status:isolated?'isolated':'off',matches:[]};
  if(!Array.isArray(notes)||notes.length>30||typeof query!=='string'||query.length>24000)throw Error('invalid-memory-input');
- const tokens=s=>(s.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670]/g,'').match(/[\p{L}\p{M}\p{N}]+/gu)||[]).filter(w=>w.length>=2&&w.length<=80).slice(0,120);
+ const tokens=s=>(s.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').match(/[\p{L}\p{M}\p{N}]+/gu)||[]).filter(w=>w.length>=2&&w.length<=80).slice(0,120);
  if(!Array.isArray(aliases)||aliases.length>20)throw Error('invalid-aliases');
  const mapped=new Map();
  for(let i=0;i<aliases.length;i++){
   const group=aliases[i];
   if(!Array.isArray(group)||group.length<2||group.length>6)throw Error('invalid-alias-group');
   for(const word of group){
-   if(typeof word!=='string'||word.length>80||tokens(word).length!==1||tokens(word)[0]!==word.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670]/g,'').trim())throw Error('invalid-alias-token');
+   if(typeof word!=='string'||word.length>80||tokens(word).length!==1||tokens(word)[0]!==word.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').trim())throw Error('invalid-alias-token');
    const token=tokens(word)[0];
    if(mapped.has(token))throw Error('ambiguous-alias');
    mapped.set(token,i);
