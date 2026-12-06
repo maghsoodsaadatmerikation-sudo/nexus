@@ -1185,7 +1185,7 @@ def test_multilingual_adaptive_request_understanding_keeps_single_reviewed_route
         payload = json.loads(req.content)
         calls.append(payload)
         system = payload["messages"][0]["content"]
-        assert system.startswith(model.POLICY + "\\n")
+        assert system.startswith(model.POLICY + "\n")
         assert expected in system
         assert payload["messages"][1:] == [{"role": "user", "content": prompt}]
         assert "tools" not in payload
