@@ -80,7 +80,7 @@ jobs:
             exit 1
           }
           printf '%s  %s\n' \
-            'b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091' \
+            'e10cbe4e351b341db6e18c36ce764495931c45dd9d8b8466e22ef7e0c13a21a3' \
             docs/keys/stage-d-recovery-public-cert.pem | sha256sum --check --status
           python3 -m py_compile \
             scripts/capture-railway-volume-readonly.py \
