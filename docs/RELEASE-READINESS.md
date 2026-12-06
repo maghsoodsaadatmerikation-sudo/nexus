@@ -68,6 +68,21 @@ Chromium acceptance is not a physical Android accessibility, installation, audio
 
 The v2.5.0 seal certifies its stated transport-authentication boundary only. Later single-host and provider-deployment work must pass its own exact-commit readiness, persistence/recovery, runtime identity and rollback evidence. Do not use the historical v2.5.0 seal as blanket certification of current Stage D deployment.
 
+### Live Railway Stage D observation — 2026-12-07 (read-only)
+
+A fresh read-only inspection of the connected Railway project confirms that Stage D is a separate, older deployment track and is **not promoted by the green GitHub CI checks above**.
+
+- Exact project: `NEXUS Stage D`; production environment ID `56c4bc45-0e62-4aa9-832f-884bb1aa620c`. The similarly named `nexus-stage-d` project has no services and must not be selected by name alone.
+- Main service: `nexus-stage-d` (`0032fc74-2c52-475d-b9df-9dca59237d93`), public domain `nexus-stage-d-production.up.railway.app`, port 3000, persistent volume mounted at `/data`.
+- Its current deployment is `32cdcb2b-c03c-4a6f-b028-27a9977717ce`, status `SLEEPING`, built from `9abbc067aad3ebbb0956432cf6682d2ea70e2824`. The release-readiness PR base is `669fea000732e2e33e94776b085d08c462eefaa1`; therefore the live Stage D service is not on that current base, much less the documentation PR head. `sleepApplication=true` is configured, so the sleeping state must not be described as always-on availability.
+- Railway reports zero failed/crashed deployments and zero active warnings/criticals in the inspected 168-hour window. Public HTTP logs from 2026-12-04 through 2026-12-06 include successful `GET /v1/runtime-identity` responses (200), successful `GET /` responses (200), and protected workspace preflight responses (401). These are useful runtime observations, but the log record does not independently distinguish missing-token from wrong-token tests, nor does it prove the full twelve-phase Stage D evidence protocol.
+- The live deployment metadata reports `canRollback=true` and `canRedeploy=true`. No rollback or redeploy was performed; this is provider-reported capability, not a rehearsed operator procedure.
+- An uncommitted, non-destructive Railway patch (`5439a0d6-3921-4746-8545-29313d3d7437`) remains staged. It changes the healthcheck path from `/` to `/readyz`; the recorded `sleepApplication` value remains `true`. The live service configuration still has `/` as its healthcheck path. The new `/readyz` path has not been verified by the observed HTTP logs. Do not commit this patch merely because it exists.
+- The main service's latest deployment is sleeping, not failed. Several auxiliary services are offline or sleeping; the `stage-d-operator` service has a successful deployment but its current environment status must not be conflated with the main gateway's status.
+- The owner-side independent encrypted backup, recovery-key possession, real replacement-survival, destructive-absence and restore rehearsal remain separate evidence requirements. Synthetic CI tests and the committed historical evidence pack do not substitute for those live owner/provider observations.
+
+**Decision:** keep Stage D promotion on HOLD. The immediate technical next step is a read-only, exact-commit reconciliation of the live Railway service against the Stage D cutover gate, including the pending healthcheck patch and the required owner-held recovery evidence. No Railway changes, deployment, restart, rollback or volume mutation were made during this inspection.
+
 ## 5. Reproducible Studio build contract
 
 The reviewed source defines this build chain:
