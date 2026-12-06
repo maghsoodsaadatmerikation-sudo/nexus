@@ -28,7 +28,7 @@ export function reviewMemoryConflicts(notes,{enabled=false,isolated=false}={}){
  for(let index=0;index<notes.length;index++){
   const note=notes[index];
   if(typeof note!=='string'||!note.trim()||note.length>500)throw Error('invalid-note');
-  const parts=/^\[fact\] ([\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,79}) = ([^\r\n]+)$/u.exec(note);
+  const parts=/^\[fact\] ([\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d _.-]{0,79}) = ([^\r\n]+)$/u.exec(note);
   if(!parts)continue;
   const key=parts[1].normalize('NFC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').trim(),value=parts[2].normalize('NFC').trim();
   if(!value)continue;
