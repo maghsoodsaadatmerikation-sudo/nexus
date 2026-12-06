@@ -94,3 +94,26 @@ Until then, S1–S4 remain design targets, not implementation authorization.
 The most tempting but incorrect shortcut would be to force every NEXUS surface into one application, one provider or one universal router. That would make the diagram look smaller while increasing coupling and obscuring consent, cost, data and authority boundaries.
 
 The correct first reduction is user-facing: one clear front door with contextual access. Internal consolidation must follow measured duplication, not aesthetic preference.
+
+## 8. Source-level structure inspected
+
+A bounded source inspection confirms that the large Studio HTML is a generated distribution artifact, not the only editable source:
+
+- `web/studio.html` is approximately 669 KB.
+- `scripts/build-studio.py` composes the distribution from `web/studio-shell.html`, theme and reviewed module sources.
+- `scripts/studio_module_graph.py` is explicitly the single source of truth for the ordered Studio JavaScript module list and validates providers, dependencies, markers and load order. It currently enumerates 28 module entries.
+- The generated bundle must therefore not be edited or split manually. Any change must originate in the reviewed source modules and use the existing deterministic build.
+
+The inspected `web/studio-focus-ui.js` contains a second, newer NEXUS Zen layer. Its source comment says the conversation is home on every screen; it creates a compact top bar, a conversation drawer, and an **Advanced workspace** escape hatch. This is newer than the Phase 42 documentation's statement that desktop defaults to the full layout. The current source and its tests are the authority; the older documentation should be reconciled before changing desktop navigation.
+
+The inspected `nexus-cloud/main.py` is a transport adapter that registers separate Studio/model, vision, connections, workflow, spiral-review and cognitive-coordination/orchestration modules. It also keeps the Rust gateway as a separate non-authoritative upstream. The imports alone do not prove redundant logic. Consolidating these modules without call-graph and contract analysis would be unsafe.
+
+**S0 result:** useful source boundaries are already present (generated Studio build graph, distinct adapter modules, explicit UI focus layer). The most immediate simplicity defect evidenced by this inspection is documentation drift between the Phase 42 description and the newer Zen source, not a proven need for a new router or a module rewrite.
+
+## 9. Remaining S0 work
+
+A complete code-level inventory still needs to trace all model send paths, provider selection and credential flow; inspect the route registration and capability handlers; map duplicated configuration and state; and match each proposed simplification to its existing tests. No runtime refactor is justified until that map is complete.
+
+## 10. Self-critique update
+
+The generated 669 KB artifact looks like a monolith when viewed alone, but treating it as the source would produce a false diagnosis. The existing module manifest already addresses that complexity. The Zen layer also means that a proposed "make desktop chat-first" change could duplicate an implementation already present. The next change should correct evidence and documentation drift before touching the interaction model.
