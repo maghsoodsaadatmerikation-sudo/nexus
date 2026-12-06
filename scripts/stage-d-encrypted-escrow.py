@@ -19,7 +19,7 @@ from private_subprocess_env import child_env
 
 REPO = Path(__file__).resolve().parent.parent
 CERT = REPO / "docs/keys/stage-d-recovery-public-cert.pem"
-CERT_SHA256 = "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091"
+CERT_SHA256 = "e10cbe4e351b341db6e18c36ce764495931c45dd9d8b8466e22ef7e0c13a21a3"
 EVIDENCE = ("nexus-private-data-snapshot.json", "intake-report.json", "capture-receipt.json")
 MAX_EVIDENCE = 64 * 1024 * 1024 + 64 * 1024
 EXPECTED_RECEIPT_KEYS = {
