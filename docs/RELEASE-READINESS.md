@@ -44,6 +44,12 @@ The latest recorded NEXUS Private Free Chat Probe run (ID 47576125074, candidate
 
 **Interpretation:** CI setup passed; live model acceptance failed. This is a provider availability/rate-limit result, not evidence that the application code or dependency installation failed. Do not claim that free generative chat is working until a new authorized probe returns a real response and its cost/usage assertions pass. Do not repeatedly retry a rate-limited provider or expose provider credentials in logs.
 
+### Public Studio observation recorded — 2026-12-06
+
+The read-only `NEXUS Studio Static Source Release Candidate` workflow (run `47700788501`) completed successfully for the PR merge-tree SHA `27a3e2b45d55951fbc0a42c837b2b8be2754eeeb`, which combines the current `main` base `669fea000732e2e33e94776b085d08c462eefaa1` and documentation-only candidate head `812fd9be5d0257572f0c76d04bbbe15c5af1e16f`. It built and verified the source-bound ZIP, passed disposable real-Chromium/offline checks, and observed all 19 reviewed public HTTPS assets as `SOURCE_MATCH_ONLY` (19/19). The resulting decision was `HOLD_PROVIDER_RECOVERY_AND_OWNER_EVIDENCE`, with `ready_to_promote=false`, `authority=none`, and no deployment attempted. The retained artifact is `nexus-studio-static-review-candidate` (artifact ID `16009073037`, SHA-256 `c2cbf2df02fe097a92c640280fa6d5e75907647ff2b96a2fe2e6583fb08c13bf`).
+
+Live Render independently reports the current public deploy `dep-dc9s1pp7lnhs739jq91g` as `live`, sourced from base commit `669fea000732e2e33e94776b085d08c462eefaa1`. Since the PR change is documentation-only and the 19 public assets match the candidate merge tree, this is source-content parity evidence—not evidence that the documentation commit itself was deployed, nor proof that a rollback artifact is currently restorable. The preceding deploy `dep-dc9bp0mtlv9c73ennq4g` is listed as `deactivated`; the connected inspection did not establish that Render can restore it. Keep rollback readiness and owner approval as explicit blockers.
+
 ### P0 — Public Studio source promotion is unverified
 
 The Studio static Render service has AutoDeploy disabled. Merging source does not publish it. The exact candidate must be built, independently compared against all 19 reviewed public HTTPS assets, and accepted by the public Chromium/offline workflow. The existing public deployment is pinned to `669fea000732e2e33e94776b085d08c462eefaa1`; it is not presumed to contain any later candidate.
