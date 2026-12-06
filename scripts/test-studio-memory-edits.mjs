@@ -111,3 +111,8 @@ assert.deepEqual(reviewPreference(faNotes,'[preference] موسیقی = پیان�
 assert.deepEqual(reviewPreference([...faNotes,'[preference] موسیقی = گیتار'],'[preference] موسیقی = سنتور',faOptions),{status:'ambiguous',indices:[0,1]});
 assert.deepEqual(faNotes,['[preference] موسيقي = پیانو']);
 assert.equal(reviewPreference(faNotes,'[preference] موسیقی = سنتور',{...faOptions,isolated:true}).status,'isolated');
+
+const joinerPreference=['[preference] برنامهریزی = پیانو'];
+assert.deepEqual(reviewPreference(joinerPreference,'[preference] برنامه‌ریزی = پیانو',faOptions),{status:'unchanged',index:0});
+assert.deepEqual(reviewPreference(joinerPreference,'[preference] برنامه‌ریزی = سنتور',faOptions),{status:'review-replacement',operation:{kind:'replace',index:0,value:'[preference] برنامه‌ریزی = سنتور'}});
+assert.deepEqual(joinerPreference,['[preference] برنامهریزی = پیانو']);
