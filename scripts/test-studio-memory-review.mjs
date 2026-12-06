@@ -83,3 +83,6 @@ assert.deepEqual(rankMemoryContext(['برنامه‌ریزی موسیقی','گی
 assert.deepEqual(reviewMemoryConflicts(['[fact] كتاب = الف','[fact] کتاب = ب'],{enabled:true}).groups,[{alternatives:[[0],[1]]}]);
 assert.deepEqual(reviewMemoryConflicts(['[fact] city = A','[fact] City = B'],{enabled:true}).groups,[]);
 assert.deepEqual(reviewMemoryConflicts(['[fact] كتاب = الف','[fact] کتاب = الف'],{enabled:true}).groups,[]);
+
+assert.deepEqual(reviewMemoryConflicts(['[fact] برنامهریزی = الف','[fact] برنامه‌ریزی = ب'],{enabled:true}).groups,[{alternatives:[[0],[1]]}]);
+assert.deepEqual(reviewMemoryConflicts(['[fact] برنامه‌ریزی = الف','[fact] برنامهریزی = الف'],{enabled:true}).groups,[]);
