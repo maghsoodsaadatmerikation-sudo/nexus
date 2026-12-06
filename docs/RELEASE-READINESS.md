@@ -1,0 +1,112 @@
+# NEXUS — Release Readiness Contract
+
+**Review date:** 2026-12-07  
+**Status:** Release candidate preparation; **not a production-release authorization**.  
+**Scope:** Consolidate existing product surfaces and define one evidence-based go/no-go path without adding paid infrastructure or weakening the constitutional boundary.
+
+## 1. Product definition
+
+NEXUS is one human-directed assistant with a simple chat-first entry point. Its purpose is to help people converse, write, research, analyze supplied information and use tools while keeping evidence, uncertainty, machine analysis and human judgment distinct.
+
+> NEXUS may assist judgment; NEXUS must not own judgment.
+
+The constitutional invariant is **A_out <= A_in**. A model response is machine output, not verified truth, human approval or authorization to execute an action.
+
+## 2. Canonical product surfaces
+
+| Surface | Role | Release treatment |
+| --- | --- | --- |
+| NEXUS Studio | Primary user-facing chat and workspace | Primary product candidate; publish only after exact-source public acceptance |
+| Static/offline pilot | No-account, local browser decision workspace | Separate offline product; do not describe it as the authenticated online assistant |
+| Rust gateway / constitutional core | Authenticated request boundary and policy-enforced execution infrastructure | Separate protected service; do not imply that a static page is connected to it |
+| Local labs (writing, files, analysis, research, code, charts, music and voice) | Optional tools inside Studio | Discoverable on demand; document limits and keep advanced panels out of the default chat view |
+| Optional model bridge | Reviewed, server-configured model requests | Disabled/unavailable until a real provider is configured and an end-to-end live acceptance test passes |
+
+These are related components, not interchangeable deployments. A successful test or deployment of one surface does not certify another.
+
+## 3. Default user journey
+
+1. Open NEXUS and land in Chat.
+2. Start a conversation or create a project with concise first-run guidance.
+3. Use Projects to organize work; use Tools only when needed.
+4. Review the exact context and destination before any external model request.
+5. See whether a reply came from a local deterministic guide, an on-device model, or a remote provider. Never label a non-generative guide as AI generation.
+6. Save or export only through an explicit user action. Show unsaved state and preserve the encrypted-backup path.
+7. Keep machine analysis separate from registered human judgment.
+
+Navigation must not mutate workspace state. Tool handoff must be explicit and reversible. A missing provider must produce a clear unavailable state, not a fabricated answer or silent downgrade.
+
+## 4. Release blockers observed on 2026-12-07
+
+### P0 — Live generative chat is not accepted
+
+The latest recorded NEXUS Private Free Chat Probe run (ID 47576125074, candidate commit 669fea000732e2e33e94776b085d08c462eefaa1) installed the locked dependencies successfully, then received HTTP 429 from the selected free provider. The result was SAMPLE_PROVIDER_RATE_LIMITED; zero-cost behavior and remaining free-request capacity were not verified.
+
+**Interpretation:** CI setup passed; live model acceptance failed. This is a provider availability/rate-limit result, not evidence that the application code or dependency installation failed. Do not claim that free generative chat is working until a new authorized probe returns a real response and its cost/usage assertions pass. Do not repeatedly retry a rate-limited provider or expose provider credentials in logs.
+
+### P0 — Public Studio source promotion is unverified
+
+The Studio static Render service has AutoDeploy disabled. Merging source does not publish it. The exact candidate must be built, independently compared against public HTTPS asset bytes, and accepted by the public Chromium/offline workflow. The existing public deployment is not presumed to contain the current chat-first source.
+
+### P0 — Exact release candidate and evidence must agree
+
+Every release report must name one immutable commit SHA. Source tests, deterministic package checks, public asset identity, browser acceptance and deployment evidence must refer to that same SHA. A green workflow on a different commit is not release evidence.
+
+### P1 — Mobile field acceptance remains distinct
+
+Chromium acceptance is not a physical Android accessibility, installation, audio or retention test. Keep hardware acceptance explicitly pending unless a real device witness is recorded.
+
+### P1 — Rust Stage D is a separate release track
+
+The v2.5.0 seal certifies its stated transport-authentication boundary only. Later single-host and provider-deployment work must pass its own exact-commit readiness, persistence/recovery, runtime identity and rollback evidence. Do not use the historical v2.5.0 seal as blanket certification of current Stage D deployment.
+
+## 5. Required go/no-go gates
+
+A release candidate is **NO-GO** while any P0 gate is missing.
+
+| Gate | Required evidence | Pass condition |
+| --- | --- | --- |
+| G1 — Source freeze | Candidate SHA and reviewed diff | One immutable candidate; no unreviewed changes |
+| G2 — Build integrity | Studio builders with --check, maintenance checks, reproducibility where required | Generated public packages match source; no unexplained drift |
+| G3 — Regression | Existing Rust, Python and browser suites | All required tests pass; failures triaged, not waived silently |
+| G4 — Privacy/security | Consent, storage, archive, request-context and authority-boundary tests | No implicit upload/save; no credential leakage; A_out <= A_in |
+| G5 — Model truthfulness | Live provider probe, or explicit product mode with remote model unavailable | Real response proven before advertising remote AI; provider cost/usage assertions pass |
+| G6 — Deployment identity | Manual Render deployment record plus exact public asset SHA checks | Public assets match the candidate exactly |
+| G7 — Public acceptance | Fresh-profile Chromium tests on the actual public origin | Chat-first navigation, language/RTL, encrypted reopen, offline behavior and failure states pass |
+| G8 — Rollback | Previously accepted deployment/source and operator procedure | Rollback target and procedure are documented and usable |
+| G9 — Release notes | User-facing capabilities, limits, privacy and known issues | Every advertised capability is available in the named deployment |
+
+No workflow may convert a provider error, skipped test, synthetic fixture or self-reported device result into PASS.
+
+## 6. Scope freeze — do not add features before release
+
+Until G1–G9 pass:
+
+- Do not add another lab, navigation section, memory mode, model provider or automation layer.
+- Do not merge parallel architecture/simplicity branches wholesale. Select only changes with reviewed diffs, clear ownership and passing regression evidence.
+- Keep the mobile default focused on Chat / Projects / Tools / Save; preserve the reversible full layout.
+- Keep advanced capabilities discoverable but secondary.
+- Keep remote model requests opt-in and context-reviewed.
+- Do not silently deploy or mutate the Rust production volume as part of static Studio publication.
+
+This is a release freeze, not a permanent feature restriction.
+
+## 7. Release sequence
+
+1. Select and freeze the exact main-branch candidate.
+2. Run the complete source, package, security and browser regression suite.
+3. Resolve the free-provider 429 by waiting for provider capacity or using an already authorized available free model; do not assume a key or billing path.
+4. If live generation cannot be proven, publish only a clearly labeled local/offline Studio experience and state that remote model chat is unavailable. Do not advertise a generative chatbot.
+5. Build the static package from the frozen candidate and verify generated assets.
+6. Manually promote the exact package to the existing static Render service.
+7. Run exact-source public HTTPS and fresh-profile Chromium acceptance.
+8. Verify rollback and publish release notes with the actual deployment SHA.
+9. Treat Android field validation and Rust Stage D promotion as separately tracked gates.
+
+## 8. Definition of done
+
+NEXUS is ready for public release only when a new user can identify what the product can do, start a conversation without navigating a maze, understand whether a response is local or model-generated, review what will be sent externally, preserve work intentionally, and recover from a failed request without losing control.
+
+The public deployment must match the tested source exactly. The release announcement must describe only capabilities proven on that deployment.
+
+**Current decision:** NO-GO for a generative online Studio release. Continue with the release candidate and exact-source verification; do not create a new version tag or claim a new seal until all applicable gates pass.
