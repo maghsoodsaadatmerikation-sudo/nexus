@@ -1176,6 +1176,40 @@ def test_public_free_feedback_keeps_fixed_policy(monkeypatch):
     ("Deploy the app PRIVATE_SENTINEL", "External execution is unavailable"),
     ("Read my emails PRIVATE_SENTINEL", "Private retrieval is unavailable"),
 ])
+
+@pytest.mark.parametrize("prompt,expected", [
+    ("گام بعدی", "Use only relevant context already supplied"),
+    ("خودتو نقد کن", "Check the draft against"),
+    ("Schritt für Schritt", "For requested depth"),
+    ("brainstorm creative alternatives", "Offer distinct ideas"),
+])
+def test_multilingual_adaptive_request_understanding_keeps_single_reviewed_route(
+        monkeypatch, prompt, expected):
+    calls = []
+
+    def provider(req):
+        payload = json.loads(req.content)
+        calls.append(payload)
+        system = payload["messages"][0]["content"]
+        assert system.startswith(model.POLICY + "\\n")
+        assert expected in system
+        assert payload["messages"][1:] == [{"role": "user", "content": prompt}]
+        assert "tools" not in payload
+        return httpx.Response(200, json={"choices": [{
+            "message": {"content": "Reviewed response"},
+            "finish_reason": "stop",
+        }]})
+
+    with configured(monkeypatch, provider) as client:
+        response = client.post("/studio-api/respond", json={
+            **BODY, "messages": [{"role": "user", "content": prompt}],
+        }, headers=AUTH)
+
+    assert response.status_code == 200
+    assert response.json()["model_slot"] == "primary"
+    assert response.json()["authority"] == "none"
+    assert len(calls) == 1
+
 def test_capability_awareness_preserves_one_call_and_no_tools(monkeypatch, prompt, expected):
     calls = []
 
