@@ -85,8 +85,9 @@ export function reviewPreference(notes,message,{enabled=false,isolated=false,ori
  const parse=s=>{
   const m=/^\[preference\] ([\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d _.-]{0,79}) = ([^\r\n]+)$/u.exec(s);
   if(!m||!m[2].trim())return null;
-  const key=m[1].normalize('NFC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').trim();
-  return {key,value:m[2].normalize('NFC').trim()};
+  const key=m[1].normalize('NFC').trim();
+  const matchKey=key.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'');
+  return {key,matchKey,value:m[2].normalize('NFC').trim()};
  };
  const marked=message.trim();
  if(!marked.startsWith('[preference]'))return {status:'no-explicit-preference'};
@@ -100,7 +101,7 @@ export function reviewPreference(notes,message,{enabled=false,isolated=false,ori
  for(let index=0;index<notes.length;index++){
   const old=notes[index];
   if(typeof old!=='string'||!old.trim()||old.length>500)throw Error('invalid-memory-note');
-  const p=parse(old);
+  if(p?.matchKey===candidate.matchKey)matches.push({index,value:p.value});
   if(p?.key===candidate.key)matches.push({index,value:p.value});
  }
  if(matches.length>1)return {status:'ambiguous',indices:matches.map(m=>m.index)};
