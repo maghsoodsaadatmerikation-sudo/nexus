@@ -86,3 +86,5 @@ assert.deepEqual(reviewMemoryConflicts(['[fact] كتاب = الف','[fact] کت�
 
 assert.deepEqual(reviewMemoryConflicts(['[fact] برنامهریزی = الف','[fact] برنامه‌ریزی = ب'],{enabled:true}).groups,[{alternatives:[[0],[1]]}]);
 assert.deepEqual(reviewMemoryConflicts(['[fact] برنامه‌ریزی = الف','[fact] برنامهریزی = الف'],{enabled:true}).groups,[]);
+
+assert.deepEqual(reviewMemoryConflicts(['[fact] برنامه‍ریزی = الف','[fact] برنامهریزی = ب'],{enabled:true}).groups,[{alternatives:[[0],[1]]}]);
