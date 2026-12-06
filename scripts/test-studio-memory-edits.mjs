@@ -116,3 +116,7 @@ const joinerPreference=['[preference] برنامهریزی = پیانو'];
 assert.deepEqual(reviewPreference(joinerPreference,'[preference] برنامه‌ریزی = پیانو',faOptions),{status:'unchanged',index:0});
 assert.deepEqual(reviewPreference(joinerPreference,'[preference] برنامه‌ریزی = سنتور',faOptions),{status:'review-replacement',operation:{kind:'replace',index:0,value:'[preference] برنامه‌ریزی = سنتور'}});
 assert.deepEqual(joinerPreference,['[preference] برنامهریزی = پیانو']);
+
+const zwjPreference=['[preference] برنامه‍ریزی = پیانو'];
+assert.deepEqual(reviewPreference(zwjPreference,'[preference] برنامهریزی = پیانو',faOptions),{status:'unchanged',index:0});
+assert.deepEqual(reviewPreference(zwjPreference,'[preference] برنامهریزی = سنتور',faOptions),{status:'review-replacement',operation:{kind:'replace',index:0,value:'[preference] برنامهریزی = سنتور'}});
