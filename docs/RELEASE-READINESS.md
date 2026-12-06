@@ -48,6 +48,8 @@ The latest recorded NEXUS Private Free Chat Probe run (ID 47576125074, candidate
 
 The Studio static Render service has AutoDeploy disabled. Merging source does not publish it. The exact candidate must be built, independently compared against public HTTPS asset bytes, and accepted by the public Chromium/offline workflow. The existing public deployment is not presumed to contain the current chat-first source.
 
+**Repository configuration finding:** the committed `render.yaml` defines only the Docker-based `nexus-durable-stage-d` service. It does not declare the static Studio service. Therefore, the static service's build command, publish directory, branch binding, AutoDeploy setting and current deployed commit cannot be certified from this repository's Blueprint. Treat those as external deployment facts that require direct Render-service inspection; do not infer them from a successful Blueprint check.
+
 ### P0 — Exact release candidate and evidence must agree
 
 Every release report must name one immutable commit SHA. Source tests, deterministic package checks, public asset identity, browser acceptance and deployment evidence must refer to that same SHA. A green workflow on a different commit is not release evidence.
@@ -60,7 +62,19 @@ Chromium acceptance is not a physical Android accessibility, installation, audio
 
 The v2.5.0 seal certifies its stated transport-authentication boundary only. Later single-host and provider-deployment work must pass its own exact-commit readiness, persistence/recovery, runtime identity and rollback evidence. Do not use the historical v2.5.0 seal as blanket certification of current Stage D deployment.
 
-## 5. Required go/no-go gates
+## 5. Reproducible Studio build contract
+
+The reviewed source defines this build chain:
+
+1. `python scripts/build-studio.py` generates the standalone `web/studio.html` from the reviewed module graph and theme.
+2. `python scripts/build-device-model.py` generates the separately reviewed on-device model assets.
+3. `python scripts/build-studio-static.py` assembles the isolated static package under `public/studio/`, including the scoped PWA manifest and hash-verifying service worker.
+
+For a non-mutating integrity check, run the three corresponding commands with `--check`. The maintenance auditor (`python scripts/studio-maintenance.py --reproducible`) independently builds twice in clean detached worktrees and reports generated drift; it does not deploy. The static release gate (`scripts/studio-static-release-gate.py`) can create and verify an exact-commit review ZIP and perform a bounded read-only public asset comparison. Its own contract explicitly does not authorize or perform Render deployment, and a `SOURCE_MATCH_ONLY` result is not browser acceptance or release approval.
+
+Do not run a builder against a dirty or unpinned checkout and then call its output a release artifact. Freeze the SHA first, build from that exact checkout, preserve the resulting asset hashes, and bind all later checks to the same SHA.
+
+## 6. Required go/no-go gates
 
 A release candidate is **NO-GO** while any P0 gate is missing.
 
@@ -78,7 +92,7 @@ A release candidate is **NO-GO** while any P0 gate is missing.
 
 No workflow may convert a provider error, skipped test, synthetic fixture or self-reported device result into PASS.
 
-## 6. Scope freeze — do not add features before release
+## 7. Scope freeze — do not add features before release
 
 Until G1–G9 pass:
 
@@ -91,7 +105,7 @@ Until G1–G9 pass:
 
 This is a release freeze, not a permanent feature restriction.
 
-## 7. Release sequence
+## 8. Release sequence
 
 1. Select and freeze the exact main-branch candidate.
 2. Run the complete source, package, security and browser regression suite.
@@ -103,7 +117,7 @@ This is a release freeze, not a permanent feature restriction.
 8. Verify rollback and publish release notes with the actual deployment SHA.
 9. Treat Android field validation and Rust Stage D promotion as separately tracked gates.
 
-## 8. Definition of done
+## 9. Definition of done
 
 NEXUS is ready for public release only when a new user can identify what the product can do, start a conversation without navigating a maze, understand whether a response is local or model-generated, review what will be sent externally, preserve work intentionally, and recover from a failed request without losing control.
 
