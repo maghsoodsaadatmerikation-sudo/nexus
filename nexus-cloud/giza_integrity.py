@@ -5,7 +5,7 @@ import hashlib
 import json
 
 from pydantic import Field
-from cognitive_coordination import Identifier, Strict
+from cognitive_coordination import Identifier, Strict, reviewed_claim_state
 
 
 class ClaimDependency(Strict):
@@ -38,12 +38,7 @@ def review_integrity(proposal: IntegrityRequest, reviewed_evidence: list[dict]) 
         if claim is None:
             raise ValueError("Cyclic claim dependencies")
         row = evidence[claim]
-        disposition = row["disposition"]
-        direct = ("missing_evidence" if row["declared_source_family_count"] == 0 else
-                  {"supporting_reports": "supporting_reports",
-                   "opposing_reports": "opposing_reports",
-                   "conflicting_reports": "conflicting_reports",
-                   "insufficient_or_uncertain_reports": "uncertain_reports"}[disposition])
+        direct = reviewed_claim_state(row)
         inherited = {blocker for dep in graph[claim]
                      for blocker in reviewed[dep]["unresolved_origin_claims"]}
         origins = inherited | ({claim} if direct != "supporting_reports" else set())
