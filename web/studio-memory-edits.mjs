@@ -83,7 +83,7 @@ export function reviewPreference(notes,message,{enabled=false,isolated=false,ori
  if(origin!=='human')return {status:'ignored-origin'};
  if(typeof message!=='string'||message.length>24000)throw Error('invalid-message');
  const parse=s=>{
-  const m=/^\[preference\] ([\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,79}) = ([^\r\n]+)$/u.exec(s);
+  const m=/^\[preference\] ([\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d _.-]{0,79}) = ([^\r\n]+)$/u.exec(s);
   if(!m||!m[2].trim())return null;
   return {key:m[1].normalize('NFC').trim(),value:m[2].normalize('NFC').trim()};
  };
