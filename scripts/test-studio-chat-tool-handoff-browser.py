@@ -198,6 +198,12 @@ window.addEventListener('load',async()=>{
    ['Open the data analysis tool','Data analysis'],
    ['Analyze this CSV','Data analysis'],
    ['Run JavaScript','Code'],
+   ['Analyze this CSV of GitHub deployments','Data analysis'],
+   ['Run JavaScript to calculate GitHub statistics','Code'],
+   ['تحلیل کن این فایل CSV مربوط به GitHub','Data analysis'],
+   ['این جدول را تحلیل کن','Data analysis'],
+   ['اجرا کن این کد JavaScript برای GitHub','Code'],
+   ['کد جاوااسکریپت رو اجرا کن','Code'],
    ['Remind me to review the notes','Reminders'],
    ['Open GitHub pull requests','GitHub'],
    ['Open the writing canvas','Writing'],
@@ -218,6 +224,8 @@ window.addEventListener('load',async()=>{
    'How do I use GitHub pull requests?',
    'Please write an essay about opening a code editor',
    'What does data analysis mean?',
+   'Explain how to run JavaScript on GitHub',
+   'چطور کد جاوااسکریپت را اجرا کنم؟',
    'Explain when to remind someone about a deadline'
   ]){
    fill('message',request);
