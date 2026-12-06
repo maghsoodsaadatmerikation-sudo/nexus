@@ -46,9 +46,9 @@ The latest recorded NEXUS Private Free Chat Probe run (ID 47576125074, candidate
 
 ### P0 — Public Studio source promotion is unverified
 
-The Studio static Render service has AutoDeploy disabled. Merging source does not publish it. The exact candidate must be built, independently compared against public HTTPS asset bytes, and accepted by the public Chromium/offline workflow. The existing public deployment is not presumed to contain the current chat-first source.
+The Studio static Render service has AutoDeploy disabled. Merging source does not publish it. The exact candidate must be built, independently compared against all 19 reviewed public HTTPS assets, and accepted by the public Chromium/offline workflow. The existing public deployment is pinned to `669fea000732e2e33e94776b085d08c462eefaa1`; it is not presumed to contain any later candidate.
 
-**Repository configuration finding:** the committed `render.yaml` defines only the Docker-based `nexus-durable-stage-d` service. It does not declare the static Studio service. Therefore, the static service's build command, publish directory, branch binding, AutoDeploy setting and current deployed commit cannot be certified from this repository's Blueprint. Treat those as external deployment facts that require direct Render-service inspection; do not infer them from a successful Blueprint check.
+**Live Render configuration verified (2026-12-07):** in the existing `My Workspace`, the Static Site `nexus-studio-merikation` (`srv-dbrjurc9v7es73cqe0v0`) is connected to this repository's `main` branch, with build command `python3 scripts/build-studio-static.py --check`, publish directory `public/studio`, and AutoDeploy disabled. Its latest live deploy is `dep-dc9s1pp7lnhs739jq91g`, pinned to source commit `669fea000732e2e33e94776b085d08c462eefaa1` (deployed 2026-12-05). This confirms provider configuration and deploy metadata, not current public asset bytes, rollback artifact availability, or permission to promote. The static service is intentionally not declared in the committed `render.yaml`, which currently describes the separate Docker-based `nexus-durable-stage-d` service.
 
 ### P0 — Exact release candidate and evidence must agree
 
