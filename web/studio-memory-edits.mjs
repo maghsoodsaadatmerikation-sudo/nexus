@@ -101,8 +101,8 @@ export function reviewPreference(notes,message,{enabled=false,isolated=false,ori
  for(let index=0;index<notes.length;index++){
   const old=notes[index];
   if(typeof old!=='string'||!old.trim()||old.length>500)throw Error('invalid-memory-note');
+  const p=parse(old);
   if(p?.matchKey===candidate.matchKey)matches.push({index,value:p.value});
-  if(p?.key===candidate.key)matches.push({index,value:p.value});
  }
  if(matches.length>1)return {status:'ambiguous',indices:matches.map(m=>m.index)};
  if(matches.length===1){
