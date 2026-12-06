@@ -3,6 +3,15 @@ const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSl
 let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,'en'),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let answerLanguage=NexusLocales.savedPreference('answer-language',NexusLocales.isAnswer,'auto');
 const parkedDrafts=new Map();
+const modelRouteLabel=document.createElement('label');
+modelRouteLabel.id='model-route-label';modelRouteLabel.hidden=true;
+const modelRouteSelect=document.createElement('select');
+modelRouteSelect.id='model-route-select';modelRouteSelect.hidden=true;
+modelRouteSelect.setAttribute('aria-label','Configured model route');
+const modelRouteAdvice=document.createElement('p');
+modelRouteAdvice.id='model-route-advice';modelRouteAdvice.className='help';modelRouteAdvice.hidden=true;
+$('model-status').after(modelRouteLabel,modelRouteSelect,modelRouteAdvice);
+
 const draftSaveButton=document.createElement('button');
 draftSaveButton.type='button';draftSaveButton.className='secondary';draftSaveButton.id='studio-save-draft';draftSaveButton.hidden=true;
 $('message').after(draftSaveButton);
@@ -509,6 +518,48 @@ function clearTrainingReview(){
  trainingReview=null;
  $('training-preview').textContent='';$('training-preview').hidden=true;$('training-download').hidden=true;
 }
+
+function modelRouteAssessment(){
+ if(!modelInfo?.configured||modelInfo.gateway==='device'||!modelChoices.length)return null;
+ const mode=$('model-mode').value;
+ const eligible=modelChoices.filter(item=>(item.modes||['standard']).includes(mode));
+ eligible.sort((a,b)=>(a.slot!==selectedModelSlot)-(b.slot!==selectedModelSlot)||
+  ['primary','secondary','tertiary'].indexOf(a.slot)-['primary','secondary','tertiary'].indexOf(b.slot));
+ return {mode,eligible,suggested:eligible[0]||null,
+  selectedCompatible:eligible.some(item=>item.slot===selectedModelSlot)};
+}
+function refreshModelRouteUI(){
+ const assessment=modelRouteAssessment();
+ const visible=Boolean(assessment&&modelChoices.length>1);
+ modelRouteLabel.hidden=!visible;modelRouteSelect.hidden=!visible;
+ modelRouteAdvice.hidden=!visible;
+ if(!visible){modelRouteSelect.replaceChildren();modelRouteAdvice.textContent='';return}
+ modelRouteLabel.textContent=language==='fa'?'مسیر مدل پیکربندی‌شده':'Configured model route';
+ modelRouteSelect.replaceChildren(...modelChoices.map(item=>{
+  const compatible=assessment.eligible.some(route=>route.slot===item.slot);
+  const label=item.slot.toUpperCase()+' · '+item.model+' · '+item.provider_host+
+   (compatible?'':' · '+(language==='fa'?'ناسازگار با حالت انتخابی':'not compatible with selected mode'));
+  const optionNode=option(item.slot,label);optionNode.disabled=!compatible;return optionNode;
+ }));
+ modelRouteSelect.value=selectedModelSlot;
+ modelRouteSelect.disabled=busy||!assessment.eligible.length;
+ if(!assessment.suggested){
+  modelRouteAdvice.textContent=language==='fa'
+   ?'هیچ مسیر پیکربندی‌شده‌ای پشتیبانی حالت انتخابی را اعلام نکرده است. حالت را تغییر بده یا پیکربندی را بررسی کن.'
+   :'No configured route advertises support for this mode. Change the mode or review the gateway configuration.';
+ }else{
+  const suggestion=assessment.suggested;
+  const prefix=language==='fa'?'پیشنهاد سازگاری: ':'Compatibility suggestion: ';
+  const detail=suggestion.slot.toUpperCase()+' · '+suggestion.model;
+  const caveat=language==='fa'
+   ?'این رتبه‌بندی کیفیت، قیمت، تأخیر یا دسترس‌پذیری زنده نیست؛ مسیر فعلی خودکار تغییر نمی‌کند.'
+   :'This is not a ranking of quality, price, latency or live availability; the current route is not changed automatically.';
+  const warning=!assessment.selectedCompatible
+   ?(language==='fa'?' مسیر فعلی با حالت انتخابی سازگار نیست؛ پیش از آماده‌سازی درخواست مسیر سازگار را انتخاب کن.':' The current route is incompatible with the selected mode; choose a compatible route before preparing the request.')
+   :'';
+  modelRouteAdvice.textContent=prefix+detail+'. '+caveat+warning;
+ }
+}
 function controls(){
  $('history-days').value=String(data.history_days??'');
  $('history-days').disabled=busy;
@@ -531,7 +582,9 @@ function controls(){
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
- $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();refreshDraftCheckpoint();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
+ $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;
+ const routeAssessment=modelRouteAssessment();
+ if(routeAssessment&&modelInfo?.configured&&!routeAssessment.selectedCompatible)$('prepare').disabled=true;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();refreshDraftCheckpoint();refreshModelRouteUI();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
 function mutate(fn,{undoable=false,afterCommit,transcriptTop}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
@@ -1429,7 +1482,7 @@ function selectModelSlot(slot){
  controls();return true;
 }
 function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
-window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';refreshModelRouteUI();render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){
@@ -1438,4 +1491,5 @@ for(const [code,name] of Object.entries(NexusLocales.answers)){
 $('language').value=language;$('answer-language').value=answerLanguage;applyLanguage();
 
 for(const id of ['model-mode','model-budget'])$(id).addEventListener('input',stop);
+modelRouteSelect.addEventListener('change',()=>{if(!selectModelSlot(modelRouteSelect.value))modelRouteSelect.value=selectedModelSlot;});
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{modelReadiness=null});
