@@ -42,3 +42,9 @@ printf 'production_mutation=false\n'
 printf 'deployment=false\n'
 printf 'rollback=false\n'
 printf 'authority_change=false\n'
+
+if [[ "$MATCH" == "NEITHER" ]]; then
+  printf 'result=UNRESOLVED\n' >&2
+  exit 2
+fi
+printf 'result=SOURCE_IDENTITY_MATCHED\n'
