@@ -12,6 +12,11 @@ permissions:
 
 jobs:
   reconcile-production-runtime:
+    # This workflow verifies a pinned historical deployment. Keep it manual by default;
+    # a push may request it only with this exact operational intent.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+          github.event.head_commit.message == 'ops(v1.7): request production reconciliation' }}
     runs-on: ubuntu-24.04
     env:
       TARGET_SHA: 3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959
