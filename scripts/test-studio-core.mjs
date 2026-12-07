@@ -41,7 +41,7 @@ ok(()=>assert.doesNotMatch(S.guide('Translate this: choose between the red and b
 
 const related=S.project('Research project');
 related.instructions='PRIVATE PROFILE';
-related.memories=['PRIVATE MEMORY'];
+related.memories=['orchard PRIVATE MEMORY'];
 related.sources=[{id:S.uid(),name:'project notes',text:'orchard PRIVATE SOURCE'}];
 const prior=S.append(S.thread('Earlier plan'),'user','orchard PREFERRED VARIETY','human');
 const activeBranch=S.append(prior,'assistant','orchard UNTRUSTED MODEL CLAIM','model');
