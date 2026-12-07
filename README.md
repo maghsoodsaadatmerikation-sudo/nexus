@@ -58,3 +58,16 @@ Machine output is not verified truth, human approval or authority to act. The go
 - [Storage, privacy and local operation](docs/LOCAL-STUDIO.md)
 - [Music Lab limits](docs/NEXUS-MUSIC-LAB.md)
 - [Orchestra and Vocal Lab limits](docs/NEXUS-ORCHESTRA-VOCAL-LAB.md)
+
+## Current sealed release — v2.5.0
+
+The latest recorded sealed release is **v2.5.0**, at its explicitly bounded unified transport-authentication boundary. This historical seal does not certify later source commits, current public deployment state, or the full NEXUS product.
+
+- Exact release candidate: `200ff827efed0a165548e9dbc2b6801d23d6ddfb`
+- Release record: [docs/RELEASE-v2.5.0.md](docs/RELEASE-v2.5.0.md)
+- [NEXUS v2.5.0 release](https://github.com/maghsoodsaadatmerikation-sudo/nexus/releases/tag/v2.5.0)
+- Invariant: `A_out <= A_in`
+- Authority expansion: NONE
+- Production mutation: NONE
+
+This seal records transport authentication only; it **does not create constitutional authority**. It does not claim that later durable-state, deployment, provider, or browser journeys are covered by this release.
