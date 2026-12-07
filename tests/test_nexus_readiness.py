@@ -68,6 +68,20 @@ class ReadinessTests(unittest.TestCase):
         result = module.evaluate(evidence, self.now)
         self.assertEqual(result["decision"], "BLOCKED")
 
+    def test_non_hex_commit_sha_blocks(self):
+        evidence = good_evidence()
+        evidence["candidate"]["source_sha"] = "g" * 40
+        result = module.evaluate(evidence, self.now)
+        self.assertEqual(result["decision"], "BLOCKED")
+        self.assertTrue(any("lowercase hexadecimal" in item for item in result["blockers"]))
+
+    def test_non_string_evidence_reference_blocks(self):
+        evidence = good_evidence()
+        evidence["checks"]["service_health"]["evidence_ref"] = 123
+        result = module.evaluate(evidence, self.now)
+        self.assertEqual(result["decision"], "BLOCKED")
+        self.assertTrue(any("invalid evidence_ref" in item for item in result["blockers"]))
+
     def test_non_object_input_blocks(self):
         result = module.evaluate([], self.now)
         self.assertEqual(result["decision"], "BLOCKED")
