@@ -420,7 +420,9 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
    rankedMemory.length?'omitted_budget':reviewedMemory.notes.length?'no_relevant_match':
    excluded?'withheld_review':'empty',
   requested_count:memoryCount,included_count:memoryIncluded?selectedMemory.length:0,
-  ...(excluded?{conflicting_count:reviewedMemory.conflicts,duplicate_count:reviewedMemory.duplicates,invalid_count:reviewedMemory.invalid}:{})};
+  ...(reviewedMemory.conflicts?{conflicting_count:reviewedMemory.conflicts}:{}),
+  ...(reviewedMemory.duplicates?{duplicate_count:reviewedMemory.duplicates}:{}),
+  ...(reviewedMemory.invalid?{invalid_count:reviewedMemory.invalid}:{})};
  return {messages,memory_review:memoryReview,recalled_chats:packed?.included.has('related-chats')?recalled.map(({title,thread,turn})=>({title,thread,turn})):[],study:packed?.included.has('study')===true,omitted_messages,optional_context_truncated:packed?.omitted===true,presentation: presentation?{mode:presentation.mode,at:presentation.at,engine:presentation.engine}:null,retrieval_truncated:hits.truncated===true&&shownHits.length>0,citations:shownHits.map(({source_id,name,line,offset})=>({source_id,name,line,offset})),attachments_supplied:shownAttachments.map(({source_id,name,line,offset,partial,kind})=>({source_id,name,line,offset,partial,kind})),attachments_truncated:shownAttachments.some(e=>e.partial)};
 }
 function inspectSecrets(messages){
