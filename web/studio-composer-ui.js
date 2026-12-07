@@ -109,6 +109,10 @@ function showDirectory(){
  directoryItems.firstElementChild.focus();
 }
 const explicitResearch=/^(?:search\s+(?:the\s+web\s+)?for|جست[\s\u200c]*و[\s\u200c]*جو\s+کن)\s+(.+)$/is;
+// An explicit operation takes precedence over keywords in its subject.
+// The result is a review-only suggestion, never a permission or execution.
+const explicitData=/^(?:(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b|(?:لطفاً\s+)?(?:تحلیل\s+کن\s+(?:این\s+)?(?:فایل\s+)?(?:csv|tsv|json|داده(?:‌ها)?|جدول)|(?:این\s+)?(?:فایل\s+)?(?:csv|tsv|json|داده(?:‌ها)?|جدول)\s+(?:را\s+|رو\s+)?تحلیل\s+کن))/iu;
+const explicitCode=/^(?:(?:please\s+)?run\s+(?:this\s+)?javascript\b|(?:لطفاً\s+)?(?:اجرا\s+کن\s+(?:این\s+)?(?:کد\s+)?(?:javascript|جاوا[\s‌]*اسکریپت)|(?:این\s+)?(?:کد\s+)?(?:javascript|جاوا[\s‌]*اسکریپت)\s+(?:را\s+|رو\s+)?اجرا\s+کن))/iu;
 function intent(value){
  const message=value.trim();
  const slash=/^\/([a-z-]+)(?:\s|$)/i.exec(message);
@@ -122,6 +126,8 @@ function intent(value){
  const reminder=/^(?:remind me (?:to )?|set (?:a )?reminder(?: for)?\s+|یادآوری کن\s+)(.+)$/i.exec(message);
  if(reminder)return {route:routes.find(row=>row[0]==='remind'),query:reminder[1]};
  if(window.NexusStudio.asksForChoice(message))return null;
+ if(explicitData.test(message))return {route:routes.find(row=>row[0]==='data'),query:''};
+ if(explicitCode.test(message))return {route:routes.find(row=>row[0]==='code'),query:''};
  const s=message.slice(0,340).toLocaleLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ');
  if(!/(بساز|ساخت|تولید|طراحی|بنویس|تنظیم|compose|create|make|generate|write|analy[sz]e|search|find|draw|run|open|launch|list|show|check|اجرا|بررسی|تحلیل|نمایش|نشان\s*بده|وضعیت|باز\s*کن|بازکردن|برو\s+به|جست\s*و\s*جو)/i.test(s))return null;
  const kind=/(github|گیت\s*هاب|گیتهاب|pull requests?|درخواست(?:‌|\s)*ادغام)/i.test(s)?'github':
@@ -412,8 +418,7 @@ function explicitToolRequest(message){
   /^(?:remind me(?: to)?|set (?:a )?reminder(?: for)?|یادآوری کن)\s+/i.test(value)||
   /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
   /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
-  /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
-  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
+  explicitData.test(value)||explicitCode.test(value)||
   /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
 }
 function suggestion(message){
