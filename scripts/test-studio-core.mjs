@@ -229,8 +229,8 @@ let signalCommit,releaseConflict;const entered=new Promise(r=>signalCommit=r),co
 raceStore.commit=async(expected,raw,guard)=>{if(!guard())throw Error('locked');signalCommit();await conflictGate;throw Error('conflict')};
 const obsoleteSave=raceVault.save(v);await entered;raceVault.lock();const reopen=raceVault.unlock(pass);releaseConflict();await reject(()=>obsoleteSave);const recovered=await reopen;checks++;
 ok(()=>assert(raceVault.unlocked));ok(()=>assert.deepEqual(recovered,S.state(v)));
-// The context builder must preserve a usable chat when opted-in memory,
-// retrieved passages and multiple selected files exceed the model budget.
+// Ranked memory must stay bounded while preserving retrieved passages,
+// selected files and the latest user turn without unnecessary truncation.
 const fullProject=S.project('Full context');
 fullProject.instructions='Answer the exact question without inventing sources.';
 fullProject.memories=Array.from({length:30},(_,i)=>'orchard PRIVATE-MEMORY-'+i+' '+'m'.repeat(460));
@@ -244,9 +244,8 @@ ok(()=>assert(fullCtx.messages[0].content.length<=24000));
 ok(()=>assert(Buffer.byteLength(JSON.stringify(fullCtx.messages),'utf8')<=80000));
 ok(()=>assert.equal(fullCtx.messages.at(-1).content,'orchard question'));
 ok(()=>assert.equal(fullCtx.attachments_supplied.length,5));
-ok(()=>assert(fullCtx.messages[0].content.includes('Some optional context was omitted')));
-ok(()=>assert(!fullCtx.messages[0].content.includes('PRIVATE-MEMORY-')));
-ok(()=>assert.deepEqual(fullCtx.memory_review,{status:'omitted_budget',requested_count:30,included_count:0}));
+ok(()=>assert.equal((fullCtx.messages[0].content.match(/PRIVATE-MEMORY-/g)||[]).length,5));
+ok(()=>assert.deepEqual(fullCtx.memory_review,{status:'partially_included',requested_count:30,included_count:5}));
 ok(()=>assert(fullCtx.citations.length>0));
 let longHistory=S.thread('Many turns');
 for(let i=0;i<23;i++){
