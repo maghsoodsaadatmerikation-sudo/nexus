@@ -238,7 +238,7 @@ fullProject.sources=[{id:S.uid(),name:'orchard-records.txt',text:Array.from({len
 const fullFiles=Array.from({length:5},(_,i)=>({id:S.uid(),name:'attachment-'+i+'.txt',text:'orchard '+ 'a'.repeat(5000)}));
 let fullThread=S.thread('Full context');
 fullThread=S.append(fullThread,'user','orchard question','human');
-const fullCtx=S.context(fullProject,fullThread,{memory:true,sources:true,attachments:fullFiles});
+fullProject.threads=Array.from({length:12},(_,index)=>S.append(S.thread('Prior '+index),'user','orchard prior '+index+' '+'p'.repeat(700),'human'));const fullCtx=S.context(fullProject,fullThread,{memory:true,sources:true,relatedChats:true,attachments:fullFiles});
 ok(()=>assert.equal(fullCtx.optional_context_truncated,true));
 ok(()=>assert(fullCtx.messages[0].content.length<=24000));
 ok(()=>assert(Buffer.byteLength(JSON.stringify(fullCtx.messages),'utf8')<=80000));
