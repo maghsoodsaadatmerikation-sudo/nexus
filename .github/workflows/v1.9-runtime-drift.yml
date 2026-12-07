@@ -38,10 +38,20 @@ jobs:
           bash -n scripts/observe-stage-d-auth.sh
           python3 scripts/test-stage-d-auth.py
 
+      - name: Compute expected digest from this exact checkout
+        id: source-digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest="$(bash scripts/source-tree-digest.sh)"
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "Expected source-tree digest computed from observer checkout: $digest"
+
       - name: Observe public runtime identity fail-closed
         env:
           URL: https://nexus-stage-d-production.up.railway.app/v1/runtime-identity
-          EXPECTED_DIGEST: d66021fc1e8c276df2c673d26b05f2de58ef4c81589261cb41aefa1ad047f1c7
+          EXPECTED_DIGEST: ${{ steps.source-digest.outputs.sha256 }}
         run: bash scripts/observe-runtime-drift.sh
 
       - name: Observe public Stage D authentication boundary
