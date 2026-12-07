@@ -55,10 +55,10 @@ def evaluate(document: Any, now: datetime | None = None) -> dict[str, Any]:
 
     candidate_sha = candidate.get("source_sha")
     runtime_sha = runtime.get("source_sha")
-    if not isinstance(candidate_sha, str) or len(candidate_sha) != 40:
-        blockers.append("candidate.source_sha must be a 40-character commit SHA")
-    if not isinstance(runtime_sha, str) or len(runtime_sha) != 40:
-        blockers.append("runtime.source_sha must be a 40-character commit SHA")
+    if not isinstance(candidate_sha, str) or len(candidate_sha) != 40 or any(c not in "0123456789abcdef" for c in candidate_sha):
+        blockers.append("candidate.source_sha must be a 40-character lowercase hexadecimal commit SHA")
+    if not isinstance(runtime_sha, str) or len(runtime_sha) != 40 or any(c not in "0123456789abcdef" for c in runtime_sha):
+        blockers.append("runtime.source_sha must be a 40-character lowercase hexadecimal commit SHA")
     if isinstance(candidate_sha, str) and isinstance(runtime_sha, str) and candidate_sha != runtime_sha:
         blockers.append("runtime source does not match the candidate")
 
@@ -90,8 +90,9 @@ def evaluate(document: Any, now: datetime | None = None) -> dict[str, Any]:
             continue
         if item.get("status") != "pass":
             blockers.append(f"check is not passing: {name}")
-        if item.get("evidence_ref") in (None, ""):
-            blockers.append(f"missing evidence_ref for check: {name}")
+        evidence_ref = item.get("evidence_ref")
+        if not isinstance(evidence_ref, str) or not evidence_ref.strip():
+            blockers.append(f"missing or invalid evidence_ref for check: {name}")
 
     backup = checks.get("backup_integrity", {})
     restore = checks.get("restore_drill", {})
