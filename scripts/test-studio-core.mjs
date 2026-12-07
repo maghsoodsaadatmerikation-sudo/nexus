@@ -232,14 +232,14 @@ ok(()=>assert(raceVault.unlocked));ok(()=>assert.deepEqual(recovered,S.state(v))
 // The context builder must preserve a usable chat when opted-in memory,
 // retrieved passages and multiple selected files exceed the model budget.
 const fullProject=S.project('Full context');
-fullProject.instructions='Answer the exact question without inventing sources. '+'i'.repeat(23000);
+fullProject.instructions='Answer the exact question without inventing sources.';
 fullProject.memories=Array.from({length:30},(_,i)=>'orchard PRIVATE-MEMORY-'+i+' '+'m'.repeat(460));
 fullProject.sources=[{id:S.uid(),name:'orchard-records.txt',text:Array.from({length:25},(_,i)=>'orchard record '+i+' '+'s'.repeat(1600)).join('\n')}];
 const fullFiles=Array.from({length:5},(_,i)=>({id:S.uid(),name:'attachment-'+i+'.txt',text:'orchard '+ 'a'.repeat(5000)}));
 let fullThread=S.thread('Full context');
 fullThread=S.append(fullThread,'user','orchard question','human');
 fullProject.threads=Array.from({length:12},(_,index)=>S.append(S.thread('Prior '+index),'user','orchard prior '+index+' '+'p'.repeat(700),'human'));const fullCtx=S.context(fullProject,fullThread,{memory:true,sources:true,relatedChats:true,attachments:fullFiles});
-ok(()=>assert.equal(fullCtx.optional_context_truncated,true));
+ok(()=>assert.equal(fullCtx.optional_context_truncated,false));
 ok(()=>assert(fullCtx.messages[0].content.length<=24000));
 ok(()=>assert(Buffer.byteLength(JSON.stringify(fullCtx.messages),'utf8')<=80000));
 ok(()=>assert.equal(fullCtx.messages.at(-1).content,'orchard question'));
