@@ -233,7 +233,7 @@ ok(()=>assert(raceVault.unlocked));ok(()=>assert.deepEqual(recovered,S.state(v))
 // retrieved passages and multiple selected files exceed the model budget.
 const fullProject=S.project('Full context');
 fullProject.instructions='Answer the exact question without inventing sources.';
-fullProject.memories=Array.from({length:30},(_,i)=>'PRIVATE-MEMORY-'+i+' '+'m'.repeat(480));
+fullProject.memories=Array.from({length:30},(_,i)=>'orchard PRIVATE-MEMORY-'+i+' '+'m'.repeat(460));
 fullProject.sources=[{id:S.uid(),name:'orchard-records.txt',text:Array.from({length:25},(_,i)=>'orchard record '+i+' '+'s'.repeat(1600)).join('\n')}];
 const fullFiles=Array.from({length:5},(_,i)=>({id:S.uid(),name:'attachment-'+i+'.txt',text:'orchard '+ 'a'.repeat(5000)}));
 let fullThread=S.thread('Full context');
