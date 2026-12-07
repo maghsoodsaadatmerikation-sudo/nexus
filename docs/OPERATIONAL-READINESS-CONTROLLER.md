@@ -21,8 +21,9 @@ Exit codes: `0` = evidence packet satisfies this policy; `1` = blocked;
 The JSON packet must use schema `nexus.operational-readiness.v1` and include:
 
 - An offset-aware `observed_at` timestamp no more than 24 hours old.
-- Candidate and runtime commit SHA-1 identifiers and matching lowercase
-  source-tree SHA-256 digests.
+- Candidate and runtime commit SHA-1 identifiers containing exactly 40
+  lowercase hexadecimal characters, plus matching lowercase source-tree
+  SHA-256 digests.
 - Passing, individually referenced evidence for source identity, runtime
   identity, service health, storage health, backup integrity, and restore drill.
 - `backup_integrity.offsite=true`.
@@ -48,5 +49,6 @@ their evidence retained independently.
 ## Validation
 
 The workflow runs deterministic standard-library unit tests, including
-runtime drift, stale evidence, missing restore proof, and missing provenance.
+runtime drift, stale evidence, missing restore proof, malformed commit
+identifiers, and missing or non-string provenance references.
 It does not contact production services or perform a deployment.
