@@ -164,7 +164,7 @@ window.addEventListener('load',async()=>{
   fill('search','BRANCHED');assert($('history').children.length===1,'search-includes-other-branches');
   fill('search','');$('archive-thread').click();assert($('history').children.length===0,'archive-hides-thread');
   $('archived').checked=true;$('archived').dispatchEvent(new Event('change'));assert($('history').children.length===1,'include-archived-search');$('archive-thread').click();
-  fill('instructions','CUSTOM PREFERENCE');fill('memories','REVIEWED SECRET MEMORY');$('apply-profile').click();
+  fill('instructions','CUSTOM PREFERENCE');fill('memories','orchard REVIEWED SECRET MEMORY');$('apply-profile').click();
   assert(current().memories[0]==='REVIEWED SECRET MEMORY','explicit-project-memory');
   const memoryNetwork=network;
   fill('message','/remember Synthetic note');
