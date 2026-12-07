@@ -53,7 +53,7 @@ Machine output is not verified truth, human approval or authority to act. The go
 
 - [Current capabilities and limits](docs/STUDIO-CAPABILITIES.md)
 - [Product focus and readiness gates](docs/PRODUCT-FOCUS-AND-READINESS.md)
-- [Release-readiness contract](docs/RELEASE-READINESS.md)
+- [Deployment and release roadmap](docs/PRODUCTION-ROADMAP.md)
 - [Model and provider setup](docs/STUDIO-PUBLIC-FREE-CHAT.md)
 - [Storage, privacy and local operation](docs/LOCAL-STUDIO.md)
 - [Music Lab limits](docs/NEXUS-MUSIC-LAB.md)
