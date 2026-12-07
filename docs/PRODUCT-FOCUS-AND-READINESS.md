@@ -104,7 +104,7 @@ The public promise is a focused workspace for thinking, writing and working with
 
 **Ask → receive an honestly attributed response → continue or revise → save intentionally.**
 
-The default landing point is Chat. Projects organize work. Tools are secondary and searchable. Specialist music, orchestra/vocal, astrology and sky experiments remain optional labs and must not compete with the core writing, research, files and analysis tools in the first tool choices.
+The default landing point is Chat. Projects organize work. Tools are secondary and searchable. Specialist music, orchestra/vocal, astrology and sky experiments remain optional labs behind the Tools entry point; they do not belong in the default chat navigation or first-run onboarding.
 
 ### 2. Model truth is a release blocker, not a marketing detail
 
