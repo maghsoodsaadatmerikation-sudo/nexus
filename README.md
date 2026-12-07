@@ -1,12 +1,14 @@
 # NEXUS
 
-**An AI assistant built to support human judgment.**
+**A focused AI workspace for thinking, writing and making better-informed decisions.**
 
 Created by **Maryam Najafi** · [maryamnajafi4991@gmail.com](mailto:maryamnajafi4991@gmail.com)
 
-Use NEXUS to chat, write, research, analyze files, code, and make music. Ask directly in chat. When a choice matters, NEXUS weighs options against your priorities, examines evidence and consequences, and explains what would change the recommendation. You decide what to do with the result.
+Start with one conversation. NEXUS helps you clarify a question, work with supplied material, draft and revise writing, and examine evidence, uncertainty and consequences. You remain responsible for the decision.
 
-Studio offers a local decision guide and model-assisted answers with a configured model. The Rust core records human judgment through a separate, explicit human action. [Current capabilities and availability](docs/STUDIO-CAPABILITIES.md).
+**Be clear about the answer source:** the local reflection guide is deterministic and non-generative. Generative answers are available only when an operator has configured a real model provider and the user reviews and approves the exact request. A configured route is not, by itself, proof of live availability or answer quality. NEXUS does not silently substitute a scripted answer for a model response.
+
+The Rust core records human judgment through a separate, explicit human action. **NEXUS may assist judgment; it must not own judgment.** [Current capabilities, model availability and limits](docs/STUDIO-CAPABILITIES.md) · [Product focus and readiness plan](docs/PRODUCT-FOCUS-AND-READINESS.md).
 
 ## Core principle
 
