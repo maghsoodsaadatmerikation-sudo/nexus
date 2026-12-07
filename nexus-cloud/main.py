@@ -24,6 +24,7 @@ from cognitive_economy import CognitiveEconomyBudget
 from operational_tomography import OperationalTomography
 from adaptive_homeostasis import AdaptiveHomeostasis
 import cognitive_orchestrator
+import interfaith_sources
 from transport_bounds import read_bounded_body
 
 
@@ -110,6 +111,7 @@ studio_workflow.register(app)
 spiral_review.register(app)
 cognitive_coordination.register(app)
 cognitive_orchestrator.register(app)
+interfaith_sources.register(app)
 if studio_origin := os.getenv("NEXUS_STUDIO_ORIGIN", "").strip():
     app.add_middleware(CORSMiddleware, allow_origins=[studio_origin],
                        allow_methods=["GET", "POST"],

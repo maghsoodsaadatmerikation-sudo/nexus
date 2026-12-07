@@ -649,3 +649,15 @@ the text or target invalidates the approval. File edits are bounded to 24 KiB
 and 1,800 LF lines. Hidden directories, binary files, symlinks and executable
 modes are excluded. Pull-request creation, OAuth and deployment triggers remain
 outside these endpoints.
+
+
+## Interfaith source catalogue (metadata-only foundation)
+
+The read-only `/faith-api/v1/status`, `/faith-api/v1/traditions` and
+`/faith-api/v1/sources` endpoints expose a provenance-first catalogue of
+religious traditions and candidate source providers. This is metadata only:
+scripture retrieval and provider integrations are not yet enabled, and the
+catalogue explicitly claims no religious or interpretive authority. See
+[Interfaith Knowledge and Services](../docs/INTERFAITH-SOURCES.md) for the
+tradition coverage, source requirements, rights controls, privacy boundaries
+and staged adapter plan.
