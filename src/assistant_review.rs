@@ -172,10 +172,161 @@ impl ReviewSession {
     }
 }
 
+const MAX_QUALITY_CASES: usize = 512;
+
+/// A fixed, host-reviewed evaluation manifest. The same case IDs and test
+/// definitions must be used for both revisions; IDs alone do not prove this.
+pub struct QualityCase<'a> {
+    pub id: &'a str,
+    pub required: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CaseOutcome { Passed, Failed, NotRun }
+
+/// Host-observed outcome, not a model's self-rating.
+pub struct QualityObservation<'a> {
+    pub id: &'a str,
+    pub outcome: CaseOutcome,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum QualityError { Limit, InvalidId, DuplicateCase, DuplicateObservation, UnknownCase }
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct QualityComparison {
+    pub total_cases: usize,
+    pub baseline_passed: usize,
+    pub candidate_passed: usize,
+    pub improved: Vec<String>,
+    pub regressed: Vec<String>,
+    pub baseline_incomplete: Vec<String>,
+    pub candidate_incomplete: Vec<String>,
+    pub required_not_passed: Vec<String>,
+    pub remaining_failures: Vec<String>,
+    /// The fixed manifest's minimum criteria, not release authorization.
+    pub meets_manifest_gate: bool,
+    pub verification: &'static str,
+}
+
+fn index_quality_observations<'a>(
+    ids: &BTreeSet<&str>, observations: &[QualityObservation<'a>],
+) -> Result<std::collections::BTreeMap<&'a str, CaseOutcome>, QualityError> {
+    if observations.len() > MAX_QUALITY_CASES { return Err(QualityError::Limit); }
+    let mut result = std::collections::BTreeMap::new();
+    for o in observations {
+        if !ids.contains(o.id) { return Err(QualityError::UnknownCase); }
+        if result.insert(o.id, o.outcome).is_some() { return Err(QualityError::DuplicateObservation); }
+    }
+    Ok(result)
+}
+
+/// Compare matched, predeclared cases without averaging away regressions.
+/// Missing or unexecuted tests block the gate for either revision.
+/// A previously passing case must keep passing, even if it is optional.
+/// Optional failures may remain, but are reported; required cases must pass.
+/// This function neither runs tests nor proves that the supplied outcomes
+/// came from a genuine test runner. The trusted host must independently bind
+/// receipts, test definitions and revisions, and enforce release controls.
+pub fn compare_quality(cases: &[QualityCase<'_>], baseline: &[QualityObservation<'_>],
+    candidate: &[QualityObservation<'_>]) -> Result<QualityComparison, QualityError>
+{
+    if cases.is_empty() || cases.len() > MAX_QUALITY_CASES { return Err(QualityError::Limit); }
+    let mut ids = BTreeSet::new();
+    for case in cases {
+        if !valid_source_id(case.id) { return Err(QualityError::InvalidId); }
+        if !ids.insert(case.id) { return Err(QualityError::DuplicateCase); }
+    }
+    let before = index_quality_observations(&ids, baseline)?;
+    let after = index_quality_observations(&ids, candidate)?;
+    let mut result = QualityComparison {
+        total_cases: cases.len(), baseline_passed: 0, candidate_passed: 0,
+        improved: Vec::new(), regressed: Vec::new(),
+        baseline_incomplete: Vec::new(), candidate_incomplete: Vec::new(),
+        required_not_passed: Vec::new(), remaining_failures: Vec::new(),
+        meets_manifest_gate: false,
+        verification: "host_supplied_case_comparison_only; release_and_test_execution_not_verified",
+    };
+    for case in cases {
+        let b = before.get(case.id).copied().unwrap_or(CaseOutcome::NotRun);
+        let a = after.get(case.id).copied().unwrap_or(CaseOutcome::NotRun);
+        if b == CaseOutcome::Passed { result.baseline_passed += 1; }
+        if a == CaseOutcome::Passed { result.candidate_passed += 1; }
+        if b == CaseOutcome::NotRun { result.baseline_incomplete.push(case.id.into()); }
+        if a == CaseOutcome::NotRun { result.candidate_incomplete.push(case.id.into()); }
+        if b == CaseOutcome::Failed && a == CaseOutcome::Passed {
+            result.improved.push(case.id.into());
+        }
+        if b == CaseOutcome::Passed && a == CaseOutcome::Failed {
+            result.regressed.push(case.id.into());
+        }
+        if case.required && a != CaseOutcome::Passed {
+            result.required_not_passed.push(case.id.into());
+        }
+        if a == CaseOutcome::Failed { result.remaining_failures.push(case.id.into()); }
+    }
+    result.meets_manifest_gate = result.baseline_incomplete.is_empty()
+        && result.candidate_incomplete.is_empty() && result.regressed.is_empty()
+        && result.required_not_passed.is_empty();
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     const BLOCK: &str = r#"{"findings":[{"kind":"unsupported_claim","severity":"blocking","note":"Missing evidence","source_ids":[]}]}"#;
+
+    fn obs(id: &str, outcome: CaseOutcome) -> QualityObservation<'_> {
+        QualityObservation { id, outcome }
+    }
+
+    #[test]
+    fn quality_does_not_hide_regression_behind_net_improvement() {
+        use CaseOutcome::*;
+        let cases = [QualityCase{id:"a",required:true},
+            QualityCase{id:"b",required:false}, QualityCase{id:"c",required:false}];
+        let r = compare_quality(&cases, &[obs("a",Failed),obs("b",Passed),obs("c",Failed)],
+            &[obs("a",Passed),obs("b",Failed),obs("c",Passed)]).unwrap();
+        assert_eq!((r.baseline_passed,r.candidate_passed),(1,2));
+        assert_eq!(r.improved,vec!["a","c"]);
+        assert_eq!(r.regressed,vec!["b"]);
+        assert!(!r.meets_manifest_gate);
+    }
+
+    #[test]
+    fn quality_requires_complete_matched_runs_and_required_passes() {
+        use CaseOutcome::*;
+        let cases = [QualityCase{id:"a",required:true},QualityCase{id:"b",required:false}];
+        let r=compare_quality(&cases,&[obs("a",Passed)],
+            &[obs("a",NotRun),obs("b",Passed)]).unwrap();
+        assert_eq!(r.baseline_incomplete,vec!["b"]);
+        assert_eq!(r.candidate_incomplete,vec!["a"]);
+        assert_eq!(r.required_not_passed,vec!["a"]);
+        assert!(r.improved.is_empty());
+        assert!(!r.meets_manifest_gate);
+        let r=compare_quality(&cases,&[obs("a",Failed),obs("b",Failed)],
+            &[obs("a",Failed),obs("b",Passed)]).unwrap();
+        assert!(!r.meets_manifest_gate);
+        let r=compare_quality(&cases,&[obs("a",Failed),obs("b",Failed)],
+            &[obs("b",Failed),obs("a",Passed)]).unwrap();
+        assert!(r.meets_manifest_gate);
+        assert_eq!(r.remaining_failures,vec!["b"]);
+        assert!(r.verification.contains("not_verified"));
+    }
+
+    #[test]
+    fn quality_rejects_empty_duplicate_or_unknown_cases() {
+        use CaseOutcome::*;
+        let cases=[QualityCase{id:"a",required:true}];
+        assert_eq!(compare_quality(&[],&[],&[]),Err(QualityError::Limit));
+        assert_eq!(compare_quality(&cases,&[obs("a",Passed),obs("a",Failed)],&[]),
+            Err(QualityError::DuplicateObservation));
+        assert_eq!(compare_quality(&cases,&[],&[obs("fake",Passed)]),Err(QualityError::UnknownCase));
+        assert_eq!(compare_quality(&[QualityCase{id:"a",required:true},QualityCase{id:"a",required:false}],&[],&[]),
+            Err(QualityError::DuplicateCase));
+        assert_eq!(compare_quality(&[QualityCase{id:"",required:true}],&[],&[]),Err(QualityError::InvalidId));
+    }
 
     #[test]
     fn bounded_revision_loop_never_certifies_truth() {
