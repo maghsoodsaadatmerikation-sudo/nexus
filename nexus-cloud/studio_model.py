@@ -25,7 +25,10 @@ from typing import Literal
 import httpx
 from transport_bounds import read_bounded_body
 from studio_connections import operator_auth
-from durable_model_budget import DurableModelRequestBudget, UnavailableModelRequestBudget
+from durable_model_budget import (
+    DurableModelRequestBudget, UnavailableModelRequestBudget,
+    DurablePublicFreeBudget, UnavailablePublicFreeBudget,
+)
 from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
@@ -141,6 +144,12 @@ class PublicFreeRequestBudget:
         with self._lock:
             return self._receipt_fault
 
+    def admission_closed(self) -> bool:
+        return self.receipt_fault()
+
+    def close(self) -> None:
+        pass
+
     def _expire(self, now: float) -> None:
         while self._attempts and self._attempts[0] <= now - PUBLIC_FREE_WINDOW_SECONDS:
             self._attempts.popleft()
@@ -161,6 +170,18 @@ class PublicFreeRequestBudget:
             remaining = PUBLIC_FREE_MAX_ATTEMPTS - len(self._attempts)
             retry_after = 0 if remaining else ceil(self._attempts[0] + PUBLIC_FREE_WINDOW_SECONDS - now)
             return remaining, retry_after
+
+
+def create_public_free_budget():
+    """Opt-in persistent lifetime quota; invalid storage closes public chat."""
+    if "NEXUS_PUBLIC_FREE_BUDGET_DIR" not in os.environ:
+        return PublicFreeRequestBudget()
+    try:
+        return DurablePublicFreeBudget(
+            os.environ["NEXUS_PUBLIC_FREE_BUDGET_DIR"], PUBLIC_FREE_MAX_ATTEMPTS
+        )
+    except (OSError, ValueError, TypeError):
+        return UnavailablePublicFreeBudget()
 
 
 def create_model_request_budget():
@@ -780,8 +801,10 @@ def register(app):
     @app.get("/studio-api/public/status")
     async def public_free_status(request: Request):
         budget = request.app.state.public_free_budget
-        c = None if budget.receipt_fault() else public_free_settings()
+        c = None if budget.admission_closed() else public_free_settings()
         remaining, retry_after = budget.snapshot()
+        if remaining == 0 and retry_after == 0:
+            c = None
         summary = {"configured": c is not None, "authority": "none",
                    "remaining_process_attempts": remaining if c else 0,
                    "retry_after_seconds": retry_after if c else None,
@@ -876,7 +899,7 @@ def register(app):
         authorization_values = request.headers.getlist("authorization")
         if public_free:
             budget = request.app.state.public_free_budget
-            c = None if budget.receipt_fault() else public_free_settings()
+            c = None if budget.admission_closed() else public_free_settings()
             if c is None:
                 raise HTTPException(503, "Public free chat is disabled")
             # Browser-origin constraint only, not a proof of user identity.
@@ -986,6 +1009,8 @@ def register(app):
                 response_headers = {"Cache-Control": "no-store"}
                 if public_free:
                     _, retry_after = budget.snapshot()
+                    if budget.admission_closed() or retry_after == 0:
+                        raise HTTPException(503, "Public free chat is disabled", headers=response_headers)
                     response_headers["Retry-After"] = str(max(1, retry_after))
                 raise HTTPException(
                     429, "Local model request budget exhausted or disabled",
