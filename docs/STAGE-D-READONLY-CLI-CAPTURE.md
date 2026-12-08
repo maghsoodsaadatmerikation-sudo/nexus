@@ -1,6 +1,6 @@
 # Pilot 04 — exact-target, read-only Railway CLI copy gate
 
-**Status as of 2026-11-10: implemented and synthetic-tested; no real
+**Status as of 2026-12-08: implemented and synthetic-tested; no real
 production copy or offsite backup has been performed.** This document is a
 specific next step beyond
 [private off-host intake](STAGE-D-PRIVATE-EXPORT-INTAKE.md). A successful dry
@@ -19,17 +19,17 @@ A directory download is NOT a consistent point-in-time snapshot when
 writers remain active; source identity and consistency need independent
 evidence.
 
-## Exact original host target — provider read-only inventory rechecked 2026-11-17
+## Exact original host target — provider read-only inventory rechecked 2026-12-08
 
 - Project `2ac7887b-d67a-48be-8a7b-bd54092893ae`
 - Production environment `56c4bc45-0e62-4aa9-832f-884bb1aa620c`
 - Service `0032fc74-2c52-475d-b9df-9dca59237d93`
 - Original volume `cc47a350-6c7e-4487-89d9-c4b390f94884`, mount `/data`
-- **Current provider-reported deployment `32cdcb2b-c03c-4a6f-b028-27a9977717ce`** (SLEEPING at last read)
-- **Current provider-reported source `9abbc067aad3ebbb0956432cf6682d2ea70e2824`** (NOT the newer GitHub main)
+- **Current provider-reported deployment `c448c0b0-d36b-4d03-996f-6a3f9c743ce4`** (SLEEPING at last read)
+- **Current provider-reported source `cd59afed8613099fa1a39d50298d5d45a9288dc0`** (NOT the newer GitHub main)
 - Historical deployment `db2fd959-918e-49d5-b077-1ac74fac9a82` is REMOVED; historical commit `3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959` is no longer the deployed source
 
-The capture constants were reconciled in Phase 38. **Execution now requires separate `--confirm-deployment` and `--confirm-runtime` values equal to the exact currently pinned target**, in addition to its existing operator-authenticated Railway credential and fresh private path. The original main branch/Volume and other target IDs are unchanged. Read the current provider dashboard immediately before manual execution; if the actual deployment has changed, stop and review the pinned code before downloading. The inputs are human confirmations, **not authenticated provider attestation or atomic source evidence**. See [Stage D current capture target](STAGE-D-LIVE-CAPTURE-TARGET.md).
+The capture constants were refreshed on 2026-12-08. **Execution now requires separate `--confirm-deployment` and `--confirm-runtime` values equal to the exact currently pinned target**, in addition to its existing operator-authenticated Railway credential and fresh private path. The original main branch/Volume and other target IDs are unchanged. Read the current provider dashboard immediately before manual execution; if the actual deployment has changed, stop and review the pinned code before downloading. The inputs are human confirmations, **not authenticated provider attestation or atomic source evidence**. See [Stage D current capture target](STAGE-D-LIVE-CAPTURE-TARGET.md).
 
 ## Pilot 07: real Railway CLI parser (not a fake provider)
 
@@ -145,8 +145,8 @@ Actual read-only capture (not yet authorized or executed here):
 python3 scripts/capture-railway-volume-readonly.py \
   --private-root /home/operator/private/nexus-stage-d-capture \
   --railway-bin /usr/local/bin/railway --execute \
-  --confirm-deployment 32cdcb2b-c03c-4a6f-b028-27a9977717ce \
-  --confirm-runtime 9abbc067aad3ebbb0956432cf6682d2ea70e2824
+  --confirm-deployment c448c0b0-d36b-4d03-996f-6a3f9c743ce4 \
+  --confirm-runtime cd59afed8613099fa1a39d50298d5d45a9288dc0
 ```
 
 The explicit `--execute` mode requires `RAILWAY_TOKEN` or
