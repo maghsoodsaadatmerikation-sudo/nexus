@@ -714,6 +714,25 @@ class LiveAcceptance(unittest.TestCase):
             with self.assertRaises(fixture.BridgeError):
                 live.grounded_reply("fixture","Question","داده‌های پژوهش",fixture)
 
+    def test_repeated_quotation_signal_survives_research_bridge(self):
+        import subprocess
+        sources=[{"id":"s1","label":"A","excerpt":"First report: Effect increased."},
+                 {"id":"s2","label":"B","excerpt":"Second report: Effect increased."}]
+        proposal={"claims":[{"text":"Effect increased","classification":"inference",
+                    "citations":[{"source_id":sid,"quote":"Effect increased.","relation":"supports"}
+                                 for sid in ("s1","s2")]}]}
+        result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+            "assistant_model_bridge","--","--research"],cwd=live.ROOT,
+            input=json.dumps({"sources":sources,"proposal":json.dumps(proposal)}).encode(),
+            capture_output=True,timeout=120)
+        self.assertEqual(result.returncode,0)
+        report=json.loads(result.stdout)
+        self.assertIn("repeated_quote_across_distinct_excerpts",
+                      report["evidence_diagnostic"]["claims"][0]["flags"])
+        self.assertEqual(report["evidence_diagnostic"]["claims_needing_attention"],[0])
+        self.assertFalse(report["independent_verification"])
+        self.assertFalse(report["additional_review_performed"])
+
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs
         from unittest.mock import patch
