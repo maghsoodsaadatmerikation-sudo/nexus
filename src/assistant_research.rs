@@ -160,6 +160,7 @@ pub enum EvidenceFlag {
     Uncited, NoDirectionalRelation, OppositionOnly, MixedRelations,
     IdenticalQuoteOpposingLabels, RepeatedExcerptAcrossSources,
     ObservationWithoutProposedSupport,
+    RepeatedQuoteAcrossDistinctExcerpts,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -196,11 +197,13 @@ pub fn discern(sources: &[Source<'_>], raw: &str) -> Result<DiscernmentReport, R
         let mut cited_ids = BTreeSet::new();
         let mut excerpts = BTreeSet::new();
         let mut quote_relations: BTreeMap<&str,(bool,bool)> = BTreeMap::new();
+        let mut quote_excerpts: BTreeMap<&str,BTreeSet<&str>> = BTreeMap::new();
         for cite in &claim.citations {
             let id = cite.source_id.as_str();
             let excerpt = index.get(id).ok_or(ResearchError::UnknownSource)?;
             cited_ids.insert(id);
             excerpts.insert(*excerpt);
+            quote_excerpts.entry(cite.quote.as_str()).or_default().insert(*excerpt);
             let labels = quote_relations.entry(cite.quote.as_str()).or_default();
             match cite.relation {
                 Relation::Supports => { support.insert(id); labels.0 = true; },
@@ -218,6 +221,11 @@ pub fn discern(sources: &[Source<'_>], raw: &str) -> Result<DiscernmentReport, R
         }
         if excerpts.len() < cited_ids.len() {
             flags.push(EvidenceFlag::RepeatedExcerptAcrossSources);
+        }
+        // Different enclosing excerpts may repeat the exact same quotation.
+        // This is a reuse signal, not proof of copying or source dependence.
+        if quote_excerpts.values().any(|texts| texts.len()>1) {
+            flags.push(EvidenceFlag::RepeatedQuoteAcrossDistinctExcerpts);
         }
         if claim.classification == Classification::Observation && support.is_empty() {
             flags.push(EvidenceFlag::ObservationWithoutProposedSupport);
@@ -316,6 +324,20 @@ mod tests {
         assert_eq!(d.claims[0].supporting_source_ids,vec!["s1"]);
         assert_eq!(d.claims[0].opposing_source_ids,vec!["s2"]);
         assert!(d.verification.contains("unverified"));
+    }
+
+    #[test]
+    fn discern_flags_repeated_quote_even_when_enclosing_excerpts_differ() {
+        let s=[Source{id:"s1",label:"A",excerpt:"First report: Effect increased."},
+               Source{id:"s2",label:"B",excerpt:"Second report: Effect increased."}];
+        let raw=r#"{"claims":[{"text":"Effect increased","classification":"inference","citations":[{"source_id":"s1","quote":"Effect increased.","relation":"supports"},{"source_id":"s2","quote":"Effect increased.","relation":"supports"}]}]}"#;
+        let d=discern(&s,raw).unwrap();
+        assert_eq!(d.claims_needing_attention,vec![0]);
+        assert_eq!(d.claims[0].flags,vec![EvidenceFlag::RepeatedQuoteAcrossDistinctExcerpts]);
+        assert_eq!(d.claims[0].distinct_cited_excerpt_count,2);
+        assert!(d.verification.contains("unverified"));
+        let distinct=raw.replace(r#""source_id":"s2","quote":"Effect increased.""#,r#""source_id":"s2","quote":"Second report:""#);
+        assert!(discern(&s,&distinct).unwrap().claims[0].flags.is_empty());
     }
 
     #[test]

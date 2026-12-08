@@ -322,6 +322,7 @@ function show(result){
    if(Array.isArray(flags)){
     if(flags.includes('identical_quote_opposing_labels'))lines.push(fa?'یک نقل‌قول یکسان با برچسب‌های مخالف آمده است.':'Identical quotation has opposing proposed labels.');
     if(flags.includes('repeated_excerpt_across_sources'))lines.push(fa?'متن یکسان در چند منبع؛ استقلال منابع تأیید نشده است.':'Repeated excerpt across sources; independence unverified.');
+    if(flags.includes('repeated_quote_across_distinct_excerpts'))lines.push(fa?'نقل‌قول یکسان در متن‌های متفاوت؛ استقلال شواهد تأیید نشده است.':'Identical quotation in distinct excerpts; independent corroboration is unverified.');
     if(flags.includes('observation_without_proposed_support'))lines.push(fa?'مشاهدهٔ پیشنهادی بدون شاهد موافق.':'Proposed observation lacks proposed supporting evidence.');
     if(flags.includes('no_directional_relation'))lines.push(fa?'استنادها رابطهٔ موافق یا مخالف مشخصی ندارند.':'Citations have no proposed supporting or opposing relation.');
    }
