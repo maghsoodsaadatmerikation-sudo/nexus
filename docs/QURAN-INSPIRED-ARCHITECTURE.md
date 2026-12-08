@@ -73,3 +73,13 @@ For each step, the diagnostic reports its existing validated state, immediate un
 LocalSession exposes diagnostics derived from its private execution outcomes; no model-supplied completion flag, execution, retry, external calls or authorization. The report describes plan-time availability and recorded outcomes, not a live health probe. Ready for review is not ready to execute without the existing runtime checks. Completion means every planned step has a recorded success, not correctness, user satisfaction or independently verified truth. The existing public chat has not been wired to this new report in this phase.
 
 Tests cover a diamond graph, unavailable roots, pending vs failed, impossible outcome sequences, and actual local progress. Full CI and hosted integration are explicit release gates.
+
+## Phase 3 — contextual memory and reviewed evidence associations
+
+Inspired by varied recurrence (17:41, 39:23), root/branch imagery (14:24-26), preservation of context and reconsideration when information changes (18:60-82). These are literary engineering analogies, not a claim of scriptural algorithms.
+
+The Rust ProjectMemory now supports a bounded graph of explicitly reviewed, directional associations: Related, Supports, Challenges and Revises. Direct lexical matches keep their existing ranking, then reviewed one-hop neighbors fill remaining slots. Each candidate exposes its seed ID, relationship and direction. No embeddings, inferred semantic equivalence, automatic evidence ranking, or claims of truth. Associations are project-local, never available in temporary mode, and do not grant transmission or execution authority.
+
+Limits: 64 entries, 128 associations, 8 recall candidates, existing 16 KiB selected-context limit. Edits that change text invalidate all incident relations; deletion and clear remove associated links, so reusing an ID does not resurrect stale evidence. Exact unchanged edits retain relations. The host must authenticate project scope, obtain explicit review of both endpoints and their association, and separately review the exact text selected for external transmission. No graph export, durable storage, UI, or model integration is implied.
+
+Acceptance: tests exercise Persian direct recall, incoming contradictory evidence, one-hop bounds, stale-link invalidation on revision/deletion/clear, deterministic ranking, link count, duplicates and temporary/project isolation. Rust CI and integration remain required. A future host should display direct vs associated matches, and allow review and unlink without additional friction for ordinary conversation. Existing lexical recall and selected-context APIs are unchanged.
