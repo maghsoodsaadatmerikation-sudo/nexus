@@ -313,7 +313,11 @@ function memoryMatchTokens(value){
 function rankProjectMemory(notes,query,limit=5){
  if(!Array.isArray(notes)||notes.length>30||typeof query!=='string'||query.length>24000||
     !Number.isInteger(limit)||limit<1||limit>10)fail('memory-ranking-input');
- const wantedTokens=memoryMatchTokens(query),wanted=new Set(wantedTokens);
+ // Ignore broad labels that do not identify a particular memory subject.
+ // Keep this list deliberately small and English-only; meaningful terms in
+ // other languages remain eligible for exact lexical matching.
+ const genericTerms=new Set(['project','memory','context','item','items','thing','things','stuff','general','please','help','about']);
+ const wantedTokens=memoryMatchTokens(query).filter(token=>!genericTerms.has(token)),wanted=new Set(wantedTokens);
  if(!wanted.size)return [];
  const rows=notes.map((note,index)=>{
   if(typeof note!=='string'||!note.trim()||note.length>500)fail('invalid-memory-note');
