@@ -130,6 +130,16 @@ class PublicFreeRequestBudget:
         self._clock = monotonic if clock is None else clock
         self._attempts: deque[float] = deque()
         self._lock = Lock()
+        self._receipt_fault = False
+
+    def suspend_for_receipt_fault(self) -> None:
+        """Fail closed for this process; never refund or automatically reset."""
+        with self._lock:
+            self._receipt_fault = True
+
+    def receipt_fault(self) -> bool:
+        with self._lock:
+            return self._receipt_fault
 
     def _expire(self, now: float) -> None:
         while self._attempts and self._attempts[0] <= now - PUBLIC_FREE_WINDOW_SECONDS:
@@ -139,7 +149,7 @@ class PublicFreeRequestBudget:
         with self._lock:
             now = self._clock()
             self._expire(now)
-            if len(self._attempts) >= PUBLIC_FREE_MAX_ATTEMPTS:
+            if self._receipt_fault or len(self._attempts) >= PUBLIC_FREE_MAX_ATTEMPTS:
                 return False
             self._attempts.append(now)
             return True
@@ -769,8 +779,9 @@ def register(app):
 
     @app.get("/studio-api/public/status")
     async def public_free_status(request: Request):
-        c = public_free_settings()
-        remaining, retry_after = request.app.state.public_free_budget.snapshot()
+        budget = request.app.state.public_free_budget
+        c = None if budget.receipt_fault() else public_free_settings()
+        remaining, retry_after = budget.snapshot()
         summary = {"configured": c is not None, "authority": "none",
                    "remaining_process_attempts": remaining if c else 0,
                    "retry_after_seconds": retry_after if c else None,
@@ -864,7 +875,8 @@ def register(app):
     async def handle_response(request: Request, stream: bool, *, public_free: bool = False):
         authorization_values = request.headers.getlist("authorization")
         if public_free:
-            c = public_free_settings()
+            budget = request.app.state.public_free_budget
+            c = None if budget.receipt_fault() else public_free_settings()
             if c is None:
                 raise HTTPException(503, "Public free chat is disabled")
             # Browser-origin constraint only, not a proof of user identity.
@@ -872,7 +884,6 @@ def register(app):
                 raise HTTPException(403, "Public free chat requires the official Studio origin")
             catalog = {"primary": c}
             limiter = request.app.state.public_free_limiter
-            budget = request.app.state.public_free_budget
         else:
             catalog = read_model_catalog()
             c = catalog.get("primary")
@@ -1023,7 +1034,11 @@ def register(app):
                         raw.extend(chunk)
             try:
                 if public_free:
-                    verify_public_free_receipt(bytes(raw), c.model_id)
+                    try:
+                        verify_public_free_receipt(bytes(raw), c.model_id)
+                    except ValueError:
+                        budget.suspend_for_receipt_fault()
+                        raise
                 content, truncated = (
                     accepted_anthropic_answer(bytes(raw)) if c.adapter == "anthropic"
                     else accepted_buffered_answer(bytes(raw))
