@@ -469,7 +469,10 @@ function memoryCommand(value){
  return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
 }
 function needsModelSetup(){
- return select.value==='model'&&window.NexusStudioUI.modelAvailability().kind==='gateway'&&!$('gateway-token').value.trim();
+ if(select.value!=='model')return false;
+ const availability=window.NexusStudioUI.modelAvailability();
+ return availability.kind==='device'?!availability.configured:
+  availability.kind==='gateway'&&!$('gateway-token').value.trim();
 }
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
@@ -559,6 +562,9 @@ function refresh(){
  config.textContent=words('Model settings','تنظیمات مدل');
  privacy.textContent=model&&availability.kind==='public'?
   words('The first send shows which conversation text goes online.','در ارسال اول می‌بینی چه متنی از گفتگو آنلاین فرستاده می‌شود.'):
+  model&&availability.kind==='device'?
+  words('Text stays on this device during generation. Loading the model requires separate download consent.',
+        'متن هنگام تولید پاسخ روی همین دستگاه می‌ماند. بارگذاری مدل نیاز به تأیید جداگانهٔ دانلود دارد.'):
   model?
   words('The review shows what will be sent and where. The provider may charge for use.',
         'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
