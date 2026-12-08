@@ -1265,8 +1265,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     try:
                         payload=contextual_request(message,history)
                     except UnknownRequest:
+                        # Keep the existing HTTP status contract for unsupported
+                        # local requests, but expose a bounded actionable reason.
+                        if isinstance(message,str) and message.strip().lower().rstrip("؟?! .") in FOLLOWUP_REPORT:
+                            return self.failure(400,"missing_numeric_context")
                         if self.model is None:
-                            raise
+                            return self.failure(400,"model_not_configured")
                         payload=None
                 # A search is never routed through the language model.
                 if search is not None:
@@ -1285,15 +1289,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.failure(503,"model_unavailable")
                 try:
                     result=grounded_reply(self.model,question,excerpt,self.adapter)
-                except self.adapter.BridgeError as exc:
-                    raise ValueError("grounding unavailable") from exc
+                except self.adapter.BridgeError:
+                    return self.failure(503,"grounding_unavailable")
             elif payload is None:
                 try:
                     result=model_reply(self.model,message,self.adapter,history,self_review=self.self_review,
                                        recovery_enabled=self.recovery_enabled,failure_hints=failure_hints,answer_preferences=answer_preferences,
                                        review_model=self.review_model,coding_model=self.coding_model)
-                except self.adapter.BridgeError as exc:
-                    raise ValueError("model unavailable") from exc
+                except self.adapter.BridgeError:
+                    return self.failure(503,"model_unavailable")
             else:
                 # Independent local steps preserve successful output even when
                 # no language model or recovery adviser is configured.
