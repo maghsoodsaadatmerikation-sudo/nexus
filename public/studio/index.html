@@ -3315,18 +3315,13 @@ function installThread(next,transcriptTop){
 }
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
 function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
+function publicChatBlocked(regenerate){
+ directChatGrant=null;
+ answerNotice={reason:'publicChatUnavailable',regenerate,canOmitHistory:false};
+ clearModelReview();controls();status('publicChatUnavailable');
+}
 function preparePublicChat(regenerate){
- if(!publicChatInfo.remaining_process_attempts){
-  if(!publicChatChecking){
-   const rev=revision;
-   status('publicChatChecking');
-   void checkPublicChat().then(()=>{
-    if(rev===revision&&usePublicChat())
-     status(publicChatInfo.remaining_process_attempts?'publicChatRecovered':'publicChatUnavailable');
-   });
-  }
-  return;
- }
+ if(!publicChatInfo.remaining_process_attempts)return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
     ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))
   return status('publicChatTextOnly');
@@ -3568,7 +3563,7 @@ $('send-model').onclick=async()=>{
  const publicReply=request.destination==='public';
  if(publicReply){
   if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
-     !publicChatInfo.remaining_process_attempts){clearModelReview();controls();return status('publicChatUnavailable')}
+     !publicChatInfo.remaining_process_attempts)return publicChatBlocked(request.regenerate);
   if(directEligible())directChatGrant=request.directKey;
   else if(!privacyPanel.hidden)directChatGrant=null;
  }
@@ -4559,7 +4554,7 @@ more.addEventListener('click',()=>setChatOptions(more.getAttribute('aria-expande
 document.addEventListener('nexus-studio-show-chat-options',()=>setChatOptions(true));
 labels();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-AfTfmogUivlhFnuO0h+IN3Xid/U19hLeg+1T1qnvhqs="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-JHCj3AFJCVYqhdvIKEp/xc2ejtuQI60KLSZpo6+j+4U="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
 (() => {'use strict';
 const $ = id => document.getElementById(id);
 if (!window.NexusStudioUI?.selection || !$('studio-compose') || !$('conversation-card')) return;

@@ -21,9 +21,21 @@ window.addEventListener('load',async()=>{
  const fingerprint='a'.repeat(64),streamFingerprint='b'.repeat(64),
        model='synthetic-gateway-model',streamModel='synthetic-stream-gateway-model',privateMarker='SYNTHETIC-PROVIDER-SECRET-MUST-NOT-ECHO';
  let mode='http',code=401,calls=0,streaming=false,release=null,pushFrame=null,finishStream=null,expectedToken='synthetic-gateway-access';
+ let publicChecks=0,publicPosts=0,publicRemaining=1;
  window.confirm=()=>true;
  window.fetch=async(url,options={})=>{
   const address=String(url);
+  if(address.endsWith('/studio-api/public/status')){
+   assert(options.credentials==='omit'&&!options.body,'public-recheck-sends-no-draft');
+   publicChecks++;
+   return Response.json({configured:true,authority:'none',reply_receipt_version:1,
+    provider_host:'openrouter.ai',slot:'primary',model:'synthetic/model:free',
+    configuration_id:'c'.repeat(64),remaining_process_attempts:publicRemaining,
+    max_input_bytes:8192,max_output_tokens:512,max_messages:9});
+  }
+  if(address.endsWith('/studio-api/public/respond')){
+   publicPosts++;throw Error('unexpected-public-inference');
+  }
   if(address.endsWith('/studio-api/status'))return Response.json({
    configured:true,model:streaming?streamModel:model,
    configuration_id:streaming?streamFingerprint:fingerprint,provider_host:'synthetic.invalid',
@@ -233,6 +245,32 @@ window.addEventListener('load',async()=>{
    !regenerated.messages.some(m=>m.content.includes('Streaming answer begins.')),
    'retry-reviews-the-original-user-turn-without-including-the-replaced-answer');
 
+  // A synthetic public status route; no real origin or provider request.
+  fill('gateway-token','');fill('gateway','https://nexus-studio-connections.onrender.com');
+  fill('message','Keep this public chat draft after quota changes');
+  const publicDraft=$('message').value,publicBefore=snapshot();
+  await NexusStudioUI.checkPublicChat();
+  $('prepare').click();
+  assert(!$('request-review').hidden,'public-initial-review-with-available-budget');
+  publicRemaining=0;
+  await NexusStudioUI.checkPublicChat();
+  $('send-model').click();
+  assert(publicPosts===0&&$('request-review').hidden&&!recover.hidden&&
+   recover.textContent==='Check online chat'&&$('message').value===publicDraft&&snapshot()===publicBefore,
+   'public-budget-lost-before-send-preserves-draft-and-exposes-recovery');
+  $('prepare').click();
+  assert(publicPosts===0&&!recover.hidden&&$('request-review').hidden,
+   'public-exhaustion-before-review-offers-recovery');
+  const checksBeforeRecovery=publicChecks;
+  publicRemaining=1;recover.click();
+  await wait(()=>recover.textContent==='Review and retry');
+  assert(publicChecks===checksBeforeRecovery+1&&publicPosts===0&&$('request-review').hidden&&
+   $('message').value===publicDraft&&snapshot()===publicBefore,
+   'public-status-recovery-never-sends-or-prepares-draft');
+  recover.click();
+  assert(!$('request-review').hidden&&publicPosts===0&&
+   JSON.parse($('request-context').textContent).messages.at(-1).content===publicDraft&&
+   snapshot()===publicBefore,'public-retry-requires-a-fresh-review-without-sending');
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
    encrypted_archive_mutated:false,authority:'none'});
@@ -247,7 +285,12 @@ def main():
  root=Path(__file__).resolve().parents[1]
  browser=next((shutil.which(n) for n in ('chromium','google-chrome') if shutil.which(n)),None)
  if not browser:raise RuntimeError('real Chromium required')
- html=(root/'web/studio.html').read_text().replace('</body>',
+ source=(root/'web/studio.html').read_text()
+ # Allow the public status path only within this isolated file-origin fixture.
+ # All fetches are mocked; the production origin check remains unchanged.
+ origin_pin="const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';"
+ if source.count(origin_pin)!=1:raise RuntimeError('missing reviewed public origin')
+ html=source.replace(origin_pin,"const PUBLIC_CHAT_SITE=location.origin;").replace('</body>',
   '<pre hidden id="nexus-browser-result"></pre><script>'+WITNESS+'</script></body>')
  with tempfile.TemporaryDirectory(prefix='nexus-gateway-errors-browser-') as td:
   page=Path(td)/'index.html';page.write_text(html)

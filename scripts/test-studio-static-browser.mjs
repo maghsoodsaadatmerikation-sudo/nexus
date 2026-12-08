@@ -289,6 +289,25 @@ try{
   }finally{engine.load=load;resetEngine()}
  })()`),'model-readiness-restores-chat-with-draft-only-and-respects-navigation');
  checks.push('model-setup-resumes-chat-without-sending');
+ assert(await js(`(()=>{
+  const $=id=>document.getElementById(id);
+  const draft='Keep my draft when the local model is unloaded';
+  const engine=$('model-engine');
+  engine.value='device';engine.dispatchEvent(new Event('change',{bubbles:true}));
+  $('studio-compose-mode').value='model';
+  $('studio-compose-mode').dispatchEvent(new Event('change',{bubbles:true}));
+  $('message').value=draft;$('message').dispatchEvent(new Event('input',{bubbles:true}));
+  const send=$('studio-compose-send');
+  const label=send.textContent==='Set up AI';
+  const privacy=$('studio-compose-privacy').textContent.includes('Text stays on this device');
+  send.click();
+  const safe=label&&privacy&&NexusStudioFocus.active()==='device-model-card'&&
+   $('message').value===draft&&$('request-review').hidden&&NexusDevice.worker===null&&
+   NexusStudioUI.snapshot().projects.length===0;
+  engine.value='gateway';engine.dispatchEvent(new Event('change',{bubbles:true}));
+  return safe;
+ })()`),'unloaded-selected-local-model-returns-to-setup-with-draft-intact');
+
  await js(`(()=>{
   const $=id=>document.getElementById(id);
   NexusStudioFocus.openPanel('conversation-card');
