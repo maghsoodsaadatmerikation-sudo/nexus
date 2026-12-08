@@ -136,6 +136,32 @@ test('device recovery uses encrypted transactional storage and never replaces an
  await a.erase();assert.equal(raw,null);
  assert.equal(a.unlocked,false);
 });
+test('invalid initial recovery data cannot create an empty durable vault',async()=>{
+ let raw=null,reads=0,writes=0;
+ const store={read:async()=>{reads++;return raw},commit:async(expected,next,guard)=>{
+  if(!guard())throw Error('locked');
+  if((raw?JSON.parse(raw).revision:null)!==expected)throw Error('conflict');
+  writes++;raw=next;
+ }};
+ const a=new M.Recovery(store);
+ for(const args of [
+  ['', '',history],
+  ['Project A','',history,{draft:'',summary:'bad'}],
+  ['Project A','',history,null,{style:'invalid',language:'fa'}],
+  ['Project A','',[{role:'assistant',content:'invalid'}]]
+ ]){
+  await assert.rejects(a.create(pass,...args));
+  assert.equal(raw,null);
+  assert.equal(reads,0);
+  assert.equal(writes,0);
+  assert.equal(a.unlocked,false);
+ }
+ await a.create(pass,'Project A','Valid retry',history);
+ assert.equal(a.unlocked,true);
+ a.lock();
+ assert.equal((await a.restore(pass)).notes,'Valid retry');
+});
+
 test('concurrent recovery writers cannot silently overwrite a newer revision',async()=>{
  let raw=null;
  const store={read:async()=>raw,commit:async(expected,next,guard)=>{

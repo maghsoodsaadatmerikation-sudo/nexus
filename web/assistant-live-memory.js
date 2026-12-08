@@ -191,8 +191,11 @@ class Recovery{
  get unlocked(){return this.vault.unlocked}
  lock(){this.vault.lock()}
  async create(pass,...args){
+  // Validate the entire initial snapshot before creating any durable record.
+  // An invalid draft or profile must not leave an empty vault blocking retry.
+  const data=snapshot(...args);
   await this.vault.create(pass);
-  try{await this.save(...args)}catch(error){this.lock();throw error}
+  try{await this.vault.save(data)}catch(error){this.lock();throw error}
  }
  async restore(pass){
   try{
