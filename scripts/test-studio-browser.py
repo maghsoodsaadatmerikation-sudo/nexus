@@ -196,7 +196,7 @@ window.addEventListener('load',async()=>{
   fill('message','/forget Synthetic note');
   assert(compose.textContent==='Review memory removal','memory-removal-command-visible');
   compose.click();
-  assert(current().memories.length===2&&$('memories').value==='REVIEWED SECRET MEMORY'&&
+  assert(current().memories.length===2&&$('memories').value==='orchard REVIEWED SECRET MEMORY'&&
    !$('message').value&&NexusStudioUI.uiStatus().unsavedForms&&network===memoryNetwork,'memory-removal-draft-only');
   $('apply-profile').click();
   assert(current().memories.length===1&&network===memoryNetwork,'memory-removal-explicit-apply');
