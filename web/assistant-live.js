@@ -119,6 +119,19 @@ function failureMessage(error){
   case 'timeout':return fa?'مهلت دریافت پاسخ تمام شد؛ وضعیت اجرای سرور نامشخص است. ارسال مجدد خودکار انجام نشد.':'Response timed out; server completion is unknown. Nothing was automatically resent.';
   case 'connection':return fa?'ارتباط قطع شد؛ نتیجهٔ درخواست تأیید نشده است. ارسال مجدد خودکار انجام نشد.':'Connection interrupted; result unconfirmed. Nothing was automatically resent.';
   case 'invalid_response':return fa?'پاسخ سرور قابل خواندن نبود؛ نتیجه تأیید نشده است.':'Server response could not be read; result unconfirmed.';
+  case 'missing_numeric_context':return fa?'داده‌های عددی لازم در زمینهٔ اخیر نیستند؛ اعداد موردنظر را مشخص کن.':'The numeric context is missing; provide the relevant numbers.';
+  case 'model_not_configured':return fa?'مدل زبانی محلی پیکربندی نشده است؛ ابزارهای محلی همچنان قابل استفاده‌اند.':'No local language model is configured; local tools remain available.';
+  case 'model_unavailable':return fa?'مدل زبانی در دسترس نیست؛ متن پیام محفوظ است.':'The language model is unavailable; your message is retained.';
+  case 'grounding_unavailable':return fa?'تحلیل منبع انجام نشد؛ برای ارسال دوباره، منبع را بررسی کن.':'Source analysis failed; review the source before retrying.';
+  case 'research_disabled':case 'encyclopedia_search_disabled':case 'scientific_search_disabled':
+   return fa?'جست‌وجوی آنلاین برای این درخواست فعال نیست.':'Online search for this request is disabled.';
+  case 'encyclopedia_search_unavailable':case 'scientific_search_unavailable':
+   return fa?'منبع جست‌وجو در دسترس نیست؛ نتیجه‌ای تأیید نشده است.':'Search provider unavailable; no result was confirmed.';
+  case 'input_limit':return fa?'حجم درخواست بیش از حد مجاز است؛ متن را کوتاه‌تر کن.':'The request exceeds the input limit; shorten it.';
+  case 'invalid_request':return fa?'ورودی قابل پردازش نیست؛ قالب یا داده‌های درخواست را بررسی کن.':'The input could not be processed; check the request format or data.';
+  case 'core_unavailable':return fa?'پردازش محلی انجام نشد؛ نتیجه تأیید نشده است.':'Local processing failed; the result is unconfirmed.';
+  case 'comparison_unavailable':case 'group_statistics_unavailable':case 'scenario_analysis_unavailable':case 'weighted_comparison_unavailable':
+   return fa?'تحلیل درخواستی در دسترس نیست؛ نتیجه‌ای تأیید نشده است.':'The requested analysis is unavailable; no result was confirmed.';
   default:return t().failure;
  }
 }
