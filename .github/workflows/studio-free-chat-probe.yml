@@ -7,6 +7,14 @@ on:
         description: "Exact OpenRouter vendor/model:free ID"
         required: true
         type: string
+      language:
+        description: "Language of one fixed sample"
+        required: true
+        type: choice
+        default: fa
+        options:
+          - fa
+          - en
       confirm_no_byok:
         description: "I confirm no linked provider keys and authorize one fixed sample"
         required: true
@@ -46,8 +54,9 @@ jobs:
       - name: Install locked dependencies before providing the key
         run: uv sync --frozen --no-dev --python 3.13
 
-      - name: Check one fictional Persian message
+      - name: Check one fictional message in the selected language
         env:
           NEXUS_PUBLIC_FREE_MODEL_ID: ${{ inputs.model }}
+          SAMPLE_LANGUAGE: ${{ inputs.language }}
           NEXUS_PUBLIC_FREE_MODEL_API_KEY: ${{ secrets.NEXUS_PUBLIC_FREE_MODEL_API_KEY }}
-        run: uv run --offline --frozen --no-sync python public_free_readiness.py --probe-no-byok
+        run: uv run --offline --frozen --no-sync python public_free_readiness.py --probe-no-byok --language "$SAMPLE_LANGUAGE"

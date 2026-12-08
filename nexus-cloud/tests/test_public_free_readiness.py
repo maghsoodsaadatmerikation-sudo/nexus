@@ -4,7 +4,7 @@ import anyio
 import httpx
 import pytest
 
-from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, main, matches_persian_sample, provider_key_status, startup_key_preflight
+from public_free_readiness import OPENROUTER_CURRENT_KEY, SAMPLE_PROMPT, ENGLISH_SAMPLE_PROMPT, main, matches_persian_sample, matches_english_sample, provider_key_status, startup_key_preflight
 from studio_model import OPENROUTER_CHAT_COMPLETIONS, PUBLIC_FREE_MAX_TOKENS, public_free_settings
 
 
@@ -110,6 +110,7 @@ def test_private_probe(cap, response_code, reply_model, cost, expected, monkeypa
     attempted = expected != "ZERO_LIMIT_NOT_REPORTED"
     assert json.loads(report) == {
         "status": expected, "inference_attempted": attempted,
+        "sample_language": "fa",
         "sample_zero_cost_reported": expected in {
             "SAMPLE_ZERO_COST_REPORTED", "SAMPLE_TEXT_BUDGET_EXHAUSTED",
             "SAMPLE_TEXT_TRUNCATED", "SAMPLE_PERSIAN_CHECK_UNMET",
@@ -242,4 +243,51 @@ def test_dedicated_metadata_only(changes, cap, code, expected, contact, monkeypa
     }
     assert calls == ([("GET", OPENROUTER_CURRENT_KEY)] if contact else [])
     assert "PRIVATE_LABEL" not in raw and "synthetic-dedicated-key" not in raw
+    assert public_free_settings() is None
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ("Daily planning helps manage time and prioritize tasks.", True),
+    ("Planning ahead improves focus and reduces stress.", True),
+    ("The weather is lovely on the island today.", False),
+    ("برنامه‌ریزی به مدیریت زمان کمک می‌کند.", False),
+    ("", False),
+])
+def test_english_sample_script_and_topic(answer, expected):
+    assert matches_english_sample(answer) is expected
+
+
+@pytest.mark.parametrize("answer,cost,expected", [
+    ("Daily planning helps manage time and prioritize tasks.", 0, "SAMPLE_ZERO_COST_REPORTED"),
+    ("برنامه‌ریزی به مدیریت زمان کمک می‌کند.", 0, "SAMPLE_ENGLISH_CHECK_UNMET"),
+    ("Daily planning helps manage time and prioritize tasks.", 1, "SAMPLE_ZERO_COST_UNVERIFIED"),
+])
+def test_english_probe_still_sends_only_one_fixed_sample(answer, cost, expected, monkeypatch, capsys):
+    for name in ("NEXUS_MODEL_API_KEY", "NEXUS_MODEL_SECONDARY_API_KEY", "NEXUS_MODEL_TERTIARY_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_CHAT", "0")
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", "test/model:free")
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_API_KEY", "synthetic-dedicated-key")
+    calls = []
+
+    def provider(request):
+        calls.append((request.method, str(request.url)))
+        if request.method == "GET":
+            return httpx.Response(200, json={"data": {"is_free_tier": True,
+                "is_management_key": False, "limit": 0, "limit_remaining": 0}})
+        body = json.loads(request.content)
+        assert body["messages"][-1] == {"role": "user", "content": ENGLISH_SAMPLE_PROMPT}
+        assert body["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0}, "allow_fallbacks": False}
+        assert body["stream"] is False
+        return httpx.Response(200, json={"model": "test/model:free", "usage": {"cost": cost},
+            "choices": [{"message": {"role": "assistant", "content": answer}, "finish_reason": "stop"}]})
+
+    new_client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: new_client(
+        transport=httpx.MockTransport(provider), **kwargs))
+    assert anyio.run(main, True, "en") == (0 if expected == "SAMPLE_ZERO_COST_REPORTED" else 1)
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == expected and report["sample_language"] == "en"
+    assert report["billing_and_provider_controls_verified"] is False
+    assert calls == [("GET", OPENROUTER_CURRENT_KEY), ("POST", OPENROUTER_CHAT_COMPLETIONS)]
     assert public_free_settings() is None
