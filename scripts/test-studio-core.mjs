@@ -174,6 +174,32 @@ ok(()=>assert.doesNotMatch(S.context(coherenceProject,coherenceThread,{historyDa
 ok(()=>assert.doesNotMatch(S.context(coherenceProject,{...coherenceThread,temporary:true}).messages[0].content,/NEW_CONSTRAINT_SENTINEL/));
 ok(()=>assert.doesNotMatch(S.context(coherenceProject,{...coherenceThread,isolated:true}).messages[0].content,/NEW_CONSTRAINT_SENTINEL/));
 ok(()=>assert.doesNotMatch(S.context(coherenceProject,coherenceThread,{onDevice:true}).messages[0].content,/NEW_CONSTRAINT_SENTINEL/));
+// Exact continuation: recover only the nearest substantive omitted user turn.
+const chain=(goalAt)=>{
+ let thread=S.thread('Continuation chain');
+ for(let i=0;i<27;i++){
+  const input=i===goalAt?'CURRENT_GOAL_SENTINEL: keep the no-spending limit':
+   i===0&&goalAt!==-1?'OLD_TOPIC_SENTINEL: a different subject':i%2?'گام\u200cبعد؟':'ادامه بده';
+  thread=S.append(thread,'user',input,'human');
+  thread=S.append(thread,'assistant','UNVERIFIED_PROGRESS_SENTINEL '+i,'model');
+ }
+ return S.append(thread,'user','گام بعد','human');
+};
+const omittedAnchor=S.context(coherenceProject,chain(3)),anchorPrefix=omittedAnchor.messages[0].content;
+ok(()=>assert(omittedAnchor.omitted_messages>0));
+ok(()=>assert.match(anchorPrefix,/CURRENT_GOAL_SENTINEL/));
+ok(()=>assert.match(anchorPrefix,/"reason":"continuation_anchor"/));
+ok(()=>assert.doesNotMatch(anchorPrefix,/OLD_TOPIC_SENTINEL|UNVERIFIED_PROGRESS_SENTINEL/));
+const retainedAnchor=S.context(coherenceProject,chain(23));
+ok(()=>assert(retainedAnchor.messages.some(m=>m.content.startsWith('CURRENT_GOAL_SENTINEL'))));
+ok(()=>assert.doesNotMatch(retainedAnchor.messages[0].content,/OLD_TOPIC_SENTINEL|continuation_anchor/));
+ok(()=>assert.match(S.context(coherenceProject,chain(-1)).messages[0].content,/no preceding substantive user request/));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,chain(3),{historyDays:0}).messages[0].content,/CURRENT_GOAL_SENTINEL/));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,{...chain(3),isolated:true}).messages[0].content,/CURRENT_GOAL_SENTINEL/));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,{...chain(3),temporary:true}).messages[0].content,/CURRENT_GOAL_SENTINEL/));
+ok(()=>assert.doesNotMatch(S.context(coherenceProject,chain(3),{onDevice:true}).messages[0].content,/CURRENT_GOAL_SENTINEL/));
+ok(()=>assert(Buffer.byteLength(JSON.stringify(omittedAnchor.messages),'utf8')<=80000));
+
 let duplicateThread=S.thread('Duplicate omitted anchors');
 for(let i=0;i<27;i++){
  duplicateThread=S.append(duplicateThread,'user',i<7?'GOAL: SAME_GOAL_SENTINEL':'ordinary turn '+i,'human');
