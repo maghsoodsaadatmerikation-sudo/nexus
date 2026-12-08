@@ -144,24 +144,47 @@ const responseErrors=new Map([
 function knownResponseError(status,code){
  return typeof code==='string'&&responseErrors.get(String(status))?.has(code)===true;
 }
+// Match the local server's response limit. Read decoded HTTP body bytes,
+// not Content-Length (which may describe compressed or inaccurate metadata).
+async function boundedResponse(response,limit,signal){
+ if(!response.body)throw Error('invalid_response');
+ const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+ let bytes=0,raw='',done=false;
+ try{
+  while(!signal.aborted){
+   const part=await reader.read();
+   if(signal.aborted)throw Error('cancelled');
+   if(part.done){done=true;return JSON.parse(raw+decoder.decode())}
+   bytes+=part.value.byteLength;
+   if(bytes>limit)throw Error('invalid_response');
+   raw+=decoder.decode(part.value,{stream:true});
+  }
+  throw Error('cancelled');
+ }finally{
+  if(!done)void reader.cancel().catch(()=>{});
+  reader.releaseLock();
+ }
+}
 async function transport(fetcher,path,options={},timeout=240000,controller=new AbortController()){
  let expired=false;
  const timer=setTimeout(()=>{expired=true;controller.abort()},timeout);
  try{
+  if(controller.signal.aborted)throw Error('cancelled');
   const response=await fetcher(path,{...options,signal:controller.signal});
+  if(controller.signal.aborted){void response.body?.cancel().catch(()=>{});throw Error('cancelled')}
   if(!response.ok){
    let code='rejected';
    try{
-    // Bounded error metadata only; never render arbitrary server messages.
-    const raw=await response.text();
-    if(raw.length<=512){
-     const value=JSON.parse(raw);
-     if(value&&typeof value==='object'&&Object.keys(value).length===1&&knownResponseError(response.status,value.error))code=value.error;
-    }
-   }catch{/* Unknown or malformed errors remain generic. */}
+    const value=await boundedResponse(response,512,controller.signal);
+    if(value&&typeof value==='object'&&Object.keys(value).length===1&&knownResponseError(response.status,value.error))code=value.error;
+   }catch{/* Unknown, oversized or malformed errors remain generic. */}
    const rejection=Error(code);rejection.protocolRejected=true;throw rejection;
   }
-  try{return await response.json()}catch{throw Error('invalid_response')}
+  try{
+   const value=await boundedResponse(response,path==='/api/status'?8192:2000000,controller.signal);
+   if(controller.signal.aborted)throw Error('cancelled');
+   return value;
+  }catch{throw Error('invalid_response')}
  }catch(error){
   if(expired)throw Error('timeout');
   if(controller.signal.aborted)throw Error('cancelled');

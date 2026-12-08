@@ -100,7 +100,7 @@ test('transport distinguishes connection failure, rejected requests and unreadab
  for(const [fetcher,reason] of [
   [async()=>{throw TypeError('network')},'connection'],
   [async()=>({ok:false}), 'rejected'],
-  [async()=>({ok:true,json:async()=>{throw Error('bad JSON')}}),'invalid_response']
+  [async()=>new Response('not json'),'invalid_response']
  ]){
   await assert.rejects(P.transport(async(...args)=>{calls++;return fetcher(...args)},'/api/local',{method:'POST'},100),new RegExp(reason));
  }
@@ -111,7 +111,7 @@ test('transport distinguishes connection failure, rejected requests and unreadab
  const request=P.transport(hanging,'/api/local',{},1000,controller);
  controller.abort();
  await assert.rejects(request,/cancelled/);
- const output=await P.transport(async()=>({ok:true,json:async()=>({kind:'answer'})}),'/api/local',{},100);
+ const output=await P.transport(async()=>Response.json({kind:'answer'}),'/api/local',{},100);
  assert.deepEqual(output,{kind:'answer'});
 });
 
@@ -126,9 +126,42 @@ test('transport preserves only fixed status-bound errors and never replays reque
   [503,'not json','rejected'],
   [503,' '.repeat(513),'rejected']
  ]){
-  await assert.rejects(P.transport(async()=>{calls++;return {ok:false,status,text:async()=>body}},'/api/local',{method:'POST'},100),e=>e.message===expected);
+  await assert.rejects(P.transport(async()=>{calls++;return new Response(body,{status})},'/api/local',{method:'POST'},100),e=>e.message===expected);
  }
  assert.equal(calls,7);
+});
+
+test('stream reader enforces byte ceilings and discards late cancelled results',async()=>{
+ const encoder=new TextEncoder();
+ let cancelled=false,calls=0;
+ const oversized=()=>new Response(new ReadableStream({
+  start(c){c.enqueue(encoder.encode(' '.repeat(513)))},
+  cancel(){cancelled=true}
+ }),{status:503});
+ await assert.rejects(P.transport(async()=>{calls++;return oversized()},'/api/local',{},100),/rejected/);
+ assert.equal(cancelled,true);
+ assert.equal(calls,1);
+ for(const [path,size] of [['/api/status',8193],['/api/local',2000001]]){
+  let closed=false;
+  const response=new Response(new ReadableStream({
+   start(c){c.enqueue(new Uint8Array(size))},
+   cancel(){closed=true}
+  }));
+  await assert.rejects(P.transport(async()=>response,path,{},100),/invalid_response/);
+  assert.equal(closed,true);
+ }
+ const raw=encoder.encode(JSON.stringify({text:'نکسوس'}));
+ const split=raw.indexOf(0xd9);
+ const good=new Response(new ReadableStream({
+  start(c){c.enqueue(raw.slice(0,split+1));c.enqueue(raw.slice(split+1));c.close()}
+ }));
+ assert.deepEqual(await P.transport(async()=>good,'/api/local',{},100),{text:'نکسوس'});
+ await assert.rejects(P.transport(async()=>new Response(new Uint8Array([0xff])),'/api/local',{},100),/invalid_response/);
+ const controller=new AbortController();
+ controller.abort();
+ await assert.rejects(P.transport(async()=>{throw Error('must not dispatch')},'/api/local',{},100,controller),/cancelled/);
+ const late=new AbortController();
+ await assert.rejects(P.transport(async()=>{late.abort();return Response.json({kind:'answer'})},'/api/local',{},100,late),/cancelled/);
 });
 
 // Exercise the actual live composer in a small DOM fixture, without network.
