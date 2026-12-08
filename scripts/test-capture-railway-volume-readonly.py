@@ -123,8 +123,8 @@ class CaptureTests(unittest.TestCase):
         if execute:
             cmd.append("--execute")
             if confirmed:
-                cmd += ["--confirm-deployment", deployment or "32cdcb2b-c03c-4a6f-b028-27a9977717ce",
-                        "--confirm-runtime", runtime or "9abbc067aad3ebbb0956432cf6682d2ea70e2824"]
+                cmd += ["--confirm-deployment", deployment or "c448c0b0-d36b-4d03-996f-6a3f9c743ce4",
+                        "--confirm-runtime", runtime or "cd59afed8613099fa1a39d50298d5d45a9288dc0"]
         return subprocess.run(cmd, capture_output=True, text=True,
                               env=env, timeout=30)
 
@@ -142,7 +142,9 @@ class CaptureTests(unittest.TestCase):
 
     def test_missing_source_or_deployment_confirmation_blocks_before_copy(self):
         for kwargs in ({"confirmed": False},
+                       {"deployment": "32cdcb2b-c03c-4a6f-b028-27a9977717ce"},
                        {"deployment": "db2fd959-918e-49d5-b077-1ac74fac9a82"},
+                       {"runtime": "9abbc067aad3ebbb0956432cf6682d2ea70e2824"},
                        {"runtime": "3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959"},
                        {"deployment": "00000000-0000-0000-0000-000000000000"},
                        {"runtime": "0" * 40}):
@@ -177,8 +179,8 @@ class CaptureTests(unittest.TestCase):
         receipt=json.loads((self.root/"isolated-intake"/"capture-receipt.json").read_text())
         intake=json.loads((self.root/"isolated-intake"/"intake-report.json").read_text())
         self.assertEqual(receipt["status"],"PRIVATE_CLI_COPY_AND_STRUCTURAL_REHEARSAL_PASS")
-        self.assertEqual(intake["deployment_id"],"32cdcb2b-c03c-4a6f-b028-27a9977717ce")
-        self.assertEqual(intake["runtime_commit"],"9abbc067aad3ebbb0956432cf6682d2ea70e2824")
+        self.assertEqual(intake["deployment_id"],"c448c0b0-d36b-4d03-996f-6a3f9c743ce4")
+        self.assertEqual(intake["runtime_commit"],"cd59afed8613099fa1a39d50298d5d45a9288dc0")
         self.assertFalse(receipt["production_mutation"])
         self.assertFalse(receipt["seal"])
         self.assertEqual(receipt["authority"],"none")
@@ -202,8 +204,8 @@ class CaptureTests(unittest.TestCase):
         spec.loader.exec_module(capture)
         arguments = argparse.Namespace(private_root=self.root, railway_bin=self.bin,
                                       rust_validator_bin=None, execute=True,
-                                      confirm_deployment="32cdcb2b-c03c-4a6f-b028-27a9977717ce",
-                                      confirm_runtime="9abbc067aad3ebbb0956432cf6682d2ea70e2824")
+                                      confirm_deployment="c448c0b0-d36b-4d03-996f-6a3f9c743ce4",
+                                      confirm_runtime="cd59afed8613099fa1a39d50298d5d45a9288dc0")
         original_run = subprocess.run
         observed = []
         sensitive = {"RAILWAY_TOKEN", "RAILWAY_API_TOKEN", "GITHUB_TOKEN",
@@ -245,8 +247,8 @@ class CaptureTests(unittest.TestCase):
         spec.loader.exec_module(capture)
         arguments = argparse.Namespace(private_root=self.root, railway_bin=self.bin,
                                       rust_validator_bin=None, execute=True,
-                                      confirm_deployment="32cdcb2b-c03c-4a6f-b028-27a9977717ce",
-                                      confirm_runtime="9abbc067aad3ebbb0956432cf6682d2ea70e2824")
+                                      confirm_deployment="c448c0b0-d36b-4d03-996f-6a3f9c743ce4",
+                                      confirm_runtime="cd59afed8613099fa1a39d50298d5d45a9288dc0")
         original_run = subprocess.run
         mutated = []
 
