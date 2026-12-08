@@ -194,13 +194,13 @@ class Recovery{
   // Validate the entire initial snapshot before creating any durable record.
   // An invalid draft or profile must not leave an empty vault blocking retry.
   const data=snapshot(...args);
-  await this.vault.create(pass);
-  try{await this.vault.save(data)}catch(error){this.lock();throw error}
+  // Publish the full encrypted initial state, never an empty placeholder.
+  await this.vault.create(pass,{initial:data});
  }
  async restore(pass){
   try{
    const data=await this.vault.unlock(pass);
-   // An interrupted initial creation may leave an authenticated empty vault.
+   // Backward compatibility: older interrupted creation could leave an empty vault.
    return data.projects.length?unpack(data):{title:'Local project',notes:'',history:[]};
   }catch(error){this.lock();throw error}
  }
