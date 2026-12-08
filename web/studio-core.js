@@ -107,10 +107,13 @@ function append(t,role,body,origin,parent=t.head,attachedFiles=[],modelReceipt=u
  const p=project('validation');p.threads=[updated];state({schema:SCHEMA,projects:[p]});return updated;
 }
 function normalized(s){return String(s).normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'')}
+function foldDigits(value){
+ const digits='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
+ return value.replace(/[۰-۹٠-٩]/g,digit=>String(digits.indexOf(digit)%10));
+}
 function words(s){
  // Fold digit glyphs for lexical matching only. Keep source text and offsets verbatim.
- const digits='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
- const searchable=normalized(s).replace(/[۰-۹٠-٩]/g,digit=>String(digits.indexOf(digit)%10));
+ const searchable=foldDigits(normalized(s));
  const base=searchable.match(/[\p{L}\p{M}\p{N}]+/gu)||[];const out=[...base];for(const token of base)for(const run of token.matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu)){const chars=[...run[0]];out.push(...chars);for(let i=1;i<chars.length;i++)out.push(chars[i-1]+chars[i])}return out}
 function terms(s){return [...new Set(words(s).filter(w=>(w.length>=2||/^[0-9]$/.test(w)||/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w))&&w.length<=80))].slice(0,40)}
 function retrieve(p,query,{coverAttachments=false}={}){
@@ -273,7 +276,7 @@ function earlierUserIntent(omitted,query){
 // rather than guessing which is newer or silently rewriting stored notes.
 function safeProjectMemory(notes){
  const groups=new Map(),plain=[],invalid=[];
- const comparisonKey=value=>value.normalize('NFC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').trim();
+ const comparisonKey=value=>foldDigits(value.normalize('NFC')).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').trim();
  for(const [index,note] of notes.entries()){
   const fact=/^\[(fact|preference)\] ([\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d _.-]{0,79}) = ([^\r\n]+)$/u.exec(note);
   const project=/^\[project (goal|decision|next|blocked|done) ([a-zA-Z0-9][a-zA-Z0-9-]{0,39})\] ([^\r\n]+)$/.exec(note);
@@ -302,11 +305,9 @@ function safeProjectMemory(notes){
  return {notes:selected.map(x=>x.note),conflicts,duplicates,invalid:invalid.length};
 }
 function memoryMatchTokens(value){
- const normalized=String(value).normalize('NFKC').toLowerCase()
-  .replace(/[يى]/g,'ی').replace(/ك/g,'ک')
-  .replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'');
- return [...new Set((normalized.match(/[\p{L}\p{M}\p{N}]+/gu)||[])
-  .filter(word=>word.length>=2&&word.length<=80))].slice(0,120);
+ const searchable=foldDigits(normalized(value));
+ return [...new Set((searchable.match(/[\p{L}\p{M}\p{N}]+/gu)||[])
+  .filter(word=>(word.length>=2||/^[0-9]$/.test(word))&&word.length<=80))].slice(0,120);
 }
 // Select only relevant, already-reviewed notes for this project's latest user turn.
 // Lexical overlap is a relevance hint, never semantic verification or permission.
