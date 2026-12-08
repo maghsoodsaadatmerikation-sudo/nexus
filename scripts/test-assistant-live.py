@@ -49,6 +49,26 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(json.loads(body)["steps"][0]["output"]["mean"],2)
 
+    def test_actionable_errors_distinguish_missing_context_and_model_failure(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def core(self,*args,**kwargs):
+                raise self.BridgeError("private implementation detail")
+        with patch.object(live.Handler,"model",None):
+            for message,code in (("از همین داده‌ها گزارش بساز","missing_numeric_context"),
+                                 ("Explain sleep","model_not_configured")):
+                status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+                self.assertEqual(status,400)
+                self.assertEqual(json.loads(body),{"error":code})
+        with patch.object(live.Handler,"model","fixture"),patch.object(live.Handler,"adapter",Fixture()):
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"Explain sleep"}))
+            self.assertEqual(status,503)
+            self.assertEqual(json.loads(body),{"error":"model_unavailable"})
+            status,body,_=self.call("POST","/api/grounded",json.dumps({"question":"Explain","excerpt":"Source text"}))
+            self.assertEqual(status,503)
+            self.assertEqual(json.loads(body),{"error":"grounding_unavailable"})
+
     def test_persian_report_actual_core(self):
         status,body,headers=self.call("POST","/api/local",json.dumps({"message":"گزارش: ۱۰، ۲۰، ۳۰"}))
         self.assertEqual(status,200)
@@ -197,6 +217,49 @@ class LiveAcceptance(unittest.TestCase):
         selected,info=live.select_history("astronomy",history)
         self.assertEqual(selected,[])
         self.assertEqual(info["selected_turns"],0)
+
+    def test_continuation_chain_preserves_goal_without_crossing_topic_boundary(self):
+        def pair(user,assistant):
+            return [{"role":"user","content":user},{"role":"assistant","content":assistant}]
+        unrelated=pair("Private unrelated recipe","Ingredients")
+        goal=pair("پروژه نور را بدون هزینه ارتقا بده","طرح اولیه")
+        first=pair("گام بعد","مرحله اول")
+        second=pair("ادامه بده","مرحله دوم")
+        latest=pair("گام بعدی","مرحله سوم")
+        history=unrelated+goal+first+second+latest
+        for query in ("گام  بعد؟","NEXT STEP!","ادامه بده"):
+            selected,info=live.select_history(query,history)
+            self.assertEqual(selected,goal+second+latest)
+            self.assertEqual(info["selected_turns"],3)
+            self.assertTrue(info["anchor_included"])
+        new=pair("Translate this sentence","Translation")
+        selected,info=live.select_history("گام بعد",history+new)
+        self.assertEqual(selected,new)
+        self.assertTrue(info["anchor_included"])
+        selected,info=live.select_history("گام بعد",first+second+latest)
+        self.assertEqual(selected,first+second+latest)
+        self.assertFalse(info["anchor_included"])
+        self.assertFalse(live.is_continuation("گام بعد را بدون هزینه انجام بده"))
+
+    def test_continuation_budget_retains_latest_and_discloses_missing_anchor(self):
+        goal=[{"role":"user","content":"a"*4096},{"role":"assistant","content":"b"*4096}]
+        latest=[{"role":"user","content":"next"},{"role":"assistant","content":"latest progress"}]
+        selected,info=live.select_history("next",goal+latest)
+        self.assertEqual(selected,latest)
+        self.assertFalse(info["anchor_included"])
+        self.assertLessEqual(sum(len(x["content"].encode("utf-8")) for x in selected),live.MODEL_CONTEXT_BYTES)
+        class Fixture:
+            def core(self,args): return "Instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.instruction=instruction
+                self.history=history
+                return json.dumps({"kind":"answer","text":"Continuation"})
+        fixture=Fixture()
+        result=live.model_reply("fixture","next",fixture,goal+latest)
+        self.assertEqual(fixture.history,latest)
+        self.assertIn("substantive anchor is missing",fixture.instruction)
+        self.assertFalse(result["context"]["anchor_included"])
+        self.assertFalse(result["executed"])
 
     def test_relevance_caps_pairs_bytes_and_handles_cjk(self):
         history=[]
@@ -380,6 +443,7 @@ class LiveAcceptance(unittest.TestCase):
             class BridgeError(Exception): pass
             def __init__(self):
                 self.instructions=[]
+                self.messages=[]
                 self.responses=iter([
                     {"kind":"answer","text":"The estimate is guaranteed."},
                     {"findings":[{"kind":"unjustified_certainty","severity":"warning","note":"Conditional estimate is not a guarantee.","source_ids":[]}]},
@@ -395,6 +459,7 @@ class LiveAcceptance(unittest.TestCase):
                 return result.stdout.decode()
             def infer(self,model,message,instruction,*,history=None):
                 self.instructions.append(instruction)
+                self.messages.append(message)
                 return json.dumps(next(self.responses))
         fixture=Fixture()
         result=live.model_reply("fixture","Explain this estimate",fixture,self_review=True,
@@ -407,6 +472,11 @@ class LiveAcceptance(unittest.TestCase):
         for instruction in fixture.instructions:
             self.assertIn("Prefer concise but complete prose",instruction)
         self.assertIn("Distinguish observations, assumptions",fixture.instructions[2])
+        self.assertEqual(len(fixture.messages),4)
+        self.assertNotIn("findings",json.loads(fixture.messages[1]))
+        self.assertEqual(json.loads(fixture.messages[3])["findings"][0]["kind"],"unjustified_certainty")
+        self.assertIn("two complementary perspectives",fixture.instructions[1])
+        self.assertIn("new regressions",fixture.instructions[3])
 
     def test_configured_specialist_routes_only_current_bounded_coding_request(self):
         for message in ("Write a Python function to sort numbers","Review this Rust code","کد پایتون را بنویس"):
@@ -580,6 +650,8 @@ class LiveAcceptance(unittest.TestCase):
         answer,review=live.review_answer("fixture","Question","Original",fixture)
         self.assertEqual(answer,"Original")
         self.assertEqual(review["state"],"review_interrupted")
+        self.assertEqual(fixture.calls,2)
+        self.assertEqual(review["findings"][0]["severity"],"blocking")
 
     def test_grounded_draft_validates_quotes_through_rust(self):
         class Fixture:
@@ -602,6 +674,17 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(result["report"]["claims"][0]["status"],"exact_quote_matched")
         self.assertEqual(result["report"]["claims"][1]["status"],"no_citation")
         self.assertEqual(fixture.prompt["sources"][0]["id"],"s1")
+        self.assertFalse(result["additional_review_performed"])
+        self.assertFalse(result["processing_plan"]["minimum_fits"])
+        self.assertIn("uncited",result["evidence_diagnostic"]["claims"][1]["flags"])
+        fixture.proposal={"claims":[{"text":"نتیجه","classification":"observation","citations":[
+            {"source_id":"s1","quote":"داده‌های پژوهش","relation":"supports"},
+            {"source_id":"s1","quote":"محدودند","relation":"contradicts"}]}]}
+        result=live.grounded_reply("fixture","What does this say?","مقدمه: داده‌های پژوهش محدودند.",fixture)
+        self.assertEqual(result["processing_plan"]["required"],"deep")
+        self.assertIn("mixed_relations",result["evidence_diagnostic"]["claims"][0]["flags"])
+        self.assertFalse(result["independent_verification"])
+        self.assertFalse(result["additional_review_performed"])
         self.assertIn("entailment_and_source_quality_unverified",result["report"]["verification"])
         for citation in [{"source_id":"fake","quote":"داده‌های پژوهش"},{"source_id":"s1","quote":"invented"}]:
             fixture.proposal={"claims":[{"text":"Claim","citations":[citation]}]}

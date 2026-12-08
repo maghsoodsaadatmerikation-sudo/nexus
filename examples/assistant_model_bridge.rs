@@ -1,6 +1,7 @@
 //! Local CLI bridge to the assistant core. No model or network dependency here.
 use nexus_constitutional_core::assistant_execution::LocalInput;
-use nexus_constitutional_core::assistant_interface::{start, AssistantResponse, AssistantSession, InterfaceError};
+use nexus_constitutional_core::assistant_interface::{start, research_preflight, AssistantResponse, AssistantSession, InterfaceError};
+use nexus_constitutional_core::assistant_adaptive::{Stakes, TaskSignals};
 use nexus_constitutional_core::assistant_execution::ToolError;
 use nexus_constitutional_core::assistant_workflow::StepState;
 use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
@@ -85,7 +86,15 @@ fn research_report(bytes: &[u8]) -> Result<(), &'static str> {
     let req: ResearchRequest=serde_json::from_slice(bytes).map_err(|_|"invalid research request")?;
     let sources: Vec<_>=req.sources.iter().map(|s|Source{id:&s.id,label:&s.label,excerpt:&s.excerpt}).collect();
     let report=ground(&sources,&req.proposal).map_err(|_|"invalid research citations")?;
-    let result=json!({"kind":"grounded_draft","report":report,"independent_verification":false});
+    // The existing host path performs one synthesis, not an independent
+    // semantic review. Never advertise additional passes as executed.
+    let signals=TaskSignals{stakes:Stakes::Unknown,multi_step:false,
+        conflicting_evidence:false,material_uncertainty:false};
+    let preflight=research_preflight(&sources,&req.proposal,signals,None,1)
+        .map_err(|_|"invalid research evidence")?;
+    let result=json!({"kind":"grounded_draft","report":report,
+        "evidence_diagnostic":preflight.evidence,"processing_plan":preflight.processing,
+        "additional_review_performed":false,"independent_verification":false});
     println!("{}",serde_json::to_string(&result).map_err(|_|"output error")?);
     Ok(())
 }

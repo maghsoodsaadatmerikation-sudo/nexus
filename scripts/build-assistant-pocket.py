@@ -20,6 +20,18 @@ def build():
     hashes=[]
     for name in SCRIPTS:
         content=(ROOT/"web"/name).read_text(encoding="utf-8")
+        if name=="assistant-live.js":
+            # The offline engine only returns local workflow results. Exclude
+            # online source renderers, not storage, transport or safety checks.
+            begin=" // BEGIN ONLINE-ONLY RESEARCH RENDERERS\n"
+            end=" // END ONLINE-ONLY RESEARCH RENDERERS\n"
+            if content.count(begin)!=1 or content.count(end)!=1:
+                raise ValueError("unexpected online-only renderer boundary")
+            before,rest=content.split(begin,1)
+            if end not in rest:
+                raise ValueError("invalid online-only renderer order")
+            _,after=rest.split(end,1)
+            content=before+after
         if re.search(r"</script",content,re.I):
             raise ValueError("unsafe inline script boundary")
         hashes.append("'sha256-"+base64.b64encode(hashlib.sha256(content.encode()).digest()).decode()+"'")

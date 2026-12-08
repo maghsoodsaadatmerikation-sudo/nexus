@@ -119,6 +119,19 @@ function failureMessage(error){
   case 'timeout':return fa?'مهلت دریافت پاسخ تمام شد؛ وضعیت اجرای سرور نامشخص است. ارسال مجدد خودکار انجام نشد.':'Response timed out; server completion is unknown. Nothing was automatically resent.';
   case 'connection':return fa?'ارتباط قطع شد؛ نتیجهٔ درخواست تأیید نشده است. ارسال مجدد خودکار انجام نشد.':'Connection interrupted; result unconfirmed. Nothing was automatically resent.';
   case 'invalid_response':return fa?'پاسخ سرور قابل خواندن نبود؛ نتیجه تأیید نشده است.':'Server response could not be read; result unconfirmed.';
+  case 'missing_numeric_context':return fa?'داده‌های عددی لازم در زمینهٔ اخیر نیستند؛ اعداد موردنظر را مشخص کن.':'The numeric context is missing; provide the relevant numbers.';
+  case 'model_not_configured':return fa?'مدل زبانی محلی پیکربندی نشده است؛ ابزارهای محلی همچنان قابل استفاده‌اند.':'No local language model is configured; local tools remain available.';
+  case 'model_unavailable':return fa?'مدل زبانی در دسترس نیست؛ متن پیام محفوظ است.':'The language model is unavailable; your message is retained.';
+  case 'grounding_unavailable':return fa?'تحلیل منبع انجام نشد؛ برای ارسال دوباره، منبع را بررسی کن.':'Source analysis failed; review the source before retrying.';
+  case 'research_disabled':case 'encyclopedia_search_disabled':case 'scientific_search_disabled':
+   return fa?'جست‌وجوی آنلاین برای این درخواست فعال نیست.':'Online search for this request is disabled.';
+  case 'encyclopedia_search_unavailable':case 'scientific_search_unavailable':
+   return fa?'منبع جست‌وجو در دسترس نیست؛ نتیجه‌ای تأیید نشده است.':'Search provider unavailable; no result was confirmed.';
+  case 'input_limit':return fa?'حجم درخواست بیش از حد مجاز است؛ متن را کوتاه‌تر کن.':'The request exceeds the input limit; shorten it.';
+  case 'invalid_request':return fa?'ورودی قابل پردازش نیست؛ قالب یا داده‌های درخواست را بررسی کن.':'The input could not be processed; check the request format or data.';
+  case 'core_unavailable':return fa?'پردازش محلی انجام نشد؛ نتیجه تأیید نشده است.':'Local processing failed; the result is unconfirmed.';
+  case 'comparison_unavailable':case 'group_statistics_unavailable':case 'scenario_analysis_unavailable':case 'weighted_comparison_unavailable':
+   return fa?'تحلیل درخواستی در دسترس نیست؛ نتیجه‌ای تأیید نشده است.':'The requested analysis is unavailable; no result was confirmed.';
   default:return t().failure;
  }
 }
@@ -226,6 +239,7 @@ function show(result){
   append(lines.join('\n\n'),'result');
   return null;
  }
+ // BEGIN ONLINE-ONLY RESEARCH RENDERERS
  if(result.kind==='multi_research'&&result.independent_verification===false&&Array.isArray(result.providers)&&Array.isArray(result.batches)){
   const fa=lang==='fa';
   const labels={retrieved:fa?'بازیابی شد':'Retrieved',disabled:fa?'غیرفعال':'Disabled',unavailable:fa?'در دسترس نبود':'Unavailable'};
@@ -299,8 +313,18 @@ function show(result){
   const classes={observation:['Observation','مشاهده'],inference:['Inference','استنباط'],hypothesis:['Hypothesis','فرضیه'],uncertainty:['Uncertainty','عدم قطعیت'],unspecified:['Unspecified','نامشخص']};
   const relations={supports:['Supports','موافق'],contradicts:['Contradicts','مخالف'],context:['Context','زمینه'],unspecified:['Unspecified','نامشخص']};
   const label=(map,key)=>(map[key]||map.unspecified)[fa?1:0];
-  for(const claim of result.report.claims){
+  const diagnostics=new Map((Array.isArray(result.evidence_diagnostic?.claims)?result.evidence_diagnostic.claims:[]).map(d=>[d.claim_index,d]));
+  if(result.additional_review_performed===false&&result.processing_plan?.minimum_fits===false)
+   lines.push(fa?'بررسی تکمیلی لازم انجام نشده است؛ نتیجه موقت است.':'Required additional review was not performed; this is provisional.');
+  for(const [index,claim] of result.report.claims.entries()){
    lines.push(claim.text);
+   const flags=diagnostics.get(index)?.flags;
+   if(Array.isArray(flags)){
+    if(flags.includes('identical_quote_opposing_labels'))lines.push(fa?'یک نقل‌قول یکسان با برچسب‌های مخالف آمده است.':'Identical quotation has opposing proposed labels.');
+    if(flags.includes('repeated_excerpt_across_sources'))lines.push(fa?'متن یکسان در چند منبع؛ استقلال منابع تأیید نشده است.':'Repeated excerpt across sources; independence unverified.');
+    if(flags.includes('observation_without_proposed_support'))lines.push(fa?'مشاهدهٔ پیشنهادی بدون شاهد موافق.':'Proposed observation lacks proposed supporting evidence.');
+    if(flags.includes('no_directional_relation'))lines.push(fa?'استنادها رابطهٔ موافق یا مخالف مشخصی ندارند.':'Citations have no proposed supporting or opposing relation.');
+   }
    lines.push((fa?'نوع پیشنهادی: ':'Proposed classification: ')+label(classes,claim.classification));
    if(claim.evidence_pattern==='mixed_relations_proposed')lines.push(fa?'تعارض پیشنهادی شواهد؛ نیازمند بررسی':'Possible conflicting evidence; review needed');
    if(claim.evidence_pattern==='contradiction_proposed')lines.push(fa?'شواهد مخالف پیشنهادی':'Proposed contrary evidence');
@@ -310,6 +334,7 @@ function show(result){
   append(lines.join('\n\n'),'result');
   return null; // No excerpt or grounded draft is added to conversational history.
  }
+ // END ONLINE-ONLY RESEARCH RENDERERS
  if(result.context&&Number.isInteger(result.context.selected_turns)&&Number.isInteger(result.context.available_turns)){
   const info=result.context;
   append(lang==='fa'?'زمینهٔ انتخاب‌شده برای مدل: '+info.selected_turns+' از '+info.available_turns+' نوبت':'Selected model context: '+info.selected_turns+' of '+info.available_turns+' turns','result');
@@ -461,7 +486,13 @@ $('composer').onsubmit=async e=>{
   }
   if(error?.message==='connection'||error?.message==='timeout')refreshStatus();
  }}
- finally{busy=false;$('send').disabled=false;if(current===epoch){inFlightDraft=null;scheduleAutosave();$('message').focus()}}
+ finally{busy=false;$('send').disabled=false;if(current===epoch){
+  inFlightDraft=null;
+  // Save the settled result or recovered draft immediately when the user
+  // has enabled encrypted autosave; do not rely on the debounce timer.
+  if(recovery?.unlocked)void flushAutosave();
+  $('message').focus()
+ }}
 };
 function memoryBusy(value){
  archiveBusy=value;
@@ -524,7 +555,10 @@ async function flushAutosave(){
  clearTimeout(autoTimer);autoTimer=null;
  const r=recovery,g=autoGeneration;
  // Serialize saves. A change during an in-progress save triggers a new snapshot.
- if(autoSaving)await autoSaving;
+ while(autoSaving){
+  await autoSaving;
+  if(g!==autoGeneration||!r.unlocked)return;
+ }
  if(g!==autoGeneration||!r.unlocked)return;
  const task=(async()=>{
   try{

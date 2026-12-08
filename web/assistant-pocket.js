@@ -115,17 +115,42 @@ function browserFirst(message,history=[]){
  if(numeric&&/[\r\n]/u.test(q))return null;
  return run(q,history);
 }
+// Only fixed, status-bound protocol codes cross the UI error boundary.
+const responseErrors=new Map([
+ ['400',new Set(['invalid_request','invalid_length','missing_numeric_context','model_not_configured'])],
+ ['403',new Set(['forbidden'])],
+ ['413',new Set(['input_limit'])],
+ ['415',new Set(['invalid_content_type'])],
+ ['503',new Set(['core_unavailable','model_unavailable','grounding_unavailable','research_disabled',
+  'encyclopedia_search_disabled','scientific_search_disabled','encyclopedia_search_unavailable',
+  'scientific_search_unavailable','comparison_unavailable','group_statistics_unavailable',
+  'scenario_analysis_unavailable','weighted_comparison_unavailable'])]
+]);
+function knownResponseError(status,code){
+ return typeof code==='string'&&responseErrors.get(String(status))?.has(code)===true;
+}
 async function transport(fetcher,path,options={},timeout=240000,controller=new AbortController()){
  let expired=false;
  const timer=setTimeout(()=>{expired=true;controller.abort()},timeout);
  try{
   const response=await fetcher(path,{...options,signal:controller.signal});
-  if(!response.ok)throw Error('rejected');
+  if(!response.ok){
+   let code='rejected';
+   try{
+    // Bounded error metadata only; never render arbitrary server messages.
+    const raw=await response.text();
+    if(raw.length<=512){
+     const value=JSON.parse(raw);
+     if(value&&typeof value==='object'&&Object.keys(value).length===1&&knownResponseError(response.status,value.error))code=value.error;
+    }
+   }catch{/* Unknown or malformed errors remain generic. */}
+   const rejection=Error(code);rejection.protocolRejected=true;throw rejection;
+  }
   try{return await response.json()}catch{throw Error('invalid_response')}
  }catch(error){
   if(expired)throw Error('timeout');
   if(controller.signal.aborted)throw Error('cancelled');
-  if(['rejected','invalid_response'].includes(error?.message))throw error;
+  if(error?.protocolRejected===true||error?.message==='invalid_response')throw error;
   throw Error('connection');
  }finally{clearTimeout(timer)}
 }
