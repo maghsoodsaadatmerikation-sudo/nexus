@@ -21,6 +21,7 @@ pub enum Mode { Normal, Temporary }
 pub enum MemoryError {
     InvalidId, WrongProject, TemporaryMode, InvalidText, InvalidQuery,
     Capacity, Duplicate, NotFound, InvalidSelection, ContextTooLarge,
+    DuplicateContentMismatch, LinkedEntry,
 }
 
 /// Directional, explicitly reviewed associations. They are not verified facts.
@@ -54,6 +55,22 @@ impl Entry {
     pub fn id(&self) -> &str { &self.id }
     pub fn kind(&self) -> MemoryKind { self.kind }
     pub fn text(&self) -> &str { &self.text }
+}
+
+/// Local inspection only: IDs may themselves be private, so no automatic
+/// serialization, Debug output, logging or external transmission.
+pub struct DuplicateGroup<'a> {
+    pub entries: Vec<&'a str>,
+    pub linked_entries: Vec<&'a str>,
+}
+
+pub struct MemoryHygiene<'a> {
+    pub entry_count: usize,
+    pub link_count: usize,
+    pub text_bytes: usize,
+    pub exact_duplicate_groups: Vec<DuplicateGroup<'a>>,
+    /// Reviewed directional Revises associations, not proof of obsolescence.
+    pub revision_candidates: Vec<(&'a str, &'a str)>,
 }
 
 /// A host must create separate stores for authenticated users/projects.
@@ -134,6 +151,62 @@ impl ProjectMemory {
         self.entries.clear();
         self.links.clear();
         Ok(())
+    }
+
+    /// Read-only, project-scoped inspection. Only exact text AND kind matches
+    /// are grouped; no whitespace folding, inferred equivalence or expiry.
+    pub fn hygiene(&self, project: &str, mode: Mode) -> Result<MemoryHygiene<'_>, MemoryError> {
+        self.check(project, mode)?;
+        let mut visited = BTreeSet::new();
+        let mut exact_duplicate_groups = Vec::new();
+        for entry in &self.entries {
+            if visited.contains(entry.id()) { continue; }
+            let mut entries: Vec<&str> = self.entries.iter()
+                .filter(|e| e.kind == entry.kind && e.text == entry.text)
+                .map(Entry::id).collect();
+            entries.sort_unstable();
+            visited.extend(entries.iter().copied());
+            if entries.len() < 2 { continue; }
+            let linked_entries = entries.iter().copied().filter(|id|
+                self.links.iter().any(|l| l.from == *id || l.to == *id)).collect();
+            exact_duplicate_groups.push(DuplicateGroup { entries, linked_entries });
+        }
+        exact_duplicate_groups.sort_by(|a,b| a.entries.cmp(&b.entries));
+        let mut revision_candidates: Vec<_> = self.links.iter()
+            .filter(|l| l.relation == MemoryRelation::Revises)
+            .map(|l| (l.from.as_str(),l.to.as_str())).collect();
+        revision_candidates.sort_unstable();
+        Ok(MemoryHygiene { entry_count: self.entries.len(), link_count: self.links.len(),
+            text_bytes: self.entries.iter().map(|e| e.text.len()).sum(),
+            exact_duplicate_groups, revision_candidates })
+    }
+
+    /// The host must show the exact entries and obtain explicit approval to
+    /// remove these specific IDs. Validate the entire batch before mutation.
+    /// Never remove a linked entry or infer that a revision supersedes a fact.
+    /// No secure-erasure claim; this operates on the in-memory store only.
+    pub fn consolidate_reviewed(&mut self, project: &str, mode: Mode,
+        keep: &str, remove: &[&str]) -> Result<usize, MemoryError>
+    {
+        self.check(project, mode)?;
+        if remove.is_empty() || remove.len() >= MAX_ENTRIES {
+            return Err(MemoryError::InvalidSelection);
+        }
+        let retained = self.entries.iter().find(|e| e.id == keep)
+            .ok_or(MemoryError::NotFound)?;
+        let mut seen = BTreeSet::new();
+        for &id in remove {
+            if id == keep || !seen.insert(id) { return Err(MemoryError::InvalidSelection); }
+            let e = self.entries.iter().find(|e| e.id == id).ok_or(MemoryError::NotFound)?;
+            if e.kind != retained.kind || e.text != retained.text {
+                return Err(MemoryError::DuplicateContentMismatch);
+            }
+            if self.links.iter().any(|l| l.from == id || l.to == id) {
+                return Err(MemoryError::LinkedEntry);
+            }
+        }
+        self.entries.retain(|e| !seen.contains(e.id()));
+        Ok(remove.len())
     }
 
     /// Deterministic Unicode-aware lexical recall, not semantic embeddings.
@@ -367,6 +440,61 @@ mod tests {
         }
         assert!(full);
         assert_eq!(m.links.len(),MAX_LINKS);
+    }
+
+    #[test]
+    fn hygiene_groups_only_exact_kind_and_content_and_is_read_only() {
+        let mut m = ProjectMemory::new("p").unwrap();
+        add(&mut m,"b","نور");
+        add(&mut m,"a","نور");
+        add(&mut m,"c","نور ");
+        m.add_reviewed("p",N,"d",MemoryKind::Goal,"نور").unwrap();
+        m.link_reviewed("p",N,"c","a",MemoryRelation::Revises).unwrap();
+        let h=m.hygiene("p",N).unwrap();
+        assert_eq!(h.entry_count,4);
+        assert_eq!(h.link_count,1);
+        assert_eq!(h.exact_duplicate_groups.len(),1);
+        assert_eq!(h.exact_duplicate_groups[0].entries,vec!["a","b"]);
+        assert_eq!(h.exact_duplicate_groups[0].linked_entries,vec!["a"]);
+        assert_eq!(h.revision_candidates,vec![("c","a")]);
+        assert_eq!(h.text_bytes,"نور".len()*4+1);
+        assert!(m.hygiene("p",T).is_err());
+        assert!(m.hygiene("other",N).is_err());
+    }
+
+    #[test]
+    fn consolidation_is_atomic_and_preserves_links() {
+        let mut m=ProjectMemory::new("p").unwrap();
+        add(&mut m,"a","seed");
+        add(&mut m,"b","seed");
+        add(&mut m,"c","seed");
+        add(&mut m,"d","different");
+        m.link_reviewed("p",N,"c","d",MemoryRelation::Supports).unwrap();
+        assert_eq!(m.consolidate_reviewed("p",N,"a",&["b","c"]),Err(MemoryError::LinkedEntry));
+        assert_eq!(m.consolidate_reviewed("p",N,"a",&["b","d"]),Err(MemoryError::DuplicateContentMismatch));
+        assert_eq!(m.consolidate_reviewed("p",N,"a",&["b","fake"]),Err(MemoryError::NotFound));
+        assert_eq!(m.consolidate_reviewed("p",N,"a",&["b","b"]),Err(MemoryError::InvalidSelection));
+        assert_eq!(m.consolidate_reviewed("p",N,"a",&["a"]),Err(MemoryError::InvalidSelection));
+        assert_eq!(m.consolidate_reviewed("p",T,"a",&["b"]),Err(MemoryError::TemporaryMode));
+        assert_eq!(m.consolidate_reviewed("other",N,"a",&["b"]),Err(MemoryError::WrongProject));
+        assert_eq!(m.hygiene("p",N).unwrap().entry_count,4);
+        assert_eq!(m.consolidate_reviewed("p",N,"c",&["a","b"]),Ok(2));
+        let h=m.hygiene("p",N).unwrap();
+        assert_eq!((h.entry_count,h.link_count),(2,1));
+        assert!(h.exact_duplicate_groups.is_empty());
+        assert_eq!(m.selected_context("p",N,&["a"]).err(),Some(MemoryError::NotFound));
+    }
+
+    #[test]
+    fn consolidation_rechecks_current_content_and_kind() {
+        let mut m=ProjectMemory::new("p").unwrap();
+        add(&mut m,"a","same");
+        add(&mut m,"b","same");
+        m.add_reviewed("p",N,"c",MemoryKind::Goal,"same").unwrap();
+        assert_eq!(m.consolidate_reviewed("p",N,"a",&["c"]),Err(MemoryError::DuplicateContentMismatch));
+        m.revise_reviewed("p",N,"b","new").unwrap();
+        assert_eq!(m.consolidate_reviewed("p",N,"a",&["b"]),Err(MemoryError::DuplicateContentMismatch));
+        assert_eq!(m.hygiene("p",N).unwrap().entry_count,3);
     }
 
     #[test]
