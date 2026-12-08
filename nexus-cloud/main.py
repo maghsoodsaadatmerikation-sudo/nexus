@@ -80,7 +80,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.operational_tomography = OperationalTomography()
         app.state.adaptive_homeostasis = AdaptiveHomeostasis.from_env()
         app.state.public_free_limiter = anyio.CapacityLimiter(1)
-        app.state.public_free_budget = studio_model.PublicFreeRequestBudget()
+        app.state.public_free_budget = studio_model.create_public_free_budget()
         app.state.vision_quota = studio_vision.ProcessVisionQuota()
         app.state.gateway_limiter = anyio.CapacityLimiter(MAX_DELEGATED_REQUESTS)
         try:
@@ -89,6 +89,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 logging.getLogger("uvicorn.error").info("NEXUS_PUBLIC_KEY_PREFLIGHT %s", preflight)
             yield
         finally:
+            app.state.public_free_budget.close()
             app.state.model_budget.close()
 
 
