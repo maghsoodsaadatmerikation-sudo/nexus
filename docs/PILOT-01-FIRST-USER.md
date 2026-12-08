@@ -52,7 +52,22 @@ provider snapshots, or every possible file from `/data`.
   a single public GET, never a POST, and never supplies credentials. Its
   results are non-authoritative observations, not proof of data durability.
 
-## Current public-host constraint (observed 2026-11-10)
+## Current public-host observation — 9 December 2026 (Europe/Amsterdam)
+
+Read-only Railway deployment metadata reports deployment
+`c448c0b0-d36b-4d03-996f-6a3f9c743ce4`, status SUCCESS,
+source `cd59afed8613099fa1a39d50298d5d45a9288dc0` (7 December).
+Railway HTTP logs for the failed 8 December public observation show a GET
+to the fixed production origin returning HTTP 200 without an upstream error.
+The provider-reported source HTML differs from the previously pinned
+`3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959` reference, and retains
+the existing recognition markers. The workflow now compares against the
+provider-reported immutable source. This is a plausible explanation of
+the failure, not a verified public-byte match: a fresh read-only witness
+must succeed. No production service, volume, credentials or authorization
+was changed. Production authentication and recovery remain unverified.
+
+## Historical public-host constraint (observed 2026-11-10)
 
 Railway service `nexus-stage-d`, project `NEXUS Stage D`, still points
 to deployed code `3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959`.
