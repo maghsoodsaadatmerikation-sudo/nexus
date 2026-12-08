@@ -22,16 +22,18 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def inspect_page(body, pinned, current):
     if len(body) > LIMIT:
         return "BODY_OVERSIZE"
-    # Historical pinned pages have onclick handlers but no stable button IDs;
-    # byte equality to the immutable pinned source is the stronger invariant.
-    if body != pinned:
-        return "PINNED_UI_MISMATCH"
+    # Both references are immutable Git content. A live deployment can be
+    # newer than the workflow's pinned deployment hint, so test current first.
     if (b"<title>NEXUS" not in body or b'id="token"' not in body or
             b'onclick="createWorkspace()"' not in body or
             b'onclick="recordJudgment()"' not in body or
             b'onclick="backupWorkspace()"' not in body):
         return "UNRECOGNIZED_UI"
-    return "CURRENT_MAIN_UI" if body == current else "OLDER_PINNED_UI"
+    if body == current:
+        return "CURRENT_MAIN_UI"
+    if body == pinned:
+        return "OLDER_PINNED_UI"
+    return "PINNED_UI_MISMATCH"
 
 
 def fetch_page(origin, timeout=20):
@@ -63,7 +65,7 @@ def main():
         p.error("expected deployed commit must be an immutable SHA")
     # The reference is tracked Git content, not an untrusted site assertion.
     try:
-        pinned = subprocess.run(["git", "show", args.deployed_commit + ":web/index.html"],
+        pinned = subprocess.run([ "git", "show", args.deployed_commit + ":web/index.html"],
                                 capture_output=True, check=True, timeout=10).stdout
         current = Path("web/index.html").read_bytes()
     except (subprocess.CalledProcessError, FileNotFoundError, TimeoutError):
