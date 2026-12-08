@@ -5,7 +5,7 @@ use crate::assistant_execution::{LocalInput, LocalOutput, LocalSession, ToolErro
 use crate::assistant_language::{validate_response, PlanningError, PlanningResult};
 use crate::assistant_router::{Capability, Intent};
 use crate::assistant_workflow::{StepState, WorkflowDiagnostic};
-use crate::assistant_research::{self, DiscernmentReport, EvidenceFlag, ResearchError, Source};
+use crate::assistant_research::{self, DiscernmentReport, EvidenceFlag, ResearchError, ResearchReport, Source};
 use crate::assistant_adaptive::{plan_depth, Depth, DepthPlan, TaskSignals};
 use serde::Serialize;
 use crate::assistant_adaptive::{AdaptiveProfile, AdaptiveError, Style};
@@ -73,10 +73,20 @@ pub struct ResearchPreflight {
 /// Do not infer independence, proof, or permission to send source text.
 /// Insufficient processing budget remains explicit in the returned plan.
 pub fn research_preflight(sources: &[Source<'_>], proposal: &str,
-    mut signals: TaskSignals, requested: Option<Depth>, available_passes: u8)
+    signals: TaskSignals, requested: Option<Depth>, available_passes: u8)
     -> Result<ResearchPreflight, InterfaceError>
 {
-    let evidence = assistant_research::discern(sources, proposal)
+    research_with_preflight(sources, proposal, signals, requested, available_passes)
+        .map(|(_, preflight)| preflight)
+}
+
+/// Return the grounded report and advisory depth plan from the same validation.
+/// No externally supplied reports or additional inference are accepted.
+pub fn research_with_preflight(sources: &[Source<'_>], proposal: &str,
+    mut signals: TaskSignals, requested: Option<Depth>, available_passes: u8)
+    -> Result<(ResearchReport, ResearchPreflight), InterfaceError>
+{
+    let (report, evidence) = assistant_research::ground_and_discern(sources, proposal)
         .map_err(InterfaceError::Research)?;
     for claim in &evidence.claims {
         if claim.flags.contains(&EvidenceFlag::MixedRelations) ||
@@ -86,7 +96,7 @@ pub fn research_preflight(sources: &[Source<'_>], proposal: &str,
         if !claim.flags.is_empty() { signals.material_uncertainty = true; }
     }
     let processing = plan_depth(Intent::Research, signals, requested, available_passes);
-    Ok(ResearchPreflight { evidence, processing })
+    Ok((report, ResearchPreflight { evidence, processing }))
 }
 
 /// Only actual implemented local capabilities are advertised, not a model's
@@ -258,6 +268,11 @@ mod tests {
         assert_eq!(result.processing.required,Depth::Deep);
         assert!(!result.processing.minimum_fits);
         assert!(result.evidence.verification.contains("unverified"));
+        let (report, combined)=research_with_preflight(&sources,raw,signals,Some(Depth::Direct),2).unwrap();
+        assert_eq!(combined,result);
+        assert_eq!(report,assistant_research::ground(&sources,raw).unwrap());
+        assert_eq!(research_with_preflight(&sources,&raw.replace("s1","fake"),signals,None,3),
+            Err(InterfaceError::Research(ResearchError::UnknownSource)));
         assert_eq!(research_preflight(&sources,&raw.replace("s1","fake"),signals,None,3),
             Err(InterfaceError::Research(ResearchError::UnknownSource)));
     }
