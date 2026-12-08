@@ -1,5 +1,9 @@
 # Current-live NEXUS Studio public-source recovery candidate
 
+## Current pin refresh — 9 December 2026 (Europe/Amsterdam)
+
+Read-only Render inspection confirms the same workspace `tea-dabhioe10ojc73acbs8g`, static service `srv-dbrjurc9v7es73cqe0v0`, repo and `main` branch, AutoDeploy off, build `python3 scripts/build-studio-static.py --check` and publish directory `public/studio`. The current live deploy is `dep-dc9s1pp7lnhs739jq91g` at source `669fea000732e2e33e94776b085d08c462eefaa1`, completed 5 December at 07:44:58 UTC. The workflow now pins that revision and deploy ID with the same 19-file inventory; the 3 December snapshot remains accepted for historical verification only. The new HTTPS parity and restore drill must succeed before claiming a fresh recovery archive. Provider rollback eligibility and owner authorization remain unverified. No deployment was performed. The dated section below is retained as historical evidence, not the current pin.
+
 ## Read-only Render metadata — 4 December 2026
 
 The owner-confirmed Render workspace \`My Workspace\` (\`tea-dabhioe10ojc73acbs8g\`) reported:
