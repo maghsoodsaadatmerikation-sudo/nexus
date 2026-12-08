@@ -65,7 +65,7 @@ def main():
         p.error("expected deployed commit must be an immutable SHA")
     # The reference is tracked Git content, not an untrusted site assertion.
     try:
-        pinned = subprocess.run([ "git", "show", args.deployed_commit + ":web/index.html"],
+        pinned = subprocess.run(["git", "show", args.deployed_commit + ":web/index.html"],
                                 capture_output=True, check=True, timeout=10).stdout
         current = Path("web/index.html").read_bytes()
     except (subprocess.CalledProcessError, FileNotFoundError, TimeoutError):
