@@ -71,6 +71,19 @@ test('shared browser-first dispatcher only accepts explicit bounded numeric anal
   assert.throws(()=>P.browserFirst(q));
 });
 
+test('fully numeric natural mean requests use the shared browser-first path',()=>{
+ for(const q of ['Calculate the mean of 10, 20, 30','Please find the average of -2, 0, 2?','میانگین ۱٫۵، ۲٫۵ را محاسبه کن؟','میانگین ١٠، ٢٠، ٣٠ را حساب کن']){
+  const result=P.browserFirst(q);
+  assert.equal(result.execution_engine,'browser_deterministic');
+  assert.deepEqual(result.steps,P.run(q).steps);
+  assert.equal(result.summary.all_planned_steps_succeeded,true);
+ }
+ for(const q of ['Calculate the mean of these data','Find the average of 1, 2 and send email','Explain the mean of 1, 2','Calculate the mean of 1, 2\nNotes: context','Report: 1,2','میانگین این داده‌ها را حساب کن'])
+  assert.equal(P.browserFirst(q),null);
+ assert.throws(()=>P.browserFirst('Calculate the mean of 1e999'));
+ assert.throws(()=>P.browserFirst('Calculate the mean of '+Array(5001).fill('1').join(',')));
+});
+
 test('natural labeled statistics route locally without model or network',()=>{
  for(const q of ['Compare the means of these datasets\nA: 1,2,3\nB: 7,8,9','میانگین این گروه‌ها را مقایسه کن\nالف: ۱،۲،۳\nب: ۷،۸،۹']){
   const result=P.browserFirst(q);

@@ -116,7 +116,16 @@ function browserFirst(message,history=[]){
  const q=message.trim();
  const group=groupHeader(q.split(/\r?\n/u));
  const numeric=/^(?:analyze|تحلیل)[ \t]*[:：]/iu.test(q);
- if(!group&&!numeric)return null;
+ if(!group&&!numeric){
+  // Only fully numeric, single-line natural mean requests qualify here.
+  // Leave conceptual questions and mixed input to the existing server policy.
+  if(/[\r\n]/u.test(q)||encoder.encode(q).length>MAX)return null;
+  const mean=/^(?:please\s+)?(?:calculate (?:the )?mean of|find (?:the )?average of)\s+(.+?)[؟?!]*$/iu.exec(q)||
+   /^میانگین\s+(.+?)\s+را (?:حساب|محاسبه) کن[؟?!]*$/u.exec(q);
+  if(!mean)return null;
+  const parts=normalizeDigits(mean[1].trim()).split(/[,،;\s]+/u);
+  if(!parts.every(p=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u.test(p)))return null;
+ }
  // Preserve server-side handling of compound notes and all other intents.
  if(numeric&&/[\r\n]/u.test(q))return null;
  return run(q,history);
