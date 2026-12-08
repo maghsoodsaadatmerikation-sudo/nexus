@@ -79,7 +79,59 @@ pub enum StepState {
     Failed,
 }
 
+/// Derived diagnostics only: never a receipt, retry, or authorization.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StepDiagnostic {
+    pub index: usize,
+    pub state: StepState,
+    /// Failed or unavailable root prerequisites, deduplicated and sorted.
+    /// For an unavailable or failed step this includes the step itself.
+    pub blocking_roots: Vec<usize>,
+    /// Immediate prerequisites not yet successful.
+    pub waiting_on: Vec<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WorkflowDiagnostic {
+    pub steps: Vec<StepDiagnostic>,
+    pub ready_for_review: Vec<usize>,
+    pub succeeded: usize,
+    pub total: usize,
+    pub complete: bool,
+}
+
 impl Workflow {
+    /// Explain why each step is blocked, without rerunning anything or
+    /// pretending pending work succeeded. Only trusted-host outcomes are valid.
+    pub fn diagnose(&self, outcomes: &[Outcome]) -> Result<WorkflowDiagnostic, WorkflowError> {
+        let states = self.states(outcomes)?;
+        let mut steps: Vec<StepDiagnostic> = Vec::with_capacity(states.len());
+        let mut ready_for_review = Vec::new();
+        let mut succeeded = 0;
+        for step in &self.steps {
+            let state = states[step.index];
+            let mut roots = std::collections::BTreeSet::new();
+            for &d in &step.depends_on {
+                roots.extend(steps[d].blocking_roots.iter().copied());
+            }
+            if matches!(state, StepState::Failed | StepState::Unavailable) {
+                roots.insert(step.index);
+            }
+            if state == StepState::ReadyForReview {
+                ready_for_review.push(step.index);
+            }
+            if state == StepState::Succeeded { succeeded += 1; }
+            let waiting_on = step.depends_on.iter().copied()
+                .filter(|&d| states[d] != StepState::Succeeded).collect();
+            steps.push(StepDiagnostic {
+                index: step.index, state, blocking_roots: roots.into_iter().collect(), waiting_on,
+            });
+        }
+        let total = steps.len();
+        Ok(WorkflowDiagnostic { steps, ready_for_review, succeeded, total,
+            complete: succeeded == total })
+    }
+
     pub fn steps(&self) -> &[PlannedStep] { &self.steps }
 
     /// Compute the review frontier. ReadyForReview grants no authority.
@@ -118,6 +170,39 @@ mod tests {
     use super::*;
     fn s(intent: Intent, depends_on: &[usize]) -> StepSpec {
         StepSpec { intent, depends_on: depends_on.to_vec() }
+    }
+
+    #[test]
+    fn diagnostic_deduplicates_transitive_failures_and_preserves_independent_work() {
+        use Intent::*;
+        let w = prepare(&[s(ReadFile,&[]), s(ReadFile,&[0]), s(ReadFile,&[0]),
+            s(ReadFile,&[1,2]), s(ReadFile,&[]), s(ReadFile,&[4])],
+            &[Capability::LocalFiles], true).unwrap();
+        let d = w.diagnose(&[Outcome::Failed, Outcome::Pending, Outcome::Pending,
+            Outcome::Pending, Outcome::Succeeded, Outcome::Pending]).unwrap();
+        assert_eq!(d.steps[3].blocking_roots, vec![0]);
+        assert_eq!(d.steps[3].waiting_on, vec![1,2]);
+        assert_eq!(d.ready_for_review, vec![5]);
+        assert_eq!((d.succeeded, d.total, d.complete), (1,6,false));
+        assert!(d.steps[5].blocking_roots.is_empty());
+    }
+
+    #[test]
+    fn diagnostic_separates_waiting_from_unavailable_and_completion() {
+        use Intent::*;
+        let w = prepare(&[s(ReadFile,&[]), s(ReadFile,&[0]), s(Research,&[]),
+            s(ReadFile,&[1,2])], &[Capability::LocalFiles], true).unwrap();
+        let d = w.diagnose(&[Outcome::Pending;4]).unwrap();
+        assert_eq!(d.steps[1].state, StepState::WaitingForDependencies);
+        assert!(d.steps[1].blocking_roots.is_empty());
+        assert_eq!(d.steps[2].blocking_roots, vec![2]);
+        assert_eq!(d.steps[3].blocking_roots, vec![2]);
+        assert_eq!(d.ready_for_review, vec![0]);
+        assert!(!d.complete);
+        assert!(w.diagnose(&[Outcome::Succeeded;4]).is_err());
+        let simple = prepare(&[s(ReadFile,&[])], &[Capability::LocalFiles], true).unwrap();
+        assert!(simple.diagnose(&[Outcome::Succeeded]).unwrap().complete);
+        assert!(simple.diagnose(&[]).is_err());
     }
 
     #[test]
