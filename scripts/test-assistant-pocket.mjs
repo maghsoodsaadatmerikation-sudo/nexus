@@ -91,6 +91,22 @@ test('transport distinguishes connection failure, rejected requests and unreadab
  assert.deepEqual(output,{kind:'answer'});
 });
 
+test('transport preserves only fixed status-bound errors and never replays requests',async()=>{
+ let calls=0;
+ for(const [status,body,expected] of [
+  [503,'{"error":"model_unavailable"}','model_unavailable'],
+  [400,'{"error":"missing_numeric_context"}','missing_numeric_context'],
+  [400,'{"error":"model_unavailable"}','rejected'],
+  [503,'{"error":"private text"}','rejected'],
+  [503,'{"error":"model_unavailable","detail":"private"}','rejected'],
+  [503,'not json','rejected'],
+  [503,' '.repeat(513),'rejected']
+ ]){
+  await assert.rejects(P.transport(async()=>{calls++;return {ok:false,status,text:async()=>body}},'/api/local',{method:'POST'},100),e=>e.message===expected);
+ }
+ assert.equal(calls,7);
+});
+
 // Exercise the actual live composer in a small DOM fixture, without network.
 test('failed ordinary request retains prior turns and restores the unsent draft', async()=>{
  const live=await readFile(new URL('../web/assistant-live.js',import.meta.url),'utf8');
