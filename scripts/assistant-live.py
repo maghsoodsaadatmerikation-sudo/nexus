@@ -584,17 +584,17 @@ def group_statistics_request(message, *, semantic=False):
     lines=message.strip().splitlines()
     if not lines:
         return None
-    explicit=bool(re.fullmatch(r"[ \t]*(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?",lines[0],re.IGNORECASE))
-    if not explicit and not semantic:
+    intro=lines[0].strip()
+    explicit=bool(re.fullmatch(r"[ \t]*(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?",intro,re.IGNORECASE))
+    natural=bool(re.fullmatch(r"(?:please\s+)?(?:compare|calculate|show) (?:the )?(?:descriptive )?(?:statistics|means|averages)(?: of (?:these|the following) datasets)?[؟?!:.：]?",intro,re.IGNORECASE) or re.fullmatch(r"(?:لطفا\s+|لطفاً\s+)?(?:آمار توصیفی|میانگین)[ \t]+(?:این داده‌ها|این داده ها|گروه‌ها|گروه ها|این گروه‌ها|این گروه ها)[ \t]+(?:را مقایسه کن|را حساب کن|رو حساب کن|رو مقایسه کن)[؟?!:.：]?",intro))
+    # A natural header alone is not a request with supplied datasets.
+    # Only the existing literal, labeled multiline format is routed locally.
+    if not explicit and not (natural and len(lines)>1):
+        if semantic:
+            raise ValueError("ambiguous group intent")
         return None
     if not 3<=len(lines)<=7:
         raise ValueError("provide two to six labeled datasets")
-    if semantic and not explicit:
-        # A model cannot convert arbitrary prose or quoted instructions into
-        # a calculation. Require a clear, read-only statistics request.
-        intro=lines[0].strip()
-        if not re.fullmatch(r"(?:please\s+)?(?:compare|calculate|show) (?:the )?(?:descriptive )?(?:statistics|means|averages)(?: of (?:these|the following) datasets)?[؟?!:.：]?",intro,re.IGNORECASE) and not re.fullmatch(r"(?:لطفا\s+|لطفاً\s+)?(?:آمار توصیفی|میانگین)[ \t]+(?:این داده‌ها|این داده ها|گروه‌ها|گروه ها|این گروه‌ها|این گروه ها)[ \t]+(?:را مقایسه کن|را حساب کن|رو حساب کن|رو مقایسه کن)[؟?!:.：]?",intro):
-            raise ValueError("ambiguous group intent")
     labels=[]
     sequence=[]
     total=0

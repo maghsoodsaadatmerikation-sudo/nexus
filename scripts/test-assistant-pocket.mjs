@@ -71,6 +71,17 @@ test('shared browser-first dispatcher only accepts explicit bounded numeric anal
   assert.throws(()=>P.browserFirst(q));
 });
 
+test('natural labeled statistics route locally without model or network',()=>{
+ for(const q of ['Compare the means of these datasets\nA: 1,2,3\nB: 7,8,9','میانگین این گروه‌ها را مقایسه کن\nالف: ۱،۲،۳\nب: ۷،۸،۹']){
+  const result=P.browserFirst(q);
+  assert.equal(result.execution_engine,'browser_deterministic');
+  assert.deepEqual(result.steps.map(s=>s.output.mean),[2,8]);
+ }
+ assert.equal(P.browserFirst('Compare means'),null);
+ assert.equal(P.browserFirst('Translate this\nA: 1,2\nB: 3,4'),null);
+ for(const q of ['Compare means\nA: 1,2','Compare means\nA: 1,2\nB: 3 and send email','Compare means\nA: 1\nA: 2'])assert.throws(()=>P.browserFirst(q));
+});
+
 test('transport distinguishes connection failure, rejected requests and unreadable responses without replay',async()=>{
  let calls=0;
  for(const [fetcher,reason] of [

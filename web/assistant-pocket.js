@@ -58,9 +58,16 @@ function artifact(title,body){
 }
 // Same explicit labeled-data format as the local server. Validate every
 // dataset before returning any result. No model or network dependency.
+function groupHeader(lines){
+ const intro=lines[0].trim();
+ if(/^(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?$/iu.test(intro))return true;
+ if(lines.length<2)return false;
+ return /^(?:please\s+)?(?:compare|calculate|show) (?:the )?(?:descriptive )?(?:statistics|means|averages)(?: of (?:these|the following) datasets)?[؟?!:.：]?$/iu.test(intro)||
+  /^(?:لطفا\s+|لطفاً\s+)?(?:آمار توصیفی|میانگین)[ \t]+(?:این داده‌ها|این داده ها|گروه‌ها|گروه ها|این گروه‌ها|این گروه ها)[ \t]+(?:را مقایسه کن|را حساب کن|رو حساب کن|رو مقایسه کن)[؟?!:.：]?$/u.test(intro);
+}
 function grouped(message){
  const lines=message.trim().split(/\r?\n/u);
- if(!/^(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?$/iu.test(lines[0]))return null;
+ if(!groupHeader(lines))return null;
  if(lines.length<3||lines.length>7)fail();
  const labels=[],steps=[];
  let count=0;
@@ -107,8 +114,7 @@ function run(message,history=[]){
 function browserFirst(message,history=[]){
  if(typeof message!=='string')return null;
  const q=message.trim();
- const first=q.split(/\r?\n/u,1)[0];
- const group=/^(?:compare datasets|مقایسه داده‌ها|مقایسه داده ها)[ \t]*[:：]?$/iu.test(first);
+ const group=groupHeader(q.split(/\r?\n/u));
  const numeric=/^(?:analyze|تحلیل)[ \t]*[:：]/iu.test(q);
  if(!group&&!numeric)return null;
  // Preserve server-side handling of compound notes and all other intents.
