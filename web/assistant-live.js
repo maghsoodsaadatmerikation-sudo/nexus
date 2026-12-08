@@ -395,10 +395,18 @@ function show(result){
 }
 $('language').onclick=()=>{lang=lang==='en'?'fa':'en';localize()};
 $('clear').onclick=()=>{epoch++;activeRequest?.abort();lockAutosave();inFlightDraft=null;history=[];failureHints=[];pendingWork=null;answerPreferences={style:'standard',language:'auto'};answerFeedback=[];canRateAnswer=false;$('source-excerpt').value='';$('source-panel').open=false;$('archive-pass').value='';$('archive-file').value='';$('project-title').value='Local project';$('project-notes').value='';$('memory-status').textContent='';$('log').replaceChildren();$('message').value='';$('intro').hidden=false};
-for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus();scheduleAutosave()};
+// The single unfinished-work slot follows the user's current draft. An
+// explicit edit or clear invalidates its old summary, not an in-flight turn.
+function draftEdited(){
+ if(pendingWork&&$('message').value!==pendingWork.draft)pendingWork=null;
+ scheduleAutosave();
+}
+for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{$('message').value=t().examples[b.dataset.example];$('message').focus();draftEdited()};
 $('composer').onsubmit=async e=>{
  e.preventDefault();if(busy||archiveBusy)return;
  const message=$('message').value.trim();if(!message)return;
+ // Submitting a different draft replaces the previous unfinished request.
+ if(pendingWork&&pendingWork.draft!==message)pendingWork=null;
  const rating=NexusLiveMemory.feedbackRequest(message);
  if(rating){
   $('intro').hidden=true;$('message').value='';append(message,'user');
@@ -620,7 +628,8 @@ $('autosave-erase').onclick=()=>memoryAction(async(pass,current)=>{
  }catch{$('autosave-status').textContent=lang==='fa'?'حذف انجام نشد.':'Delete failed.'}
  finally{if(r!==recovery)r.lock()}
 });
-for(const id of ['message','project-title','project-notes'])$(id).addEventListener('input',scheduleAutosave);
+$('message').addEventListener('input',draftEdited);
+for(const id of ['project-title','project-notes'])$(id).addEventListener('input',scheduleAutosave);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flushAutosave()});
 let statusGeneration=0;
 async function refreshStatus(){
