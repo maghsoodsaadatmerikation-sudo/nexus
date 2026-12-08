@@ -241,6 +241,29 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(info["anchor_included"])
         self.assertFalse(live.is_continuation("گام بعد را بدون هزینه انجام بده"))
 
+    def test_continuation_with_half_spaces_and_missing_history(self):
+        for query in ("گام\u200cبعد", "مرحله\u200cبعدی؟", "ادامه\u200cبده", "NEXT STEP!"):
+            self.assertTrue(live.is_continuation(query))
+            selected,info=live.select_history(query,[])
+            self.assertEqual(selected,[])
+            self.assertEqual(info,{"selected_turns":0,"available_turns":0,
+                                   "method":"explicit_continuation","anchor_included":False})
+        self.assertFalse(live.is_continuation("گام\u200cبعد را بدون هزینه انجام بده"))
+        self.assertEqual(live.select_history("Translate hello",[])[1]["method"],"none")
+        class Fixture:
+            def core(self,args): return "Instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.instruction=instruction
+                self.history=history
+                return json.dumps({"kind":"answer","text":"Continuation"})
+        fixture=Fixture()
+        result=live.model_reply("fixture","گام\u200cبعد",fixture,[])
+        self.assertIsNone(fixture.history)
+        self.assertFalse(result["context"]["anchor_included"])
+        self.assertIn("No previous turn is available",fixture.instruction)
+        self.assertIn("do not assume it was recovered",fixture.instruction)
+        self.assertFalse(result["executed"])
+
     def test_continuation_budget_retains_latest_and_discloses_missing_anchor(self):
         goal=[{"role":"user","content":"a"*4096},{"role":"assistant","content":"b"*4096}]
         latest=[{"role":"user","content":"next"},{"role":"assistant","content":"latest progress"}]
