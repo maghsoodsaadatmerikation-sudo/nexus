@@ -201,6 +201,7 @@ class SourceFallbackTests(unittest.TestCase):
         self.assertNotIn('studio-composer-ui.js', fallback.PRE_COMPOSER_FILES)
         historical = fallback.snapshot_files({'source_commit': '9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f', 'current_live_deploy_at_snapshot': 'dep-dc80vh3m8hqs73dsc3h0'})
         self.assertEqual(historical, fallback.PRE_COMPOSER_FILES)
+        self.assertEqual(fallback.snapshot_files({"source_commit": "8a9780d2727b095da3c3662ccb284badd5d2c6d3", "current_live_deploy_at_snapshot": "dep-dc8kj26q1p3s738ddmcg"}), fallback.FILES)
         with self.assertRaises(ValueError):
             fallback.make_report(self.assets, {name: 'MATCH' for name in fallback.FILES if name != 'studio-composer-ui.js'}, 'a'*64)
         with self.assertRaises(ValueError):
@@ -212,8 +213,8 @@ class SourceFallbackTests(unittest.TestCase):
         self.assertEqual(len(set(fallback.FILES)), 19)
         self.assertIn('vendor/astronomy-2.1.19.min.js', fallback.FILES)
         self.assertEqual(fallback.SERVICE, "srv-dbrjurc9v7es73cqe0v0")
-        self.assertEqual(fallback.LIVE_COMMIT, "8a9780d2727b095da3c3662ccb284badd5d2c6d3")
-        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dc8kj26q1p3s738ddmcg")
+        self.assertEqual(fallback.LIVE_COMMIT, "669fea000732e2e33e94776b085d08c462eefaa1")
+        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dc9s1pp7lnhs739jq91g")
 
 
 if __name__ == "__main__":
