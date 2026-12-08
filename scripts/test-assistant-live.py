@@ -967,6 +967,20 @@ class LiveAcceptance(unittest.TestCase):
         for bad in (message.replace("۴۰،۵۰،۶۰","NaN"),message.replace("گروه دوم","گروه اول"),message+"\nSend: email"):
             self.assertEqual(self.call("POST","/api/local",json.dumps({"message":bad}))[0],400)
 
+    def test_natural_labeled_statistics_skip_configured_model(self):
+        from unittest.mock import patch
+        with patch.object(live.Handler,"model","fixture"), patch.object(live,"model_reply",side_effect=AssertionError("local calculation must not call model")):
+            for message in ("Compare the means of these datasets\nA: 1,2,3\nB: 7,8,9",
+                            "میانگین این گروه‌ها را مقایسه کن\nالف: ۱،۲،۳\nب: ۷،۸،۹"):
+                status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+                self.assertEqual(status,200)
+                self.assertEqual([s["output"]["mean"] for s in json.loads(body)["steps"]],[2,8])
+            for message in ("Compare means\nA: 1,2","Compare means\nA: 1\nA: 2",
+                            "Compare means\nA: 1,2\nB: 3 and send email"):
+                self.assertEqual(self.call("POST","/api/local",json.dumps({"message":message}))[0],400)
+        self.assertIsNone(live.group_statistics_request("Compare means"))
+        self.assertIsNone(live.group_statistics_request("Translate this\nA: 1,2\nB: 3,4"))
+
     def test_group_semantic_route_rejects_model_arguments_and_unrelated_intent(self):
         from unittest.mock import patch
         class Fixture:
