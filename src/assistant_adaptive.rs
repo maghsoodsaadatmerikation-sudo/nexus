@@ -107,6 +107,108 @@ pub fn plan_depth(intent: Intent, signals: TaskSignals, requested: Option<Depth>
         target_fits: available_passes >= target_passes, reasons }
 }
 
+/// Estimates are trusted-host inputs for the exact proposed route and task,
+/// not model-generated quality scores or observed execution receipts.
+/// Cost is in millionths of a host-chosen common currency.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RouteEstimate {
+    pub capability: crate::assistant_router::Capability,
+    pub depth: Depth,
+    pub latency_ms: Option<u64>,
+    pub cost_microunits: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RouteBudget {
+    pub max_latency_ms: u64,
+    pub max_cost_microunits: u64,
+    pub require_generative: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RouteExclusion { NotEligible, MissingEstimate, BelowRequiredDepth, StageBudget,
+    NonGenerative, LatencyBudget, CostBudget }
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct RouteAssessment {
+    pub capability: crate::assistant_router::Capability,
+    pub depth: Depth,
+    pub boundary: Option<crate::assistant_router::Boundary>,
+    pub latency_ms: Option<u64>,
+    pub cost_microunits: Option<u64>,
+    pub exclusions: Vec<RouteExclusion>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct BalancePlan {
+    pub depth: DepthPlan,
+    pub routes: Vec<RouteAssessment>,
+    /// Indices of feasible routes not dominated by another feasible route
+    /// on depth (higher, capped at target), latency and cost (lower).
+    pub frontier: Vec<usize>,
+    /// True if no feasible route can reach the requested target depth.
+    pub target_unavailable: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BalanceError { TooManyRoutes, DuplicateRoute }
+
+/// Pure planning only. Recompute the router's eligibility from host-observed
+/// availability; preserve its approval boundaries. Missing estimates never
+/// become zero. Return trade-offs, not an automatic winner or authorization.
+/// A route's declared depth is a host estimate, not proof of actual checks.
+pub fn balance_routes(intent: Intent, signals: TaskSignals, requested: Option<Depth>,
+    available_passes: u8, available: &[crate::assistant_router::Capability],
+    local_only: bool, estimates: &[RouteEstimate], budget: RouteBudget)
+    -> Result<BalancePlan, BalanceError>
+{
+    use crate::assistant_router::{plan, Capability};
+    if estimates.len() > 54 { return Err(BalanceError::TooManyRoutes); }
+    let depth = plan_depth(intent, signals, requested, available_passes);
+    let eligible = plan(intent, available, local_only);
+    let mut routes: Vec<RouteAssessment> = Vec::new();
+    for e in estimates {
+        if routes.iter().any(|r| r.capability == e.capability && r.depth == e.depth) {
+            return Err(BalanceError::DuplicateRoute);
+        }
+        let boundary = eligible.candidates.iter().find(|c| c.capability == e.capability)
+            .map(|c| c.boundary);
+        let mut exclusions = Vec::new();
+        if boundary.is_none() { exclusions.push(RouteExclusion::NotEligible); }
+        if e.latency_ms.is_none() || e.cost_microunits.is_none() {
+            exclusions.push(RouteExclusion::MissingEstimate);
+        }
+        if e.depth < depth.required { exclusions.push(RouteExclusion::BelowRequiredDepth); }
+        if passes(e.depth) > available_passes { exclusions.push(RouteExclusion::StageBudget); }
+        if budget.require_generative && !matches!(e.capability, Capability::LocalModel |
+            Capability::RemoteModel | Capability::VisionModel | Capability::ImageGenerator) {
+            exclusions.push(RouteExclusion::NonGenerative);
+        }
+        if e.latency_ms.is_some_and(|v| v > budget.max_latency_ms) {
+            exclusions.push(RouteExclusion::LatencyBudget);
+        }
+        if e.cost_microunits.is_some_and(|v| v > budget.max_cost_microunits) {
+            exclusions.push(RouteExclusion::CostBudget);
+        }
+        routes.push(RouteAssessment { capability: e.capability, depth: e.depth, boundary,
+            latency_ms: e.latency_ms, cost_microunits: e.cost_microunits, exclusions });
+    }
+    let feasible: Vec<usize> = (0..routes.len()).filter(|&i| routes[i].exclusions.is_empty()).collect();
+    let target_unavailable = !feasible.iter().any(|&i| routes[i].depth >= depth.target);
+    let frontier = feasible.iter().copied().filter(|&i| {
+        let a = &routes[i];
+        let ad = a.depth.min(depth.target);
+        !feasible.iter().copied().any(|j| {
+            let b = &routes[j];
+            let bd = b.depth.min(depth.target);
+            bd >= ad && b.latency_ms <= a.latency_ms && b.cost_microunits <= a.cost_microunits &&
+                (bd > ad || b.latency_ms < a.latency_ms || b.cost_microunits < a.cost_microunits)
+        })
+    }).collect();
+    Ok(BalancePlan { depth, routes, frontier, target_unavailable })
+}
+
 struct Observation { id: String, intent: Intent, feedback: Feedback }
 
 /// The host must bind each instance to an authenticated user's project and
@@ -218,6 +320,63 @@ mod tests {
     fn low() -> TaskSignals {
         TaskSignals { stakes: Stakes::Low, multi_step: false,
             conflicting_evidence: false, material_uncertainty: false }
+    }
+
+    #[test]
+    fn balance_keeps_tradeoffs_and_removes_dominated_routes() {
+        use crate::assistant_router::Capability::*;
+        let e = [
+            RouteEstimate{capability:LocalModel,depth:Depth::Direct,latency_ms:Some(20),cost_microunits:Some(0)},
+            RouteEstimate{capability:RemoteModel,depth:Depth::Direct,latency_ms:Some(40),cost_microunits:Some(1)},
+            RouteEstimate{capability:RemoteModel,depth:Depth::Deep,latency_ms:Some(60),cost_microunits:Some(2)},
+        ];
+        let b=RouteBudget{max_latency_ms:100,max_cost_microunits:2,require_generative:true};
+        let p=balance_routes(Intent::Chat,low(),Some(Depth::Deep),3,
+            &[LocalModel,RemoteModel],false,&e,b).unwrap();
+        assert_eq!(p.frontier,vec![0,2]);
+        assert!(!p.target_unavailable);
+        assert_eq!(p.routes[2].boundary,Some(crate::assistant_router::Boundary::ExternalModelReview));
+        let p=balance_routes(Intent::Chat,low(),Some(Depth::Deep),3,
+            &[LocalModel,RemoteModel],true,&e,b).unwrap();
+        assert_eq!(p.frontier,vec![0]);
+        assert!(p.target_unavailable);
+        assert!(p.routes[2].exclusions.contains(&RouteExclusion::NotEligible));
+    }
+
+    #[test]
+    fn balance_never_substitutes_guide_or_assumes_missing_estimates_are_free() {
+        use crate::assistant_router::Capability::*;
+        let e=[
+            RouteEstimate{capability:LocalGuide,depth:Depth::Direct,latency_ms:Some(1),cost_microunits:Some(0)},
+            RouteEstimate{capability:LocalModel,depth:Depth::Direct,latency_ms:Some(5),cost_microunits:None},
+            RouteEstimate{capability:RemoteModel,depth:Depth::Deep,latency_ms:Some(100),cost_microunits:Some(1)},
+        ];
+        let b=RouteBudget{max_latency_ms:50,max_cost_microunits:0,require_generative:true};
+        let p=balance_routes(Intent::Chat,low(),None,1,&[LocalGuide,LocalModel,RemoteModel],false,&e,b).unwrap();
+        assert!(p.frontier.is_empty());
+        assert!(p.target_unavailable);
+        assert!(p.routes[0].exclusions.contains(&RouteExclusion::NonGenerative));
+        assert!(p.routes[1].exclusions.contains(&RouteExclusion::MissingEstimate));
+        assert!(p.routes[2].exclusions.contains(&RouteExclusion::StageBudget));
+        assert!(p.routes[2].exclusions.contains(&RouteExclusion::LatencyBudget));
+        assert!(p.routes[2].exclusions.contains(&RouteExclusion::CostBudget));
+        assert_eq!(balance_routes(Intent::Chat,low(),None,1,&[LocalGuide],false,&[e[0],e[0]],b),
+            Err(BalanceError::DuplicateRoute));
+    }
+
+    #[test]
+    fn balance_cannot_trade_away_sensitive_action_depth_or_boundary() {
+        use crate::assistant_router::{Capability::EmailConnector,Boundary};
+        let e=[
+            RouteEstimate{capability:EmailConnector,depth:Depth::Direct,latency_ms:Some(1),cost_microunits:Some(0)},
+            RouteEstimate{capability:EmailConnector,depth:Depth::Deep,latency_ms:Some(2),cost_microunits:Some(0)},
+        ];
+        let b=RouteBudget{max_latency_ms:10,max_cost_microunits:0,require_generative:false};
+        let p=balance_routes(Intent::EmailSend,low(),Some(Depth::Direct),3,&[EmailConnector],false,&e,b).unwrap();
+        assert_eq!(p.frontier,vec![1]);
+        assert!(p.routes[0].exclusions.contains(&RouteExclusion::BelowRequiredDepth));
+        assert_eq!(p.routes[1].boundary,Some(Boundary::ExternalWriteApproval));
+        assert!(balance_routes(Intent::EmailSend,low(),None,2,&[EmailConnector],false,&e,b).unwrap().frontier.is_empty());
     }
 
     #[test]
