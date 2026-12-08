@@ -50,7 +50,7 @@ const child=spawn(browser,[
  '--remote-debugging-address=127.0.0.1','--remote-debugging-port=0',
  '--user-data-dir='+profile,'--window-size=420,1000','about:blank'
 ],{stdio:['ignore','ignore','ignore']});
-let socket,seq=0,stage='chrome-start',exited=false,lastDocumentStatus=null;
+let socket,seq=0,stage='chrome-start',exited=false,lastDocumentStatus=null,documentFromWorker=false;
 child.on('exit',()=>{exited=true});
 const pending=new Map();
 const rpc=(method,params={},deadline=10000,sessionId=undefined)=>new Promise((resolve,reject)=>{
@@ -129,7 +129,11 @@ try{
    ],body:Buffer.from('{"configured":false,"authority":"none"}').toString('base64')})
     .catch(error=>{startupDiscoveryError=error});
   }
-  if(!msg.sessionId&&msg.method==='Network.responseReceived'&&msg.params.type==='Document')lastDocumentStatus=msg.params.response.status;const p=pending.get(msg.id);
+  if(!msg.sessionId&&msg.method==='Network.responseReceived'&&msg.params.type==='Document'){
+   lastDocumentStatus=msg.params.response.status;
+   documentFromWorker=msg.params.response.fromServiceWorker===true;
+  }
+  const p=pending.get(msg.id);
   if(!p)return;pending.delete(msg.id);
   msg.error?p.reject(Error('cdp-failure')):p.resolve(msg.result);
  });
@@ -406,8 +410,10 @@ try{
  assert(cached.names.length===1&&cached.names[0].startsWith('nexus-studio-shell-v1-')&&cached.entries.length===6+pdfModules.length+Number(sourceHtml.includes('./'+composerModule))&&cached.entries.includes(ORIGIN+astronomyModule)&&(!sourceHtml.includes('./'+composerModule)||cached.entries.includes(ORIGIN+composerModule))&&pdfModules.every(name=>cached.entries.includes(ORIGIN+name))&&cached.entries.includes(ORIGIN)&&cached.sha===sourceDigest&&!cached.private,'cache-not-public-code-only');checks.push('opt-in-cache-exact-public-code-only');
  await poll(()=>retryJs("Boolean(navigator.serviceWorker.controller)"),10000,'worker-control');
  await js("window.__beforeOfflineReload=true;true");
- stage='true-offline';await setOffline(true);await rpc('Page.reload',{ignoreCache:true});
+ // A hard reload can bypass the service worker. Exercise ordinary offline navigation.
+ stage='true-offline';documentFromWorker=false;await setOffline(true);await rpc('Page.reload',{});
  await poll(()=>retryJs("!window.__beforeOfflineReload&&navigator.onLine===false&&document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'offline-reload');
+ assert(documentFromWorker&&lastDocumentStatus===200,'offline-document-not-served-by-worker');
  assert(await js("NexusStudioUI.snapshot().projects.length===0"),'automatic-private-reopen');checks.push('true-offline-reload-still-locked');
  await js("document.getElementById('passphrase').value='synthetic secret phrase 123';document.getElementById('unlock').click();true");
  await poll(()=>retryJs("NexusStudioUI.snapshot().projects[0]?.title==='My conversations'"),12000,'offline-unlock');checks.push('offline-encrypted-reopen');
@@ -428,8 +434,8 @@ try{
  // Reinstall, corrupt only the cached public bytes, then verify true-offline fail-closed.
  await js("document.getElementById('studio-offline').click();true");await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.includes('آماده است')"),25000,'reinstall');
  await js("(async()=>{const cache=await caches.open((await caches.keys())[0]);await cache.put(location.origin+'/',new Response('CORRUPTED PUBLIC SHELL',{headers:{'content-type':'text/html'}}));return true})()");
- lastDocumentStatus=null;await setOffline(true);await rpc('Page.reload',{ignoreCache:true});
- await poll(async()=>lastDocumentStatus===503,15000,'corrupted-cache-accepted');checks.push('corrupted-offline-shell-rejected');
+ lastDocumentStatus=null;documentFromWorker=false;await setOffline(true);await rpc('Page.reload',{});
+ await poll(async()=>documentFromWorker&&lastDocumentStatus===503,15000,'corrupted-cache-accepted');checks.push('corrupted-offline-shell-rejected');
  process.stdout.write(JSON.stringify({status:'PASS',checks,source_sha256:sourceDigest,origin:ORIGIN,actual_offline_navigation:true,real_android_hardware:false,real_model_tested:false,authority:'none'})+'\n');
 }catch(error){
  process.stderr.write(JSON.stringify({event:'pwa-browser-fail-closed',stage,checks,last_document_status:lastDocumentStatus,
