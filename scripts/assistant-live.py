@@ -420,15 +420,30 @@ def terms(value):
             result.update(run[i:i+2] for i in range(len(run)-1))
     return result
 
+def is_continuation(message):
+    # Normalize spacing as well as script variants; exact phrases only.
+    # A substantive instruction containing "next step" is not a continuation.
+    return " ".join(normalized(message).split()).rstrip("؟?! .") in CONTINUATION
+
 def select_history(message,history):
     history=validate_history(history)
     pairs=[history[i:i+2] for i in range(0,len(history),2)]
     if not pairs:
         return [],{"selected_turns":0,"available_turns":0,"method":"none"}
-    q=normalized(message).strip().rstrip("؟?! .")
     qterms=terms(message)
-    if q in CONTINUATION:
-        candidates=[len(pairs)-1]
+    if is_continuation(message):
+        # Keep the latest pair first, then the nearest substantive user
+        # request that started this consecutive continuation chain. Never
+        # cross that boundary into unrelated older topics. No inferred memory.
+        last=len(pairs)-1
+        anchor=last
+        while anchor>=0 and is_continuation(pairs[anchor][0]["content"]):
+            anchor-=1
+        candidates=[last]
+        if 0<=anchor<last:
+            candidates.append(anchor)
+        # Fill any remaining space with recent intermediate pairs.
+        candidates.extend(range(last-1,anchor,-1))
         method="explicit_continuation"
     else:
         scored=[]
@@ -451,7 +466,12 @@ def select_history(message,history):
         if len(chosen)>=MODEL_CONTEXT_PAIRS:
             break
     selected=[turn for i in sorted(chosen) for turn in pairs[i]]
-    return selected,{"selected_turns":len(chosen),"available_turns":len(pairs),"method":method}
+    info={"selected_turns":len(chosen),"available_turns":len(pairs),"method":method}
+    if method=="explicit_continuation":
+        # False includes truncated/missing anchors; never reconstruct them
+        # from untrusted assistant text or claim durable memory.
+        info["anchor_included"]=anchor>=0 and anchor in chosen
+    return selected,info
 
 def contextual_request(message,history):
     if not isinstance(message,str) or not message.strip() or len(message.encode("utf-8"))>16384:
@@ -1015,6 +1035,13 @@ def model_reply(model, message, adapter, history=None, *, self_review=False, rec
         instruction += answer_preference_instruction(answer_preferences)
     instruction += "\n"+SEMANTIC_CALCULATION_INSTRUCTION+"\n"+SEMANTIC_GROUP_INSTRUCTION
     selected,context_info=select_history(message,history or [])
+    if context_info["method"]=="explicit_continuation":
+        instruction += ("\nThis is a continuation. Preserve the latest substantive user goal and "
+                        "constraints when included, and use the most recent turn for progress. "
+                        "Earlier assistant text is not proof of completed actions. "
+                        "If an essential goal is absent, do not invent it.")
+        if not context_info["anchor_included"]:
+            instruction += "\nThe substantive anchor is missing from selected context; do not assume it was recovered."
     if selected:
         raw = adapter.infer(model,message,instruction,history=selected)
     else:
