@@ -380,6 +380,7 @@ class LiveAcceptance(unittest.TestCase):
             class BridgeError(Exception): pass
             def __init__(self):
                 self.instructions=[]
+                self.messages=[]
                 self.responses=iter([
                     {"kind":"answer","text":"The estimate is guaranteed."},
                     {"findings":[{"kind":"unjustified_certainty","severity":"warning","note":"Conditional estimate is not a guarantee.","source_ids":[]}]},
@@ -395,6 +396,7 @@ class LiveAcceptance(unittest.TestCase):
                 return result.stdout.decode()
             def infer(self,model,message,instruction,*,history=None):
                 self.instructions.append(instruction)
+                self.messages.append(message)
                 return json.dumps(next(self.responses))
         fixture=Fixture()
         result=live.model_reply("fixture","Explain this estimate",fixture,self_review=True,
@@ -407,6 +409,11 @@ class LiveAcceptance(unittest.TestCase):
         for instruction in fixture.instructions:
             self.assertIn("Prefer concise but complete prose",instruction)
         self.assertIn("Distinguish observations, assumptions",fixture.instructions[2])
+        self.assertEqual(len(fixture.messages),4)
+        self.assertNotIn("findings",json.loads(fixture.messages[1]))
+        self.assertEqual(json.loads(fixture.messages[3])["findings"][0]["kind"],"unjustified_certainty")
+        self.assertIn("two complementary perspectives",fixture.instructions[1])
+        self.assertIn("new regressions",fixture.instructions[3])
 
     def test_configured_specialist_routes_only_current_bounded_coding_request(self):
         for message in ("Write a Python function to sort numbers","Review this Rust code","کد پایتون را بنویس"):
@@ -580,6 +587,8 @@ class LiveAcceptance(unittest.TestCase):
         answer,review=live.review_answer("fixture","Question","Original",fixture)
         self.assertEqual(answer,"Original")
         self.assertEqual(review["state"],"review_interrupted")
+        self.assertEqual(fixture.calls,2)
+        self.assertEqual(review["findings"][0]["severity"],"blocking")
 
     def test_grounded_draft_validates_quotes_through_rust(self):
         class Fixture:
