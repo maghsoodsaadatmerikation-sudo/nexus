@@ -1,7 +1,7 @@
 //! Actual bounded local tool execution, separate from model proposals.
 //! This first adapter set performs no filesystem, network or external writes.
 use crate::assistant_router::{plan, Boundary, Capability, Intent};
-use crate::assistant_workflow::{Outcome, StepState, Workflow, WorkflowError};
+use crate::assistant_workflow::{Outcome, StepState, Workflow, WorkflowDiagnostic, WorkflowError};
 use serde::Serialize;
 use crate::assistant_coding::{patch, Edit, PatchResult, PatchError};
 use crate::assistant_science::{paired_sign, PairedResult, ScienceError};
@@ -77,6 +77,12 @@ impl LocalSession {
 
     pub fn states(&self) -> Result<Vec<StepState>, ToolError> {
         self.workflow.states(&self.outcomes).map_err(ToolError::Workflow)
+    }
+
+    /// Derive progress and root causes from private local execution outcomes.
+    /// No model-provided completion state or automatic retry.
+    pub fn diagnostic(&self) -> Result<WorkflowDiagnostic, ToolError> {
+        self.workflow.diagnose(&self.outcomes).map_err(ToolError::Workflow)
     }
 
     pub fn dependencies(&self, index: usize) -> Option<&[usize]> {
@@ -218,6 +224,20 @@ mod tests {
             intent: *intent, depends_on: deps.clone()
         }).collect();
         LocalSession::new(prepare(&specs, caps, false).unwrap(), false)
+    }
+
+    #[test]
+    fn diagnostic_tracks_actual_local_progress_without_claiming_completion() {
+        let caps = [Capability::LocalFiles];
+        let mut s = session(&[(Intent::ReadFile, vec![]),
+            (Intent::ReadFile, vec![0]), (Intent::ReadFile, vec![])], &caps);
+        s.abandon(0).unwrap();
+        s.execute(2, Capability::LocalFiles, LocalInput::Text("سلام"), &caps).unwrap();
+        let d = s.diagnostic().unwrap();
+        assert_eq!(d.steps[1].blocking_roots, vec![0]);
+        assert_eq!(d.succeeded, 1);
+        assert!(!d.complete);
+        assert!(d.ready_for_review.is_empty());
     }
 
     #[test]
