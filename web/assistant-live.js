@@ -299,8 +299,18 @@ function show(result){
   const classes={observation:['Observation','مشاهده'],inference:['Inference','استنباط'],hypothesis:['Hypothesis','فرضیه'],uncertainty:['Uncertainty','عدم قطعیت'],unspecified:['Unspecified','نامشخص']};
   const relations={supports:['Supports','موافق'],contradicts:['Contradicts','مخالف'],context:['Context','زمینه'],unspecified:['Unspecified','نامشخص']};
   const label=(map,key)=>(map[key]||map.unspecified)[fa?1:0];
-  for(const claim of result.report.claims){
+  const diagnostics=new Map((Array.isArray(result.evidence_diagnostic?.claims)?result.evidence_diagnostic.claims:[]).map(d=>[d.claim_index,d]));
+  if(result.additional_review_performed===false&&result.processing_plan?.minimum_fits===false)
+   lines.push(fa?'بررسی تکمیلی لازم انجام نشده است؛ نتیجه موقت است.':'Required additional review was not performed; this is provisional.');
+  for(const [index,claim] of result.report.claims.entries()){
    lines.push(claim.text);
+   const flags=diagnostics.get(index)?.flags;
+   if(Array.isArray(flags)){
+    if(flags.includes('identical_quote_opposing_labels'))lines.push(fa?'یک نقل‌قول یکسان با برچسب‌های مخالف آمده است.':'Identical quotation has opposing proposed labels.');
+    if(flags.includes('repeated_excerpt_across_sources'))lines.push(fa?'متن یکسان در چند منبع؛ استقلال منابع تأیید نشده است.':'Repeated excerpt across sources; independence unverified.');
+    if(flags.includes('observation_without_proposed_support'))lines.push(fa?'مشاهدهٔ پیشنهادی بدون شاهد موافق.':'Proposed observation lacks proposed supporting evidence.');
+    if(flags.includes('no_directional_relation'))lines.push(fa?'استنادها رابطهٔ موافق یا مخالف مشخصی ندارند.':'Citations have no proposed supporting or opposing relation.');
+   }
    lines.push((fa?'نوع پیشنهادی: ':'Proposed classification: ')+label(classes,claim.classification));
    if(claim.evidence_pattern==='mixed_relations_proposed')lines.push(fa?'تعارض پیشنهادی شواهد؛ نیازمند بررسی':'Possible conflicting evidence; review needed');
    if(claim.evidence_pattern==='contradiction_proposed')lines.push(fa?'شواهد مخالف پیشنهادی':'Proposed contrary evidence');
