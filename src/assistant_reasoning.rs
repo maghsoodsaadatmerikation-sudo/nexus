@@ -238,6 +238,101 @@ pub fn consult(workspace: &DecisionWorkspace, perspectives: &[Perspective<'_>])
     })
 }
 
+const MAX_CAUSAL_NODES: usize = 32;
+const MAX_CAUSAL_EDGES: usize = 128;
+
+/// A proposed directed relationship, not an observed causal effect.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CausalEdge { from: String, to: String }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CausalProposal { edges: Vec<CausalEdge> }
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum CausalError { Limit, InvalidId, DuplicateNode, InvalidProposal,
+    UnknownNode, DuplicateEdge, Cycle, SameEndpoint }
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct CausalDiagnostic {
+    pub exposure_id: String,
+    pub outcome_id: String,
+    pub proposed_direct_edge: bool,
+    pub proposed_indirect_path: bool,
+    pub proposed_reverse_path: bool,
+    /// Common ancestors in the supplied graph only. Not a sufficient
+    /// adjustment set, and not necessarily confounders in the real world.
+    pub common_ancestor_candidates: Vec<String>,
+    /// Nodes lying on a proposed directed exposure-to-outcome path.
+    /// These are possible mediators, not verified mechanisms.
+    pub intermediate_candidates: Vec<String>,
+    pub verification: &'static str,
+}
+
+fn reachable(graph: &[Vec<usize>], start: usize) -> BTreeSet<usize> {
+    let mut seen = BTreeSet::new();
+    let mut stack = graph[start].clone();
+    while let Some(node) = stack.pop() {
+        if seen.insert(node) {
+            stack.extend(graph[node].iter().copied());
+        }
+    }
+    seen
+}
+
+/// Inspect a bounded hypothetical DAG against host-selected variable IDs.
+/// The graph is untrusted and may omit real relationships or hidden variables.
+/// No causal effect, adjustment recommendation, intervention, or decision is
+/// inferred. Absence of a path is not evidence of absence in the real world.
+/// A cycle is rejected because this representation requires a static DAG;
+/// real feedback systems require a separate time-indexed representation.
+pub fn diagnose_causal_graph(nodes: &[&str], exposure: &str, outcome: &str,
+    raw: &str) -> Result<CausalDiagnostic, CausalError>
+{
+    if !(2..=MAX_CAUSAL_NODES).contains(&nodes.len()) ||
+        raw.len() > MAX_PROPOSAL_BYTES { return Err(CausalError::Limit); }
+    let mut index = BTreeMap::new();
+    for (i, &id) in nodes.iter().enumerate() {
+        if !valid_id(id) { return Err(CausalError::InvalidId); }
+        if index.insert(id, i).is_some() { return Err(CausalError::DuplicateNode); }
+    }
+    let x = *index.get(exposure).ok_or(CausalError::UnknownNode)?;
+    let y = *index.get(outcome).ok_or(CausalError::UnknownNode)?;
+    if x == y { return Err(CausalError::SameEndpoint); }
+    let p: CausalProposal = serde_json::from_str(raw).map_err(|_| CausalError::InvalidProposal)?;
+    if p.edges.len() > MAX_CAUSAL_EDGES { return Err(CausalError::Limit); }
+    let mut graph = vec![Vec::new(); nodes.len()];
+    let mut reverse = vec![Vec::new(); nodes.len()];
+    let mut edges = BTreeSet::new();
+    for e in p.edges {
+        let a = *index.get(e.from.as_str()).ok_or(CausalError::UnknownNode)?;
+        let b = *index.get(e.to.as_str()).ok_or(CausalError::UnknownNode)?;
+        if !edges.insert((a,b)) { return Err(CausalError::DuplicateEdge); }
+        graph[a].push(b);
+        reverse[b].push(a);
+    }
+    for i in 0..nodes.len() {
+        if reachable(&graph,i).contains(&i) { return Err(CausalError::Cycle); }
+    }
+    let from_x = reachable(&graph,x);
+    let from_y = reachable(&graph,y);
+    let to_x = reachable(&reverse,x);
+    let to_y = reachable(&reverse,y);
+    let common_ancestor_candidates = to_x.intersection(&to_y)
+        .map(|&i| nodes[i].to_owned()).collect();
+    let intermediate_candidates: Vec<String> = from_x.intersection(&to_y)
+        .map(|&i| nodes[i].to_owned()).collect();
+    Ok(CausalDiagnostic {
+        exposure_id: exposure.to_owned(), outcome_id: outcome.to_owned(),
+        proposed_direct_edge: edges.contains(&(x,y)),
+        proposed_indirect_path: !intermediate_candidates.is_empty(),
+        proposed_reverse_path: from_y.contains(&x),
+        common_ancestor_candidates, intermediate_candidates,
+        verification: "hypothetical_graph_only; causal_effect_and_identification_unverified",
+    })
+}
+
 /// User-supplied scores use a common 0–10 benefit scale (higher is better).
 /// Weights are relative integer priorities; no missing value is imputed.
 #[derive(Debug, Deserialize)]
@@ -398,6 +493,39 @@ mod tests {
         w
     }
     const RAW:&str=r#"{"links":[{"alternative_id":"a","claim_id":"c1","relation":"supports"},{"alternative_id":"a","claim_id":"c2","relation":"challenges"}]}"#;
+    #[test]
+    fn causal_graph_distinguishes_direct_indirect_and_shared_ancestors() {
+        let raw=r#"{"edges":[{"from":"z","to":"x"},{"from":"z","to":"y"},{"from":"x","to":"m"},{"from":"m","to":"y"},{"from":"x","to":"y"},{"from":"x","to":"k"},{"from":"y","to":"k"}]}"#;
+        let r=diagnose_causal_graph(&["x","y","z","m","k"],"x","y",raw).unwrap();
+        assert!(r.proposed_direct_edge && r.proposed_indirect_path);
+        assert!(!r.proposed_reverse_path);
+        assert_eq!(r.common_ancestor_candidates,vec!["z"]);
+        assert_eq!(r.intermediate_candidates,vec!["m"]);
+        assert!(r.verification.contains("unverified"));
+    }
+
+    #[test]
+    fn causal_graph_empty_and_reverse_only_do_not_imply_forward_effect() {
+        let n=["x","y","z"];
+        let r=diagnose_causal_graph(&n,"x","y",r#"{"edges":[]}"#).unwrap();
+        assert!(!r.proposed_direct_edge && !r.proposed_indirect_path && !r.proposed_reverse_path);
+        let r=diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"y","to":"z"},{"from":"z","to":"x"}]}"#).unwrap();
+        assert!(r.proposed_reverse_path);
+        assert!(!r.proposed_direct_edge && !r.proposed_indirect_path);
+    }
+
+    #[test]
+    fn causal_graph_rejects_cycles_unknown_ids_and_untrusted_certification() {
+        let n=["x","y","z"];
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"x","to":"y"},{"from":"y","to":"x"}]}"#),Err(CausalError::Cycle));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"z","to":"z"}]}"#),Err(CausalError::Cycle));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"x","to":"fake"}]}"#),Err(CausalError::UnknownNode));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"x","to":"y"},{"from":"x","to":"y"}]}"#),Err(CausalError::DuplicateEdge));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[],"verified":true}"#),Err(CausalError::InvalidProposal));
+        assert_eq!(diagnose_causal_graph(&n,"x","x",r#"{"edges":[]}"#),Err(CausalError::SameEndpoint));
+        assert_eq!(diagnose_causal_graph(&["x","x"],"x","y",r#"{"edges":[]}"#),Err(CausalError::DuplicateNode));
+    }
+
     #[test]
     fn consultation_preserves_dissent_omissions_and_provenance() {
         let w=workspace();
