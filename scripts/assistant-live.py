@@ -423,12 +423,17 @@ def terms(value):
 def is_continuation(message):
     # Normalize spacing as well as script variants; exact phrases only.
     # A substantive instruction containing "next step" is not a continuation.
-    return " ".join(normalized(message).split()).rstrip("؟?! .") in CONTINUATION
+    # For exact command matching only, Persian half-space is a word boundary.
+    # Keep lexical retrieval normalization unchanged.
+    command=normalized(message.replace("\u200c"," ").replace("\u200d"," "))
+    return " ".join(command.split()).rstrip("؟?! .") in CONTINUATION
 
 def select_history(message,history):
     history=validate_history(history)
     pairs=[history[i:i+2] for i in range(0,len(history),2)]
     if not pairs:
+        if is_continuation(message):
+            return [],{"selected_turns":0,"available_turns":0,"method":"explicit_continuation","anchor_included":False}
         return [],{"selected_turns":0,"available_turns":0,"method":"none"}
     qterms=terms(message)
     if is_continuation(message):
@@ -1042,6 +1047,8 @@ def model_reply(model, message, adapter, history=None, *, self_review=False, rec
                         "If an essential goal is absent, do not invent it.")
         if not context_info["anchor_included"]:
             instruction += "\nThe substantive anchor is missing from selected context; do not assume it was recovered."
+            if not selected:
+                instruction += "\nNo previous turn is available in this request. Do not invent a project, its progress, or completed work. Ask for the missing goal or last step only if necessary to continue."
     if selected:
         raw = adapter.infer(model,message,instruction,history=selected)
     else:
