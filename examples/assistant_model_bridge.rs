@@ -1,6 +1,6 @@
 //! Local CLI bridge to the assistant core. No model or network dependency here.
 use nexus_constitutional_core::assistant_execution::LocalInput;
-use nexus_constitutional_core::assistant_interface::{start, research_preflight, AssistantResponse, AssistantSession, InterfaceError};
+use nexus_constitutional_core::assistant_interface::{start, research_with_preflight, AssistantResponse, AssistantSession, InterfaceError};
 use nexus_constitutional_core::assistant_adaptive::{Stakes, TaskSignals};
 use nexus_constitutional_core::assistant_execution::ToolError;
 use nexus_constitutional_core::assistant_workflow::StepState;
@@ -8,7 +8,7 @@ use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
 use serde::Deserialize;
 use nexus_constitutional_core::assistant_review::{ReviewSession, REVIEW_INSTRUCTION};
 use serde_json::json;
-use nexus_constitutional_core::assistant_research::{ground, Source, RESEARCH_INSTRUCTION};
+use nexus_constitutional_core::assistant_research::{Source, RESEARCH_INSTRUCTION};
 use std::io::{self, Read};
 use nexus_constitutional_core::{DecisionWorkspace, Alternative, Claim, ClaimOrigin, Uncertainty};
 use nexus_constitutional_core::assistant_reasoning::{compare, COMPARISON_INSTRUCTION, weighted_compare, Criterion, ScoredOption, scenario_analysis, ScenarioOption};
@@ -85,12 +85,11 @@ struct ResearchRequest { sources: Vec<ResearchSource>, proposal: String }
 fn research_report(bytes: &[u8]) -> Result<(), &'static str> {
     let req: ResearchRequest=serde_json::from_slice(bytes).map_err(|_|"invalid research request")?;
     let sources: Vec<_>=req.sources.iter().map(|s|Source{id:&s.id,label:&s.label,excerpt:&s.excerpt}).collect();
-    let report=ground(&sources,&req.proposal).map_err(|_|"invalid research citations")?;
     // The existing host path performs one synthesis, not an independent
     // semantic review. Never advertise additional passes as executed.
     let signals=TaskSignals{stakes:Stakes::Unknown,multi_step:false,
         conflicting_evidence:false,material_uncertainty:false};
-    let preflight=research_preflight(&sources,&req.proposal,signals,None,1)
+    let (report,preflight)=research_with_preflight(&sources,&req.proposal,signals,None,1)
         .map_err(|_|"invalid research evidence")?;
     let result=json!({"kind":"grounded_draft","report":report,
         "evidence_diagnostic":preflight.evidence,"processing_plan":preflight.processing,
