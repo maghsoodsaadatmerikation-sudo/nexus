@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Read only public gateway status. No credentials, prompts or inference."""
 import json
+import socket
+import time
 import urllib.request
 import urllib.error
 
@@ -31,11 +33,11 @@ def classify(value):
     return {"state": "LOCAL_BUDGET_AVAILABLE" if attempts else "LOCAL_BUDGET_EXHAUSTED",
             "remaining_process_attempts": attempts, "retry_after_seconds": retry}
 
-def observe():
+def observe_once(timeout):
     opener = urllib.request.build_opener(NoRedirect())
     try:
         request = urllib.request.Request(URL, headers={"Accept": "application/json", "Cache-Control": "no-cache"})
-        with opener.open(request, timeout=30) as response:
+        with opener.open(request, timeout=timeout) as response:
             if response.status != 200 or response.headers.get_content_type() != "application/json":
                 return {"state": "INVALID_STATUS"}
             raw = response.read(MAX_BYTES + 1)
@@ -44,8 +46,28 @@ def observe():
             return classify(json.loads(raw))
     except urllib.error.HTTPError as error:
         return {"state": "HTTP_ERROR", "http_status": error.code}
-    except (OSError, ValueError):
-        return {"state": "UNREACHABLE_OR_INVALID"}
+    except (socket.timeout, TimeoutError):
+        return {"state": "STATUS_TIMEOUT"}
+    except urllib.error.URLError as error:
+        if isinstance(error.reason, TimeoutError):
+            return {"state": "STATUS_TIMEOUT"}
+        return {"state": "NETWORK_UNREACHABLE"}
+    except ValueError:
+        return {"state": "INVALID_STATUS"}
+    except OSError:
+        return {"state": "NETWORK_UNREACHABLE"}
+
+def observe(fetch=observe_once, pause=time.sleep):
+    # A sleeping free web service can need more than 30s to start.
+    # Retry only this read-only status GET, never a model request.
+    first = fetch(60)
+    retryable = (first["state"] in {"STATUS_TIMEOUT", "NETWORK_UNREACHABLE"}
+                 or (first["state"] == "HTTP_ERROR"
+                     and first.get("http_status") in {502, 503, 504}))
+    if not retryable:
+        return {**first, "status_attempts": 1}
+    pause(2)
+    return {**fetch(30), "status_attempts": 2, "first_status_state": first["state"]}
 
 if __name__ == "__main__":
     print(json.dumps({**observe(), "provider_access_verified": False,
