@@ -28,6 +28,7 @@ from studio_model import (
 OPENROUTER_CURRENT_KEY = "https://openrouter.ai/api/v1/key"
 MAX_METADATA_BYTES = 16_384
 SAMPLE_PROMPT = "به فارسی و در یک جمله بگو برنامه‌ریزی روزانه چه فایده‌ای دارد."
+ENGLISH_SAMPLE_PROMPT = "In one English sentence, explain a benefit of daily planning."
 
 
 def matches_persian_sample(content: str) -> bool:
@@ -42,6 +43,19 @@ def matches_persian_sample(content: str) -> bool:
     benefit_cue = bool(words & {"زمان", "وقت", "اولویت", "تمرکز", "نظم", "استرس", "کارها", "بهره"})
     mostly_arabic_script = 10 * arabic_script_count >= 7 * len(letters)
     return len(words) >= 5 and mostly_arabic_script and persian_cue and benefit_cue
+
+
+def matches_english_sample(content: str) -> bool:
+    """Narrow script and topic cue check, not general language or quality evaluation."""
+    letters = [char for char in content if char.isalpha()]
+    if not letters:
+        return False
+    ascii_letters = sum(char.isascii() for char in letters)
+    words = re.findall(r"[a-z]+", content.lower())
+    cues = {"time", "tasks", "prioritize", "prioritise", "priorities", "focus",
+            "organize", "organise", "organization", "organisation", "stress",
+            "productivity", "schedule", "efficiently", "efficiency"}
+    return len(words) >= 5 and 10 * ascii_letters >= 9 * len(letters) and bool(cues.intersection(words))
 
 
 class ProviderResponse(NamedTuple):
@@ -135,11 +149,14 @@ async def startup_key_preflight(client: httpx.AsyncClient, env: dict[str, str]) 
     return await provider_key_status(client, config.provider_api_key, require_zero_limit=True)
 
 
-async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> ProbeResult:
+async def probe_completion(client: httpx.AsyncClient, config: ModelSettings, language: str = "fa") -> ProbeResult:
     """Report a fixed result and whether the selected model reported zero cost."""
+    if language not in {"fa", "en"}:
+        raise ValueError("unsupported fixed sample language")
+    prompt = SAMPLE_PROMPT if language == "fa" else ENGLISH_SAMPLE_PROMPT
     payload = provider_payload(config.model_id, [
         {"role": "system", "content": config.policy},
-        {"role": "user", "content": SAMPLE_PROMPT},
+        {"role": "user", "content": prompt},
     ], stream=False, max_output_tokens=PUBLIC_FREE_MAX_TOKENS, adapter_name=config.adapter)
     headers = {"Accept-Encoding": "identity",
                **provider_headers(config.adapter, config.provider_api_key)}
@@ -188,8 +205,10 @@ async def probe_completion(client: httpx.AsyncClient, config: ModelSettings) -> 
         return ProbeResult("SAMPLE_INVALID_RESPONSE", True, 200)
     if truncated:
         return ProbeResult("SAMPLE_TEXT_TRUNCATED", True, 200)
-    if not matches_persian_sample(content):
+    if language == "fa" and not matches_persian_sample(content):
         return ProbeResult("SAMPLE_PERSIAN_CHECK_UNMET", True, 200)
+    if language == "en" and not matches_english_sample(content):
+        return ProbeResult("SAMPLE_ENGLISH_CHECK_UNMET", True, 200)
     return ProbeResult("SAMPLE_ZERO_COST_REPORTED", True, 200)
 
 
@@ -223,7 +242,9 @@ async def dedicated_metadata_check() -> int:
     return 0 if status == "FREE_TIER_KEY_REPORTED" else 1
 
 
-async def main(probe_no_byok: bool = False) -> int:
+async def main(probe_no_byok: bool = False, language: str = "fa") -> int:
+    if language not in {"fa", "en"} or (not probe_no_byok and language != "fa"):
+        raise ValueError("unsupported probe language")
     config = (dedicated_free_model_settings(os.environ.copy())
               if probe_no_byok else public_free_settings())
     status = "DEDICATED_MODEL_UNCONFIGURED" if probe_no_byok else "PUBLIC_ROUTE_UNCONFIGURED"
@@ -236,11 +257,12 @@ async def main(probe_no_byok: bool = False) -> int:
             )
             if probe_no_byok and status == "FREE_TIER_KEY_REPORTED":
                 attempted = True
-                sample = await probe_completion(client, config)
+                sample = await probe_completion(client, config, language)
                 status = sample.status
     print(json.dumps({
         "status": status,
         "inference_attempted": attempted,
+        "sample_language": language if probe_no_byok else None,
         "sample_zero_cost_reported": sample.zero_cost_reported if sample else False,
         "sample_http_status": sample.http_status if sample else None,
         "sample_retry_after_seconds": sample.retry_after_seconds if sample else None,
@@ -258,7 +280,11 @@ if __name__ == "__main__":
                        help="Confirm no linked provider keys and attempt one fixed sample")
     modes.add_argument("--dedicated-metadata-only", action="store_true",
                        help="Check dedicated key metadata without model inference")
+    parser.add_argument("--language", choices=("fa", "en"), default="fa",
+                        help="Language of the single explicitly authorized sample")
     args = parser.parse_args()
+    if args.language != "fa" and not args.probe_no_byok:
+        parser.error("--language en requires --probe-no-byok")
     if args.dedicated_metadata_only:
         raise SystemExit(anyio.run(dedicated_metadata_check))
-    raise SystemExit(anyio.run(main, args.probe_no_byok))
+    raise SystemExit(anyio.run(main, args.probe_no_byok, args.language))
