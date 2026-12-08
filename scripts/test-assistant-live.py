@@ -49,6 +49,26 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(json.loads(body)["steps"][0]["output"]["mean"],2)
 
+    def test_actionable_errors_distinguish_missing_context_and_model_failure(self):
+        from unittest.mock import patch
+        class Fixture:
+            class BridgeError(Exception): pass
+            def core(self,*args,**kwargs):
+                raise self.BridgeError("private implementation detail")
+        with patch.object(live.Handler,"model",None):
+            for message,code in (("از همین داده‌ها گزارش بساز","missing_numeric_context"),
+                                 ("Explain sleep","model_not_configured")):
+                status,body,_=self.call("POST","/api/local",json.dumps({"message":message}))
+                self.assertEqual(status,400)
+                self.assertEqual(json.loads(body),{"error":code})
+        with patch.object(live.Handler,"model","fixture"),patch.object(live.Handler,"adapter",Fixture()):
+            status,body,_=self.call("POST","/api/local",json.dumps({"message":"Explain sleep"}))
+            self.assertEqual(status,503)
+            self.assertEqual(json.loads(body),{"error":"model_unavailable"})
+            status,body,_=self.call("POST","/api/grounded",json.dumps({"question":"Explain","excerpt":"Source text"}))
+            self.assertEqual(status,503)
+            self.assertEqual(json.loads(body),{"error":"grounding_unavailable"})
+
     def test_persian_report_actual_core(self):
         status,body,headers=self.call("POST","/api/local",json.dumps({"message":"گزارش: ۱۰، ۲۰، ۳۰"}))
         self.assertEqual(status,200)
