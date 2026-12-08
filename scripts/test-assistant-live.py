@@ -632,6 +632,38 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(review["state"],"review_unavailable")
             self.assertFalse(review["independent_verification"])
 
+    def test_review_and_revision_receive_same_missing_continuation_boundary(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.instructions=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.instructions.append(instruction)
+                n=len(self.instructions)
+                if n==1: return json.dumps({"kind":"answer","text":"I finished your unidentified project."})
+                if n==2: return json.dumps({"findings":[{"kind":"false_completion","severity":"blocking","note":"No execution evidence","source_ids":[]}]})
+                if n==3: return json.dumps({"kind":"answer","text":"Which project should I continue?"})
+                return json.dumps({"findings":[]})
+        fixture=Fixture()
+        result=live.model_reply("fixture","گام بعد",fixture,[],self_review=True)
+        self.assertEqual(len(fixture.instructions),4)
+        self.assertFalse(result["context"]["anchor_included"])
+        self.assertEqual(result["review"]["reviewed_rounds"],2)
+        self.assertEqual(result["text"],"Which project should I continue?")
+        self.assertFalse(result["executed"])
+        for instruction in fixture.instructions:
+            self.assertIn("No previous turn is available",instruction)
+            self.assertIn("do not assume it was recovered",instruction)
+        for instruction in fixture.instructions[1:]:
+            self.assertIn("latest explicit user request supersedes",instruction)
+            self.assertIn("information outside the selected context",instruction)
+
     def test_self_review_rejects_fake_source_and_preserves_original(self):
         class Fixture:
             class BridgeError(Exception): pass
