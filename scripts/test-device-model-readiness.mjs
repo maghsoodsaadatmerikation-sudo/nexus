@@ -74,4 +74,35 @@ assert.equal(engine.state,'idle');engine.unload();
  await assert.rejects(collect(interrupted,asset),/interrupted/);assert(interrupted.cancelled);
  const invalid=reader([]);await assert.rejects(collect(invalid,{...asset,bytes:180000001}),/artifact-size/);assert(invalid.cancelled);
 
+// Cached artifacts must use the same bounded reader as fresh downloads.
+ const cacheAsset={bytes:4,url:'https://example.invalid/fixture',sha256:'1,2,3,4'};
+ const checkedEnd=workerSource.indexOf('async function load(',end);
+ assert(checkedEnd>end);
+ let saved,deleted=0,network=0,stored=0;
+ const cache={match:async()=>saved,delete:async()=>{deleted++;saved=null},
+  put:async()=>{stored++}};
+ const boundedCheck=runInNewContext(workerSource.slice(start,checkedEnd)+';checked',{
+  Uint8Array,URL,Response,AbortSignal,CACHE:'synthetic-cache',
+  phase:'loading',caches:{open:async()=>cache},
+  postMessage:()=>{},hex:async bytes=>Array.from(bytes).join(','),
+  fail:code=>{throw Error(code)},nativeFetch:async()=>{
+   network++;
+   return new Response(Uint8Array.from([1,2,3,4]));
+  }
+ });
+ function cached(chunks){
+  const stream=reader(chunks);
+  saved={body:{getReader:()=>stream},arrayBuffer:()=>{throw Error('unbounded cache read')}};
+  return stream;
+ }
+ const valid=cached([[1,2],[3,4]]);
+ assert.deepEqual(Array.from(new Uint8Array(await boundedCheck(cacheAsset))),[1,2,3,4]);
+ assert(valid.cancelled);assert.equal(network,0);assert.equal(deleted,0);
+ for(const chunks of [[[1,2,3,4,5]],[[1,2]],[[9,9,9,9]],[[1],Error('cache read failed')]]){
+  const bad=cached(chunks),prior=network;
+  assert.deepEqual(Array.from(new Uint8Array(await boundedCheck(cacheAsset))),[1,2,3,4]);
+  assert(bad.cancelled);assert.equal(network,prior+1);
+ }
+ assert.equal(deleted,4);assert.equal(stored,4);
+
 console.log(JSON.stringify({status:'PASS',scope:'readiness-report-privacy-and-recovery',real_model_tested:false}));
