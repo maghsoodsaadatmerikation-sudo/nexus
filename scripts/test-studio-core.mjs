@@ -99,6 +99,16 @@ const persianMemory={...S.project('Persian matching'),memories:['برنامه‌
 const persianTurn=S.append(S.thread('Persian query'),'user','برنامهریزی پیانو','human');
 const persianContext=S.context(persianMemory,persianTurn,{memory:true});
 ok(()=>assert.match(persianContext.messages[0].content,/برنامه‌ریزی موسیقی و پیانو/));
+const numberedProject={...S.project('Numbered notes'),memories:['تمرین ۷','تمرین ۱۲','تمرین ۱۹']};
+for(const [query,note] of [['7','تمرین ۷'],['١٢','تمرین ۱۲'],['۱۹','تمرین ۱۹']]){
+ const turn=S.append(S.thread('Number query'),'user',query,'human');
+ const result=S.context(numberedProject,turn,{memory:true});
+ ok(()=>assert.equal(result.memory_review.included_count,1));
+ ok(()=>assert.ok(result.messages[0].content.includes(note)));
+}
+const conflictingNumbers={...numberedProject,memories:['[fact] تمرین ۷ = پیانو','[fact] تمرین 7 = سنتور']};
+const numberTurn=S.append(S.thread('Number conflict'),'user','تمرین','human');
+ok(()=>assert.equal(S.context(conflictingNumbers,numberTurn,{memory:true}).memory_review.status,'withheld_review'));
 const joinerConflict={...S.project('Joiner conflict'),memories:[
  '[fact] برنامهریزی = پیانو','[fact] برنامه‌ریزی = سنتور'
 ]};
