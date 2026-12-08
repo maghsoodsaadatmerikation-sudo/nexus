@@ -127,6 +127,212 @@ pub fn compare(workspace: &DecisionWorkspace, raw: &str) -> Result<Comparison, R
     })
 }
 
+const MAX_PERSPECTIVES: usize = 6;
+
+/// The host labels separate analyses of the same workspace. Different IDs
+/// do not prove independent models, independent evidence, or expertise.
+pub struct Perspective<'a> {
+    pub id: &'a str,
+    pub proposal: &'a str,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct RelationAssessment {
+    pub alternative_id: String,
+    pub claim_id: String,
+    pub origin: ClaimOrigin,
+    pub uncertainty: Uncertainty,
+    pub supporting_perspectives: Vec<String>,
+    pub challenging_perspectives: Vec<String>,
+    pub inconclusive_perspectives: Vec<String>,
+    pub omitted_perspectives: Vec<String>,
+    pub directional_disagreement: bool,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct ConsultationReport {
+    pub perspective_ids: Vec<String>,
+    pub relations: Vec<RelationAssessment>,
+    /// Alternative/claim pairs not considered in any proposal.
+    pub unexamined_pairs: usize,
+    /// Identical validated relation sets, independent of JSON/link ordering.
+    /// This is a redundancy signal, not proof of dependent analysis.
+    pub repeated_perspective_pairs: Vec<(String, String)>,
+    pub alternatives_without_proposed_challenge: Vec<String>,
+    pub verification: &'static str,
+}
+
+/// Compare already-produced proposals; no model calls, votes, probability
+/// estimates, authority grants or decisions. Missing links are not dissent.
+/// Empty submissions are valid but cannot establish agreement or truth.
+pub fn consult(workspace: &DecisionWorkspace, perspectives: &[Perspective<'_>])
+    -> Result<ConsultationReport, ReasoningError>
+{
+    if !(2..=MAX_PERSPECTIVES).contains(&perspectives.len()) {
+        return Err(ReasoningError::Limit);
+    }
+    let mut ids = BTreeSet::new();
+    let mut maps = Vec::new();
+    for p in perspectives {
+        if !valid_id(p.id) { return Err(ReasoningError::InvalidId); }
+        if !ids.insert(p.id) { return Err(ReasoningError::DuplicateId); }
+        let comparison = compare(workspace, p.proposal)?;
+        let mut map = BTreeMap::new();
+        for a in comparison.alternatives {
+            for link in a.proposed_links {
+                map.insert((a.alternative_id.clone(), link.claim_id), link.relation);
+            }
+        }
+        maps.push(map);
+    }
+    let mut repeated_perspective_pairs = Vec::new();
+    for i in 0..maps.len() {
+        for j in i+1..maps.len() {
+            if maps[i] == maps[j] {
+                repeated_perspective_pairs.push((perspectives[i].id.to_owned(),
+                    perspectives[j].id.to_owned()));
+            }
+        }
+    }
+    let mut relations = Vec::new();
+    let mut unexamined_pairs = 0;
+    let mut alternatives_without_proposed_challenge = Vec::new();
+    for alternative in &workspace.alternatives {
+        let mut any_challenge = false;
+        for claim in &workspace.claims {
+            let key = (alternative.id.clone(), claim.id.clone());
+            let mut supporting_perspectives = Vec::new();
+            let mut challenging_perspectives = Vec::new();
+            let mut inconclusive_perspectives = Vec::new();
+            let mut omitted_perspectives = Vec::new();
+            for (p, map) in perspectives.iter().zip(&maps) {
+                let list = match map.get(&key) {
+                    Some(Relation::Supports) => &mut supporting_perspectives,
+                    Some(Relation::Challenges) => &mut challenging_perspectives,
+                    Some(Relation::Inconclusive) => &mut inconclusive_perspectives,
+                    None => &mut omitted_perspectives,
+                };
+                list.push(p.id.to_owned());
+            }
+            if omitted_perspectives.len() == perspectives.len() {
+                unexamined_pairs += 1;
+                continue;
+            }
+            any_challenge |= !challenging_perspectives.is_empty();
+            let directional_disagreement = !supporting_perspectives.is_empty()
+                && !challenging_perspectives.is_empty();
+            relations.push(RelationAssessment {
+                alternative_id: alternative.id.clone(), claim_id: claim.id.clone(),
+                origin: claim.origin.clone(), uncertainty: claim.uncertainty.clone(),
+                supporting_perspectives, challenging_perspectives,
+                inconclusive_perspectives, omitted_perspectives, directional_disagreement,
+            });
+        }
+        if !any_challenge { alternatives_without_proposed_challenge.push(alternative.id.clone()); }
+    }
+    Ok(ConsultationReport {
+        perspective_ids: perspectives.iter().map(|p| p.id.to_owned()).collect(),
+        relations, unexamined_pairs, repeated_perspective_pairs,
+        alternatives_without_proposed_challenge,
+        verification: "proposal_comparison_only; independence_and_truth_unverified",
+    })
+}
+
+const MAX_CAUSAL_NODES: usize = 32;
+const MAX_CAUSAL_EDGES: usize = 128;
+
+/// A proposed directed relationship, not an observed causal effect.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CausalEdge { from: String, to: String }
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CausalProposal { edges: Vec<CausalEdge> }
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum CausalError { Limit, InvalidId, DuplicateNode, InvalidProposal,
+    UnknownNode, DuplicateEdge, Cycle, SameEndpoint }
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct CausalDiagnostic {
+    pub exposure_id: String,
+    pub outcome_id: String,
+    pub proposed_direct_edge: bool,
+    pub proposed_indirect_path: bool,
+    pub proposed_reverse_path: bool,
+    /// Common ancestors in the supplied graph only. Not a sufficient
+    /// adjustment set, and not necessarily confounders in the real world.
+    pub common_ancestor_candidates: Vec<String>,
+    /// Nodes lying on a proposed directed exposure-to-outcome path.
+    /// These are possible mediators, not verified mechanisms.
+    pub intermediate_candidates: Vec<String>,
+    pub verification: &'static str,
+}
+
+fn reachable(graph: &[Vec<usize>], start: usize) -> BTreeSet<usize> {
+    let mut seen = BTreeSet::new();
+    let mut stack = graph[start].clone();
+    while let Some(node) = stack.pop() {
+        if seen.insert(node) {
+            stack.extend(graph[node].iter().copied());
+        }
+    }
+    seen
+}
+
+/// Inspect a bounded hypothetical DAG against host-selected variable IDs.
+/// The graph is untrusted and may omit real relationships or hidden variables.
+/// No causal effect, adjustment recommendation, intervention, or decision is
+/// inferred. Absence of a path is not evidence of absence in the real world.
+/// A cycle is rejected because this representation requires a static DAG;
+/// real feedback systems require a separate time-indexed representation.
+pub fn diagnose_causal_graph(nodes: &[&str], exposure: &str, outcome: &str,
+    raw: &str) -> Result<CausalDiagnostic, CausalError>
+{
+    if !(2..=MAX_CAUSAL_NODES).contains(&nodes.len()) ||
+        raw.len() > MAX_PROPOSAL_BYTES { return Err(CausalError::Limit); }
+    let mut index = BTreeMap::new();
+    for (i, &id) in nodes.iter().enumerate() {
+        if !valid_id(id) { return Err(CausalError::InvalidId); }
+        if index.insert(id, i).is_some() { return Err(CausalError::DuplicateNode); }
+    }
+    let x = *index.get(exposure).ok_or(CausalError::UnknownNode)?;
+    let y = *index.get(outcome).ok_or(CausalError::UnknownNode)?;
+    if x == y { return Err(CausalError::SameEndpoint); }
+    let p: CausalProposal = serde_json::from_str(raw).map_err(|_| CausalError::InvalidProposal)?;
+    if p.edges.len() > MAX_CAUSAL_EDGES { return Err(CausalError::Limit); }
+    let mut graph = vec![Vec::new(); nodes.len()];
+    let mut reverse = vec![Vec::new(); nodes.len()];
+    let mut edges = BTreeSet::new();
+    for e in p.edges {
+        let a = *index.get(e.from.as_str()).ok_or(CausalError::UnknownNode)?;
+        let b = *index.get(e.to.as_str()).ok_or(CausalError::UnknownNode)?;
+        if !edges.insert((a,b)) { return Err(CausalError::DuplicateEdge); }
+        graph[a].push(b);
+        reverse[b].push(a);
+    }
+    for i in 0..nodes.len() {
+        if reachable(&graph,i).contains(&i) { return Err(CausalError::Cycle); }
+    }
+    let from_x = reachable(&graph,x);
+    let from_y = reachable(&graph,y);
+    let to_x = reachable(&reverse,x);
+    let to_y = reachable(&reverse,y);
+    let common_ancestor_candidates = to_x.intersection(&to_y)
+        .map(|&i| nodes[i].to_owned()).collect();
+    let intermediate_candidates: Vec<String> = from_x.intersection(&to_y)
+        .map(|&i| nodes[i].to_owned()).collect();
+    Ok(CausalDiagnostic {
+        exposure_id: exposure.to_owned(), outcome_id: outcome.to_owned(),
+        proposed_direct_edge: edges.contains(&(x,y)),
+        proposed_indirect_path: !intermediate_candidates.is_empty(),
+        proposed_reverse_path: from_y.contains(&x),
+        common_ancestor_candidates, intermediate_candidates,
+        verification: "hypothetical_graph_only; causal_effect_and_identification_unverified",
+    })
+}
+
 /// User-supplied scores use a common 0–10 benefit scale (higher is better).
 /// Weights are relative integer priorities; no missing value is imputed.
 #[derive(Debug, Deserialize)]
@@ -287,6 +493,85 @@ mod tests {
         w
     }
     const RAW:&str=r#"{"links":[{"alternative_id":"a","claim_id":"c1","relation":"supports"},{"alternative_id":"a","claim_id":"c2","relation":"challenges"}]}"#;
+    #[test]
+    fn causal_graph_distinguishes_direct_indirect_and_shared_ancestors() {
+        let raw=r#"{"edges":[{"from":"z","to":"x"},{"from":"z","to":"y"},{"from":"x","to":"m"},{"from":"m","to":"y"},{"from":"x","to":"y"},{"from":"x","to":"k"},{"from":"y","to":"k"}]}"#;
+        let r=diagnose_causal_graph(&["x","y","z","m","k"],"x","y",raw).unwrap();
+        assert!(r.proposed_direct_edge && r.proposed_indirect_path);
+        assert!(!r.proposed_reverse_path);
+        assert_eq!(r.common_ancestor_candidates,vec!["z"]);
+        assert_eq!(r.intermediate_candidates,vec!["m"]);
+        assert!(r.verification.contains("unverified"));
+    }
+
+    #[test]
+    fn causal_graph_empty_and_reverse_only_do_not_imply_forward_effect() {
+        let n=["x","y","z"];
+        let r=diagnose_causal_graph(&n,"x","y",r#"{"edges":[]}"#).unwrap();
+        assert!(!r.proposed_direct_edge && !r.proposed_indirect_path && !r.proposed_reverse_path);
+        let r=diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"y","to":"z"},{"from":"z","to":"x"}]}"#).unwrap();
+        assert!(r.proposed_reverse_path);
+        assert!(!r.proposed_direct_edge && !r.proposed_indirect_path);
+    }
+
+    #[test]
+    fn causal_graph_rejects_cycles_unknown_ids_and_untrusted_certification() {
+        let n=["x","y","z"];
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"x","to":"y"},{"from":"y","to":"x"}]}"#),Err(CausalError::Cycle));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"z","to":"z"}]}"#),Err(CausalError::Cycle));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"x","to":"fake"}]}"#),Err(CausalError::UnknownNode));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[{"from":"x","to":"y"},{"from":"x","to":"y"}]}"#),Err(CausalError::DuplicateEdge));
+        assert_eq!(diagnose_causal_graph(&n,"x","y",r#"{"edges":[],"verified":true}"#),Err(CausalError::InvalidProposal));
+        assert_eq!(diagnose_causal_graph(&n,"x","x",r#"{"edges":[]}"#),Err(CausalError::SameEndpoint));
+        assert_eq!(diagnose_causal_graph(&["x","x"],"x","y",r#"{"edges":[]}"#),Err(CausalError::DuplicateNode));
+    }
+
+    #[test]
+    fn consultation_preserves_dissent_omissions_and_provenance() {
+        let w=workspace();
+        let other=r#"{"links":[{"alternative_id":"a","claim_id":"c1","relation":"challenges"},{"alternative_id":"a","claim_id":"c2","relation":"inconclusive"}]}"#;
+        let r=consult(&w,&[Perspective{id:"first",proposal:RAW},
+            Perspective{id:"second",proposal:other},Perspective{id:"third",proposal:r#"{"links":[]}"#}]).unwrap();
+        assert_eq!(r.relations.len(),2);
+        let x=&r.relations[0];
+        assert!(x.directional_disagreement);
+        assert_eq!(x.supporting_perspectives,vec!["first"]);
+        assert_eq!(x.challenging_perspectives,vec!["second"]);
+        assert_eq!(x.omitted_perspectives,vec!["third"]);
+        assert_eq!(x.uncertainty,Uncertainty::High);
+        assert!(matches!(&x.origin,ClaimOrigin::ExternalEvidence{..}));
+        assert_eq!(r.relations[1].inconclusive_perspectives,vec!["second"]);
+        assert_eq!(r.unexamined_pairs,4);
+        assert_eq!(r.alternatives_without_proposed_challenge,vec!["b"]);
+        assert!(r.verification.contains("unverified"));
+        assert!(!w.has_human_judgment());
+    }
+
+    #[test]
+    fn consultation_detects_redundant_relation_sets_not_independent_votes() {
+        let w=workspace();
+        let reordered=r#"{"links":[{"alternative_id":"a","claim_id":"c2","relation":"challenges"},{"alternative_id":"a","claim_id":"c1","relation":"supports"}]}"#;
+        let r=consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"b",proposal:reordered}]).unwrap();
+        assert_eq!(r.repeated_perspective_pairs,vec![(String::from("a"),String::from("b"))]);
+        assert!(!r.relations[0].directional_disagreement);
+        assert!(r.verification.contains("unverified"));
+        let empty=r#"{"links":[]}"#;
+        let r=consult(&w,&[Perspective{id:"a",proposal:empty},Perspective{id:"b",proposal:empty}]).unwrap();
+        assert_eq!(r.unexamined_pairs,6);
+        assert!(r.relations.is_empty());
+        assert_eq!(r.alternatives_without_proposed_challenge,vec!["a","b"]);
+    }
+
+    #[test]
+    fn consultation_rejects_invalid_or_unbounded_proposals() {
+        let w=workspace();
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW}]),Err(ReasoningError::Limit));
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"a",proposal:RAW}]),Err(ReasoningError::DuplicateId));
+        let bad=RAW.replace("c1","fake");
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"b",proposal:&bad}]),Err(ReasoningError::UnknownClaim));
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"b",proposal:r#"{"links":[],"decision":"a"}"#}]),Err(ReasoningError::InvalidProposal));
+    }
+
     #[test]
     fn conditional_scenarios_distinguish_expected_and_robust_choices(){
         let states=vec!["Growth".into(),"Recession".into()];

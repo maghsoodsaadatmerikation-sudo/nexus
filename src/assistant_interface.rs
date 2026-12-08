@@ -4,7 +4,9 @@
 use crate::assistant_execution::{LocalInput, LocalOutput, LocalSession, ToolError};
 use crate::assistant_language::{validate_response, PlanningError, PlanningResult};
 use crate::assistant_router::{Capability, Intent};
-use crate::assistant_workflow::StepState;
+use crate::assistant_workflow::{StepState, WorkflowDiagnostic};
+use crate::assistant_research::{self, DiscernmentReport, EvidenceFlag, ResearchError, Source};
+use crate::assistant_adaptive::{plan_depth, Depth, DepthPlan, TaskSignals};
 use serde::Serialize;
 use crate::assistant_adaptive::{AdaptiveProfile, AdaptiveError, Style};
 use crate::assistant_memory::Mode;
@@ -21,6 +23,7 @@ pub enum InterfaceError {
     UnsupportedDependencyOutput,
     CombinedReportTooLarge,
     Adaptive(AdaptiveError),
+    Research(ResearchError),
 }
 
 pub enum AssistantResponse {
@@ -57,6 +60,35 @@ pub struct ExecutionSummary {
     pub all_planned_steps_succeeded: bool,
 }
 
+/// One host-facing research preflight combining existing evidence and
+/// depth planners. Neither component performs external retrieval or model calls.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct ResearchPreflight {
+    pub evidence: DiscernmentReport,
+    pub processing: DepthPlan,
+}
+
+/// Host-selected excerpts and an untrusted proposal. Preserve all host risk
+/// signals, adding structural ambiguity signals from validated citations.
+/// Do not infer independence, proof, or permission to send source text.
+/// Insufficient processing budget remains explicit in the returned plan.
+pub fn research_preflight(sources: &[Source<'_>], proposal: &str,
+    mut signals: TaskSignals, requested: Option<Depth>, available_passes: u8)
+    -> Result<ResearchPreflight, InterfaceError>
+{
+    let evidence = assistant_research::discern(sources, proposal)
+        .map_err(InterfaceError::Research)?;
+    for claim in &evidence.claims {
+        if claim.flags.contains(&EvidenceFlag::MixedRelations) ||
+            claim.flags.contains(&EvidenceFlag::IdenticalQuoteOpposingLabels) {
+            signals.conflicting_evidence = true;
+        }
+        if !claim.flags.is_empty() { signals.material_uncertainty = true; }
+    }
+    let processing = plan_depth(Intent::Research, signals, requested, available_passes);
+    Ok(ResearchPreflight { evidence, processing })
+}
+
 /// Only actual implemented local capabilities are advertised, not a model's
 /// assertion that a provider exists. Unsupported steps remain unavailable.
 pub fn start(proposal: &str) -> Result<AssistantResponse, InterfaceError> {
@@ -82,11 +114,17 @@ impl AssistantSession {
         }).collect())
     }
 
+    /// Shared workflow diagnostic from private recorded outcomes. The host
+    /// can display root blockers and ready steps without exposing output text.
+    pub fn diagnostic(&self) -> Result<WorkflowDiagnostic, InterfaceError> {
+        self.local.diagnostic().map_err(InterfaceError::Tool)
+    }
+
     pub fn summary(&self) -> Result<ExecutionSummary, InterfaceError> {
-        let states=self.local.states().map_err(InterfaceError::Tool)?;
-        let mut result=ExecutionSummary {total:states.len(),succeeded:0,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:false};
-        for state in states {
-            match state {
+        let diagnostic=self.diagnostic()?;
+        let mut result=ExecutionSummary {total:diagnostic.total,succeeded:0,failed:0,unavailable:0,blocked:0,ready:0,waiting:0,all_planned_steps_succeeded:false};
+        for step in diagnostic.steps {
+            match step.state {
                 StepState::Succeeded=>result.succeeded+=1,
                 StepState::Failed=>result.failed+=1,
                 StepState::Unavailable=>result.unavailable+=1,
@@ -207,6 +245,48 @@ mod tests {
         }
     }
     const PLAN: &str = r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"analyze_data","depends_on":[0]}]}"#;
+
+    #[test]
+    fn research_preflight_escalates_conflict_without_certifying_truth() {
+        use crate::assistant_adaptive::Stakes;
+        let sources = [Source{id:"s1",label:"A",excerpt:"Increased."},
+            Source{id:"s2",label:"B",excerpt:"Decreased."}];
+        let raw=r#"{"claims":[{"text":"Change","citations":[{"source_id":"s1","quote":"Increased.","relation":"supports"},{"source_id":"s2","quote":"Decreased.","relation":"contradicts"}]}]}"#;
+        let signals=TaskSignals{stakes:Stakes::Low,multi_step:false,
+            conflicting_evidence:false,material_uncertainty:false};
+        let result=research_preflight(&sources,raw,signals,Some(Depth::Direct),2).unwrap();
+        assert_eq!(result.processing.required,Depth::Deep);
+        assert!(!result.processing.minimum_fits);
+        assert!(result.evidence.verification.contains("unverified"));
+        assert_eq!(research_preflight(&sources,&raw.replace("s1","fake"),signals,None,3),
+            Err(InterfaceError::Research(ResearchError::UnknownSource)));
+    }
+
+    #[test]
+    fn research_preflight_preserves_host_risk_even_with_no_flags() {
+        use crate::assistant_adaptive::Stakes;
+        let sources=[Source{id:"s",label:"A",excerpt:"Observed."}];
+        let raw=r#"{"claims":[{"text":"Observation","classification":"observation","citations":[{"source_id":"s","quote":"Observed.","relation":"supports"}]}]}"#;
+        let signals=TaskSignals{stakes:Stakes::High,multi_step:false,
+            conflicting_evidence:false,material_uncertainty:false};
+        let result=research_preflight(&sources,raw,signals,None,3).unwrap();
+        assert!(result.evidence.claims_needing_attention.is_empty());
+        assert_eq!(result.processing.required,Depth::Deep);
+        assert!(result.processing.minimum_fits);
+    }
+
+    #[test]
+    fn interface_diagnostics_and_summary_share_recorded_progress() {
+        let mut s=session(r#"{"kind":"workflow","steps":[{"intent":"read_file","depends_on":[]},{"intent":"document_export","depends_on":[0]},{"intent":"read_file","depends_on":[]}]}"#);
+        s.abandon(0).unwrap();
+        s.submit(2,LocalInput::Text("private")).unwrap();
+        let d=s.diagnostic().unwrap();
+        let summary=s.summary().unwrap();
+        assert_eq!(d.steps[1].blocking_roots,vec![0]);
+        assert_eq!((d.succeeded,d.total),(summary.succeeded,summary.total));
+        assert_eq!(d.complete,summary.all_planned_steps_succeeded);
+        assert!(!serde_json::to_string(&d).unwrap().contains("private"));
+    }
 
     #[test]
     fn end_to_end_local_workflow() {
