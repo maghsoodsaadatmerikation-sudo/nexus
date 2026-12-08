@@ -602,6 +602,17 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(result["report"]["claims"][0]["status"],"exact_quote_matched")
         self.assertEqual(result["report"]["claims"][1]["status"],"no_citation")
         self.assertEqual(fixture.prompt["sources"][0]["id"],"s1")
+        self.assertFalse(result["additional_review_performed"])
+        self.assertFalse(result["processing_plan"]["minimum_fits"])
+        self.assertIn("uncited",result["evidence_diagnostic"]["claims"][1]["flags"])
+        fixture.proposal={"claims":[{"text":"نتیجه","classification":"observation","citations":[
+            {"source_id":"s1","quote":"داده‌های پژوهش","relation":"supports"},
+            {"source_id":"s1","quote":"محدودند","relation":"contradicts"}]}]}
+        result=live.grounded_reply("fixture","What does this say?","مقدمه: داده‌های پژوهش محدودند.",fixture)
+        self.assertEqual(result["processing_plan"]["required"],"deep")
+        self.assertIn("mixed_relations",result["evidence_diagnostic"]["claims"][0]["flags"])
+        self.assertFalse(result["independent_verification"])
+        self.assertFalse(result["additional_review_performed"])
         self.assertIn("entailment_and_source_quality_unverified",result["report"]["verification"])
         for citation in [{"source_id":"fake","quote":"داده‌های پژوهش"},{"source_id":"s1","quote":"invented"}]:
             fixture.proposal={"claims":[{"text":"Claim","citations":[citation]}]}
