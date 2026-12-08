@@ -1,0 +1,44 @@
+name: NEXUS Public Chat Status Witness
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/observe-public-chat-status.py'
+      - '.github/workflows/studio-public-chat-status.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - name: Validate bounded status classifications
+        run: |
+          python3 - <<'PY'
+          import runpy
+          classify = runpy.run_path("scripts/observe-public-chat-status.py")["classify"]
+          base = {"authority":"none","provider_access_verified":False}
+          cases = [
+              (dict(base,configured=False,remaining_process_attempts=0,retry_after_seconds=None),"NOT_CONFIGURED"),
+              (dict(base,configured=True,remaining_process_attempts=8,retry_after_seconds=0),"LOCAL_BUDGET_AVAILABLE"),
+              (dict(base,configured=True,remaining_process_attempts=0,retry_after_seconds=30),"LOCAL_BUDGET_EXHAUSTED"),
+              (dict(base,configured=True,remaining_process_attempts=True,retry_after_seconds=0),"INVALID_STATUS"),
+              (dict(base,configured=True,remaining_process_attempts=0,retry_after_seconds=0),"INVALID_STATUS"),
+              (dict(base,configured=True,remaining_process_attempts=8,retry_after_seconds=0,provider_access_verified=True),"INVALID_STATUS"),
+          ]
+          for value, expected in cases:
+              assert classify(value)["state"] == expected
+          PY
+      - name: Observe fixed public status without inference
+        run: python3 scripts/observe-public-chat-status.py | tee public-chat-status.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: public-chat-status
+          path: public-chat-status.json
+          retention-days: 7
