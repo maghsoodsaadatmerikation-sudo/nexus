@@ -42,3 +42,34 @@ The existing Rust assistant_review::REVIEW_INSTRUCTION now explicitly covers evi
 6. Maintain traceability for further Quranic themes as independently testable requirements rather than adding duplicate modules. No claim of exhaustive Quranic interpretation or complete implementation.
 
 The invariant A_out <= A_in is not modified. No result from this review is an execution receipt, independent verification, authorization, or human judgment.
+
+## Phase 2 — structural inspiration, not scriptural algorithm claims
+
+The following analogies extend the original ethical matrix. They are not exhaustive tafsir or numerical/mystical claims. The Quran's literary structure is an inspiration, not empirical proof of software effectiveness.
+
+| Textual inspiration | Engineering translation | Status / acceptance |
+|---|---|---|
+| [4:82](https://quran.com/4/82) coherence | Check consistency across components and across answers | Existing review; cross-component acceptance pending |
+| [39:23](https://quran.com/39/23), [17:41](https://quran.com/17/41) recurring varied expression | Revisit a problem with new evidence; avoid circular repetition | Existing bounded review; evidence-delta tests pending |
+| [17:106](https://quran.com/17/106), [25:32](https://quran.com/25/32) gradual revelation | Progressive delivery; ready frontier; no all-or-nothing task execution | Workflow diagnostic exposes ready steps and partial progress |
+| [20:9-98](https://quran.com/20/9-98), [28:3-46](https://quran.com/28/3-46) different narrative contexts | Compare multiple perspectives while preserving source context | Existing reasoning comparison; evaluation pending |
+| [3:7](https://quran.com/3/7) clear and ambiguous verses | Separate immutable runtime policy from tentative model interpretation | Existing authority boundary; adversarial tests required |
+| [14:24-26](https://quran.com/14/24-26) root and branches | Identify transitive root blockers and preserve independent work | Implemented in Workflow::diagnose and LocalSession::diagnostic |
+| [18:60-82](https://quran.com/18/60-82) partial knowledge in narrative | Reconsider initial interpretations with new evidence; never justify harm by imagined hidden knowledge | Evaluation pending |
+| [12:111](https://quran.com/12/111) lessons through stories | Convert real failure cases into repeatable regression fixtures | New workflow regression tests; CI pending |
+| [59:21](https://quran.com/59/21) analogy | Explain difficult abstractions with plain examples; label analogy vs fact | Model evaluation pending |
+| [24:35](https://quran.com/24/35) nested imagery of light | Layer concise answer, supporting evidence, and limitations; no claim of metaphysical computation | UI evaluation pending |
+| [2:286](https://quran.com/2/286) capacity | Resource-aware bounded plans; avoid exceeding available capability | Existing 32-step limit; mobile benchmark pending |
+| [39:53](https://quran.com/39/53) return and hope | Recover from failure without silently repeating side effects | Diagnostics implemented; actual recovery must remain separately authorized |
+| [54:17](https://quran.com/54/17) ease of remembrance | Simple navigation and concise retrieval | UI and multilingual recall tests pending |
+| [75:16-19](https://quran.com/75/16-19) deliberate reception and explanation | Do not finalize a partially received result; validate completeness | Diagnostic complete only if all steps succeeded; streaming integration pending |
+| [51:49](https://quran.com/51/49) pairs | Check proposal against counterexample, expected against observed | Paired regression evaluations pending |
+| [13:17](https://quran.com/13/17) foam and useful substance | Prioritize material, relevant information over noise | Retrieval/answer evaluation pending |
+
+### Implemented diagnostic contract
+
+For each step, the diagnostic reports its existing validated state, immediate unfinished prerequisites and sorted unique failed/unavailable root prerequisites (including itself if failed/unavailable). For the workflow it reports ready-for-review indices and exact successful/total step counts. A diamond dependency with one failed root must report that root only once. Unrelated ready work stays ready. A waiting step with no failed ancestor is not falsely marked failed. Invalid outcome sequences remain errors.
+
+LocalSession exposes diagnostics derived from its private execution outcomes; no model-supplied completion flag, execution, retry, external calls or authorization. The report describes plan-time availability and recorded outcomes, not a live health probe. Ready for review is not ready to execute without the existing runtime checks. Completion means every planned step has a recorded success, not correctness, user satisfaction or independently verified truth. The existing public chat has not been wired to this new report in this phase.
+
+Tests cover a diamond graph, unavailable roots, pending vs failed, impossible outcome sequences, and actual local progress. Full CI and hosted integration are explicit release gates.
