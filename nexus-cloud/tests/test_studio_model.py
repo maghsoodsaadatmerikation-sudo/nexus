@@ -1082,7 +1082,48 @@ def test_public_free_response_receipt(monkeypatch, receipt, expected):
         else:
             assert response.json()["text"] == "Synthetic private text"
         assert len(calls) == 1
-        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        budget = client.app.state.public_free_budget
+        assert budget.snapshot()[0] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        status = client.get("/studio-api/public/status").json()
+        if expected == 200:
+            assert status["configured"] is True
+            assert status["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+            assert not budget.receipt_fault()
+        else:
+            assert status["configured"] is False
+            assert status["remaining_process_attempts"] == 0
+            assert status["retry_after_seconds"] is None
+            assert budget.receipt_fault()
+            assert client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN}).status_code == 503
+            assert len(calls) == 1
+            assert budget.snapshot()[0] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+
+
+def test_public_receipt_fault_does_not_reset_with_window_or_block_private_route(monkeypatch):
+    enable_public_free(monkeypatch)
+    now = [100.0]
+    monkeypatch.setattr(model, "monotonic", lambda: now[0])
+    calls = []
+
+    def provider(request):
+        calls.append(str(request.url))
+        if str(request.url) == model.OPENROUTER_CHAT_COMPLETIONS:
+            return httpx.Response(200, json={"model": "example/test-model:free",
+                "usage": {"cost": 1}, "choices": [{"message": {"content": "Unverified draft"}, "finish_reason": "stop"}]})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Private draft"}, "finish_reason": "stop"}]})
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 502
+        now[0] += model.PUBLIC_FREE_WINDOW_SECONDS + 1
+        assert client.app.state.public_free_budget.receipt_fault()
+        assert not client.app.state.public_free_budget.reserve()
+        assert client.get("/studio-api/public/status").json()["configured"] is False
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+        assert client.post("/studio-api/respond", json=BODY, headers=AUTH).status_code == 200
+        assert calls == [model.OPENROUTER_CHAT_COMPLETIONS, "https://provider.example/v1/chat/completions"]
 
 
 
