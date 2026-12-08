@@ -34,6 +34,24 @@ jobs:
           ]
           for value, expected in cases:
               assert classify(value)["state"] == expected
+          observe = runpy.run_path("scripts/observe-public-chat-status.py")["observe"]
+          for first in ({"state":"STATUS_TIMEOUT"},{"state":"NETWORK_UNREACHABLE"},
+                        {"state":"HTTP_ERROR","http_status":503}):
+              calls, pauses = [], []
+              def fetch(timeout):
+                  calls.append(timeout)
+                  return first if len(calls)==1 else {"state":"LOCAL_BUDGET_AVAILABLE"}
+              result = observe(fetch, pauses.append)
+              assert calls == [60,30] and pauses == [2]
+              assert result["status_attempts"] == 2 and result["state"] == "LOCAL_BUDGET_AVAILABLE"
+          for first in ({"state":"INVALID_STATUS"},{"state":"NOT_CONFIGURED"},
+                        {"state":"HTTP_ERROR","http_status":429},{"state":"LOCAL_BUDGET_EXHAUSTED"}):
+              calls = []
+              def fetch(timeout):
+                  calls.append(timeout)
+                  return first
+              result = observe(fetch, lambda _: (_ for _ in ()).throw(AssertionError("unexpected retry")))
+              assert calls == [60] and result["status_attempts"] == 1
           PY
       - name: Observe fixed public status without inference
         run: python3 scripts/observe-public-chat-status.py | tee public-chat-status.json
