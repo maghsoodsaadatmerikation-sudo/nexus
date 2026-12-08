@@ -681,6 +681,38 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(review["state"],"review_unavailable")
         self.assertFalse(review["independent_verification"])
 
+    def test_single_review_call_withholds_blocking_answer_without_revision(self):
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,blocked): self.calls=0;self.blocked=blocked
+            def core(self,args,payload=None):
+                if payload is None: return "Instruction"
+                import subprocess
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example","assistant_model_bridge","--",*args],
+                    cwd=live.ROOT,input=json.dumps(payload).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("review rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.calls+=1
+                if self.calls==1: return json.dumps({"kind":"answer","text":"Proposed answer"})
+                if self.calls!=2: raise AssertionError("review budget exceeded")
+                findings=[{"kind":"false_completion","severity":"blocking","note":"No receipt","source_ids":[]}] if self.blocked else []
+                return json.dumps({"findings":findings})
+        for blocked in (True,False):
+            fixture=Fixture(blocked)
+            result=live.model_reply("fixture","Question",fixture,self_review=True,review_call_budget=1)
+            self.assertEqual(fixture.calls,2)  # generation + exactly one critique
+            self.assertEqual(result["review"]["review_call_budget"],1)
+            self.assertEqual(result["review"]["reviewed_rounds"],1)
+            self.assertEqual(result["review"]["revisions"],0)
+            self.assertFalse(result["review"]["independent_verification"])
+            self.assertEqual(result["kind"],"review_withheld" if blocked else "model_draft")
+            self.assertEqual("text" in result,not blocked)
+            self.assertEqual(result["review"]["state"],"unresolved_at_review_budget" if blocked else "no_blocking_findings")
+        for invalid in (0,2,4,True):
+            with self.assertRaises(ValueError):
+                live.review_answer("fixture","Question","Draft",Fixture(False),review_call_budget=invalid)
+
     def test_self_review_budget_and_repeated_answer(self):
         class Fixture:
             class BridgeError(Exception): pass
