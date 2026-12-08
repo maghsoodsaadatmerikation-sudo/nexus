@@ -153,6 +153,86 @@ pub fn ground(sources: &[Source<'_>], raw: &str) -> Result<ResearchReport, Resea
         verification:"quote_match_only; entailment_and_source_quality_unverified"})
 }
 
+/// Structural indicators of evidence ambiguity; not a truth score.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceFlag {
+    Uncited, NoDirectionalRelation, OppositionOnly, MixedRelations,
+    IdenticalQuoteOpposingLabels, RepeatedExcerptAcrossSources,
+    ObservationWithoutProposedSupport,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct ClaimDiscernment {
+    pub claim_index: usize,
+    pub flags: Vec<EvidenceFlag>,
+    pub supporting_source_ids: Vec<String>,
+    pub opposing_source_ids: Vec<String>,
+    /// Count of distinct cited excerpt texts, not independent sources.
+    pub distinct_cited_excerpt_count: usize,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct DiscernmentReport {
+    pub claims: Vec<ClaimDiscernment>,
+    pub claims_needing_attention: Vec<usize>,
+    pub unused_source_ids: Vec<String>,
+    pub verification: &'static str,
+}
+
+/// Re-ground the proposal against host-selected excerpts; never trust a
+/// serialized report. Relations are model proposals, not verified entailment.
+/// Identical text can occur in independent sources and different contexts;
+/// distinct text does not establish independence. No absence-of-conflict
+/// result certifies truth, and uncited hypotheses are not automatically false.
+pub fn discern(sources: &[Source<'_>], raw: &str) -> Result<DiscernmentReport, ResearchError> {
+    let report = ground(sources, raw)?;
+    let index: BTreeMap<_,_> = sources.iter().map(|s| (s.id, s.excerpt)).collect();
+    let mut claims = Vec::new();
+    let mut claims_needing_attention = Vec::new();
+    for (claim_index, claim) in report.claims.iter().enumerate() {
+        let mut support = BTreeSet::new();
+        let mut oppose = BTreeSet::new();
+        let mut cited_ids = BTreeSet::new();
+        let mut excerpts = BTreeSet::new();
+        let mut quote_relations: BTreeMap<&str,(bool,bool)> = BTreeMap::new();
+        for cite in &claim.citations {
+            let id = cite.source_id.as_str();
+            let excerpt = index.get(id).ok_or(ResearchError::UnknownSource)?;
+            cited_ids.insert(id);
+            excerpts.insert(*excerpt);
+            let labels = quote_relations.entry(cite.quote.as_str()).or_default();
+            match cite.relation {
+                Relation::Supports => { support.insert(id); labels.0 = true; },
+                Relation::Contradicts => { oppose.insert(id); labels.1 = true; },
+                Relation::Context | Relation::Unspecified => {},
+            }
+        }
+        let mut flags = Vec::new();
+        if claim.citations.is_empty() { flags.push(EvidenceFlag::Uncited); }
+        else if support.is_empty() && oppose.is_empty() { flags.push(EvidenceFlag::NoDirectionalRelation); }
+        else if support.is_empty() { flags.push(EvidenceFlag::OppositionOnly); }
+        else if !oppose.is_empty() { flags.push(EvidenceFlag::MixedRelations); }
+        if quote_relations.values().any(|&(s,o)| s && o) {
+            flags.push(EvidenceFlag::IdenticalQuoteOpposingLabels);
+        }
+        if excerpts.len() < cited_ids.len() {
+            flags.push(EvidenceFlag::RepeatedExcerptAcrossSources);
+        }
+        if claim.classification == Classification::Observation && support.is_empty() {
+            flags.push(EvidenceFlag::ObservationWithoutProposedSupport);
+        }
+        if !flags.is_empty() { claims_needing_attention.push(claim_index); }
+        claims.push(ClaimDiscernment { claim_index, flags,
+            supporting_source_ids: support.into_iter().map(str::to_owned).collect(),
+            opposing_source_ids: oppose.into_iter().map(str::to_owned).collect(),
+            distinct_cited_excerpt_count: excerpts.len() });
+    }
+    Ok(DiscernmentReport { claims, claims_needing_attention,
+        unused_source_ids: report.unused_source_ids,
+        verification: "structural_signals_only; truth_entailment_and_independence_unverified" })
+}
+
 /// A deterministic comparison of two host-selected source sets, not a
 /// credibility check. The previous proposal is validated against the old set.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -223,6 +303,48 @@ mod tests {
          Source{id:"s2",label:"Source B",excerpt:"Other data"}]
     }
     const RAW:&str=r#"{"claims":[{"text":"Limited evidence","citations":[{"source_id":"s1","quote":"داده‌های پژوهش"}]},{"text":"Uncited inference","citations":[]}]}"#;
+    #[test]
+    fn discern_flags_duplicate_excerpts_and_opposite_quote_labels() {
+        let s=[Source{id:"s1",label:"A",excerpt:"Effect increased."},
+               Source{id:"s2",label:"B",excerpt:"Effect increased."}];
+        let raw=r#"{"claims":[{"text":"Effect increased","classification":"observation","citations":[{"source_id":"s1","quote":"Effect increased.","relation":"supports"},{"source_id":"s2","quote":"Effect increased.","relation":"contradicts"}]}]}"#;
+        let d=discern(&s,raw).unwrap();
+        assert_eq!(d.claims_needing_attention,vec![0]);
+        assert_eq!(d.claims[0].flags,vec![EvidenceFlag::MixedRelations,
+            EvidenceFlag::IdenticalQuoteOpposingLabels,EvidenceFlag::RepeatedExcerptAcrossSources]);
+        assert_eq!(d.claims[0].distinct_cited_excerpt_count,1);
+        assert_eq!(d.claims[0].supporting_source_ids,vec!["s1"]);
+        assert_eq!(d.claims[0].opposing_source_ids,vec!["s2"]);
+        assert!(d.verification.contains("unverified"));
+    }
+
+    #[test]
+    fn discern_separates_uncited_observation_hypothesis_and_context() {
+        let s=[Source{id:"s1",label:"A",excerpt:"Context only"}];
+        let raw=r#"{"claims":[{"text":"observed","classification":"observation","citations":[]},{"text":"possible","classification":"hypothesis","citations":[]},{"text":"context","citations":[{"source_id":"s1","quote":"Context only","relation":"context"}]}]}"#;
+        let d=discern(&s,raw).unwrap();
+        assert_eq!(d.claims[0].flags,vec![EvidenceFlag::Uncited,EvidenceFlag::ObservationWithoutProposedSupport]);
+        assert_eq!(d.claims[1].flags,vec![EvidenceFlag::Uncited]);
+        assert_eq!(d.claims[2].flags,vec![EvidenceFlag::NoDirectionalRelation]);
+        assert_eq!(d.claims_needing_attention,vec![0,1,2]);
+        assert_eq!(discern(&s,&raw.replace("s1","fake")),Err(ResearchError::UnknownSource));
+    }
+
+    #[test]
+    fn discern_does_not_certify_clean_results_or_count_repeated_citations_as_sources() {
+        let s=[Source{id:"s1",label:"A",excerpt:"First. Second."},
+               Source{id:"s2",label:"B",excerpt:"Unexamined"}];
+        let raw=r#"{"claims":[{"text":"claim","classification":"inference","citations":[{"source_id":"s1","quote":"First.","relation":"supports"},{"source_id":"s1","quote":"Second.","relation":"supports"}]}]}"#;
+        let d=discern(&s,raw).unwrap();
+        assert!(d.claims[0].flags.is_empty());
+        assert_eq!(d.claims[0].distinct_cited_excerpt_count,1);
+        assert_eq!(d.claims[0].supporting_source_ids,vec!["s1"]);
+        assert_eq!(d.unused_source_ids,vec!["s2"]);
+        assert!(d.verification.contains("unverified"));
+        let d=discern(&s,&raw.replace("supports","contradicts")).unwrap();
+        assert_eq!(d.claims[0].flags,vec![EvidenceFlag::OppositionOnly]);
+    }
+
     #[test]
     fn delta_flags_changed_context_even_when_quote_survives() {
         let old=sources();
