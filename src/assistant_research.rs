@@ -187,6 +187,15 @@ pub struct DiscernmentReport {
 /// distinct text does not establish independence. No absence-of-conflict
 /// result certifies truth, and uncited hypotheses are not automatically false.
 pub fn discern(sources: &[Source<'_>], raw: &str) -> Result<DiscernmentReport, ResearchError> {
+    ground_and_discern(sources, raw).map(|(_, evidence)| evidence)
+}
+
+/// Validate the same host-selected sources and untrusted proposal exactly once,
+/// then derive both the grounded report and structural signals from that result.
+/// The public boundary never accepts a caller-constructed grounded report.
+pub fn ground_and_discern(sources: &[Source<'_>], raw: &str)
+    -> Result<(ResearchReport, DiscernmentReport), ResearchError>
+{
     let report = ground(sources, raw)?;
     let index: BTreeMap<_,_> = sources.iter().map(|s| (s.id, s.excerpt)).collect();
     let mut claims = Vec::new();
@@ -236,9 +245,10 @@ pub fn discern(sources: &[Source<'_>], raw: &str) -> Result<DiscernmentReport, R
             opposing_source_ids: oppose.into_iter().map(str::to_owned).collect(),
             distinct_cited_excerpt_count: excerpts.len() });
     }
-    Ok(DiscernmentReport { claims, claims_needing_attention,
-        unused_source_ids: report.unused_source_ids,
-        verification: "structural_signals_only; truth_entailment_and_independence_unverified" })
+    let evidence = DiscernmentReport { claims, claims_needing_attention,
+        unused_source_ids: report.unused_source_ids.clone(),
+        verification: "structural_signals_only; truth_entailment_and_independence_unverified" };
+    Ok((report, evidence))
 }
 
 /// A deterministic comparison of two host-selected source sets, not a
@@ -311,6 +321,24 @@ mod tests {
          Source{id:"s2",label:"Source B",excerpt:"Other data"}]
     }
     const RAW:&str=r#"{"claims":[{"text":"Limited evidence","citations":[{"source_id":"s1","quote":"داده‌های پژوهش"}]},{"text":"Uncited inference","citations":[]}]}"#;
+    #[test]
+    fn combined_grounding_preserves_both_reports_and_rejects_invalid_input() {
+        let s=sources();
+        let (report,evidence)=ground_and_discern(&s,RAW).unwrap();
+        assert_eq!(report,ground(&s,RAW).unwrap());
+        assert_eq!(evidence,discern(&s,RAW).unwrap());
+        assert_eq!(report.unused_source_ids,evidence.unused_source_ids);
+        assert!(report.verification.contains("unverified"));
+        assert!(evidence.verification.contains("unverified"));
+        assert_eq!(ground_and_discern(&s,&RAW.replace("s1","fake")),
+            Err(ResearchError::UnknownSource));
+        assert_eq!(ground_and_discern(&s,&RAW.replace("داده‌های پژوهش","invented")),
+            Err(ResearchError::QuoteNotFound));
+        let duplicate=[Source{id:"s",label:"A",excerpt:"Text"},
+            Source{id:"s",label:"B",excerpt:"Other"}];
+        assert_eq!(ground_and_discern(&duplicate,RAW),Err(ResearchError::DuplicateSource));
+    }
+
     #[test]
     fn discern_flags_duplicate_excerpts_and_opposite_quote_labels() {
         let s=[Source{id:"s1",label:"A",excerpt:"Effect increased."},
