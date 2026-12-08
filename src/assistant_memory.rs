@@ -7,6 +7,7 @@ pub const MAX_ENTRIES: usize = 64;
 pub const MAX_ENTRY_BYTES: usize = 4096;
 pub const MAX_CONTEXT_BYTES: usize = 16384;
 pub const MAX_SELECTION: usize = 8;
+pub const MAX_LINKS: usize = 128;
 const MAX_QUERY_BYTES: usize = 4096;
 const MAX_ID_BYTES: usize = 128;
 
@@ -20,6 +21,27 @@ pub enum Mode { Normal, Temporary }
 pub enum MemoryError {
     InvalidId, WrongProject, TemporaryMode, InvalidText, InvalidQuery,
     Capacity, Duplicate, NotFound, InvalidSelection, ContextTooLarge,
+}
+
+/// Directional, explicitly reviewed associations. They are not verified facts.
+/// A link describes the user's selected context, never model authority.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MemoryRelation { Related, Supports, Challenges, Revises }
+
+struct MemoryLink {
+    from: String,
+    to: String,
+    relation: MemoryRelation,
+}
+
+/// Local candidates only: no automatic model payload or authorization.
+pub struct LinkedCandidate<'a> {
+    pub entry: &'a Entry,
+    /// None denotes a direct lexical match; Some denotes a one-hop association.
+    pub via: Option<&'a str>,
+    pub relation: Option<MemoryRelation>,
+    /// True if the candidate is the source rather than target of the link.
+    pub reverse: bool,
 }
 
 /// No serde or Debug implementation: not an automatic model payload or log.
@@ -39,6 +61,7 @@ impl Entry {
 pub struct ProjectMemory {
     project: String,
     entries: Vec<Entry>,
+    links: Vec<MemoryLink>,
 }
 
 fn valid_id(id: &str) -> bool {
@@ -61,7 +84,7 @@ fn terms(text: &str) -> BTreeSet<String> {
 impl ProjectMemory {
     pub fn new(project: &str) -> Result<Self, MemoryError> {
         if !valid_id(project) { return Err(MemoryError::InvalidId); }
-        Ok(Self { project: project.to_owned(), entries: Vec::new() })
+        Ok(Self { project: project.to_owned(), entries: Vec::new(), links: Vec::new() })
     }
 
     fn check(&self, project: &str, mode: Mode) -> Result<(), MemoryError> {
@@ -88,7 +111,11 @@ impl ProjectMemory {
         self.check(project, mode)?;
         if !valid_text(text) { return Err(MemoryError::InvalidText); }
         let entry = self.entries.iter_mut().find(|e| e.id == id).ok_or(MemoryError::NotFound)?;
-        entry.text = text.into();
+        if entry.text != text {
+            entry.text = text.into();
+            // Relations describe the reviewed version, not a future revision.
+            self.links.retain(|l| l.from != id && l.to != id);
+        }
         Ok(())
     }
 
@@ -96,6 +123,7 @@ impl ProjectMemory {
         self.check(project, mode)?;
         let index = self.entries.iter().position(|e| e.id == id).ok_or(MemoryError::NotFound)?;
         self.entries.remove(index);
+        self.links.retain(|l| l.from != id && l.to != id);
         Ok(())
     }
 
@@ -104,6 +132,7 @@ impl ProjectMemory {
     pub fn clear(&mut self, project: &str, mode: Mode) -> Result<(), MemoryError> {
         self.check(project, mode)?;
         self.entries.clear();
+        self.links.clear();
         Ok(())
     }
 
@@ -125,6 +154,70 @@ impl ProjectMemory {
         matches.sort_by(|(a_score, a), (b_score, b)|
             b_score.cmp(a_score).then_with(|| a.id.cmp(&b.id)));
         Ok(matches.into_iter().take(MAX_SELECTION).map(|(_, entry)| entry).collect())
+    }
+
+    /// Called only by a trusted host after explicit review of both endpoints
+    /// and the relation. No automatic extraction or cross-project links.
+    /// One directional relation per ordered pair; the inverse may be distinct.
+    pub fn link_reviewed(&mut self, project: &str, mode: Mode, from: &str, to: &str,
+        relation: MemoryRelation) -> Result<(), MemoryError>
+    {
+        self.check(project, mode)?;
+        if !valid_id(from) || !valid_id(to) { return Err(MemoryError::InvalidId); }
+        if from == to { return Err(MemoryError::InvalidSelection); }
+        if !self.entries.iter().any(|e| e.id == from) ||
+            !self.entries.iter().any(|e| e.id == to) { return Err(MemoryError::NotFound); }
+        if self.links.iter().any(|l| l.from == from && l.to == to) {
+            return Err(MemoryError::Duplicate);
+        }
+        if self.links.len() >= MAX_LINKS { return Err(MemoryError::Capacity); }
+        self.links.push(MemoryLink { from: from.into(), to: to.into(), relation });
+        Ok(())
+    }
+
+    pub fn unlink_reviewed(&mut self, project: &str, mode: Mode, from: &str, to: &str)
+        -> Result<(), MemoryError>
+    {
+        self.check(project, mode)?;
+        let index = self.links.iter().position(|l| l.from == from && l.to == to)
+            .ok_or(MemoryError::NotFound)?;
+        self.links.remove(index);
+        Ok(())
+    }
+
+    /// Direct matches retain their existing ranking. Fill remaining slots
+    /// with explicit one-hop links in deterministic order; never walk cycles,
+    /// infer new relations, merge evidence, or silently send private memory.
+    pub fn recall_linked(&self, project: &str, mode: Mode, query: &str)
+        -> Result<Vec<LinkedCandidate<'_>>, MemoryError>
+    {
+        let direct = self.recall(project, mode, query)?;
+        let mut seen: BTreeSet<&str> = direct.iter().map(|e| e.id()).collect();
+        let mut result: Vec<_> = direct.iter().map(|&entry| LinkedCandidate {
+            entry, via: None, relation: None, reverse: false,
+        }).collect();
+        for seed in direct {
+            if result.len() >= MAX_SELECTION { break; }
+            let mut neighbors: Vec<(&str, MemoryRelation, bool)> = self.links.iter()
+                .filter_map(|l| {
+                    if l.from == seed.id() { Some((l.to.as_str(), l.relation, false)) }
+                    else if l.to == seed.id() { Some((l.from.as_str(), l.relation, true)) }
+                    else { None }
+                }).collect();
+            // Prefer a forward relation for the same neighbor, regardless of insertion order.
+            neighbors.sort_by(|a,b| a.0.cmp(b.0).then_with(|| a.2.cmp(&b.2)));
+            for (id, relation, reverse) in neighbors {
+                if result.len() >= MAX_SELECTION { break; }
+                if seen.contains(id) { continue; }
+                if let Some(entry) = self.entries.iter().find(|e| e.id == id) {
+                    seen.insert(id);
+                    result.push(LinkedCandidate {
+                        entry, via: Some(seed.id()), relation: Some(relation), reverse,
+                    });
+                }
+            }
+        }
+        Ok(result)
     }
 
     /// Resolve exact user-selected IDs again after any edit/deletion.
@@ -203,6 +296,79 @@ mod tests {
         assert_eq!(m.revise_reviewed("p",N,"a",""),Err(MemoryError::InvalidText));
         assert_eq!(m.selected_context("p",N,&["a","a"]).err(),Some(MemoryError::InvalidSelection));
     }
+    #[test]
+    fn reviewed_links_recall_one_hop_without_promoting_evidence() {
+        let mut m = ProjectMemory::new("p").unwrap();
+        add(&mut m,"a","پروژه نور");
+        add(&mut m,"b","contrary excerpt");
+        add(&mut m,"c","third layer");
+        m.link_reviewed("p",N,"b","a",MemoryRelation::Challenges).unwrap();
+        m.link_reviewed("p",N,"b","c",MemoryRelation::Related).unwrap();
+        let matches = m.recall_linked("p",N,"نور").unwrap();
+        assert_eq!(matches.iter().map(|x| x.entry.id()).collect::<Vec<_>>(),vec!["a","b"]);
+        assert_eq!(matches[0].relation,None);
+        assert_eq!(matches[1].via,Some("a"));
+        assert_eq!(matches[1].relation,Some(MemoryRelation::Challenges));
+        assert!(matches[1].reverse);
+        assert!(m.recall_linked("p",N,"unrelated").unwrap().is_empty());
+        assert_eq!(m.recall_linked("p",T,"نور").err(),Some(MemoryError::TemporaryMode));
+        assert_eq!(m.recall_linked("other",N,"نور").err(),Some(MemoryError::WrongProject));
+    }
+
+    #[test]
+    fn edits_deletion_and_clear_invalidate_reviewed_relations() {
+        let mut m = ProjectMemory::new("p").unwrap();
+        add(&mut m,"a","seed");
+        add(&mut m,"b","source");
+        m.link_reviewed("p",N,"a","b",MemoryRelation::Supports).unwrap();
+        m.revise_reviewed("p",N,"b","source").unwrap();
+        assert_eq!(m.recall_linked("p",N,"seed").unwrap().len(),2);
+        m.revise_reviewed("p",N,"b","changed").unwrap();
+        assert_eq!(m.recall_linked("p",N,"seed").unwrap().len(),1);
+        m.link_reviewed("p",N,"a","b",MemoryRelation::Related).unwrap();
+        m.remove("p",N,"b").unwrap();
+        add(&mut m,"b","replacement");
+        assert_eq!(m.recall_linked("p",N,"seed").unwrap().len(),1);
+        m.link_reviewed("p",N,"a","b",MemoryRelation::Related).unwrap();
+        m.clear("p",N).unwrap();
+        add(&mut m,"a","seed");
+        add(&mut m,"b","new");
+        assert_eq!(m.recall_linked("p",N,"seed").unwrap().len(),1);
+    }
+
+    #[test]
+    fn graph_is_bounded_and_scope_checked() {
+        let mut m = ProjectMemory::new("p").unwrap();
+        add(&mut m,"a","seed");
+        for i in 0..20 { add(&mut m,&format!("n{i:02}"),"other"); }
+        assert_eq!(m.link_reviewed("p",T,"a","n00",MemoryRelation::Related),Err(MemoryError::TemporaryMode));
+        assert_eq!(m.link_reviewed("other",N,"a","n00",MemoryRelation::Related),Err(MemoryError::WrongProject));
+        assert_eq!(m.link_reviewed("p",N,"a","a",MemoryRelation::Related),Err(MemoryError::InvalidSelection));
+        assert_eq!(m.link_reviewed("p",N,"a","absent",MemoryRelation::Related),Err(MemoryError::NotFound));
+        for i in (0..20).rev() { m.link_reviewed("p",N,"a",&format!("n{i:02}"),MemoryRelation::Related).unwrap(); }
+        assert_eq!(m.link_reviewed("p",N,"a","n00",MemoryRelation::Challenges),Err(MemoryError::Duplicate));
+        let matches=m.recall_linked("p",N,"seed").unwrap();
+        assert_eq!(matches.len(),MAX_SELECTION);
+        assert_eq!(matches[1].entry.id(),"n00");
+        assert_eq!(m.unlink_reviewed("p",T,"a","n00"),Err(MemoryError::TemporaryMode));
+        m.unlink_reviewed("p",N,"a","n00").unwrap();
+        assert_eq!(m.recall_linked("p",N,"seed").unwrap()[1].entry.id(),"n01");
+        let mut full=false;
+        for i in 0..20 {
+            for j in 0..20 {
+                if i==j {continue;}
+                match m.link_reviewed("p",N,&format!("n{i:02}"),&format!("n{j:02}"),MemoryRelation::Related) {
+                    Ok(())=>{},
+                    Err(MemoryError::Capacity)=>{full=true;break;},
+                    other=>panic!("unexpected {:?}",other),
+                }
+            }
+            if full {break;}
+        }
+        assert!(full);
+        assert_eq!(m.links.len(),MAX_LINKS);
+    }
+
     #[test]
     fn storage_and_context_budget_are_bounded() {
         let mut m=ProjectMemory::new("p").unwrap();
