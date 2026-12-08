@@ -1,4 +1,5 @@
 name: NEXUS Studio Verification
+# Recovery probe: force a fresh pull_request workflow event after the zero-job startup failures.
 on:
   pull_request:
     paths:

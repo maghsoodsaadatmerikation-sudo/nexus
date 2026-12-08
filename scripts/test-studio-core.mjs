@@ -25,7 +25,7 @@ ok(()=>assert.throws(()=>S.append(initial,'user','Not a model','human',undefined
 ok(()=>assert.throws(()=>S.append(initial,'assistant','forged','human')));ok(()=>assert.throws(()=>S.append(initial,'assistant','orphan','model')));ok(()=>assert.throws(()=>S.append(c,'user','bad','human','missing')));
 p.threads=[branch];let v={schema:S.SCHEMA,projects:[p]};ok(()=>assert.deepEqual(S.state(v),v));
 for(const change of [x=>x.schema='future',x=>x.projects[0].threads[0].nodes[0].parent=x.projects[0].threads[0].nodes[0].id,x=>x.projects[0].threads.push(x.projects[0].threads[0]),x=>x.projects[0].threads[0].nodes[1].origin='human']){const b=S.copy(v);change(b);ok(()=>assert.throws(()=>S.state(b)))}
-p.memories=['PRIVATE-MEMORY'];p.instructions='concise';p.sources=[{id:S.uid(),name:'source.txt',text:'The orchard has green trees.\nA project uses public sources.'}];let candidate=S.append(branch,'user','orchard trees','human');
+p.memories=['orchard PRIVATE-MEMORY'];p.instructions='concise';p.sources=[{id:S.uid(),name:'source.txt',text:'The orchard has green trees.\nA project uses public sources.'}];let candidate=S.append(branch,'user','orchard trees','human');
 ok(()=>assert(!JSON.stringify(S.context(p,candidate)).includes('PRIVATE-MEMORY')));ok(()=>assert(JSON.stringify(S.context(p,candidate,{memory:true})).includes('PRIVATE-MEMORY')));ok(()=>assert.equal(S.context(p,candidate,{sources:true}).citations[0].line,1));ok(()=>assert.equal(S.retrieve(p,'unmatched').length,0));ok(()=>assert.equal(S.retrieve(S.project('other'),'orchard').length,0));
 p.threads=[branch];v={schema:S.SCHEMA,projects:[p]};ok(()=>assert.equal(S.search(v,'original question').length,1));p.threads[0].archived=true;ok(()=>assert.equal(S.search(v,'original').length,0));ok(()=>assert.equal(S.search(v,'original',true).length,1));p.threads[0].archived=false;
 ok(()=>assert(S.guide('hello').includes('not a generative model')));ok(()=>assert(S.guide('سلام',true).includes('مدل مولد نیست')));
@@ -41,7 +41,7 @@ ok(()=>assert.doesNotMatch(S.guide('Translate this: choose between the red and b
 
 const related=S.project('Research project');
 related.instructions='PRIVATE PROFILE';
-related.memories=['PRIVATE MEMORY'];
+related.memories=['orchard PRIVATE MEMORY'];
 related.sources=[{id:S.uid(),name:'project notes',text:'orchard PRIVATE SOURCE'}];
 const prior=S.append(S.thread('Earlier plan'),'user','orchard PREFERRED VARIETY','human');
 const activeBranch=S.append(prior,'assistant','orchard UNTRUSTED MODEL CLAIM','model');
@@ -67,7 +67,8 @@ const conflictingProject={...related,memories:[
  '[fact] budget = 0','[fact] budget = 0','[project goal launch] publish safely',
  '[project unknown bad] malformed private note','ordinary reviewed memory'
 ]};
-const safeMemory=S.context(conflictingProject,recent,{memory:true});
+const memoryQuery=S.append(S.thread('Memory relevance'),'user','publish safely ordinary reviewed memory budget','human');
+const safeMemory=S.context(conflictingProject,memoryQuery,{memory:true});
 ok(()=>assert.deepEqual(safeMemory.memory_review,{status:'partially_included',requested_count:9,included_count:3,conflicting_count:4,duplicate_count:1,invalid_count:1}));
 ok(()=>assert.match(safeMemory.messages[0].content,/publish safely/));
 ok(()=>assert.match(safeMemory.messages[0].content,/ordinary reviewed memory/));
@@ -78,6 +79,34 @@ ok(()=>assert.match(safeMemory.messages[0].content,/Do not infer their contents/
 ok(()=>assert.deepEqual(S.context(conflictingProject,recent).memory_review,{status:'off',requested_count:0,included_count:0}));
 ok(()=>assert.equal(S.context({...related,memories:conflictingProject.memories.slice(0,2)},recent,{memory:true}).memory_review.status,'withheld_review'));
 ok(()=>assert.equal(conflictingProject.memories.length,9));
+
+const relevanceProject={...S.project('Relevance'),memories:[
+ '[fact] language = Persian','[fact] instrument = santur','[fact] project = album launch',
+ 'unrelated travel note','[fact] city = Kassel','[fact] budget = zero'
+]};
+const relevanceTurn=S.append(S.thread('Relevance query'),'user','instrument santur','human');
+const relevance=S.context(relevanceProject,relevanceTurn,{memory:true});
+ok(()=>assert.match(relevance.messages[0].content,/instrument = santur/));
+ok(()=>assert.doesNotMatch(relevance.messages[0].content,/language = Persian|album launch|travel note|city = Kassel|budget = zero/));
+ok(()=>assert.deepEqual(relevance.memory_review,{status:'partially_included',requested_count:6,included_count:1}));
+const genericOnly=S.context({...S.project('Generic-only'),memories:['[fact] project = album launch']},S.append(S.thread('Generic query'),'user','project','human'),{memory:true});
+ok(()=>assert.deepEqual(genericOnly.memory_review,{status:'no_relevant_match',requested_count:1,included_count:0}));
+ok(()=>assert.doesNotMatch(genericOnly.messages[0].content,/album launch/));
+const noMatch=S.context({...S.project('No match'),memories:['[fact] language = Persian']},relevanceTurn,{memory:true});
+ok(()=>assert.deepEqual(noMatch.memory_review,{status:'no_relevant_match',requested_count:1,included_count:0}));
+ok(()=>assert.doesNotMatch(noMatch.messages[0].content,/language = Persian/));
+const persianMemory={...S.project('Persian matching'),memories:['برنامه‌ریزی موسیقی و پیانو']};
+const persianTurn=S.append(S.thread('Persian query'),'user','برنامهریزی پیانو','human');
+const persianContext=S.context(persianMemory,persianTurn,{memory:true});
+ok(()=>assert.match(persianContext.messages[0].content,/برنامه‌ریزی موسیقی و پیانو/));
+const joinerConflict={...S.project('Joiner conflict'),memories:[
+ '[fact] برنامهریزی = پیانو','[fact] برنامه‌ریزی = سنتور'
+]};
+const joinerReview=S.context(joinerConflict,persianTurn,{memory:true});
+ok(()=>assert.equal(joinerReview.memory_review.status,'withheld_review'));
+ok(()=>assert.deepEqual(joinerReview.memory_review,{status:'withheld_review',requested_count:2,included_count:0,conflicting_count:2}));
+ok(()=>assert.doesNotMatch(joinerReview.messages[0].content,/برنامهریزی = پیانو|برنامه‌ریزی = سنتور/));
+
 
 ok(()=>assert.deepEqual(isolated.memory_review,{status:'isolated',requested_count:0,included_count:0}));
 ok(()=>assert.deepEqual(S.context(S.project('Empty memory'),recent,{memory:true}).memory_review,{status:'empty',requested_count:0,included_count:0}));
@@ -203,24 +232,23 @@ let signalCommit,releaseConflict;const entered=new Promise(r=>signalCommit=r),co
 raceStore.commit=async(expected,raw,guard)=>{if(!guard())throw Error('locked');signalCommit();await conflictGate;throw Error('conflict')};
 const obsoleteSave=raceVault.save(v);await entered;raceVault.lock();const reopen=raceVault.unlock(pass);releaseConflict();await reject(()=>obsoleteSave);const recovered=await reopen;checks++;
 ok(()=>assert(raceVault.unlocked));ok(()=>assert.deepEqual(recovered,S.state(v)));
-// The context builder must preserve a usable chat when opted-in memory,
-// retrieved passages and multiple selected files exceed the model budget.
+// Ranked memory must stay bounded while preserving retrieved passages,
+// selected files and the latest user turn without unnecessary truncation.
 const fullProject=S.project('Full context');
 fullProject.instructions='Answer the exact question without inventing sources.';
-fullProject.memories=Array.from({length:30},(_,i)=>'PRIVATE-MEMORY-'+i+' '+'m'.repeat(480));
+fullProject.memories=Array.from({length:30},(_,i)=>'orchard PRIVATE-MEMORY-'+i+' '+'m'.repeat(460));
 fullProject.sources=[{id:S.uid(),name:'orchard-records.txt',text:Array.from({length:25},(_,i)=>'orchard record '+i+' '+'s'.repeat(1600)).join('\n')}];
 const fullFiles=Array.from({length:5},(_,i)=>({id:S.uid(),name:'attachment-'+i+'.txt',text:'orchard '+ 'a'.repeat(5000)}));
 let fullThread=S.thread('Full context');
 fullThread=S.append(fullThread,'user','orchard question','human');
-const fullCtx=S.context(fullProject,fullThread,{memory:true,sources:true,attachments:fullFiles});
-ok(()=>assert.equal(fullCtx.optional_context_truncated,true));
+fullProject.threads=Array.from({length:12},(_,index)=>S.append(S.thread('Prior '+index),'user','orchard prior '+index+' '+'p'.repeat(700),'human'));const fullCtx=S.context(fullProject,fullThread,{memory:true,sources:true,relatedChats:true,attachments:fullFiles});
+ok(()=>assert.equal(fullCtx.optional_context_truncated,false));
 ok(()=>assert(fullCtx.messages[0].content.length<=24000));
 ok(()=>assert(Buffer.byteLength(JSON.stringify(fullCtx.messages),'utf8')<=80000));
 ok(()=>assert.equal(fullCtx.messages.at(-1).content,'orchard question'));
 ok(()=>assert.equal(fullCtx.attachments_supplied.length,5));
-ok(()=>assert(fullCtx.messages[0].content.includes('Some optional context was omitted')));
-ok(()=>assert(!fullCtx.messages[0].content.includes('PRIVATE-MEMORY-')));
-ok(()=>assert.deepEqual(fullCtx.memory_review,{status:'omitted_budget',requested_count:30,included_count:0}));
+ok(()=>assert.equal((fullCtx.messages[0].content.match(/PRIVATE-MEMORY-/g)||[]).length,5));
+ok(()=>assert.deepEqual(fullCtx.memory_review,{status:'partially_included',requested_count:30,included_count:5}));
 ok(()=>assert(fullCtx.citations.length>0));
 let longHistory=S.thread('Many turns');
 for(let i=0;i<23;i++){
