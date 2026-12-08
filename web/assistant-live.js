@@ -239,6 +239,7 @@ function show(result){
   append(lines.join('\n\n'),'result');
   return null;
  }
+ // BEGIN ONLINE-ONLY RESEARCH RENDERERS
  if(result.kind==='multi_research'&&result.independent_verification===false&&Array.isArray(result.providers)&&Array.isArray(result.batches)){
   const fa=lang==='fa';
   const labels={retrieved:fa?'بازیابی شد':'Retrieved',disabled:fa?'غیرفعال':'Disabled',unavailable:fa?'در دسترس نبود':'Unavailable'};
@@ -333,6 +334,7 @@ function show(result){
   append(lines.join('\n\n'),'result');
   return null; // No excerpt or grounded draft is added to conversational history.
  }
+ // END ONLINE-ONLY RESEARCH RENDERERS
  if(result.context&&Number.isInteger(result.context.selected_turns)&&Number.isInteger(result.context.available_turns)){
   const info=result.context;
   append(lang==='fa'?'زمینهٔ انتخاب‌شده برای مدل: '+info.selected_turns+' از '+info.available_turns+' نوبت':'Selected model context: '+info.selected_turns+' of '+info.available_turns+' turns','result');
@@ -484,7 +486,13 @@ $('composer').onsubmit=async e=>{
   }
   if(error?.message==='connection'||error?.message==='timeout')refreshStatus();
  }}
- finally{busy=false;$('send').disabled=false;if(current===epoch){inFlightDraft=null;scheduleAutosave();$('message').focus()}}
+ finally{busy=false;$('send').disabled=false;if(current===epoch){
+  inFlightDraft=null;
+  // Save the settled result or recovered draft immediately when the user
+  // has enabled encrypted autosave; do not rely on the debounce timer.
+  if(recovery?.unlocked)void flushAutosave();
+  $('message').focus()
+ }}
 };
 function memoryBusy(value){
  archiveBusy=value;
@@ -547,7 +555,10 @@ async function flushAutosave(){
  clearTimeout(autoTimer);autoTimer=null;
  const r=recovery,g=autoGeneration;
  // Serialize saves. A change during an in-progress save triggers a new snapshot.
- if(autoSaving)await autoSaving;
+ while(autoSaving){
+  await autoSaving;
+  if(g!==autoGeneration||!r.unlocked)return;
+ }
  if(g!==autoGeneration||!r.unlocked)return;
  const task=(async()=>{
   try{
