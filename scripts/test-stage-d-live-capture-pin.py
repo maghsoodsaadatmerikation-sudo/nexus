@@ -12,9 +12,11 @@ import unittest
 REPO = Path(__file__).resolve().parent.parent
 WORKFLOW = REPO / ".github/workflows/stage-d-encrypted-volume-capture.yml"
 ORIGINAL_VOLUME = "cc47a350-6c7e-4487-89d9-c4b390f94884"
-CURRENT_DEPLOYMENT = "32cdcb2b-c03c-4a6f-b028-27a9977717ce"
-CURRENT_RUNTIME = "9abbc067aad3ebbb0956432cf6682d2ea70e2824"
+CURRENT_DEPLOYMENT = "c448c0b0-d36b-4d03-996f-6a3f9c743ce4"
+CURRENT_RUNTIME = "cd59afed8613099fa1a39d50298d5d45a9288dc0"
+PREVIOUS_DEPLOYMENT = "32cdcb2b-c03c-4a6f-b028-27a9977717ce"
 OLD_DEPLOYMENT = "db2fd959-918e-49d5-b077-1ac74fac9a82"
+PREVIOUS_RUNTIME = "9abbc067aad3ebbb0956432cf6682d2ea70e2824"
 OLD_RUNTIME = "3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959"
 
 FIRST = "      - name: Fail-closed target and recipient check (no secret)"
@@ -53,14 +55,14 @@ class LivePinTests(unittest.TestCase):
         self.assertNotIn("RAILWAY_TOKEN", result.stderr)
 
     def test_removed_and_other_deployments_block(self):
-        for val in (OLD_DEPLOYMENT, "", "0" * 36, CURRENT_DEPLOYMENT + " "):
+        for val in (PREVIOUS_DEPLOYMENT, OLD_DEPLOYMENT, "", "0" * 36, CURRENT_DEPLOYMENT + " "):
             with self.subTest(value=val):
                 r = self.check(deployment=val)
                 self.assertNotEqual(r.returncode, 0)
                 self.assertIn("BLOCKED", r.stdout)
 
     def test_legacy_main_and_malformed_sha_block(self):
-        for val in (OLD_RUNTIME, "", CURRENT_RUNTIME.upper(), "0" * 40):
+        for val in (PREVIOUS_RUNTIME, OLD_RUNTIME, "", CURRENT_RUNTIME.upper(), "0" * 40):
             with self.subTest(value=val):
                 r = self.check(runtime=val)
                 self.assertNotEqual(r.returncode, 0)
