@@ -198,6 +198,49 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(selected,[])
         self.assertEqual(info["selected_turns"],0)
 
+    def test_continuation_chain_preserves_goal_without_crossing_topic_boundary(self):
+        def pair(user,assistant):
+            return [{"role":"user","content":user},{"role":"assistant","content":assistant}]
+        unrelated=pair("Private unrelated recipe","Ingredients")
+        goal=pair("پروژه نور را بدون هزینه ارتقا بده","طرح اولیه")
+        first=pair("گام بعد","مرحله اول")
+        second=pair("ادامه بده","مرحله دوم")
+        latest=pair("گام بعدی","مرحله سوم")
+        history=unrelated+goal+first+second+latest
+        for query in ("گام  بعد؟","NEXT STEP!","ادامه بده"):
+            selected,info=live.select_history(query,history)
+            self.assertEqual(selected,goal+second+latest)
+            self.assertEqual(info["selected_turns"],3)
+            self.assertTrue(info["anchor_included"])
+        new=pair("Translate this sentence","Translation")
+        selected,info=live.select_history("گام بعد",history+new)
+        self.assertEqual(selected,new)
+        self.assertTrue(info["anchor_included"])
+        selected,info=live.select_history("گام بعد",first+second+latest)
+        self.assertEqual(selected,first+second+latest)
+        self.assertFalse(info["anchor_included"])
+        self.assertFalse(live.is_continuation("گام بعد را بدون هزینه انجام بده"))
+
+    def test_continuation_budget_retains_latest_and_discloses_missing_anchor(self):
+        goal=[{"role":"user","content":"a"*4096},{"role":"assistant","content":"b"*4096}]
+        latest=[{"role":"user","content":"next"},{"role":"assistant","content":"latest progress"}]
+        selected,info=live.select_history("next",goal+latest)
+        self.assertEqual(selected,latest)
+        self.assertFalse(info["anchor_included"])
+        self.assertLessEqual(sum(len(x["content"].encode("utf-8")) for x in selected),live.MODEL_CONTEXT_BYTES)
+        class Fixture:
+            def core(self,args): return "Instruction"
+            def infer(self,model,message,instruction,*,history=None):
+                self.instruction=instruction
+                self.history=history
+                return json.dumps({"kind":"answer","text":"Continuation"})
+        fixture=Fixture()
+        result=live.model_reply("fixture","next",fixture,goal+latest)
+        self.assertEqual(fixture.history,latest)
+        self.assertIn("substantive anchor is missing",fixture.instruction)
+        self.assertFalse(result["context"]["anchor_included"])
+        self.assertFalse(result["executed"])
+
     def test_relevance_caps_pairs_bytes_and_handles_cjk(self):
         history=[]
         for i in range(4):
