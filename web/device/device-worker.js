@@ -7,7 +7,7 @@ const CACHE='nexus-device-artifacts-v1';
 const hex=bytes=>crypto.subtle.digest('SHA-256',bytes).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join(''));
 function fail(code){const e=Error(code);e.code=code;throw e}
 // Allocate the pinned size once; do not retain all chunks and then copy them.
-async function collectPinned(reader,asset){
+async function collectPinned(reader,asset,{progress=true}={}){
  let size=0,bytes;
  try{
   if(!Number.isSafeInteger(asset.bytes)||asset.bytes<1||asset.bytes>180000000)fail('artifact-size');
@@ -17,7 +17,7 @@ async function collectPinned(reader,asset){
    const {done,value}=await reader.read();if(done)break;
    if(!(value instanceof Uint8Array)||value.byteLength>asset.bytes-size)fail('artifact-size');
    bytes.set(value,size);size+=value.byteLength;
-   postMessage({type:'download',file,loaded:size,total:asset.bytes});
+   if(progress)postMessage({type:'download',file,loaded:size,total:asset.bytes});
   }
  }finally{await reader.cancel().catch(()=>{})}
  if(size!==asset.bytes)fail('artifact-size');
@@ -26,7 +26,14 @@ async function collectPinned(reader,asset){
 async function checked(asset,{persist=true}={}){
  const cache=persist?await caches.open(CACHE):null;
  const saved=await cache?.match(asset.url);
- if(saved){const bytes=await saved.arrayBuffer();if(bytes.byteLength===asset.bytes&&await hex(bytes)===asset.sha256)return bytes;await cache.delete(asset.url)}
+ if(saved){
+  try{
+   if(!saved.body)fail('artifact-unavailable');
+   const bytes=await collectPinned(saved.body.getReader(),asset,{progress:false});
+   if(await hex(bytes)===asset.sha256)return bytes.buffer;
+  }catch{/* Corrupt or unreadable cache entries must never be reused. */}
+  await cache.delete(asset.url);
+ }
  if(phase!=='loading')fail('network-disabled');
  const response=await nativeFetch(asset.url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(180000)});
  if(!response.ok||!response.body)fail('artifact-unavailable');
