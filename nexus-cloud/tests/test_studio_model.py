@@ -1082,7 +1082,48 @@ def test_public_free_response_receipt(monkeypatch, receipt, expected):
         else:
             assert response.json()["text"] == "Synthetic private text"
         assert len(calls) == 1
-        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        budget = client.app.state.public_free_budget
+        assert budget.snapshot()[0] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        status = client.get("/studio-api/public/status").json()
+        if expected == 200:
+            assert status["configured"] is True
+            assert status["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+            assert not budget.receipt_fault()
+        else:
+            assert status["configured"] is False
+            assert status["remaining_process_attempts"] == 0
+            assert status["retry_after_seconds"] is None
+            assert budget.receipt_fault()
+            assert client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN}).status_code == 503
+            assert len(calls) == 1
+            assert budget.snapshot()[0] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+
+
+def test_public_receipt_fault_does_not_reset_with_window_or_block_private_route(monkeypatch):
+    enable_public_free(monkeypatch)
+    now = [100.0]
+    monkeypatch.setattr(model, "monotonic", lambda: now[0])
+    calls = []
+
+    def provider(request):
+        calls.append(str(request.url))
+        if str(request.url) == model.OPENROUTER_CHAT_COMPLETIONS:
+            return httpx.Response(200, json={"model": "example/test-model:free",
+                "usage": {"cost": 1}, "choices": [{"message": {"content": "Unverified draft"}, "finish_reason": "stop"}]})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Private draft"}, "finish_reason": "stop"}]})
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 502
+        now[0] += model.PUBLIC_FREE_WINDOW_SECONDS + 1
+        assert client.app.state.public_free_budget.receipt_fault()
+        assert not client.app.state.public_free_budget.reserve()
+        assert client.get("/studio-api/public/status").json()["configured"] is False
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+        assert client.post("/studio-api/respond", json=BODY, headers=AUTH).status_code == 200
+        assert calls == [model.OPENROUTER_CHAT_COMPLETIONS, "https://provider.example/v1/chat/completions"]
 
 
 
@@ -1258,3 +1299,84 @@ def test_public_free_independent_from_private_resource_envelope(monkeypatch):
                                headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
         assert response.status_code == 200
     assert len(calls) == 1
+
+
+def test_public_durable_allowance_reopens_without_reset(tmp_path, monkeypatch):
+    enable_public_free(monkeypatch)
+    directory = tmp_path / "public"
+    directory.mkdir(mode=0o700)
+    counter = directory / "public-free-attempts.counter"
+    counter.write_text("0\n")
+    counter.chmod(0o600)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_BUDGET_DIR", str(directory))
+    calls = []
+
+    def provider(request):
+        calls.append(str(request.url))
+        return httpx.Response(200, json={"model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": "Draft"}, "finish_reason": "stop"}]})
+
+    origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 200
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == 7
+        for _ in range(7):
+            assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 200
+        assert client.get("/studio-api/public/status").json()["configured"] is False
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+    with configured(monkeypatch, provider) as client:
+        assert client.get("/studio-api/public/status").json()["configured"] is False
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+    assert len(calls) == 8 and counter.read_text() == "8\n"
+
+
+def test_public_durable_fault_survives_reopen_and_missing_file_fails_closed(tmp_path, monkeypatch):
+    enable_public_free(monkeypatch)
+    directory = tmp_path / "public"
+    directory.mkdir(mode=0o700)
+    counter = directory / "public-free-attempts.counter"
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_BUDGET_DIR", str(directory))
+    origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+    with configured(monkeypatch, lambda _: pytest.fail("missing counter allowed inference")) as client:
+        assert client.get("/studio-api/public/status").json()["configured"] is False
+        assert client.post("/studio-api/public/respond", json=BODY, headers=origin).status_code == 503
+    counter.write_text("0\n")
+    counter.chmod(0o600)
+    with configured(monkeypatch, lambda _: httpx.Response(200, json={"model": "example/test-model:free",
+            "usage": {"cost": 1}, "choices": [{"message": {"content": "Draft"}, "finish_reason": "stop"}]})) as client:
+        body = public_body(client)
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 502
+        assert client.app.state.public_free_budget.receipt_fault()
+    with configured(monkeypatch, lambda _: pytest.fail("persistent fault allowed inference")) as client:
+        assert client.app.state.public_free_budget.receipt_fault()
+        assert client.get("/studio-api/public/status").json()["configured"] is False
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+    counter.unlink()
+    with configured(monkeypatch, lambda _: pytest.fail("lost counter allowed inference")) as client:
+        assert client.get("/studio-api/public/status").json()["configured"] is False
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+    assert not counter.exists()
+
+
+def test_public_durable_counter_isolated_from_private_counter(tmp_path):
+    from durable_model_budget import DurablePublicFreeBudget, DurableModelRequestBudget
+    directory = tmp_path / "both"
+    directory.mkdir(mode=0o700)
+    counter = directory / "public-free-attempts.counter"
+    counter.write_text("0\n")
+    counter.chmod(0o600)
+    public = DurablePublicFreeBudget(str(directory), 8)
+    private = DurableModelRequestBudget(str(directory), 32)
+    try:
+        assert public.reserve() and private.reserve()
+        public.suspend_for_receipt_fault()
+        assert public.admission_closed()
+        assert not public.reserve()
+        assert private.reserve()
+        assert private.snapshot()["attempted"] == 2
+    finally:
+        public.close()
+        private.close()

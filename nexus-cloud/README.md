@@ -649,3 +649,29 @@ the text or target invalidates the approval. File edits are bounded to 24 KiB
 and 1,800 LF lines. Hidden directories, binary files, symlinks and executable
 modes are excluded. Pull-request creation, OAuth and deployment triggers remain
 outside these endpoints.
+
+
+### Optional durable public free-chat allowance
+
+Set `NEXUS_PUBLIC_FREE_BUDGET_DIR` only to an existing absolute, owner-private
+Linux directory on genuinely persistent storage. The operator must explicitly
+provision the separate regular, owner-private `public-free-attempts.counter`
+with initial ASCII content `0` followed by a newline (mode 0600). Missing,
+unsafe or corrupt state disables the public route; there is no RAM fallback
+when this variable is configured.
+
+This is an eight-attempt **nonrenewing** local allowance shared by workers
+using that directory, not the default process-local rolling daily quota.
+Each admission commits the counter before inference. Exhaustion disables
+public chat without promising a reset time. An invalid provider price/model
+receipt latches the counter at 4096; reopening the same intact directory
+preserves the suspension. A failed latch write only guarantees local
+in-process suspension. No automatic replenishment or reset exists.
+
+This does not provision persistent storage, guarantee provider billing,
+verify BYOK settings, prevent the first unexpected charge, revoke already
+admitted requests, or coordinate independent hosts. An operator replacing
+the directory or manually resetting state invalidates its continuity.
+The public route remains explicitly disabled unless independently approved.
+Without the environment variable, the original process-local quota remains;
+it is not durable across service restarts.

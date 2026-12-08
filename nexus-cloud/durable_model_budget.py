@@ -49,6 +49,8 @@ class DurableModelRequestBudget:
     """
 
     scope = "one_private_host_directory_until_explicit_reset"
+    counter_name = COUNTER_NAME
+    require_existing_counter = False
 
     def __init__(self, directory: str, limit: int):
         if (not isinstance(directory, str) or not directory
@@ -87,9 +89,11 @@ class DurableModelRequestBudget:
     def _read_locked(self) -> int:
         try:
             # A corrupt FIFO must not block before the regular-file check.
-            fd = os.open(COUNTER_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
+            fd = os.open(self.counter_name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
                          | os.O_NONBLOCK, dir_fd=self._fd)
         except FileNotFoundError:
+            if self.require_existing_counter:
+                raise
             return 0
         try:
             info = os.fstat(fd)
@@ -126,7 +130,7 @@ class DurableModelRequestBudget:
         else:
             os.close(fd)
         try:
-            os.replace(name, COUNTER_NAME,
+            os.replace(name, self.counter_name,
                        src_dir_fd=self._fd, dst_dir_fd=self._fd)
             os.fsync(self._fd)  # Commit directory rename across a power loss.
         finally:
@@ -172,3 +176,78 @@ class DurableModelRequestBudget:
             if self._fd >= 0:
                 os.close(self._fd)
                 self._fd = -1
+
+
+class DurablePublicFreeBudget(DurableModelRequestBudget):
+    """Separate, explicitly provisioned lifetime allowance, not a daily quota.
+
+    A private owner-created public-free-attempts.counter containing 0 followed
+    by a newline is required before use. Missing or corrupt state fails closed.
+    MAX_COUNTER is a persistent receipt-fault latch. No automatic replenishment.
+    One trusted host directory only, never a provider-side financial guarantee.
+    """
+
+    counter_name = "public-free-attempts.counter"
+    require_existing_counter = True
+
+    def __init__(self, directory: str, limit: int):
+        super().__init__(directory, limit)
+        self._local_fault = False
+
+    def suspend_for_receipt_fault(self) -> None:
+        # Even if the durable write fails, this worker remains suspended.
+        with self._lock:
+            self._local_fault = True
+            try:
+                fcntl.flock(self._fd, fcntl.LOCK_EX)
+                try:
+                    self._check_directory()
+                    self._read_locked()
+                    self._commit_locked(MAX_COUNTER)
+                finally:
+                    fcntl.flock(self._fd, fcntl.LOCK_UN)
+            except (OSError, ValueError, TypeError):
+                pass
+
+    def receipt_fault(self) -> bool:
+        if self._local_fault:
+            return True
+        values = super().snapshot()
+        return values["attempted"] in (None, MAX_COUNTER)
+
+    def admission_closed(self) -> bool:
+        if self._local_fault:
+            return True
+        return super().snapshot()["remaining"] == 0
+
+    def reserve(self) -> bool:
+        return not self._local_fault and super().reserve()
+
+    def snapshot(self) -> tuple[int, int]:
+        if self._local_fault:
+            return 0, 0
+        # The public status advertises disabled on exhaustion rather than
+        # inventing a replenishment time for this non-renewing allowance.
+        return super().snapshot()["remaining"], 0
+
+
+class UnavailablePublicFreeBudget:
+    """Explicit durable configuration must never fall back to RAM."""
+
+    def reserve(self) -> bool:
+        return False
+
+    def snapshot(self) -> tuple[int, int]:
+        return 0, 0
+
+    def receipt_fault(self) -> bool:
+        return True
+
+    def admission_closed(self) -> bool:
+        return True
+
+    def suspend_for_receipt_fault(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
