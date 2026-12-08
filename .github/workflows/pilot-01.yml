@@ -115,7 +115,7 @@ jobs:
           set -euo pipefail
           python3 scripts/observe-pilot-01-public-ui.py \
             --origin https://nexus-stage-d-production.up.railway.app \
-            --deployed-commit 3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959 \
+            --deployed-commit cd59afed8613099fa1a39d50298d5d45a9288dc0 \
             > pilot-01-public-ui.json
       - name: Upload non-authoritative public observation
         if: ${{ always() && github.event_name != 'pull_request' }}
