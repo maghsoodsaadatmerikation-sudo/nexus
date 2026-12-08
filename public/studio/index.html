@@ -3043,7 +3043,7 @@ function stageMemoryNote(note,remove=false,replacement=null){
  const matches=p().memories.filter(m=>m===note.trim());
  if((remove||replacement!==null)&&matches.length!==1)return false;
  if(replacement!==null){
-  const tokens=value=>value.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\u064b-\\u065f\\u0670\\u200c\\u200d]/g,'').match(/[\\p{L}\\p{N}]+/gu)||[];
+  const tokens=value=>value.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').match(/[\p{L}\p{N}]+/gu)||[];
   const phrase=(whole,part)=>{const a=tokens(whole),b=tokens(part);return b.length>0&&a.some((_,i)=>b.every((word,j)=>a[i+j]===word))};
   if(p().memories.some(existing=>existing!==note.trim()&&phrase(existing,replacement.trim())))return false;
  }
