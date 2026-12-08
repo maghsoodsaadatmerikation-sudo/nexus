@@ -3531,18 +3531,13 @@ function installThread(next,transcriptTop){
 }
 $('auto-speak').onchange=()=>{if(!$('auto-speak').checked)window.NexusSpeechPlayback?.stop()};
 function selectedModelEngine(){return document.getElementById('model-engine')?.value==='device'?'device':'gateway'}
+function publicChatBlocked(regenerate){
+ directChatGrant=null;
+ answerNotice={reason:'publicChatUnavailable',regenerate,canOmitHistory:false};
+ clearModelReview();controls();status('publicChatUnavailable');
+}
 function preparePublicChat(regenerate){
- if(!publicChatInfo.remaining_process_attempts){
-  if(!publicChatChecking){
-   const rev=revision;
-   status('publicChatChecking');
-   void checkPublicChat().then(()=>{
-    if(rev===revision&&usePublicChat())
-     status(publicChatInfo.remaining_process_attempts?'publicChatRecovered':'publicChatUnavailable');
-   });
-  }
-  return;
- }
+ if(!publicChatInfo.remaining_process_attempts)return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
     ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))
   return status('publicChatTextOnly');
@@ -3784,7 +3779,7 @@ $('send-model').onclick=async()=>{
  const publicReply=request.destination==='public';
  if(publicReply){
   if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
-     !publicChatInfo.remaining_process_attempts){clearModelReview();controls();return status('publicChatUnavailable')}
+     !publicChatInfo.remaining_process_attempts)return publicChatBlocked(request.regenerate);
   if(directEligible())directChatGrant=request.directKey;
   else if(!privacyPanel.hidden)directChatGrant=null;
  }
