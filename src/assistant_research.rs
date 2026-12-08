@@ -96,18 +96,25 @@ fn valid_text(text: &str, max: usize) -> bool {
         !text.chars().any(|c| c.is_control() && !matches!(c,'\n'|'\r'|'\t'))
 }
 
-pub fn ground(sources: &[Source<'_>], raw: &str) -> Result<ResearchReport, ResearchError> {
-    if sources.len()>MAX_SOURCES || raw.len()>MAX_PROPOSAL_BYTES { return Err(ResearchError::Limit); }
+fn validate_sources(sources: &[Source<'_>]) -> Result<(), ResearchError> {
+    if sources.len()>MAX_SOURCES { return Err(ResearchError::Limit); }
     let mut total=0usize;
-    let mut index=BTreeMap::new();
+    let mut seen=BTreeSet::new();
     for s in sources {
         if !valid_id(s.id) || !valid_text(s.label,512) || !valid_text(s.excerpt,MAX_SOURCE_BYTES) {
             return Err(ResearchError::InvalidSource);
         }
         total+=s.excerpt.len();
         if total>MAX_TOTAL_BYTES { return Err(ResearchError::Limit); }
-        if index.insert(s.id,s).is_some() { return Err(ResearchError::DuplicateSource); }
+        if !seen.insert(s.id) { return Err(ResearchError::DuplicateSource); }
     }
+    Ok(())
+}
+
+pub fn ground(sources: &[Source<'_>], raw: &str) -> Result<ResearchReport, ResearchError> {
+    if raw.len()>MAX_PROPOSAL_BYTES { return Err(ResearchError::Limit); }
+    validate_sources(sources)?;
+    let index: BTreeMap<_,_> = sources.iter().map(|s|(s.id,s)).collect();
     let p:Proposal=serde_json::from_str(raw).map_err(|_|ResearchError::InvalidProposal)?;
     if p.claims.is_empty() || p.claims.len()>MAX_CLAIMS { return Err(ResearchError::Limit); }
     let mut used=BTreeSet::new();
@@ -146,6 +153,51 @@ pub fn ground(sources: &[Source<'_>], raw: &str) -> Result<ResearchReport, Resea
         verification:"quote_match_only; entailment_and_source_quality_unverified"})
 }
 
+/// A deterministic comparison of two host-selected source sets, not a
+/// credibility check. The previous proposal is validated against the old set.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct EvidenceDelta {
+    pub added_source_ids: Vec<String>,
+    pub removed_source_ids: Vec<String>,
+    pub changed_source_ids: Vec<String>,
+    /// Zero-based indices of old claims with removed or changed citations.
+    pub directly_affected_claims: Vec<usize>,
+    /// Any corpus change requires reconsideration, even for uncited claims:
+    /// newly added evidence may contradict an earlier answer.
+    pub needs_resynthesis: bool,
+    pub verification: &'static str,
+}
+
+/// Compare full excerpt and label, not just the previously quoted substring.
+/// Do not rewrite claims, infer new relations, or carry old evidence status
+/// forward. Both snapshots must come from the trusted host within one scope.
+pub fn evidence_delta(previous: &[Source<'_>], current: &[Source<'_>], previous_proposal: &str)
+    -> Result<EvidenceDelta, ResearchError>
+{
+    let old_report = ground(previous, previous_proposal)?;
+    validate_sources(current)?;
+    let old: BTreeMap<_,_> = previous.iter().map(|s| (s.id,s)).collect();
+    let new: BTreeMap<_,_> = current.iter().map(|s| (s.id,s)).collect();
+    let added_source_ids: Vec<String> = new.keys().filter(|id| !old.contains_key(**id))
+        .map(|id| (*id).to_string()).collect();
+    let removed_source_ids: Vec<String> = old.keys().filter(|id| !new.contains_key(**id))
+        .map(|id| (*id).to_string()).collect();
+    let changed_source_ids: Vec<String> = old.iter().filter_map(|(&id,s)| {
+        new.get(id).filter(|n| n.label != s.label || n.excerpt != s.excerpt)
+            .map(|_| id.to_owned())
+    }).collect();
+    let affected: BTreeSet<&str> = removed_source_ids.iter().chain(changed_source_ids.iter())
+        .map(String::as_str).collect();
+    let directly_affected_claims = old_report.claims.iter().enumerate()
+        .filter(|(_,claim)| claim.citations.iter().any(|c| affected.contains(c.source_id.as_str())))
+        .map(|(i,_)| i).collect();
+    let needs_resynthesis = !added_source_ids.is_empty() || !removed_source_ids.is_empty() ||
+        !changed_source_ids.is_empty();
+    Ok(EvidenceDelta { added_source_ids, removed_source_ids, changed_source_ids,
+        directly_affected_claims, needs_resynthesis,
+        verification: "source_snapshot_comparison_only; semantic_entailment_unverified" })
+}
+
 /// Export directly from the validated proposal, not a deserialized report that
 /// could claim verification. All rendered text is escaped by the document engine.
 pub fn export(title:&str,sources:&[Source<'_>],raw:&str)->Result<Artifact,ResearchError>{
@@ -171,6 +223,49 @@ mod tests {
          Source{id:"s2",label:"Source B",excerpt:"Other data"}]
     }
     const RAW:&str=r#"{"claims":[{"text":"Limited evidence","citations":[{"source_id":"s1","quote":"داده‌های پژوهش"}]},{"text":"Uncited inference","citations":[]}]}"#;
+    #[test]
+    fn delta_flags_changed_context_even_when_quote_survives() {
+        let old=sources();
+        let new=[Source{id:"s1",label:"Source A",excerpt:"مقدمه: داده‌های پژوهش محدودند. Correction follows."},
+            Source{id:"s3",label:"New evidence",excerpt:"Different result"}];
+        let d=evidence_delta(&old,&new,RAW).unwrap();
+        assert_eq!(d.changed_source_ids,vec!["s1"]);
+        assert_eq!(d.removed_source_ids,vec!["s2"]);
+        assert_eq!(d.added_source_ids,vec!["s3"]);
+        assert_eq!(d.directly_affected_claims,vec![0]);
+        assert!(d.needs_resynthesis);
+        assert!(d.verification.contains("unverified"));
+    }
+
+    #[test]
+    fn delta_ignores_order_but_requires_review_for_new_uncited_evidence() {
+        let old=sources();
+        let reordered=[Source{id:"s2",label:"Source B",excerpt:"Other data"},
+            Source{id:"s1",label:"Source A",excerpt:"مقدمه: داده‌های پژوهش محدودند."}];
+        let d=evidence_delta(&old,&reordered,RAW).unwrap();
+        assert!(!d.needs_resynthesis);
+        assert!(d.directly_affected_claims.is_empty());
+        let added=[Source{id:"s1",label:"Source A",excerpt:"مقدمه: داده‌های پژوهش محدودند."},
+            Source{id:"s2",label:"Source B",excerpt:"Other data"},
+            Source{id:"s3",label:"New",excerpt:"New data"}];
+        let d=evidence_delta(&old,&added,RAW).unwrap();
+        assert!(d.needs_resynthesis);
+        assert!(d.directly_affected_claims.is_empty());
+    }
+
+    #[test]
+    fn delta_rejects_bad_snapshots_and_old_proposals() {
+        let old=sources();
+        let duplicate=[Source{id:"x",label:"A",excerpt:"one"},
+            Source{id:"x",label:"B",excerpt:"two"}];
+        assert_eq!(evidence_delta(&old,&duplicate,RAW),Err(ResearchError::DuplicateSource));
+        assert_eq!(evidence_delta(&old,&old,&RAW.replace("s1","fake")),Err(ResearchError::UnknownSource));
+        let d=evidence_delta(&old,&[],RAW).unwrap();
+        assert_eq!(d.removed_source_ids,vec!["s1","s2"]);
+        assert_eq!(d.directly_affected_claims,vec![0]);
+        assert!(d.needs_resynthesis);
+    }
+
     #[test]
     fn exact_unicode_quote_and_explicit_uncited_claim(){
         let s=sources();
