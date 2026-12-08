@@ -127,6 +127,117 @@ pub fn compare(workspace: &DecisionWorkspace, raw: &str) -> Result<Comparison, R
     })
 }
 
+const MAX_PERSPECTIVES: usize = 6;
+
+/// The host labels separate analyses of the same workspace. Different IDs
+/// do not prove independent models, independent evidence, or expertise.
+pub struct Perspective<'a> {
+    pub id: &'a str,
+    pub proposal: &'a str,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct RelationAssessment {
+    pub alternative_id: String,
+    pub claim_id: String,
+    pub origin: ClaimOrigin,
+    pub uncertainty: Uncertainty,
+    pub supporting_perspectives: Vec<String>,
+    pub challenging_perspectives: Vec<String>,
+    pub inconclusive_perspectives: Vec<String>,
+    pub omitted_perspectives: Vec<String>,
+    pub directional_disagreement: bool,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct ConsultationReport {
+    pub perspective_ids: Vec<String>,
+    pub relations: Vec<RelationAssessment>,
+    /// Alternative/claim pairs not considered in any proposal.
+    pub unexamined_pairs: usize,
+    /// Identical validated relation sets, independent of JSON/link ordering.
+    /// This is a redundancy signal, not proof of dependent analysis.
+    pub repeated_perspective_pairs: Vec<(String, String)>,
+    pub alternatives_without_proposed_challenge: Vec<String>,
+    pub verification: &'static str,
+}
+
+/// Compare already-produced proposals; no model calls, votes, probability
+/// estimates, authority grants or decisions. Missing links are not dissent.
+/// Empty submissions are valid but cannot establish agreement or truth.
+pub fn consult(workspace: &DecisionWorkspace, perspectives: &[Perspective<'_>])
+    -> Result<ConsultationReport, ReasoningError>
+{
+    if !(2..=MAX_PERSPECTIVES).contains(&perspectives.len()) {
+        return Err(ReasoningError::Limit);
+    }
+    let mut ids = BTreeSet::new();
+    let mut maps = Vec::new();
+    for p in perspectives {
+        if !valid_id(p.id) { return Err(ReasoningError::InvalidId); }
+        if !ids.insert(p.id) { return Err(ReasoningError::DuplicateId); }
+        let comparison = compare(workspace, p.proposal)?;
+        let mut map = BTreeMap::new();
+        for a in comparison.alternatives {
+            for link in a.proposed_links {
+                map.insert((a.alternative_id.clone(), link.claim_id), link.relation);
+            }
+        }
+        maps.push(map);
+    }
+    let mut repeated_perspective_pairs = Vec::new();
+    for i in 0..maps.len() {
+        for j in i+1..maps.len() {
+            if maps[i] == maps[j] {
+                repeated_perspective_pairs.push((perspectives[i].id.to_owned(),
+                    perspectives[j].id.to_owned()));
+            }
+        }
+    }
+    let mut relations = Vec::new();
+    let mut unexamined_pairs = 0;
+    let mut alternatives_without_proposed_challenge = Vec::new();
+    for alternative in &workspace.alternatives {
+        let mut any_challenge = false;
+        for claim in &workspace.claims {
+            let key = (alternative.id.clone(), claim.id.clone());
+            let mut supporting_perspectives = Vec::new();
+            let mut challenging_perspectives = Vec::new();
+            let mut inconclusive_perspectives = Vec::new();
+            let mut omitted_perspectives = Vec::new();
+            for (p, map) in perspectives.iter().zip(&maps) {
+                let list = match map.get(&key) {
+                    Some(Relation::Supports) => &mut supporting_perspectives,
+                    Some(Relation::Challenges) => &mut challenging_perspectives,
+                    Some(Relation::Inconclusive) => &mut inconclusive_perspectives,
+                    None => &mut omitted_perspectives,
+                };
+                list.push(p.id.to_owned());
+            }
+            if omitted_perspectives.len() == perspectives.len() {
+                unexamined_pairs += 1;
+                continue;
+            }
+            any_challenge |= !challenging_perspectives.is_empty();
+            let directional_disagreement = !supporting_perspectives.is_empty()
+                && !challenging_perspectives.is_empty();
+            relations.push(RelationAssessment {
+                alternative_id: alternative.id.clone(), claim_id: claim.id.clone(),
+                origin: claim.origin.clone(), uncertainty: claim.uncertainty.clone(),
+                supporting_perspectives, challenging_perspectives,
+                inconclusive_perspectives, omitted_perspectives, directional_disagreement,
+            });
+        }
+        if !any_challenge { alternatives_without_proposed_challenge.push(alternative.id.clone()); }
+    }
+    Ok(ConsultationReport {
+        perspective_ids: perspectives.iter().map(|p| p.id.to_owned()).collect(),
+        relations, unexamined_pairs, repeated_perspective_pairs,
+        alternatives_without_proposed_challenge,
+        verification: "proposal_comparison_only; independence_and_truth_unverified",
+    })
+}
+
 /// User-supplied scores use a common 0–10 benefit scale (higher is better).
 /// Weights are relative integer priorities; no missing value is imputed.
 #[derive(Debug, Deserialize)]
@@ -287,6 +398,52 @@ mod tests {
         w
     }
     const RAW:&str=r#"{"links":[{"alternative_id":"a","claim_id":"c1","relation":"supports"},{"alternative_id":"a","claim_id":"c2","relation":"challenges"}]}"#;
+    #[test]
+    fn consultation_preserves_dissent_omissions_and_provenance() {
+        let w=workspace();
+        let other=r#"{"links":[{"alternative_id":"a","claim_id":"c1","relation":"challenges"},{"alternative_id":"a","claim_id":"c2","relation":"inconclusive"}]}"#;
+        let r=consult(&w,&[Perspective{id:"first",proposal:RAW},
+            Perspective{id:"second",proposal:other},Perspective{id:"third",proposal:r#"{"links":[]}"#}]).unwrap();
+        assert_eq!(r.relations.len(),2);
+        let x=&r.relations[0];
+        assert!(x.directional_disagreement);
+        assert_eq!(x.supporting_perspectives,vec!["first"]);
+        assert_eq!(x.challenging_perspectives,vec!["second"]);
+        assert_eq!(x.omitted_perspectives,vec!["third"]);
+        assert_eq!(x.uncertainty,Uncertainty::High);
+        assert!(matches!(&x.origin,ClaimOrigin::ExternalEvidence{..}));
+        assert_eq!(r.relations[1].inconclusive_perspectives,vec!["second"]);
+        assert_eq!(r.unexamined_pairs,4);
+        assert_eq!(r.alternatives_without_proposed_challenge,vec!["b"]);
+        assert!(r.verification.contains("unverified"));
+        assert!(!w.has_human_judgment());
+    }
+
+    #[test]
+    fn consultation_detects_redundant_relation_sets_not_independent_votes() {
+        let w=workspace();
+        let reordered=r#"{"links":[{"alternative_id":"a","claim_id":"c2","relation":"challenges"},{"alternative_id":"a","claim_id":"c1","relation":"supports"}]}"#;
+        let r=consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"b",proposal:reordered}]).unwrap();
+        assert_eq!(r.repeated_perspective_pairs,vec![(String::from("a"),String::from("b"))]);
+        assert!(!r.relations[0].directional_disagreement);
+        assert!(r.verification.contains("unverified"));
+        let empty=r#"{"links":[]}"#;
+        let r=consult(&w,&[Perspective{id:"a",proposal:empty},Perspective{id:"b",proposal:empty}]).unwrap();
+        assert_eq!(r.unexamined_pairs,6);
+        assert!(r.relations.is_empty());
+        assert_eq!(r.alternatives_without_proposed_challenge,vec!["a","b"]);
+    }
+
+    #[test]
+    fn consultation_rejects_invalid_or_unbounded_proposals() {
+        let w=workspace();
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW}]),Err(ReasoningError::Limit));
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"a",proposal:RAW}]),Err(ReasoningError::DuplicateId));
+        let bad=RAW.replace("c1","fake");
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"b",proposal:&bad}]),Err(ReasoningError::UnknownClaim));
+        assert_eq!(consult(&w,&[Perspective{id:"a",proposal:RAW},Perspective{id:"b",proposal:r#"{"links":[],"decision":"a"}"#}]),Err(ReasoningError::InvalidProposal));
+    }
+
     #[test]
     fn conditional_scenarios_distinguish_expected_and_robust_choices(){
         let states=vec!["Growth".into(),"Recession".into()];
