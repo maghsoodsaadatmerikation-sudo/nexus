@@ -242,6 +242,10 @@ function show(result){
   if(result.consultation_state==='compared'&&result.consultation){
    const report=result.consultation, options=new Map(result.report.alternatives.map(a=>[a.alternative_id,a.label]));
    lines.push(fa?'دو تحلیل پیشنهادی از یک مدل؛ استقلال و صحت تأیید نشده است.':'Two proposed analyses from one model; independence and accuracy unverified.');
+   const depth=result.consultation_processing;
+   if(depth?.required==='deep')lines.push(fa?'اختلاف استدلال‌ها نیازمند بررسی عمیق‌تر است.':'Disagreement requires deeper review.');
+   else if(depth?.required==='checked')lines.push(fa?'این مقایسه نیازمند بررسی تکمیلی است.':'This comparison requires additional checking.');
+   if(depth?.minimum_fits===false)lines.push(fa?'عمق لازم بررسی در این مسیر فراهم نیست؛ نتیجه موقت است.':'Required review depth is unavailable on this path; the result is provisional.');
    const lens=id=>id==='primary'?(fa?'تحلیل اول':'First analysis'):(fa?'تحلیل دوم':'Second analysis');
    for(const rel of report.relations||[]){
     lines.push((options.get(rel.alternative_id)||rel.alternative_id)+' — '+(claims.get(rel.claim_id)||rel.claim_id));

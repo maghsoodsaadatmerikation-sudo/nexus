@@ -318,3 +318,23 @@ input is not semantic equivalence, independent confirmation or a quality claim.
 The acceptance test checks one versus two calls, no-change diagnostics, unchanged
 verification flags and oversized escaped inputs rejected before inference.
 CI and live model latency measurements remain required.
+
+
+## Phase 19 — Nur: proportional reasoning depth across consultation
+
+Inspired by layered illumination (24:35) and proportion (55:7-9) as design
+analogies. The existing local consultation bridge now derives task signals
+from the validated Rust consultation report and uses the same depth planner
+as research. A proposed directional disagreement requires Deep; omitted
+or inconclusive relations add material uncertainty, and unknown stakes
+preserve the Checked floor. No absence of disagreement establishes truth.
+Research intent is used only for the existing evidence-comparison depth
+floor, not to route execution or authorize retrieval. The available
+semantic-review stage budget remains one; generating two alternative
+proposals does not establish that either has been semantically reviewed.
+The existing Persian/English chat discloses the required depth and unmet
+minimum. No extra inference calls, settings, dependencies, storage,
+authority or provider changes. The test exercises Deep versus Checked,
+omissions, unavailable secondary proposals and the unchanged ordinary
+comparison. This is advisory planning and transparent limitation reporting,
+not implementation of a full deep review engine or public deployment.

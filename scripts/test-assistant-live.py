@@ -977,8 +977,14 @@ class LiveAcceptance(unittest.TestCase):
             if mode=="invalid":
                 self.assertEqual(result["consultation_state"],"unavailable")
                 self.assertNotIn("consultation",result)
+                self.assertNotIn("consultation_processing",result)
             else:
                 report=result["consultation"]
+                plan=result["consultation_processing"]
+                self.assertEqual(plan["required"],"deep" if mode=="dissent" else "checked")
+                self.assertFalse(plan["minimum_fits"])
+                self.assertIn("material_uncertainty",plan["reasons"])
+                self.assertEqual("conflicting_evidence" in plan["reasons"],mode=="dissent")
                 self.assertEqual(result["consultation_state"],"compared")
                 self.assertEqual(report["relations"][0]["directional_disagreement"],mode=="dissent")
                 self.assertEqual(bool(report["repeated_perspective_pairs"]),mode=="repeat")
@@ -987,6 +993,7 @@ class LiveAcceptance(unittest.TestCase):
         result=live.comparison_reply("fixture",request,fixture)
         self.assertEqual(len(fixture.prompts),1)
         self.assertNotIn("consultation_state",result)
+        self.assertNotIn("consultation_processing",result)
 
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs

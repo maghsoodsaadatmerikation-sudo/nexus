@@ -908,9 +908,12 @@ def comparison_reply(model, request, adapter, *, consultation_enabled=False):
                 **request,"primary":raw,"secondary":secondary}))
             if (combined.get("kind")!="consultation_draft" or combined.get("decision_made") is not False
                     or combined.get("independent_verification") is not False
-                    or not isinstance(combined.get("report"),dict)):
+                    or not isinstance(combined.get("report"),dict)
+                    or not isinstance(combined.get("processing_plan"),dict)
+                    or combined.get("additional_review_performed") is not False):
                 raise ValueError("invalid consultation result")
             result["consultation"]=combined["report"]
+            result["consultation_processing"]=combined["processing_plan"]
             result["consultation_state"]="compared"
         except (ValueError,TypeError,KeyError,OSError,subprocess.TimeoutExpired,adapter.BridgeError):
             pass

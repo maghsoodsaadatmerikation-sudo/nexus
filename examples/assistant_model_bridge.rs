@@ -1,7 +1,8 @@
 //! Local CLI bridge to the assistant core. No model or network dependency here.
 use nexus_constitutional_core::assistant_execution::LocalInput;
 use nexus_constitutional_core::assistant_interface::{start, research_with_preflight, research_revision_preflight, AssistantResponse, AssistantSession, InterfaceError};
-use nexus_constitutional_core::assistant_adaptive::{Stakes, TaskSignals};
+use nexus_constitutional_core::assistant_adaptive::{plan_depth, Stakes, TaskSignals};
+use nexus_constitutional_core::assistant_router::Intent;
 use nexus_constitutional_core::assistant_execution::ToolError;
 use nexus_constitutional_core::assistant_workflow::StepState;
 use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
@@ -185,7 +186,20 @@ fn consultation_report(bytes: &[u8]) -> Result<(), &'static str> {
     let perspectives=[Perspective{id:"primary",proposal:&req.primary},
         Perspective{id:"secondary",proposal:&req.secondary}];
     let report=consult(&workspace,&perspectives).map_err(|_|"invalid consultation links")?;
+    // Two proposed perspectives are not two completed semantic review stages.
+    // Unknown stakes remain conservative; omitted links are uncertainty, not dissent.
+    let signals=TaskSignals {
+        stakes:Stakes::Unknown, multi_step:false,
+        conflicting_evidence:report.relations.iter().any(|r|r.directional_disagreement),
+        material_uncertainty:report.unexamined_pairs>0 ||
+            report.relations.iter().any(|r|!r.omitted_perspectives.is_empty() ||
+                !r.inconclusive_perspectives.is_empty()),
+    };
+    // Use the existing evidence-comparison depth floor, not the action router.
+    // The local path can produce drafts but has no completed semantic review.
+    let processing=plan_depth(Intent::Research,signals,None,1);
     println!("{}",serde_json::to_string(&json!({"kind":"consultation_draft","report":report,
+        "processing_plan":processing,"additional_review_performed":false,
         "decision_made":false,"independent_verification":false})).map_err(|_|"output error")?);
     Ok(())
 }
