@@ -425,7 +425,8 @@ try{
  assert(cached.names.length===1&&cached.names[0].startsWith('nexus-studio-shell-v1-')&&cached.entries.length===6+pdfModules.length+Number(sourceHtml.includes('./'+composerModule))&&cached.entries.includes(ORIGIN+astronomyModule)&&(!sourceHtml.includes('./'+composerModule)||cached.entries.includes(ORIGIN+composerModule))&&pdfModules.every(name=>cached.entries.includes(ORIGIN+name))&&cached.entries.includes(ORIGIN)&&cached.sha===sourceDigest&&!cached.private,'cache-not-public-code-only');checks.push('opt-in-cache-exact-public-code-only');
  await poll(()=>retryJs("Boolean(navigator.serviceWorker.controller)"),10000,'worker-control');
  await js("window.__beforeOfflineReload=true;true");
- stage='true-offline';await setOffline(true);await rpc('Page.reload',{ignoreCache:true});
+ // HTTP cache is disabled above. Use ordinary reload so the installed worker handles navigation.
+ stage='true-offline';await setOffline(true);await rpc('Page.reload');
  await poll(()=>retryJs("!window.__beforeOfflineReload&&navigator.onLine===false&&document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'offline-reload');
  assert(await js("NexusStudioUI.snapshot().projects.length===0"),'automatic-private-reopen');checks.push('true-offline-reload-still-locked');
  await js("document.getElementById('passphrase').value='synthetic secret phrase 123';document.getElementById('unlock').click();true");
@@ -447,7 +448,7 @@ try{
  // Reinstall, corrupt only the cached public bytes, then verify true-offline fail-closed.
  await js("document.getElementById('studio-offline').click();true");await poll(()=>retryJs("document.getElementById('studio-offline-state').textContent.includes('آماده است')"),25000,'reinstall');
  await js("(async()=>{const cache=await caches.open((await caches.keys())[0]);await cache.put(location.origin+'/',new Response('CORRUPTED PUBLIC SHELL',{headers:{'content-type':'text/html'}}));return true})()");
- lastDocumentStatus=null;await setOffline(true);await rpc('Page.reload',{ignoreCache:true});
+ lastDocumentStatus=null;await setOffline(true);await rpc('Page.reload');
  await poll(async()=>lastDocumentStatus===503,15000,'corrupted-cache-accepted');checks.push('corrupted-offline-shell-rejected');
  process.stdout.write(JSON.stringify({status:'PASS',checks,source_sha256:sourceDigest,origin:ORIGIN,actual_offline_navigation:true,real_android_hardware:false,real_model_tested:false,authority:'none'})+'\n');
 }catch(error){
