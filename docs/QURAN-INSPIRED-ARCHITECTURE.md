@@ -375,3 +375,54 @@ are introduced. Tests cover the common boundary, review flag spoofing,
 route separation, partial retrieval and advisory integration. Public Studio
 and deployment remain unchanged. The PR must pass current-head CI and
 release review before main integration.
+
+
+## Phase 24 — Tajalli: shared behavioral guidance in hosted Studio
+
+The hosted Studio text gateway is distinct from the local Rust assistant.
+Its existing server-controlled policy now explicitly carries the shared
+principles of evidence revision, non-suppression of contrary evidence,
+non-independence of proposed perspectives, and one useful next check.
+The current policy fingerprint mechanism remains in place. No new model
+calls, provider, tools, persistence, permission, UI mode or religious
+presentation is added. Existing transport-contract tests and new policy
+assertions cover the guidance being sent by the server, not actual model
+compliance. This is a behavioral bridge only: the Rust structural
+validation, revision and consultation algorithms are NOT wired into the
+hosted completion route by this change. Hosted deployment and live-model
+semantic acceptance remain separate gates. Changes are staged in a new PR
+from the merged phase 21 main revision.
+
+
+## Phase 25 — Burhan: host-owned verification limits
+
+Hosted Studio's authenticated buffered, authenticated streaming completion
+and public free buffered routes now attach explicit false independent-
+verification and semantic-review-performed fields to the existing
+server-owned configuration receipt. They describe the gateway's actual
+capabilities, not whether the model claims to have reflected on its answer.
+The fields are additive; existing client receipt checks remain unchanged.
+A stale reviewed policy fingerprint is rejected before inference; the new
+public-free test also checks that no attempt is consumed, the newly
+reviewed policy is transmitted once, and provider-level verification
+claims cannot populate the host receipt. Existing buffered and streaming
+tests assert the limits. No extra inference, permissions, new dependencies
+or storage. This is a transport provenance guard, not semantic analysis
+of arbitrary prose, and does not prevent misleading claims within model
+text. UI display and hosted deployment are not implemented here.
+
+
+## Phase 26 — Bayan: visible limits in the existing chat heading
+
+All Studio model drafts display a compact independent-verification
+disclaimer in the existing heading (Persian/English). The route receipt
+does not authenticate the content. Gateway replies with explicit
+verification fields must supply both as false; older replies omitting
+both remain compatible and never get a verification label. Contradictory
+or incomplete explicit claims fail closed before transcript commit.
+No archive schema change or model calls. The standalone and public
+HTML bundles are updated from the same exact source replacements and
+the public service-worker integrity digest/package identity is recalculated.
+The browser fixture checks rejected claims, route preservation, both
+languages and legacy compatibility. Full deterministic build verification
+and actual hosted deployment remain required.
