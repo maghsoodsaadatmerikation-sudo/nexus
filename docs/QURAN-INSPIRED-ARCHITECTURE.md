@@ -392,3 +392,21 @@ validation, revision and consultation algorithms are NOT wired into the
 hosted completion route by this change. Hosted deployment and live-model
 semantic acceptance remain separate gates. Changes are staged in a new PR
 from the merged phase 21 main revision.
+
+
+## Phase 25 — Burhan: host-owned verification limits
+
+Hosted Studio's authenticated buffered, authenticated streaming completion
+and public free buffered routes now attach explicit false independent-
+verification and semantic-review-performed fields to the existing
+server-owned configuration receipt. They describe the gateway's actual
+capabilities, not whether the model claims to have reflected on its answer.
+The fields are additive; existing client receipt checks remain unchanged.
+A stale reviewed policy fingerprint is rejected before inference; the new
+public-free test also checks that no attempt is consumed, the newly
+reviewed policy is transmitted once, and provider-level verification
+claims cannot populate the host receipt. Existing buffered and streaming
+tests assert the limits. No extra inference, permissions, new dependencies
+or storage. This is a transport provenance guard, not semantic analysis
+of arbitrary prose, and does not prevent misleading claims within model
+text. UI display and hosted deployment are not implemented here.

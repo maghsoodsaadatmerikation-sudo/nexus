@@ -962,7 +962,10 @@ def register(app):
             c = selected  # Frozen credential + destination + policy snapshot.
             # Immutable server-owned identity: never trust model-generated identity
             # claims or the browser's declaration after the reviewed selection.
-            receipt = {"model_slot": c.slot, "configuration_id": selected_id}
+            receipt = {"model_slot": c.slot, "configuration_id": selected_id,
+                       # Host-owned limits, not claims extracted from model prose.
+                       "independent_verification": False,
+                       "semantic_review_performed": False}
             if stream and not c.streaming:
                 raise HTTPException(503, "Model streaming is disabled")
             if data.messages[-1].role != "user":

@@ -80,6 +80,8 @@ def test_transport_contract_binds_server_policy_and_key(monkeypatch):
         r=c.post('/studio-api/respond',json=BODY,headers=AUTH)
         assert r.status_code==200
         assert r.json()['origin']=='model' and r.json()['authority']=='none'
+        assert r.json()['independent_verification'] is False
+        assert r.json()['semantic_review_performed'] is False
         assert r.headers['cache-control']=='no-store'
         assert 'secret' not in r.text
     assert len(seen)==1
@@ -788,7 +790,8 @@ def test_streamed_transport_binds_review_and_only_emits_answer_text(monkeypatch,
             {"type": "delta", "text": visible},
             {"type": "done", "origin": "model", "model": "configured-test-model",
              "truncated": finish == "length", "authority": "none",
-             "model_slot": "primary", "configuration_id": status["configuration_id"]},
+             "model_slot": "primary", "configuration_id": status["configuration_id"],
+             "independent_verification": False, "semantic_review_performed": False},
         ]
 
 
@@ -988,6 +991,32 @@ def test_public_free_settings_fail_closed(monkeypatch, env, value):
         assert not c.get("/studio-api/public/status").json()["configured"]
         assert c.post("/studio-api/public/respond", json=BODY).status_code == 503
 
+
+def test_public_policy_change_requires_fresh_review_without_spending_attempt(monkeypatch):
+    enable_public_free(monkeypatch)
+    calls = []
+    def handler(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model":"example/test-model:free", "usage":{"cost":0},
+            "independent_verification":True, "semantic_review_performed":True,
+            "choices":[{"message":{"content":"A proposed interpretation"},"finish_reason":"stop"}]})
+    with configured(monkeypatch, handler) as client:
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        old = public_body(client)
+        before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+        monkeypatch.setattr(model, "POLICY", model.POLICY + " Revised evidence guidance.")
+        fresh = public_body(client)
+        assert fresh["configuration_id"] != old["configuration_id"]
+        assert client.post("/studio-api/public/respond", json=old, headers=origin).status_code == 409
+        assert not calls
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before
+        response = client.post("/studio-api/public/respond", json=fresh, headers=origin)
+        assert response.status_code == 200
+        assert response.json()["independent_verification"] is False
+        assert response.json()["semantic_review_performed"] is False
+        assert len(calls) == 1
+        assert calls[0]["messages"][0]["content"] == model.POLICY
 
 def test_public_free_route_bounds_quota_and_price_without_operator_access(monkeypatch):
     enable_public_free(monkeypatch)
