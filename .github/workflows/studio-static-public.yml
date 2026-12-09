@@ -1,4 +1,4 @@
-name: NEXUS Public Studio Witness
+name: NEXUS Studio Witness (check live acceptance job)
 
 on:
   pull_request:
@@ -130,3 +130,31 @@ jobs:
             studio-public-acceptance.json
           if-no-files-found: warn
           retention-days: 30
+
+  witness-verdict:
+    name: Distinguish source checks from live public acceptance
+    needs: [public-witness-unit, public-browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Record explicit acceptance verdict
+        shell: bash
+        env:
+          SOURCE_RESULT: ${{ needs.public-witness-unit.result }}
+          LIVE_RESULT: ${{ needs.public-browser.result }}
+        run: |
+          set -euo pipefail
+          if [[ "$SOURCE_RESULT" != success ]]; then
+            verdict=SOURCE_CHECK_NOT_PASSED
+          elif [[ "$LIVE_RESULT" == success ]]; then
+            verdict=PUBLIC_CHROMIUM_ACCEPTED
+          elif [[ "$LIVE_RESULT" == skipped ]]; then
+            verdict=SOURCE_ONLY_PUBLIC_NOT_TESTED
+          else
+            verdict=PUBLIC_ACCEPTANCE_NOT_PASSED
+          fi
+          printf '## Studio witness verdict: %s\n\nSource checks: %s\n\nLive acceptance: %s\n\nSource SHA: %s\n' "$verdict" "$SOURCE_RESULT" "$LIVE_RESULT" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$verdict"
+          [[ "$verdict" != SOURCE_CHECK_NOT_PASSED && "$verdict" != PUBLIC_ACCEPTANCE_NOT_PASSED ]]
