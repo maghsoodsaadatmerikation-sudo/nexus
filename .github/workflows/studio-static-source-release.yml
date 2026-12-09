@@ -90,7 +90,11 @@ jobs:
             --zip "$RUNNER_TEMP/nexus-studio-static-site.zip" \
             --manifest "$RUNNER_TEMP/nexus-studio-release-manifest.json" \
             --source-commit "$GITHUB_SHA"
-          sha256sum "$RUNNER_TEMP/nexus-studio-static-site.zip" > "$RUNNER_TEMP/nexus-studio-static-site.zip.sha256"
+          (
+            cd "$RUNNER_TEMP"
+            sha256sum nexus-studio-static-site.zip > nexus-studio-static-site.zip.sha256
+            sha256sum --check nexus-studio-static-site.zip.sha256
+          )
       - name: Exercise candidate app on disposable real Chromium with private synthetic state only
         shell: bash
         run: |

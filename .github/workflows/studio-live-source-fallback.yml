@@ -67,8 +67,11 @@ jobs:
           python3 scripts/studio-live-source-fallback.py --verify \
             --zip "$RUNNER_TEMP/nexus-studio-previous-live-source.zip" \
             --report "$RUNNER_TEMP/nexus-studio-previous-live-witness.json"
-          sha256sum "$RUNNER_TEMP/nexus-studio-previous-live-source.zip" \
-            > "$RUNNER_TEMP/nexus-studio-previous-live-source.zip.sha256"
+          (
+            cd "$RUNNER_TEMP"
+            sha256sum nexus-studio-previous-live-source.zip > nexus-studio-previous-live-source.zip.sha256
+            sha256sum --check nexus-studio-previous-live-source.zip.sha256
+          )
           python3 - <<'PY'
           import json,os
           from pathlib import Path
