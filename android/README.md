@@ -1,4 +1,4 @@
-# Publish NEXUS Studio
+# Publish MERIKATION AI
 
 Created by **Maryam Najafi** · [maryamnajafi4991@gmail.com](mailto:maryamnajafi4991@gmail.com)
 
@@ -6,7 +6,7 @@ The Android app launches the existing public Studio in a Trusted Web Activity. I
 
 | Surface | Public access | Build or distribution |
 | --- | --- | --- |
-| Web | [NEXUS Studio](https://nexus-studio-merikation.onrender.com/) | Render publishes `public/studio` after `python3 scripts/build-studio-static.py --check`. |
+| Web | [MERIKATION AI](https://nexus-studio-merikation.onrender.com/) | Render publishes `public/studio` after `python3 scripts/build-studio-static.py --check`. |
 | Android and iPhone home screen | Open the same HTTPS site and choose Install app or Add to Home Screen. | Studio can cache its code through Prepare offline use. Keep projects in a separate encrypted archive. |
 | Android store | Package `com.merikation.nexus.studio`, target API 36 | Build, sign and submit the release AAB. The test APK has its own package suffix. |
 
