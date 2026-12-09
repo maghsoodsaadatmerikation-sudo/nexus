@@ -30,6 +30,17 @@ const partialContext=S.context(coverage,needleThread,{sources:true});
 ok(()=>assert.equal(partialContext.retrieval_truncated,true));
 ok(()=>assert(partialContext.messages[0].content.includes('Search was partial:')));
 ok(()=>assert.equal(partialContext.citations[0].source_id,'late-source'));
+const beyondLimit=S.project('Match after scan limit');
+beyondLimit.sources=[{id:'large',name:'large.txt',text:'other\n'.repeat(12000)+'needle'}];
+const limitedMiss=S.context(beyondLimit,needleThread,{sources:true});
+ok(()=>assert.equal(limitedMiss.retrieval_truncated,true));
+ok(()=>assert.deepEqual(limitedMiss.citations,[]));
+ok(()=>assert(limitedMiss.messages[0].content.includes('Search was partial:')));
+ok(()=>assert.equal(S.context(beyondLimit,needleThread,{sources:false}).retrieval_truncated,false));
+beyondLimit.sources[0].text='other\n'.repeat(12000);
+const completeMiss=S.context(beyondLimit,needleThread,{sources:true});
+ok(()=>assert.equal(completeMiss.retrieval_truncated,false));
+ok(()=>assert(!completeMiss.messages[0].content.includes('Search was partial:')));
 const diverse=S.project('Diverse results');
 diverse.sources=[
  {id:'one',name:'one.txt',text:'ocean moon\n'.repeat(100)},
