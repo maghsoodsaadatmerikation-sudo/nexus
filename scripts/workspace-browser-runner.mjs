@@ -8,6 +8,8 @@ const [browser, page, profile, dimensions, witnessDeadline, startupDeadline] = p
 // The default remains fail-fast; exceptionally heavy offline crypto tests may
 // request a bounded longer report deadline without relaxing other controls.
 const reportDeadline = witnessDeadline === undefined ? 15000 : Number(witnessDeadline);
+// Keep the default hard cap. Only an explicit local heavy-witness opt-in raises it.
+const reportCap = process.env.NEXUS_HEAVY_BROWSER_WITNESS_MS === '120000' ? 120000 : 60000;
 // Separate the browser's DevTools startup grace from report evaluation.
 // Startup grace is independent of the report budget. Default callers are unchanged.
 // A heavy real-audio witness may explicitly request up to 120s; a missing report still fails.
@@ -17,7 +19,7 @@ const portStartupDeadline = startupDeadline === undefined
   : Number(startupDeadline);
 if (!browser || !page || !profile || !/^\d+,\d+$/.test(dimensions || '') ||
     process.argv.length > 8 || typeof WebSocket === 'undefined' ||
-    !Number.isInteger(reportDeadline) || reportDeadline < 15000 || reportDeadline > 120000 ||
+    !Number.isInteger(reportDeadline) || reportDeadline < 15000 || reportDeadline > reportCap ||
     !Number.isInteger(portStartupDeadline) || portStartupDeadline < 10000 ||
     portStartupDeadline > 30000)
   throw new Error('browser runner requires Node 22 and bounded private inputs');
