@@ -888,6 +888,48 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(fixture.commands[-1],("--research",))
             self.assertNotIn("revision_scope",json.loads(body))
 
+    def test_grounded_revision_bounded_citation_repair(self):
+        import subprocess
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,mode): self.mode=mode; self.prompts=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Research instruction"
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                    "assistant_model_bridge","--",*args],cwd=live.ROOT,
+                    input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.prompts.append(json.loads(message))
+                claim={"text":"Observation","classification":"observation","citations":[]}
+                if len(self.prompts)==3:
+                    claim["citations"]=[{"source_id":"s1","quote":"Observed.","relation":"supports"}]
+                    if self.mode=="rewrite": claim["text"]="Different claim"
+                    if self.mode=="invent": claim["citations"][0]["quote"]="Invented."
+                    if self.mode=="conflict": claim["citations"].append(
+                        {"source_id":"s1","quote":"New context.","relation":"contradicts"})
+                return json.dumps({"claims":[claim]})
+        for mode,state in (("improve","structural_improvement"),("rewrite","candidate_requires_review"),
+                           ("invent","repair_unavailable"),("conflict","candidate_requires_review")):
+            fixture=Fixture(mode)
+            result=live.grounded_reply("fixture","Revise evidence: question",
+                "Observed. Old context.\n===\nObserved. New context.",fixture,repair_enabled=True)
+            self.assertEqual(len(fixture.prompts),3)
+            self.assertNotIn("Old context",json.dumps(fixture.prompts[2]))
+            self.assertEqual(result["citation_repair"]["state"],state)
+            self.assertFalse(result["citation_repair"]["semantic_review_completed"])
+            self.assertFalse(result["independent_verification"])
+            self.assertFalse(result["additional_review_performed"])
+            self.assertTrue(result["evidence_delta"]["needs_resynthesis"])
+            claim=result["report"]["claims"][0]
+            self.assertEqual(claim["text"],"Observation")
+            self.assertEqual(len(claim["citations"]),1 if mode=="improve" else 0)
+        fixture=Fixture("improve")
+        result=live.grounded_reply("fixture","Ordinary question","Observed.",fixture,repair_enabled=True)
+        self.assertEqual(len(fixture.prompts),1)
+        self.assertNotIn("citation_repair",result)
+
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs
         from unittest.mock import patch

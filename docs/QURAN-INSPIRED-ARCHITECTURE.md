@@ -244,3 +244,26 @@ boundaries remain. A real loopback-to-Rust integration fixture tests changed
 versions, malformed inputs, isolated prompts and ordinary question regression.
 CI and verification in a real local model/browser session remain necessary;
 public Studio deployment is outside this change.
+
+
+## Phase 16 — Ihsan/Tazkiyah: bounded citation supplementation
+
+The explicit local evidence-version comparison can optionally use the
+existing operator self-review setting for at most one extra local inference
+call, only when current structural evidence flags exist. It sends the
+current selected excerpts, current draft and diagnostics, never the older
+excerpt or chat history. The same Rust revision bridge validates the
+candidate against the same source snapshots. A narrow structural gate
+requires identical claim text, classification and order, preservation of
+every original citation and proposed relation, no new per-claim flag and
+at least one strict flag-set reduction. No aggregate score, claim removal,
+or suppression of existing contradictory citations. Rejected candidates,
+including potential new conflicts, are explicitly marked as needing review;
+invalid candidates preserve the initial draft. This is citation
+supplementation only, not a proof of semantic correctness, full self-review,
+or independent verification. Both verification and additional-review flags
+remain false and the UI discloses the repair state. Ordinary questions do
+not gain additional inference. No new settings, dependencies, storage,
+network routes or external providers. Tests cover improvement, rewriting,
+invented quotations, conflicting additions, prompt scope and ordinary
+question regression. CI and real-model evaluation remain required.

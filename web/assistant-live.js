@@ -323,6 +323,10 @@ function show(result){
    if(result.evidence_delta?.needs_resynthesis===true)lines.push(fa?'متن شواهد تغییر کرده است؛ بازنگری معنایی همچنان نیازمند بررسی است.':'Evidence text changed; semantic reconsideration remains unverified.');
    else if(result.evidence_delta?.needs_resynthesis===false)lines.push(fa?'تغییری در متن مقایسه‌شده شناسایی نشد.':'No change detected in the compared text.');
   }
+  const repair=result.citation_repair?.state;
+  if(repair==='structural_improvement')lines.push(fa?'استنادهای پیشنهادی تکمیل شدند؛ صحت معنایی همچنان تأیید نشده است.':'Proposed citations supplemented; semantic accuracy remains unverified.');
+  else if(repair==='candidate_requires_review')lines.push(fa?'پیشنهاد اصلاح پذیرفته نشد؛ ممکن است نکتهٔ تازه‌ای نیازمند بررسی باشد.':'Repair candidate not accepted; possible new issues require review.');
+  else if(repair==='repair_unavailable'||repair==='not_accepted')lines.push(fa?'اصلاح استناد کامل نشد؛ پیش‌نویس اولیه حفظ شد.':'Citation repair incomplete; initial draft retained.');
   for(const [index,claim] of result.report.claims.entries()){
    lines.push(claim.text);
    const flags=diagnostics.get(index)?.flags;
