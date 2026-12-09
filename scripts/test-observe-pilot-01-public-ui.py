@@ -14,6 +14,7 @@ LEGACY = (b'<title>NEXUS old</title><input id="token">'
           b'<button onclick="recordJudgment()">Decide</button>'
           b'<button onclick="backupWorkspace()">Export</button>')
 CURRENT = LEGACY.replace(b'NEXUS old', b'NEXUS new') + b'<button id="readinessButton"></button>'
+UNKNOWN = LEGACY.replace(b'NEXUS old', b'NEXUS other')
 
 
 class PilotUIClassificationTests(unittest.TestCase):
@@ -23,8 +24,11 @@ class PilotUIClassificationTests(unittest.TestCase):
     def test_exact_current_pinned_html_is_recognized(self):
         self.assertEqual(observer.inspect_page(CURRENT, CURRENT, CURRENT), "CURRENT_MAIN_UI")
 
-    def test_mismatched_runtime_html_fails_closed(self):
-        self.assertEqual(observer.inspect_page(CURRENT, LEGACY, CURRENT), "PINNED_UI_MISMATCH")
+    def test_current_main_html_is_recognized_even_when_deployment_hint_is_stale(self):
+        self.assertEqual(observer.inspect_page(CURRENT, LEGACY, CURRENT), "CURRENT_MAIN_UI")
+
+    def test_unrecognized_revision_still_fails_closed(self):
+        self.assertEqual(observer.inspect_page(UNKNOWN, LEGACY, CURRENT), "PINNED_UI_MISMATCH")
 
     def test_invalid_exact_html_fails_closed(self):
         self.assertEqual(observer.inspect_page(b"<title>NEXUS</title>", b"<title>NEXUS</title>", CURRENT),
