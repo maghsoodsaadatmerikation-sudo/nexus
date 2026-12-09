@@ -48,6 +48,23 @@ class BrowserRunnerFailures(unittest.TestCase):
         self.assertFalse(self.profile.exists())
         self.assertIn('bounded private inputs', result.stderr)
 
+    def test_explicit_heavy_budget_still_has_hard_cap_and_fails_on_exit(self):
+        env = {**os.environ, 'NEXUS_HEAVY_BROWSER_WITNESS_MS': '120000'}
+        args = ['node', str(RUNNER), str(self.root / 'absent'),
+                'file:///synthetic-private-page', str(self.profile), '500,1100']
+        result = subprocess.run(args + ['120001'], env=env,
+                                capture_output=True, text=True, timeout=3)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.profile.exists())
+        self.assertIn('bounded private inputs', result.stderr)
+        browser = self.root / 'heavy-exit'
+        browser.write_text('#!/bin/sh\nexit 0\n')
+        browser.chmod(0o700)
+        args[2] = str(browser)
+        result = subprocess.run(args + ['120000'], env=env,
+                                capture_output=True, text=True, timeout=8)
+        self.assertIs(self.diagnostic(result)['process_exited'], True)
+
     def test_invalid_deadline_is_denied(self):
         result = subprocess.run(['node', str(RUNNER), str(self.root / 'absent'),
             'file:///synthetic-private-page', str(self.profile), '500,1100',
