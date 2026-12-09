@@ -300,3 +300,21 @@ retains consultation, and offline deterministic weighted/scenario comparison
 renderers remain outside the excluded section. Do not raise the portable size
 budget or remove storage, transport, or safety checks. Re-run the complete CI
 for the corrected revision before claiming release readiness.
+
+
+## Phase 18 — Sirat/Mizan: shortest valid evidence path
+
+Inspired by direction toward a clear goal (1:6) and proportionality (55:7-9)
+as engineering analogies. The explicit local evidence comparison now validates
+both serialized prompt budgets before any inference. Exactly identical
+serialized inputs within a single request reuse one initial synthesis instead
+of generating two stochastic drafts. Changed input still uses two isolated
+syntheses. The Rust revision bridge validates both proposals in either case;
+optional bounded citation supplementation remains unchanged. The result and
+Persian/English UI disclose reuse and the initial model call count is separate
+from any optional repair. No cross-request caching, stored answers, weakened
+checks, extra permissions, dependencies or changes to ordinary chat. Identical
+input is not semantic equivalence, independent confirmation or a quality claim.
+The acceptance test checks one versus two calls, no-change diagnostics, unchanged
+verification flags and oversized escaped inputs rejected before inference.
+CI and live model latency measurements remain required.

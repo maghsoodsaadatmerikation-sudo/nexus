@@ -887,6 +887,23 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(len(fixture.prompts),3)
             self.assertEqual(fixture.commands[-1],("--research",))
             self.assertNotIn("revision_scope",json.loads(body))
+            status,body,_=self.call("POST","/api/grounded",json.dumps({
+                "question":"Revise evidence: question","excerpt":"Observed.\n===\nObserved."}))
+            self.assertEqual(status,200,body)
+            same=json.loads(body)
+            self.assertEqual(len(fixture.prompts),4)
+            self.assertFalse(same["evidence_delta"]["needs_resynthesis"])
+            self.assertEqual(same["revision_synthesis"],{"initial_model_calls":1,"identical_input_reused":True})
+            self.assertFalse(same["independent_verification"])
+            self.assertFalse(same["additional_review_performed"])
+            self.assertEqual(result["revision_synthesis"],{"initial_model_calls":2,"identical_input_reused":False})
+            # JSON escaping expands these otherwise bounded inputs. Reject both
+            # before any model call rather than spending on the first version.
+            oversized='"'*9000
+            status,_,_=self.call("POST","/api/grounded",json.dumps({
+                "question":"Revise evidence: question","excerpt":"Observed.\n===\n"+oversized}))
+            self.assertEqual(status,503)
+            self.assertEqual(len(fixture.prompts),4)
 
     def test_grounded_revision_bounded_citation_repair(self):
         import subprocess

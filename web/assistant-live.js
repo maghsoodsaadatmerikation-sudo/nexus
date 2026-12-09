@@ -334,7 +334,9 @@ function show(result){
   if(result.additional_review_performed===false&&result.processing_plan?.minimum_fits===false)
    lines.push(fa?'بررسی تکمیلی لازم انجام نشده است؛ نتیجه موقت است.':'Required additional review was not performed; this is provisional.');
   if(result.revision_scope==='user_supplied_versions_same_request'){
-   lines.push(fa?'مقایسهٔ دو نسخهٔ ارسالی؛ هر دو تحلیل در همین درخواست ساخته شده‌اند، نه از حافظه.':'Comparison of two supplied versions; both drafts were generated now, not recovered from history.');
+   if(result.revision_synthesis?.identical_input_reused===true)
+    lines.push(fa?'دو ورودی یکسان‌اند؛ یک تحلیل اولیه در همین درخواست برای هر دو استفاده شد.':'Identical inputs; one initial synthesis was reused within this request.');
+   else lines.push(fa?'مقایسهٔ دو نسخهٔ ارسالی؛ هر دو تحلیل در همین درخواست ساخته شده‌اند، نه از حافظه.':'Comparison of two supplied versions; both drafts were generated now, not recovered from history.');
    if(result.evidence_delta?.needs_resynthesis===true)lines.push(fa?'متن شواهد تغییر کرده است؛ بازنگری معنایی همچنان نیازمند بررسی است.':'Evidence text changed; semantic reconsideration remains unverified.');
    else if(result.evidence_delta?.needs_resynthesis===false)lines.push(fa?'تغییری در متن مقایسه‌شده شناسایی نشد.':'No change detected in the compared text.');
   }
