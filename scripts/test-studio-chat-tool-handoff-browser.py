@@ -416,6 +416,16 @@ window.addEventListener('load',async()=>{
    'capability-palette-shows-all-reviewable-tools');
   assert(JSON.stringify({catalogCalls,connectionActions,providerCalls,searchCalls})===
    JSON.stringify(networkBefore),'capability-browser-has-no-network-effects');
+  const search=$('studio-capability-search');
+  assert(document.activeElement===search,'capability-search-receives-focus');
+  fill(search.id,'موسيقي');
+  assert([...palette.querySelector('div').children].filter(x=>!x.hidden).length===1&&
+   ![...palette.querySelector('div').children].find(x=>x.textContent.startsWith('/music ·')).hidden,
+   'persian-capability-search-normalizes-arabic-letters');
+  fill(search.id,'missing-capability');
+  assert(!palette.querySelector('[role=status]').hidden,'empty-capability-search-feedback');
+  fill(search.id,'repo');
+  assert([...palette.querySelector('div').children].filter(x=>!x.hidden).length===1,'alias-search');
   const pick=[...palette.querySelectorAll('button')].find(x=>x.textContent.startsWith('/github ·'));
   assert(Boolean(pick),'github-option-shown-with-provider-review');
   pick.click();
@@ -430,6 +440,9 @@ window.addEventListener('load',async()=>{
   assert(!palette.hidden,'help-alias-opens-capability-directory');
   document.dispatchEvent(new Event('nexus-studio-private-clear'));
   assert(palette.hidden,'private-clear-revokes-capability-directory');
+  fill('message','ابزار موسیقی را باز کن');
+  chatSend.click();
+  assert(!$('nexus-zen-offer').hidden&&$('music-card').hidden,'persian-tool-request-offers-before-opening');
   fill('message','/unknown do something');
   assert(!chatSend.textContent.includes('Review Connections'),'unsupported-command-not-misrouted');
   assert($('studio-connection-receipt').hidden,'private-clear-revokes-provider-receipt');
