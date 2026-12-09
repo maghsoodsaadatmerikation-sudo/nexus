@@ -97,6 +97,18 @@ jobs:
         run: python3 scripts/test-studio-browser.py
       - name: Reject wrong or missing model route receipts in isolated Chromium
         run: python3 scripts/test-studio-model-receipt-browser.py
+      - name: Checkout pinned previous-live client for mixed-version receipt compatibility
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: 669fea000732e2e33e94776b085d08c462eefaa1
+          path: previous-live-client
+          persist-credentials: false
+          sparse-checkout: web/studio.html
+          sparse-checkout-cone-mode: false
+      - name: Exercise previous-live client with new synthetic gateway receipt
+        run: |
+          test "$(git -C previous-live-client rev-parse HEAD)" = "669fea000732e2e33e94776b085d08c462eefaa1"
+          python3 scripts/test-studio-model-receipt-browser.py --historical-client previous-live-client/web/studio.html
       - name: Explain synthetic gateway HTTP, network and malformed errors in isolated Chromium
         run: python3 scripts/test-studio-gateway-errors-browser.py
       - name: Review probable credentials with separate consent in isolated Chromium
