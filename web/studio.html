@@ -1751,9 +1751,11 @@ class Vault{
   const result=this.tail.catch(()=>{}).then(async()=>{current();try{return await fn(check,current)}catch(x){if(x.message==='conflict'&&e===this.epoch)this.lock();throw x}});
   this.tail=result.catch(()=>{});return result;
  }
- async create(pass,{signal}={}){return this.run(async(check,current)=>{
+ // Validate and capture the initial state before any durable write.
+ // The compare-and-create transaction publishes one complete encrypted snapshot.
+ async create(pass,{signal,initial=empty()}={}){const data=retainHistory(initial);return this.run(async(check,current)=>{
   if(await this.store.read())fail('archive-exists');current();
-  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await keyFor(pass,salt);current();const raw=await encrypt(empty(),key,salt);current();
+  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await keyFor(pass,salt);current();const raw=await encrypt(data,key,salt);current();
   await this.store.commit(null,raw,()=>{try{current();return true}catch{return false}});check();
   // Clear this command's keys without invalidating a newer queued Unlock.
   if(signal?.aborted){Object.assign(this,{key:null,salt:null,raw:null,data:null});fail('cancelled')}
