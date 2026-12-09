@@ -67,11 +67,11 @@ jobs:
             echo 'BLOCKED: the exact original Railway volume was not confirmed'
             exit 1
           }
-          test "$CONFIRM_DEPLOYMENT" = '32cdcb2b-c03c-4a6f-b028-27a9977717ce' || {
+          test "$CONFIRM_DEPLOYMENT" = 'c448c0b0-d36b-4d03-996f-6a3f9c743ce4' || {
             echo 'BLOCKED: current Stage D provider deployment ID was not independently confirmed'
             exit 1
           }
-          test "$CONFIRM_RUNTIME" = '9abbc067aad3ebbb0956432cf6682d2ea70e2824' || {
+          test "$CONFIRM_RUNTIME" = 'cd59afed8613099fa1a39d50298d5d45a9288dc0' || {
             echo 'BLOCKED: current Stage D deployed source commit was not independently confirmed'
             exit 1
           }
