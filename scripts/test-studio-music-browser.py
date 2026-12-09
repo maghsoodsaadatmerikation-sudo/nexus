@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Disposable real Chromium: original NEXUS Music Lab UI and local WAV playback."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -93,7 +94,8 @@ def main():
         result=subprocess.run([
             "node",str(ROOT/"scripts/workspace-browser-runner.mjs"),browser,
             page.as_uri(),str(root/"witness"),"420,900","120000","30000"
-        ],capture_output=True,text=True,timeout=190)
+        ],capture_output=True,text=True,timeout=190,
+          env={**os.environ,"NEXUS_HEAVY_BROWSER_WITNESS_MS":"120000"})
         if result.returncode:
             raise RuntimeError("browser-runner-failed: "+result.stderr[-500:])
         report=json.loads(result.stdout)
