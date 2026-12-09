@@ -882,6 +882,39 @@ def comparison_request(message):
         raise ValueError("invalid comparison input")
     return {"question":question,"alternatives":options,"claims":claims}
 
+def reasoning_next_check(result):
+    """One advisory priority from structural diagnostics, not a decision or a truth score."""
+    kind=result.get("kind")
+    if kind=="grounded_draft":
+        plan=result.get("processing_plan") or {}
+        evidence=result.get("evidence_diagnostic") or {}
+        if "conflicting_evidence" in plan.get("reasons",[]):
+            return "examine_conflict"
+        if (result.get("evidence_delta") or {}).get("needs_resynthesis") is True:
+            return "recheck_changed_evidence"
+        if evidence.get("claims_needing_attention") or evidence.get("unused_source_ids"):
+            return "check_evidence_coverage"
+        return "verify_source_and_entailment"
+    if kind=="comparison_draft":
+        plan=result.get("consultation_processing") or {}
+        report=result.get("consultation") or {}
+        primary=result.get("report") or {}
+        if "conflicting_evidence" in plan.get("reasons",[]):
+            return "examine_conflict"
+        if not result.get("claims"):
+            return "supply_decision_evidence"
+        if result.get("consultation_state")=="unavailable":
+            return "review_alternative_perspective"
+        if (report.get("unexamined_pairs") or primary.get("unlinked_claim_ids")
+                or report.get("alternatives_without_proposed_challenge")
+                or any(r.get("omitted_perspectives") or r.get("inconclusive_perspectives")
+                       for r in report.get("relations",[]))
+                or any(a.get("missing_support_link") or a.get("missing_challenge_link")
+                       for a in primary.get("alternatives",[]))):
+            return "check_decision_coverage"
+        return "verify_decision_assumptions"
+    raise ValueError("unsupported reasoning result")
+
 def comparison_reply(model, request, adapter, *, consultation_enabled=False):
     # Only explicit user-provided claims are passed; no history or network.
     context={"question":request["question"],
@@ -917,6 +950,7 @@ def comparison_reply(model, request, adapter, *, consultation_enabled=False):
             result["consultation_state"]="compared"
         except (ValueError,TypeError,KeyError,OSError,subprocess.TimeoutExpired,adapter.BridgeError):
             pass
+    result["next_check"]=reasoning_next_check(result)
     return result
 
 def source_excerpts(excerpt):
@@ -1029,6 +1063,7 @@ def grounded_revision_reply(model, topic, versions, adapter, *, repair_enabled=F
     result["revision_synthesis"]={"initial_model_calls":1 if identical else 2,
         "identical_input_reused":identical}
     result["revision_scope"]="user_supplied_versions_same_request"
+    result["next_check"]=reasoning_next_check(result)
     return result
 
 def grounded_reply(model, question, excerpt, adapter, *, repair_enabled=False):
@@ -1049,6 +1084,7 @@ def grounded_reply(model, question, excerpt, adapter, *, repair_enabled=False):
     result=json.loads(adapter.core(("--research",),payload={"sources":sources,"proposal":raw}))
     if result.get("kind")!="grounded_draft" or result.get("independent_verification") is not False:
         raise ValueError("invalid grounding result")
+    result["next_check"]=reasoning_next_check(result)
     return result
 
 RECOVERY_INSTRUCTION = """You are an advisory workflow recovery planner, not an executor.

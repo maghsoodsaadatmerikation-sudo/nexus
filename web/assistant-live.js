@@ -226,6 +226,19 @@ function show(result){
   return lines.join('\n\n');
  }
  // BEGIN ONLINE-ONLY RESEARCH RENDERERS
+ const nextCheckLabel=code=>{
+  const labels={
+   examine_conflict:['Examine the conflicting relationships before relying on the draft.','پیش از اتکا به نتیجه، روابط متعارض را بررسی کن.'],
+   recheck_changed_evidence:['Reassess the conclusions against the changed evidence.','نتیجه‌گیری را با توجه به شواهد تغییرکرده دوباره بررسی کن.'],
+   check_evidence_coverage:['Check unsupported claims and relevant unused excerpts.','ادعاهای بدون پشتوانه و گزیده‌های مرتبطِ استفاده‌نشده را بررسی کن.'],
+   verify_source_and_entailment:['Check source credibility and whether quotations actually support the claims.','اعتبار منبع و ارتباط معنایی نقل‌قول‌ها با ادعاها را بررسی کن.'],
+   supply_decision_evidence:['Supply relevant facts or assumptions for the options.','واقعیت‌ها یا فرض‌های مرتبط با گزینه‌ها را مشخص کن.'],
+   review_alternative_perspective:['Review the missing alternative perspective.','دیدگاه جایگزینِ بررسی‌نشده را مرور کن.'],
+   check_decision_coverage:['Examine omitted links and relevant counterarguments; do not invent objections.','روابط بررسی‌نشده و استدلال‌های مخالفِ مرتبط را بررسی کن؛ مخالفت ساختگی ایجاد نکن.'],
+   verify_decision_assumptions:['Verify the assumptions before choosing; the choice remains yours.','پیش از انتخاب، فرض‌ها را بررسی کن؛ انتخاب با توست.']
+  };
+  return Object.hasOwn(labels,code)?(lang==='fa'?'گام پیشنهادی بررسی: ':'Suggested next check: ')+labels[code][lang==='fa'?1:0]:null;
+ };
  if(result.kind==='comparison_draft'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.alternatives)){
   const fa=lang==='fa',claims=new Map((result.claims||[]).map(c=>[c.id,c.text]));
   const labels={supports:fa?'موافق':'Supports',challenges:fa?'مخالف':'Challenges',inconclusive:fa?'نامشخص':'Inconclusive'};
@@ -258,6 +271,7 @@ function show(result){
    if(report.repeated_perspective_pairs?.length)lines.push(fa?'دو تحلیل روابط یکسانی پیشنهاد کرده‌اند؛ این تأیید مستقل نیست.':'Identical proposed relationships; not independent confirmation.');
    if(report.alternatives_without_proposed_challenge?.length)lines.push((fa?'گزینه‌های بدون رابطهٔ مخالف پیشنهادی: ':'Options without proposed challenge: ')+report.alternatives_without_proposed_challenge.map(id=>options.get(id)||id).join(' | '));
   }else if(result.consultation_state==='unavailable')lines.push(fa?'تحلیل دوم در دسترس نبود؛ مقایسهٔ نخست حفظ شد.':'Second analysis unavailable; first comparison retained.');
+  const next=nextCheckLabel(result.next_check);if(next)lines.push(next);
   append(lines.join('\n\n'),'result');
   return null;
  }
@@ -364,6 +378,7 @@ function show(result){
    lines.push(claim.status==='exact_quote_matched'?(fa?'نقل‌قول مطابق متن ارسالی':'Exact quote matched'):(fa?'بدون استناد':'No citation'));
    for(const cite of claim.citations)lines.push('['+cite.source_id+'] '+(fa?'رابطهٔ پیشنهادی: ':'Proposed relation: ')+label(relations,cite.relation)+' — “'+cite.quote+'”');
   }
+  const next=nextCheckLabel(result.next_check);if(next)lines.push(next);
   append(lines.join('\n\n'),'result');
   return null; // No excerpt or grounded draft is added to conversational history.
  }

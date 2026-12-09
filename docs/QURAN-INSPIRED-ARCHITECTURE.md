@@ -338,3 +338,22 @@ authority or provider changes. The test exercises Deep versus Checked,
 omissions, unavailable secondary proposals and the unchanged ordinary
 comparison. This is advisory planning and transparent limitation reporting,
 not implementation of a full deep review engine or public deployment.
+
+
+## Phase 20 — Hikmah: one actionable review priority
+
+Inspired by wisdom (2:269) as a design analogy, the local host now maps
+validated research and comparison diagnostics to a single fixed-code
+advisory next check. Explicit proposed conflicts take priority over changed
+evidence and coverage gaps. Missing decision evidence, an unavailable
+second perspective, and omitted or inconclusive relationships receive
+specific guidance. Even structurally clean output still asks for source
+credibility/entailment or assumption verification. This is not a truth
+score, automatic decision, permission or new model call. The same
+Persian/English renderer maps only recognized codes to text in the
+server-only section excluded from Pocket. No additional storage, external
+provider, dependencies or changes to ordinary chat. Tests cover priority,
+fallback, and integration into grounding, revision and comparison.
+The advisory layer does not perform the suggested semantic checks or
+establish independent verification. CI and real-model evaluation remain
+required.

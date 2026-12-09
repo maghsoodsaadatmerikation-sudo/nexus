@@ -770,11 +770,13 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(result["additional_review_performed"])
         self.assertFalse(result["processing_plan"]["minimum_fits"])
         self.assertIn("uncited",result["evidence_diagnostic"]["claims"][1]["flags"])
+        self.assertEqual(result["next_check"],"check_evidence_coverage")
         fixture.proposal={"claims":[{"text":"نتیجه","classification":"observation","citations":[
             {"source_id":"s1","quote":"داده‌های پژوهش","relation":"supports"},
             {"source_id":"s1","quote":"محدودند","relation":"contradicts"}]}]}
         result=live.grounded_reply("fixture","What does this say?","مقدمه: داده‌های پژوهش محدودند.",fixture)
         self.assertEqual(result["processing_plan"]["required"],"deep")
+        self.assertEqual(result["next_check"],"examine_conflict")
         self.assertIn("mixed_relations",result["evidence_diagnostic"]["claims"][0]["flags"])
         self.assertFalse(result["independent_verification"])
         self.assertFalse(result["additional_review_performed"])
@@ -869,6 +871,7 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(headers["Cache-Control"],"no-store")
             self.assertEqual(result["revision_scope"],"user_supplied_versions_same_request")
             self.assertTrue(result["evidence_delta"]["needs_resynthesis"])
+            self.assertEqual(result["next_check"],"recheck_changed_evidence")
             self.assertFalse(result["independent_verification"])
             self.assertFalse(result["additional_review_performed"])
             self.assertEqual(len(fixture.prompts),2)
@@ -976,12 +979,14 @@ class LiveAcceptance(unittest.TestCase):
             self.assertEqual(result["report"]["alternatives"][0]["proposed_links"][0]["relation"],"supports")
             if mode=="invalid":
                 self.assertEqual(result["consultation_state"],"unavailable")
+                self.assertEqual(result["next_check"],"review_alternative_perspective")
                 self.assertNotIn("consultation",result)
                 self.assertNotIn("consultation_processing",result)
             else:
                 report=result["consultation"]
                 plan=result["consultation_processing"]
                 self.assertEqual(plan["required"],"deep" if mode=="dissent" else "checked")
+                self.assertEqual(result["next_check"],"examine_conflict" if mode=="dissent" else "check_decision_coverage")
                 self.assertFalse(plan["minimum_fits"])
                 self.assertIn("material_uncertainty",plan["reasons"])
                 self.assertEqual("conflicting_evidence" in plan["reasons"],mode=="dissent")
@@ -994,6 +999,19 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(len(fixture.prompts),1)
         self.assertNotIn("consultation_state",result)
         self.assertNotIn("consultation_processing",result)
+        self.assertEqual(result["next_check"],"check_decision_coverage")
+
+    def test_reasoning_next_check_priority_and_fallback(self):
+        self.assertEqual(live.reasoning_next_check({"kind":"grounded_draft",
+            "processing_plan":{"reasons":["conflicting_evidence"]},
+            "evidence_delta":{"needs_resynthesis":True}}),"examine_conflict")
+        self.assertEqual(live.reasoning_next_check({"kind":"grounded_draft"}),"verify_source_and_entailment")
+        self.assertEqual(live.reasoning_next_check({"kind":"comparison_draft","claims":[]}),
+                         "supply_decision_evidence")
+        self.assertEqual(live.reasoning_next_check({"kind":"comparison_draft","claims":[{}]}),
+                         "verify_decision_assumptions")
+        with self.assertRaises(ValueError):
+            live.reasoning_next_check({"kind":"workflow"})
 
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs
