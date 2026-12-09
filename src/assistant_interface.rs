@@ -99,6 +99,32 @@ pub fn research_with_preflight(sources: &[Source<'_>], proposal: &str,
     Ok((report, ResearchPreflight { evidence, processing }))
 }
 
+/// A revision preflight joins snapshot change detection with validation of
+/// a candidate against the current excerpts. It is not proof that a revised
+/// synthesis addresses new evidence or that either source set is trustworthy.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct ResearchRevisionPreflight {
+    pub delta: assistant_research::EvidenceDelta,
+    pub current: ResearchPreflight,
+}
+
+/// Both snapshots and risk signals must be supplied by the trusted host for
+/// the same authorized research scope. A corpus change is always a material
+/// uncertainty signal, even if the new candidate has no structural flags.
+/// Invalid prior or current citations fail closed. No retrieval or execution.
+pub fn research_revision_preflight(previous: &[Source<'_>], previous_proposal: &str,
+    current: &[Source<'_>], current_proposal: &str, mut signals: TaskSignals,
+    requested: Option<Depth>, available_passes: u8)
+    -> Result<(ResearchReport, ResearchRevisionPreflight), InterfaceError>
+{
+    let delta = assistant_research::evidence_delta(previous, current, previous_proposal)
+        .map_err(InterfaceError::Research)?;
+    signals.material_uncertainty |= delta.needs_resynthesis;
+    let (report, current) = research_with_preflight(
+        current, current_proposal, signals, requested, available_passes)?;
+    Ok((report, ResearchRevisionPreflight { delta, current }))
+}
+
 /// Only actual implemented local capabilities are advertised, not a model's
 /// assertion that a provider exists. Unsupported steps remain unavailable.
 pub fn start(proposal: &str) -> Result<AssistantResponse, InterfaceError> {
@@ -288,6 +314,58 @@ mod tests {
         assert!(result.evidence.claims_needing_attention.is_empty());
         assert_eq!(result.processing.required,Depth::Deep);
         assert!(result.processing.minimum_fits);
+    }
+
+    #[test]
+    fn revision_preflight_keeps_corpus_change_visible_even_with_clean_candidate() {
+        use crate::assistant_adaptive::{Stakes, DepthReason};
+        let previous=[Source{id:"s",label:"A",excerpt:"Observed. Initial context."}];
+        let current=[Source{id:"s",label:"A",excerpt:"Observed. Revised context."},
+            Source{id:"new",label:"B",excerpt:"Additional evidence."}];
+        let raw=r#"{"claims":[{"text":"Observation","classification":"observation","citations":[{"source_id":"s","quote":"Observed.","relation":"supports"}]}]}"#;
+        let signals=TaskSignals{stakes:Stakes::Low,multi_step:false,
+            conflicting_evidence:false,material_uncertainty:false};
+        let (report, revision)=research_revision_preflight(
+            &previous,raw,&current,raw,signals,Some(Depth::Direct),1).unwrap();
+        assert_eq!(report,assistant_research::ground(&current,raw).unwrap());
+        assert!(revision.delta.needs_resynthesis);
+        assert_eq!(revision.delta.directly_affected_claims,vec![0]);
+        assert_eq!(revision.delta.added_source_ids,vec!["new".to_owned()]);
+        assert!(revision.current.evidence.claims_needing_attention.is_empty());
+        assert!(revision.current.processing.reasons.contains(&DepthReason::MaterialUncertainty));
+        assert!(!revision.current.processing.minimum_fits);
+    }
+
+    #[test]
+    fn revision_preflight_rejects_stale_or_invalid_citations() {
+        use crate::assistant_adaptive::Stakes;
+        let previous=[Source{id:"s",label:"A",excerpt:"Observed."}];
+        let current=[Source{id:"new",label:"B",excerpt:"Different."}];
+        let raw=r#"{"claims":[{"text":"Observation","citations":[{"source_id":"s","quote":"Observed.","relation":"supports"}]}]}"#;
+        let signals=TaskSignals{stakes:Stakes::Low,multi_step:false,
+            conflicting_evidence:false,material_uncertainty:false};
+        assert_eq!(research_revision_preflight(&previous,raw,&current,raw,signals,None,3),
+            Err(InterfaceError::Research(ResearchError::UnknownSource)));
+        let fresh=raw.replace("Observed.","Different.").replace("\"s\"","\"new\"");
+        assert_eq!(research_revision_preflight(&previous,&fresh,&current,&fresh,signals,None,3),
+            Err(InterfaceError::Research(ResearchError::UnknownSource)));
+        let (_, revision)=research_revision_preflight(&previous,raw,&current,&fresh,signals,None,3).unwrap();
+        assert!(revision.delta.needs_resynthesis);
+        assert_eq!(revision.delta.removed_source_ids,vec!["s".to_owned()]);
+    }
+
+    #[test]
+    fn revision_preflight_unchanged_sources_preserve_host_risk() {
+        use crate::assistant_adaptive::{Stakes, DepthReason};
+        let sources=[Source{id:"s",label:"A",excerpt:"Observed."}];
+        let raw=r#"{"claims":[{"text":"Observation","classification":"observation","citations":[{"source_id":"s","quote":"Observed.","relation":"supports"}]}]}"#;
+        let signals=TaskSignals{stakes:Stakes::High,multi_step:false,
+            conflicting_evidence:false,material_uncertainty:false};
+        let (_, revision)=research_revision_preflight(&sources,raw,&sources,raw,signals,Some(Depth::Direct),2).unwrap();
+        assert!(!revision.delta.needs_resynthesis);
+        assert_eq!(revision.current.processing.required,Depth::Deep);
+        assert!(!revision.current.processing.minimum_fits);
+        assert!(!revision.current.processing.reasons.contains(&DepthReason::MaterialUncertainty));
     }
 
     #[test]

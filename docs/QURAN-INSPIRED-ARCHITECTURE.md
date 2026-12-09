@@ -159,3 +159,45 @@ The existing assistant_interface boundary now exposes research_preflight, compos
 AssistantSession now exposes the phase 2 workflow root diagnostic and derives its existing summary from the same diagnostic. Private local outcomes remain the source of truth; the diagnostic exposes no output content. Three integration fixtures cover conflict-driven escalation under insufficient budget, preservation of host risk when no diagnostic flags appear, and agreement between root diagnostics and execution summary. No new module, dependencies, provider calls, UI settings, or permissions are added.
 
 This is partial core-level integration, not full orchestration of all phases or a live chat deployment. Memory, consultation, causal diagnostics, route balancing and quality gates still require integration at their actual call sites. Before adding further feature modules, prioritize compiling and running the entire branch, fixing regressions, and connecting the validated components to the actual hosted conversation path.
+
+
+## Phase 13 — integrated epistemic revision (Tawhid, Furqan, Mizan)
+
+Consolidate existing phases rather than creating another subsystem. The following
+Quran-inspired analogies are design provenance, not claims of scriptural
+algorithms or religious authority over the user.
+
+| Unified layer | Inspiration | Existing boundary / next proof |
+|---|---|---|
+| Human agency and trust | 4:58, 2:256 | Constitutional authorization; never replace consent with review |
+| Evidence and revision | 49:6, 17:36, 4:82 | Research snapshot delta + discernment + depth preflight |
+| Proportional processing | 55:7-9, 2:286 | Existing adaptive planner and router; real budgets enforced by host |
+| Plural reasoning | 42:38, 39:18, 12:108 | Existing consultation and causal diagnostics; host evaluation pending |
+| Continuity and recovery | 14:24-26, 17:106 | Existing workflow and memory boundaries; preserve independent ready work |
+| Measured improvement | 59:18, 11:88, 17:35 | Existing paired quality gate; independently observed CI and host evaluation |
+
+The new `assistant_interface::research_revision_preflight` composes
+`evidence_delta` with `research_with_preflight`: compare two trusted-host
+snapshots within the same authorized scope, validate the historical proposal
+against the old excerpts, validate the candidate against the current excerpts,
+and preserve the delta alongside the current diagnostic and processing plan.
+Any corpus change adds material uncertainty, including changes to surrounding
+text and new uncited sources. Existing risk signals cannot be reduced.
+A structurally clean candidate never clears `needs_resynthesis`; invalid old
+or new citations return an error. Reordering unchanged sources is not a change.
+This is advisory, not a proof of semantic reconsideration, current truth,
+permission, actual processing, or completed work. No extra dependencies,
+provider calls, persisted source data, UI settings, or execution authority.
+
+Regression fixtures cover retained quotes in changed context, new sources,
+stale citations, invalid old citations, unchanged snapshots with high host risk,
+and insufficient processing budget. The existing Assistant Core Acceptance
+workflow covers the changed Rust file. Passing CI and a hosted call-site
+integration are still required; no release or live-chat claim is made.
+
+Integration order: bind host snapshots to authenticated project scope; call
+the unified interface only when earlier research is being revised; surface
+changed-evidence and insufficient-budget limitations in the conversation;
+evaluate actual model revisions against predeclared paired cases; verify the
+deployed revision. Ordinary chat must not acquire an extra model call, settings
+screen, or approval gate because of this integration.
