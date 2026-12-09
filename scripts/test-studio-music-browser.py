@@ -22,7 +22,8 @@ window.addEventListener('load',async()=>{
   assert(!$('music-midi').disabled===false,'start-no-midi-before-score');
   assert($('music-card')!==null,'music-panel-visible-in-dom');
   assert(NexusStudioFocus.openPanel('music-card'),'music-mobile-navigation');
-  $('music-bars').value='8';$('music-bars').dispatchEvent(new Event('change',{bubbles:true}));
+  // 32 is the shortest supported score; 8 is not a valid UI/engine setting.
+  $('music-bars').value='32';$('music-bars').dispatchEvent(new Event('change',{bubbles:true}));
   $('music-bpm').value='140';$('music-bpm').dispatchEvent(new Event('change',{bubbles:true}));
   $('music-build').click();
   assert(NexusMusicUI.hasScore(),'score-is-real');
@@ -39,7 +40,7 @@ window.addEventListener('load',async()=>{
   $('music-quality').value='22050';$('music-quality').dispatchEvent(new Event('change',{bubbles:true}));
   assert(NexusMusicUI.hasScore()&&!$('music-render').disabled,'changing-output-quality-does-not-delete-score');
   $('music-render').click();assert($('music-cancel').disabled===false,'render-cancel-action-exposed');
-  await wait(()=>NexusMusicUI.hasWav(),900);
+  await wait(()=>NexusMusicUI.hasWav(),1800);
   assert($('music-preview').src.startsWith('blob:'),'playable-local-audio');
   assert(!$('music-wav').disabled,'wav-export-ready');
   assert($('music-progress').value===100,'render-completed');
@@ -53,7 +54,7 @@ window.addEventListener('load',async()=>{
   $('music-cancel').click();
   assert(NexusMusicUI.hasScore()&&!$('music-report').textContent.includes('Measured WAV diagnostics'),
    'cancelled-render-displays-only-the-current-score');
-  $('music-render').click();await wait(()=>NexusMusicUI.hasWav(),900);
+  $('music-render').click();await wait(()=>NexusMusicUI.hasWav(),1800);
   assert($('music-report').textContent.split('Measured WAV diagnostics').length===2,
    'only-the-current-wav-has-diagnostics');
   $('music-sound').value='classic';$('music-sound').dispatchEvent(new Event('change',{bubbles:true}));
@@ -91,8 +92,8 @@ def main():
         page.write_text(html)
         result=subprocess.run([
             "node",str(ROOT/"scripts/workspace-browser-runner.mjs"),browser,
-            page.as_uri(),str(root/"witness"),"420,900","60000","30000"
-        ],capture_output=True,text=True,timeout=170)
+            page.as_uri(),str(root/"witness"),"420,900","120000","30000"
+        ],capture_output=True,text=True,timeout=190)
         if result.returncode:
             raise RuntimeError("browser-runner-failed: "+result.stderr[-500:])
         report=json.loads(result.stdout)
