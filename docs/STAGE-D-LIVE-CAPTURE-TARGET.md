@@ -1,6 +1,6 @@
 # Phase 38 — Reconcile the active Railway deployment before attempting private Stage D capture
 
-**Checked against the connected Railway account on 2026-11-17.** This work is code/configuration correction and **synthetic tests only**. Neither provider Volume files nor any private credentials have been read. No backup workflow was dispatched, volume detached/moved, service awakened/redeployed or paid plan selected.
+**Checked against the connected Railway account on 2026-12-09.** This work is code/configuration correction and **synthetic tests only**. Neither provider Volume files nor any private credentials have been read. No backup workflow was dispatched, volume detached/moved, service awakened/redeployed or paid plan selected.
 
 ## Concrete defect found
 
@@ -13,15 +13,15 @@ Connected provider read-only inventory instead reports:
 
 - Project `2ac7887b-d67a-48be-8a7b-bd54092893ae`; production environment `56c4bc45-0e62-4aa9-832f-884bb1aa620c`.
 - Original service `0032fc74-2c52-475d-b9df-9dca59237d93`; original attached volume `cc47a350-6c7e-4487-89d9-c4b390f94884` at `/data`, region `sfo`.
-- **Latest deployment `32cdcb2b-c03c-4a6f-b028-27a9977717ce`**, created 2026-11-13, observed as `SLEEPING` on 2026-11-17.
-- **Deployed source commit `9abbc067aad3ebbb0956432cf6682d2ea70e2824`**, different from GitHub's newer `main`.
-- One **unapplied staged environment patch** remains: `healthcheckPath` `/` → `/readyz`, plus a no-op sleep setting; it was **NOT applied**.
+- **Latest deployment `c448c0b0-d36b-4d03-996f-6a3f9c743ce4`**, observed as `SUCCESS` on 2026-12-09.
+- **Deployed source commit `cd59afed8613099fa1a39d50298d5d45a9288dc0`**, different from GitHub's newer `main`.
+- No staged environment patch was reported by the provider inventory on 2026-12-09. This does not independently verify the live health-check configuration.
 
 The prior copy/restore tooling would have associated any later downloaded data with the **wrong removed deployment and source commit**, even though its provider-origin fields correctly said unverified. The Stage D archival integrity contract must not publish a false current revision label.
 
 ## Correction in this phase
 
-1. The capture's static **expected** deployment and source constants now match the latest read-only provider inventory; the original Volume/project/environment/service IDs remain unchanged.
+1. The capture's static **expected** deployment and source constants now match the latest read-only provider inventory as of 2026-12-09; the original Volume/project/environment/service IDs remain unchanged.
 2. **Before any execution-side CLI parser check, volume transfer, or private output creation**, `--execute` now requires both `--confirm-deployment` and `--confirm-runtime` to equal those exact expected values. Missing, historical, drifted, uppercase or malformed values block without a copy. The default mode remains plan-only.
 3. The manual-only GitHub workflow now requires the exact two new string inputs `confirm_deployment` and `confirm_runtime`, verifies both in its first no-secret Bash preflight, and passes them to the actual capture code. All previously existing original-volume, recovery-key and least-privilege token guards remain.
 4. The immutable, historical v1.7 source fixture `3c0977f4...` and its legacy parity audit intentionally remain historical. Only **current-target** receipt metadata and synthetic test fixtures are reconciled; historical release evidence must not be rewritten.
@@ -36,8 +36,8 @@ After local recovery-key proof, open the authenticated Railway Project → produ
 Then, subject to account access, potential charges and owner approval, privately create a **least-privilege project token** and put it in GitHub Actions repository secret `NEXUS_STAGE_D_RAILWAY_TOKEN`. No token is provisioned by this phase and project-token permission to read a Volume is still unverified. Use **Actions → NEXUS Stage D — Manual Encrypted Volume Capture → Run workflow** on `main`. It requires:
 
 - `confirm_volume` — `cc47a350-6c7e-4487-89d9-c4b390f94884`
-- `confirm_deployment` — `32cdcb2b-c03c-4a6f-b028-27a9977717ce` (only if still current)
-- `confirm_runtime` — `9abbc067aad3ebbb0956432cf6682d2ea70e2824` (only if still current)
+- `confirm_deployment` — `c448c0b0-d36b-4d03-996f-6a3f9c743ce4` (only if still current)
+- `confirm_runtime` — `cd59afed8613099fa1a39d50298d5d45a9288dc0` (only if still current)
 - `confirm_recovery_key` — the existing private-key proof acknowledgement, **only after** genuine owner-local proof
 - `credential_scope` — `project` by default; the broader `workspace` path requires its separate explicit confirmation and separately scoped secret
 
