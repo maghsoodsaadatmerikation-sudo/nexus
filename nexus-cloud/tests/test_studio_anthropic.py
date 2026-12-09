@@ -222,7 +222,7 @@ def test_anthropic_quality_smoke_uses_same_native_protocol_and_does_not_leak_sec
             assert request.headers["anthropic-version"] == model.ANTHROPIC_API_VERSION
             assert "authorization" not in request.headers
             assert payload == {
-                "model": settings.model_id, "system": model.POLICY,
+                "model": settings.model_id, "system": model.adapt_policy(settings.policy, probe.prompt),
                 "messages": [{"role": "user", "content": probe.prompt}],
                 "stream": False, "max_tokens": 256,
             }

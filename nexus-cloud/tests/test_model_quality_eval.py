@@ -117,7 +117,8 @@ def test_live_probe_uses_production_policy_and_text_only_acceptance(monkeypatch)
         seen.append((request, payload))
         assert payload["model"] == PROVIDER[1]
         assert payload["store"] is False and payload["stream"] is False
-        assert payload["messages"][0] == {"role": "system", "content": model.POLICY}
+        assert payload["messages"][0]["content"] == model.adapt_policy(
+            model.POLICY, payload["messages"][1]["content"])
         assert payload["messages"][1]["role"] == "user"
         assert payload["max_completion_tokens"] == 256
         assert "tools" not in payload
@@ -133,6 +134,23 @@ def test_live_probe_uses_production_policy_and_text_only_acceptance(monkeypatch)
     assert report["passed"] == report["total"] == 15
     assert report["errors"] == 0
     assert "provider-secret" not in json.dumps(report)
+
+
+@pytest.mark.parametrize("prompt", ["compare options", "گزینه ها را مقایسه کن"])
+def test_quality_comparison_uses_private_chat_guidance(prompt):
+    probe = quality.Probe("choice", "comparison", prompt, "example")
+    turns = [{"role": "user", "content": prompt}]
+
+    def handler(request):
+        messages = json.loads(request.content)["messages"]
+        assert messages == model.response_messages(model.POLICY, turns, public_free=False)
+        assert "Compare alternatives using the user's criteria" in messages[0]["content"]
+        assert messages[1:] == turns
+        return httpx.Response(200, json=provider_reply("example"))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        assert quality.query_provider(client, PROVIDER, probe) == "example"
+    assert model.response_messages(model.POLICY, turns, public_free=True)[0]["content"] == model.POLICY
 
 
 def test_live_quality_samples_keep_single_provider_snapshot_across_rotation(monkeypatch):
@@ -152,7 +170,8 @@ def test_live_quality_samples_keep_single_provider_snapshot_across_rotation(monk
         assert str(request.url) == PROVIDER[0]
         assert request.headers["authorization"] == "Bearer original-evaluation-key"
         assert payload["model"] == PROVIDER[1]
-        assert payload["messages"][0]["content"] == original_policy
+        assert payload["messages"][0]["content"] == model.adapt_policy(
+            original_policy, payload["messages"][1]["content"])
         assert payload["max_completion_tokens"] == 256
         assert payload["store"] is False and "thinking" not in payload
         if len(seen) == 1:
@@ -383,7 +402,7 @@ def test_single_probe_smoke_uses_only_fictional_prompt_and_no_output_secrets(mon
         requests.append(payload)
         assert request.headers["authorization"] == "Bearer secret-staging-provider-key"
         assert payload["messages"] == [
-            {"role": "system", "content": settings.policy},
+            {"role": "system", "content": model.adapt_policy(settings.policy, quality.PROBES[0].prompt)},
             {"role": "user", "content": quality.PROBES[0].prompt},
         ]
         assert payload["stream"] is False and payload["store"] is False
@@ -508,7 +527,7 @@ def test_gemini_quality_probe_uses_exact_production_payload_without_live_network
         assert request.headers["authorization"] == "Bearer server-only-gemini-key"
         assert payload == model.provider_payload(
             provider[1],
-            [{"role": "system", "content": model.POLICY},
+            [{"role": "system", "content": model.adapt_policy(model.POLICY, quality.PROBES[0].prompt)},
              {"role": "user", "content": quality.PROBES[0].prompt}],
             stream=False, max_output_tokens=256,
         )

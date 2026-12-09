@@ -31,6 +31,7 @@ from studio_model import (
     adapter,
     provider_payload,
     provider_headers,
+    response_messages,
 )
 
 
@@ -397,8 +398,7 @@ def query_provider(client: httpx.Client, provider: tuple[str, str, str, str] | M
                **provider_headers(kind, api_key, workspace_id)}
     payload = provider_payload(
         model_id,
-        [{"role": "system", "content": policy},
-         {"role": "user", "content": probe.prompt}],
+        response_messages(policy, [{"role": "user", "content": probe.prompt}], public_free=False),
         stream=stream, max_output_tokens=256, adapter_name=kind,
     )
     body = bytearray()

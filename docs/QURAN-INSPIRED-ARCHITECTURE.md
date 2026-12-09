@@ -2,6 +2,18 @@
 
 These are engineering analogies inspired by Quranic themes, not claims that scripture specifies software algorithms, nor an exhaustive exegesis. NEXUS serves people of any or no faith. The runtime must not infer beliefs, impose theology, or use religious affiliation to alter access or quality. Existing constitutional authority boundaries remain unchanged. No additional settings, dependencies, network calls or paid services are required by the initial change.
 
+## How a Studio text reply is built
+
+The public and authenticated text routes use one server-owned response contract. Its everyday behavior follows three principles drawn from the matrix below.
+
+| When | Behavior requested from the assistant | Design inspiration |
+|---|---|---|
+| A user asks a straightforward question | Answer in the requested language and format. Protect dignity and privacy. Ask only for essential missing context. | Dignity, wisdom and clear expression |
+| A conclusion depends on evidence | Attribute the supplied passages, distinguish observation from inference, and revise affected conclusions when new evidence arrives. | Verification, justice and limits of knowledge |
+| A user faces a meaningful decision | Compare feasible options using the user's priorities, explain material uncertainty and leave the choice with the user. | Consultation, balance and non-compulsion |
+
+In `nexus-cloud/studio_model.py`, `response_messages` builds the provider input from the reviewed policy and conversation. Authenticated chat can append a bounded task-specific instruction. Public free chat uses the fixed contract. The private quality evaluator calls the same builder, so a Persian or English probe requesting a comparison exercises the same instructions as a first-turn chat request. The review identity changes with the policy. Transport tests can verify which instructions were sent. Evaluating whether a live model follows them requires actual model responses. The Rust grounded-research pipeline and offline guide retain their own execution paths.
+
 ## Traceability matrix
 
 | Inspiration (chapter:verse) | Engineering requirement | Acceptance evidence / next integration |
