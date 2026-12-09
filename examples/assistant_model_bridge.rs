@@ -1,7 +1,8 @@
 //! Local CLI bridge to the assistant core. No model or network dependency here.
 use nexus_constitutional_core::assistant_execution::LocalInput;
-use nexus_constitutional_core::assistant_interface::{start, research_with_preflight, AssistantResponse, AssistantSession, InterfaceError};
-use nexus_constitutional_core::assistant_adaptive::{Stakes, TaskSignals};
+use nexus_constitutional_core::assistant_interface::{start, research_with_preflight, research_revision_preflight, AssistantResponse, AssistantSession, InterfaceError};
+use nexus_constitutional_core::assistant_adaptive::{plan_depth, Stakes, TaskSignals};
+use nexus_constitutional_core::assistant_router::Intent;
 use nexus_constitutional_core::assistant_execution::ToolError;
 use nexus_constitutional_core::assistant_workflow::StepState;
 use nexus_constitutional_core::assistant_language::{input, PLANNER_INSTRUCTION};
@@ -11,7 +12,7 @@ use serde_json::json;
 use nexus_constitutional_core::assistant_research::{Source, RESEARCH_INSTRUCTION};
 use std::io::{self, Read};
 use nexus_constitutional_core::{DecisionWorkspace, Alternative, Claim, ClaimOrigin, Uncertainty};
-use nexus_constitutional_core::assistant_reasoning::{compare, COMPARISON_INSTRUCTION, weighted_compare, Criterion, ScoredOption, scenario_analysis, ScenarioOption};
+use nexus_constitutional_core::assistant_reasoning::{compare, consult, Perspective, COMPARISON_INSTRUCTION, weighted_compare, Criterion, ScoredOption, scenario_analysis, ScenarioOption};
 
 const MAX_INPUT: usize = 196_608;
 
@@ -100,6 +101,37 @@ fn research_report(bytes: &[u8]) -> Result<(), &'static str> {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ResearchRevisionRequest {
+    previous: ResearchRequest,
+    current: ResearchRequest,
+}
+
+// Explicit local host call only. The caller must bind both snapshots to the
+// same authenticated scope. No model or HTTP request can select this mode.
+fn research_revision_report(bytes: &[u8]) -> Result<(), &'static str> {
+    let req: ResearchRevisionRequest=serde_json::from_slice(bytes)
+        .map_err(|_|"invalid research revision request")?;
+    let previous: Vec<_>=req.previous.sources.iter().map(|s|Source{
+        id:&s.id,label:&s.label,excerpt:&s.excerpt}).collect();
+    let current: Vec<_>=req.current.sources.iter().map(|s|Source{
+        id:&s.id,label:&s.label,excerpt:&s.excerpt}).collect();
+    // Two supplied drafts are not evidence of additional review passes.
+    let signals=TaskSignals{stakes:Stakes::Unknown,multi_step:false,
+        conflicting_evidence:false,material_uncertainty:false};
+    let (report,revision)=research_revision_preflight(&previous,&req.previous.proposal,
+        &current,&req.current.proposal,signals,None,1)
+        .map_err(|_|"invalid research revision evidence")?;
+    let result=json!({"kind":"grounded_draft","report":report,
+        "evidence_diagnostic":revision.current.evidence,
+        "processing_plan":revision.current.processing,
+        "evidence_delta":revision.delta,
+        "additional_review_performed":false,"independent_verification":false});
+    println!("{}",serde_json::to_string(&result).map_err(|_|"output error")?);
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ComparisonRequest {
     question: String,
     alternatives: Vec<String>,
@@ -107,29 +139,68 @@ struct ComparisonRequest {
     proposal: String,
 }
 
-fn comparison_report(bytes: &[u8]) -> Result<(), &'static str> {
-    let req: ComparisonRequest = serde_json::from_slice(bytes).map_err(|_| "invalid comparison request")?;
+fn comparison_workspace(question: &str, alternatives: &[String], claims: &[String]) -> Result<DecisionWorkspace, &'static str> {
     let valid = |text: &str, max: usize| !text.trim().is_empty() && text.len() <= max &&
         !text.chars().any(|c| c.is_control());
-    if !valid(&req.question, 2048) || !(2..=6).contains(&req.alternatives.len())
-        || req.claims.len() > 12 || req.alternatives.iter().any(|s| !valid(s, 512))
-        || req.claims.iter().any(|s| !valid(s, 1024)) {
+    if !valid(question, 2048) || !(2..=6).contains(&alternatives.len())
+        || claims.len() > 12 || alternatives.iter().any(|s| !valid(s, 512))
+        || claims.iter().any(|s| !valid(s, 1024)) {
         return Err("comparison input limit");
     }
-    let mut workspace = DecisionWorkspace::new("local-comparison", &req.question);
+    let mut workspace = DecisionWorkspace::new("local-comparison", question);
     let mut unique = std::collections::BTreeSet::new();
-    for (i, label) in req.alternatives.into_iter().enumerate() {
+    for (i, label) in alternatives.iter().cloned().enumerate() {
         if !unique.insert(label.trim().to_owned()) { return Err("duplicate alternative"); }
         workspace.add_alternative(Alternative { id: format!("a{}", i+1), label, consequences: vec![] });
     }
-    for (i, text) in req.claims.into_iter().enumerate() {
+    for (i, text) in claims.iter().cloned().enumerate() {
         workspace.add_claim(Claim { id: format!("c{}", i+1), text,
             origin: ClaimOrigin::Human, uncertainty: Uncertainty::Unknown });
     }
+    Ok(workspace)
+}
+
+fn comparison_report(bytes: &[u8]) -> Result<(), &'static str> {
+    let req: ComparisonRequest = serde_json::from_slice(bytes).map_err(|_| "invalid comparison request")?;
+    let workspace=comparison_workspace(&req.question,&req.alternatives,&req.claims)?;
     let report = compare(&workspace, &req.proposal).map_err(|_| "invalid comparison links")?;
     println!("{}", serde_json::to_string(&json!({"kind":"comparison_draft","report":report,
         "claims":workspace.claims,"independent_verification":false,"decision_made":false}))
         .map_err(|_| "output error")?);
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConsultationRequest {
+    question: String,
+    alternatives: Vec<String>,
+    claims: Vec<String>,
+    primary: String,
+    secondary: String,
+}
+
+fn consultation_report(bytes: &[u8]) -> Result<(), &'static str> {
+    let req: ConsultationRequest=serde_json::from_slice(bytes).map_err(|_|"invalid consultation request")?;
+    let workspace=comparison_workspace(&req.question,&req.alternatives,&req.claims)?;
+    let perspectives=[Perspective{id:"primary",proposal:&req.primary},
+        Perspective{id:"secondary",proposal:&req.secondary}];
+    let report=consult(&workspace,&perspectives).map_err(|_|"invalid consultation links")?;
+    // Two proposed perspectives are not two completed semantic review stages.
+    // Unknown stakes remain conservative; omitted links are uncertainty, not dissent.
+    let signals=TaskSignals {
+        stakes:Stakes::Unknown, multi_step:false,
+        conflicting_evidence:report.relations.iter().any(|r|r.directional_disagreement),
+        material_uncertainty:report.unexamined_pairs>0 ||
+            report.relations.iter().any(|r|!r.omitted_perspectives.is_empty() ||
+                !r.inconclusive_perspectives.is_empty()),
+    };
+    // Use the existing evidence-comparison depth floor, not the action router.
+    // The local path can produce drafts but has no completed semantic review.
+    let processing=plan_depth(Intent::Research,signals,None,1);
+    println!("{}",serde_json::to_string(&json!({"kind":"consultation_draft","report":report,
+        "processing_plan":processing,"additional_review_performed":false,
+        "decision_made":false,"independent_verification":false})).map_err(|_|"output error")?);
     Ok(())
 }
 
@@ -228,19 +299,23 @@ fn run() -> Result<(), &'static str> {
     let scenario=args.len()==1 && args[0]=="--scenario-analysis";
     let weighted=args.len()==1 && args[0]=="--weighted-compare";
     let comparison=args.len()==1 && args[0]=="--compare";
+    let consultation=args.len()==1 && args[0]=="--consult";
     let research=args.len()==1 && args[0]=="--research";
+    let research_revision=args.len()==1 && args[0]=="--research-revision";
     let review=args.len()==1 && args[0]=="--review";
     // Host-only opt-in flag; never accepted from a model proposal or HTTP body.
     let recover=args.len()==1 && args[0]=="--recover-local";
     let independent=recover || (args.len()==1 && args[0]=="--continue-independent");
-    if !args.is_empty() && !review && !research && !independent && !comparison && !weighted && !scenario { return Err("unsupported arguments"); }
+    if !args.is_empty() && !review && !research && !research_revision && !independent && !comparison && !consultation && !weighted && !scenario { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
         .map_err(|_| "input error")?;
     if bytes.len() > MAX_INPUT { return Err("input limit"); }
     if review {return review_rounds(&bytes);}
     if research {return research_report(&bytes);}
+    if research_revision {return research_revision_report(&bytes);}
     if comparison {return comparison_report(&bytes);}
+    if consultation {return consultation_report(&bytes);}
     if weighted {return weighted_report(&bytes);}
     if scenario {return scenario_report(&bytes);}
     let req: Request = serde_json::from_slice(&bytes).map_err(|_| "invalid request")?;

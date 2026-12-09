@@ -22,7 +22,7 @@ def build():
         content=(ROOT/"web"/name).read_text(encoding="utf-8")
         if name=="assistant-live.js":
             # The offline engine only returns local workflow results. Exclude
-            # online source renderers, not storage, transport or safety checks.
+            # server-only model/research renderers, not storage, transport or safety checks.
             begin=" // BEGIN ONLINE-ONLY RESEARCH RENDERERS\n"
             end=" // END ONLINE-ONLY RESEARCH RENDERERS\n"
             if content.count(begin)!=1 or content.count(end)!=1:

@@ -770,11 +770,13 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(result["additional_review_performed"])
         self.assertFalse(result["processing_plan"]["minimum_fits"])
         self.assertIn("uncited",result["evidence_diagnostic"]["claims"][1]["flags"])
+        self.assertEqual(result["next_check"],"check_evidence_coverage")
         fixture.proposal={"claims":[{"text":"نتیجه","classification":"observation","citations":[
             {"source_id":"s1","quote":"داده‌های پژوهش","relation":"supports"},
             {"source_id":"s1","quote":"محدودند","relation":"contradicts"}]}]}
         result=live.grounded_reply("fixture","What does this say?","مقدمه: داده‌های پژوهش محدودند.",fixture)
         self.assertEqual(result["processing_plan"]["required"],"deep")
+        self.assertEqual(result["next_check"],"examine_conflict")
         self.assertIn("mixed_relations",result["evidence_diagnostic"]["claims"][0]["flags"])
         self.assertFalse(result["independent_verification"])
         self.assertFalse(result["additional_review_performed"])
@@ -802,6 +804,214 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(report["evidence_diagnostic"]["claims_needing_attention"],[0])
         self.assertFalse(report["independent_verification"])
         self.assertFalse(report["additional_review_performed"])
+
+    def test_research_revision_bridge_preserves_change_and_rejects_stale_evidence(self):
+        import subprocess
+        def snapshot(excerpt, sid="s1", quote="Observed."):
+            return {"sources":[{"id":sid,"label":"A","excerpt":excerpt}],
+                    "proposal":json.dumps({"claims":[{"text":"Observation",
+                        "classification":"observation","citations":[
+                            {"source_id":sid,"quote":quote,"relation":"supports"}]}]})}
+        def run(previous,current,**extra):
+            return subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                "assistant_model_bridge","--","--research-revision"],cwd=live.ROOT,
+                input=json.dumps({"previous":previous,"current":current,**extra}).encode(),
+                capture_output=True,timeout=120)
+        old=snapshot("Observed. Old context.")
+        current=snapshot("Observed. New context.")
+        result=run(old,current)
+        self.assertEqual(result.returncode,0,result.stderr.decode())
+        draft=json.loads(result.stdout)
+        self.assertEqual(draft["kind"],"grounded_draft")
+        self.assertTrue(draft["evidence_delta"]["needs_resynthesis"])
+        self.assertEqual(draft["evidence_delta"]["changed_source_ids"],["s1"])
+        self.assertEqual(draft["evidence_delta"]["directly_affected_claims"],[0])
+        self.assertIn("material_uncertainty",draft["processing_plan"]["reasons"])
+        self.assertFalse(draft["processing_plan"]["minimum_fits"])
+        self.assertFalse(draft["independent_verification"])
+        self.assertFalse(draft["additional_review_performed"])
+        unchanged=run(old,old)
+        self.assertEqual(unchanged.returncode,0,unchanged.stderr.decode())
+        self.assertFalse(json.loads(unchanged.stdout)["evidence_delta"]["needs_resynthesis"])
+        for previous,candidate,extra in [
+            (old,snapshot("Changed."),{}),
+            (snapshot("Missing."),current,{}),
+            (old,current,{"additional_review_performed":True}),
+        ]:
+            invalid=run(previous,candidate,**extra)
+            self.assertNotEqual(invalid.returncode,0)
+            self.assertFalse(invalid.stdout.strip())
+
+    def test_grounded_revision_explicit_loopback_and_no_history(self):
+        from unittest.mock import patch
+        import subprocess
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.prompts=[]; self.commands=[]
+            def core(self,args,payload=None):
+                self.commands.append(args)
+                if payload is None: return "Research instruction"
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                    "assistant_model_bridge","--",*args],cwd=live.ROOT,
+                    input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.prompts.append(json.loads(message))
+                if history is not None: raise AssertionError("unexpected history")
+                return json.dumps({"claims":[{"text":"Observation","classification":"observation",
+                    "citations":[{"source_id":"s1","quote":"Observed.","relation":"supports"}]}]})
+        fixture=Fixture()
+        with patch.object(live.Handler,"model","fixture"),patch.object(live.Handler,"adapter",fixture):
+            status,body,headers=self.call("POST","/api/grounded",json.dumps({
+                "question":"بازنگری شواهد: نتیجه چیست؟",
+                "excerpt":"Observed. Old context.\n===\nObserved. New context."}))
+            self.assertEqual(status,200,body)
+            result=json.loads(body)
+            self.assertEqual(headers["Cache-Control"],"no-store")
+            self.assertEqual(result["revision_scope"],"user_supplied_versions_same_request")
+            self.assertTrue(result["evidence_delta"]["needs_resynthesis"])
+            self.assertEqual(result["next_check"],"recheck_changed_evidence")
+            self.assertFalse(result["independent_verification"])
+            self.assertFalse(result["additional_review_performed"])
+            self.assertEqual(len(fixture.prompts),2)
+            self.assertEqual(fixture.prompts[1]["question"],"نتیجه چیست؟")
+            self.assertNotIn("Old context",json.dumps(fixture.prompts[1]))
+            self.assertNotIn("New context",json.dumps(fixture.prompts[0]))
+            self.assertEqual(fixture.commands[-1],("--research-revision",))
+            for invalid in ("Only one version","a\n===\n","a\n===\nb\n===\nc"):
+                status,_,_=self.call("POST","/api/grounded",json.dumps({
+                    "question":"Revise evidence: question","excerpt":invalid}))
+                self.assertEqual(status,400)
+            self.assertEqual(len(fixture.prompts),2)
+            status,body,_=self.call("POST","/api/grounded",json.dumps({
+                "question":"Ordinary question","excerpt":"Observed."}))
+            self.assertEqual(status,200)
+            self.assertEqual(len(fixture.prompts),3)
+            self.assertEqual(fixture.commands[-1],("--research",))
+            self.assertNotIn("revision_scope",json.loads(body))
+            status,body,_=self.call("POST","/api/grounded",json.dumps({
+                "question":"Revise evidence: question","excerpt":"Observed.\n===\nObserved."}))
+            self.assertEqual(status,200,body)
+            same=json.loads(body)
+            self.assertEqual(len(fixture.prompts),4)
+            self.assertFalse(same["evidence_delta"]["needs_resynthesis"])
+            self.assertEqual(same["revision_synthesis"],{"initial_model_calls":1,"identical_input_reused":True})
+            self.assertFalse(same["independent_verification"])
+            self.assertFalse(same["additional_review_performed"])
+            self.assertEqual(result["revision_synthesis"],{"initial_model_calls":2,"identical_input_reused":False})
+            # JSON escaping expands these otherwise bounded inputs. Reject both
+            # before any model call rather than spending on the first version.
+            oversized='"'*9000
+            status,_,_=self.call("POST","/api/grounded",json.dumps({
+                "question":"Revise evidence: question","excerpt":"Observed.\n===\n"+oversized}))
+            self.assertEqual(status,503)
+            self.assertEqual(len(fixture.prompts),4)
+
+    def test_grounded_revision_bounded_citation_repair(self):
+        import subprocess
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,mode): self.mode=mode; self.prompts=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Research instruction"
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                    "assistant_model_bridge","--",*args],cwd=live.ROOT,
+                    input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.prompts.append(json.loads(message))
+                claim={"text":"Observation","classification":"observation","citations":[]}
+                if len(self.prompts)==3:
+                    claim["citations"]=[{"source_id":"s1","quote":"Observed.","relation":"supports"}]
+                    if self.mode=="rewrite": claim["text"]="Different claim"
+                    if self.mode=="invent": claim["citations"][0]["quote"]="Invented."
+                    if self.mode=="conflict": claim["citations"].append(
+                        {"source_id":"s1","quote":"New context.","relation":"contradicts"})
+                return json.dumps({"claims":[claim]})
+        for mode,state in (("improve","structural_improvement"),("rewrite","candidate_requires_review"),
+                           ("invent","repair_unavailable"),("conflict","candidate_requires_review")):
+            fixture=Fixture(mode)
+            result=live.grounded_reply("fixture","Revise evidence: question",
+                "Observed. Old context.\n===\nObserved. New context.",fixture,repair_enabled=True)
+            self.assertEqual(len(fixture.prompts),3)
+            self.assertNotIn("Old context",json.dumps(fixture.prompts[2]))
+            self.assertEqual(result["citation_repair"]["state"],state)
+            self.assertFalse(result["citation_repair"]["semantic_review_completed"])
+            self.assertFalse(result["independent_verification"])
+            self.assertFalse(result["additional_review_performed"])
+            self.assertTrue(result["evidence_delta"]["needs_resynthesis"])
+            claim=result["report"]["claims"][0]
+            self.assertEqual(claim["text"],"Observation")
+            self.assertEqual(len(claim["citations"]),1 if mode=="improve" else 0)
+        fixture=Fixture("improve")
+        result=live.grounded_reply("fixture","Ordinary question","Observed.",fixture,repair_enabled=True)
+        self.assertEqual(len(fixture.prompts),1)
+        self.assertNotIn("citation_repair",result)
+
+    def test_consultation_preserves_disagreement_and_primary_on_failure(self):
+        import subprocess
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,mode): self.mode=mode; self.prompts=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Comparison instruction"
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                    "assistant_model_bridge","--",*args],cwd=live.ROOT,
+                    input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.prompts.append(json.loads(message))
+                if history is not None: raise AssertionError("unexpected history")
+                secondary=len(self.prompts)>1
+                return json.dumps({"links":[{"alternative_id":"fake" if secondary and self.mode=="invalid" else "a1",
+                    "claim_id":"c1","relation":"challenges" if secondary and self.mode=="dissent" else "supports"}]})
+        request={"question":"Which?","alternatives":["A","B"],"claims":["Claim"]}
+        for mode in ("dissent","repeat","invalid"):
+            fixture=Fixture(mode)
+            result=live.comparison_reply("fixture",request,fixture,consultation_enabled=True)
+            self.assertEqual(len(fixture.prompts),2)
+            self.assertEqual(fixture.prompts[0],fixture.prompts[1])
+            self.assertFalse(result["decision_made"])
+            self.assertFalse(result["independent_verification"])
+            self.assertEqual(result["report"]["alternatives"][0]["proposed_links"][0]["relation"],"supports")
+            if mode=="invalid":
+                self.assertEqual(result["consultation_state"],"unavailable")
+                self.assertEqual(result["next_check"],"review_alternative_perspective")
+                self.assertNotIn("consultation",result)
+                self.assertNotIn("consultation_processing",result)
+            else:
+                report=result["consultation"]
+                plan=result["consultation_processing"]
+                self.assertEqual(plan["required"],"deep" if mode=="dissent" else "checked")
+                self.assertEqual(result["next_check"],"examine_conflict" if mode=="dissent" else "check_decision_coverage")
+                self.assertFalse(plan["minimum_fits"])
+                self.assertIn("material_uncertainty",plan["reasons"])
+                self.assertEqual("conflicting_evidence" in plan["reasons"],mode=="dissent")
+                self.assertEqual(result["consultation_state"],"compared")
+                self.assertEqual(report["relations"][0]["directional_disagreement"],mode=="dissent")
+                self.assertEqual(bool(report["repeated_perspective_pairs"]),mode=="repeat")
+                self.assertEqual(report["unexamined_pairs"],1)
+        fixture=Fixture("dissent")
+        result=live.comparison_reply("fixture",request,fixture)
+        self.assertEqual(len(fixture.prompts),1)
+        self.assertNotIn("consultation_state",result)
+        self.assertNotIn("consultation_processing",result)
+        self.assertEqual(result["next_check"],"check_decision_coverage")
+
+    def test_reasoning_next_check_priority_and_fallback(self):
+        self.assertEqual(live.reasoning_next_check({"kind":"grounded_draft",
+            "processing_plan":{"reasons":["conflicting_evidence"]},
+            "evidence_delta":{"needs_resynthesis":True}}),"examine_conflict")
+        self.assertEqual(live.reasoning_next_check({"kind":"grounded_draft"}),"verify_source_and_entailment")
+        self.assertEqual(live.reasoning_next_check({"kind":"comparison_draft","claims":[]}),
+                         "supply_decision_evidence")
+        self.assertEqual(live.reasoning_next_check({"kind":"comparison_draft","claims":[{}]}),
+                         "verify_decision_assumptions")
+        with self.assertRaises(ValueError):
+            live.reasoning_next_check({"kind":"workflow"})
 
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs
@@ -944,9 +1154,27 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(result["independent_verification"])
         self.assertEqual(result["sources"][0]["url"],"https://europepmc.org/article/MED/123")
         self.assertEqual(result["synthesis"]["report"]["claims"][0]["status"],"exact_quote_matched")
+        self.assertEqual(result["synthesis"]["next_check"],"check_evidence_coverage")
+        self.assertFalse(result["synthesis"]["additional_review_performed"])
         self.assertEqual(len(fixture.calls),1)
         self.assertEqual(fixture.calls[0]["sources"][0]["excerpt"],"Measured outcome")
         self.assertNotIn("excerpt",result["sources"][0])
+
+    def test_shared_grounded_boundary_rejects_unearned_review_claims(self):
+        valid={"kind":"grounded_draft","independent_verification":False,
+               "additional_review_performed":False,"report":{"claims":[]},
+               "evidence_diagnostic":{},"processing_plan":{}}
+        self.assertEqual(live.checked_grounded_result(json.dumps(valid)),valid)
+        for change in ({"independent_verification":True},{"additional_review_performed":True},
+                       {"processing_plan":None},{"report":{}},{"evidence_delta":{}}):
+            with self.assertRaises(ValueError):
+                live.checked_grounded_result(json.dumps({**valid,**change}))
+        with self.assertRaises(ValueError):
+            live.checked_grounded_result(json.dumps(valid),revision=True)
+        version={**valid,"evidence_delta":{}}
+        self.assertEqual(live.checked_grounded_result(json.dumps(version),revision=True),version)
+        with self.assertRaises(ValueError):
+            live.checked_grounded_result("[]")
 
     def test_multi_research_route_does_not_send_history_or_invent_results(self):
         from unittest.mock import patch

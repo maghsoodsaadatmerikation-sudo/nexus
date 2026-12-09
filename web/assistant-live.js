@@ -85,6 +85,7 @@ function localize(){
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
+ if(modelEnabled)$('source-help').textContent+=' '+(lang==='fa'?'برای مقایسه: «بازنگری شواهد: پرسش» و دو نسخه با === در یک خط جدا.':'To compare: Revise evidence: question, with two versions separated by === on its own line.');
  $('source-excerpt').setAttribute('aria-label',lang==='fa'?'گزیدهٔ منبع':'Source excerpt');
  for(const id of ['memory-label','memory-help','project-label','notes-label','pass-label','archive-save','archive-open'])$(id).textContent=memoryLabels[lang][id];
  $('memory-help').textContent+=' '+(lang==='fa'?'بازخورد صریح «پاسخ خیلی طولانی بود» یا «پاسخ خیلی کوتاه بود» به تنظیم طول پاسخ‌های بعدی کمک می‌کند.':'Explicit feedback such as “That answer was too long” or “That answer was too short” adapts future answer length.');
@@ -224,6 +225,20 @@ function show(result){
   append(lines.join('\n\n'),'result');
   return lines.join('\n\n');
  }
+ // BEGIN ONLINE-ONLY RESEARCH RENDERERS
+ const nextCheckLabel=code=>{
+  const labels={
+   examine_conflict:['Examine the conflicting relationships before relying on the draft.','پیش از اتکا به نتیجه، روابط متعارض را بررسی کن.'],
+   recheck_changed_evidence:['Reassess the conclusions against the changed evidence.','نتیجه‌گیری را با توجه به شواهد تغییرکرده دوباره بررسی کن.'],
+   check_evidence_coverage:['Check unsupported claims and relevant unused excerpts.','ادعاهای بدون پشتوانه و گزیده‌های مرتبطِ استفاده‌نشده را بررسی کن.'],
+   verify_source_and_entailment:['Check source credibility and whether quotations actually support the claims.','اعتبار منبع و ارتباط معنایی نقل‌قول‌ها با ادعاها را بررسی کن.'],
+   supply_decision_evidence:['Supply relevant facts or assumptions for the options.','واقعیت‌ها یا فرض‌های مرتبط با گزینه‌ها را مشخص کن.'],
+   review_alternative_perspective:['Review the missing alternative perspective.','دیدگاه جایگزینِ بررسی‌نشده را مرور کن.'],
+   check_decision_coverage:['Examine omitted links and relevant counterarguments; do not invent objections.','روابط بررسی‌نشده و استدلال‌های مخالفِ مرتبط را بررسی کن؛ مخالفت ساختگی ایجاد نکن.'],
+   verify_decision_assumptions:['Verify the assumptions before choosing; the choice remains yours.','پیش از انتخاب، فرض‌ها را بررسی کن؛ انتخاب با توست.']
+  };
+  return Object.hasOwn(labels,code)?(lang==='fa'?'گام پیشنهادی بررسی: ':'Suggested next check: ')+labels[code][lang==='fa'?1:0]:null;
+ };
  if(result.kind==='comparison_draft'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.alternatives)){
   const fa=lang==='fa',claims=new Map((result.claims||[]).map(c=>[c.id,c.text]));
   const labels={supports:fa?'موافق':'Supports',challenges:fa?'مخالف':'Challenges',inconclusive:fa?'نامشخص':'Inconclusive'};
@@ -237,14 +252,35 @@ function show(result){
   }
   const unlinked=result.report.unlinked_claim_ids||[];
   if(unlinked.length)lines.push((fa?'ادعاهای بدون رابطهٔ پیشنهادی: ':'Unlinked claims: ')+unlinked.map(id=>claims.get(id)||id).join(' | '));
+  if(result.consultation_state==='compared'&&result.consultation){
+   const report=result.consultation, options=new Map(result.report.alternatives.map(a=>[a.alternative_id,a.label]));
+   lines.push(fa?'دو تحلیل پیشنهادی از یک مدل؛ استقلال و صحت تأیید نشده است.':'Two proposed analyses from one model; independence and accuracy unverified.');
+   const depth=result.consultation_processing;
+   if(depth?.required==='deep')lines.push(fa?'اختلاف استدلال‌ها نیازمند بررسی عمیق‌تر است.':'Disagreement requires deeper review.');
+   else if(depth?.required==='checked')lines.push(fa?'این مقایسه نیازمند بررسی تکمیلی است.':'This comparison requires additional checking.');
+   if(depth?.minimum_fits===false)lines.push(fa?'عمق لازم بررسی در این مسیر فراهم نیست؛ نتیجه موقت است.':'Required review depth is unavailable on this path; the result is provisional.');
+   const lens=id=>id==='primary'?(fa?'تحلیل اول':'First analysis'):(fa?'تحلیل دوم':'Second analysis');
+   for(const rel of report.relations||[]){
+    lines.push((options.get(rel.alternative_id)||rel.alternative_id)+' — '+(claims.get(rel.claim_id)||rel.claim_id));
+    for(const [key,label] of [['supporting_perspectives',labels.supports],['challenging_perspectives',labels.challenges],['inconclusive_perspectives',labels.inconclusive],['omitted_perspectives',fa?'بررسی‌نشده':'Omitted']]){
+     if(Array.isArray(rel[key])&&rel[key].length)lines.push(label+': '+rel[key].map(lens).join(' | '));
+    }
+    if(rel.directional_disagreement)lines.push(fa?'اختلاف جهت استدلال؛ حل‌نشده.':'Directional disagreement; unresolved.');
+   }
+   if(report.unexamined_pairs)lines.push((fa?'روابط بررسی‌نشده در هر دو تحلیل: ':'Pairs omitted by both analyses: ')+report.unexamined_pairs);
+   if(report.repeated_perspective_pairs?.length)lines.push(fa?'دو تحلیل روابط یکسانی پیشنهاد کرده‌اند؛ این تأیید مستقل نیست.':'Identical proposed relationships; not independent confirmation.');
+   if(report.alternatives_without_proposed_challenge?.length)lines.push((fa?'گزینه‌های بدون رابطهٔ مخالف پیشنهادی: ':'Options without proposed challenge: ')+report.alternatives_without_proposed_challenge.map(id=>options.get(id)||id).join(' | '));
+  }else if(result.consultation_state==='unavailable')lines.push(fa?'تحلیل دوم در دسترس نبود؛ مقایسهٔ نخست حفظ شد.':'Second analysis unavailable; first comparison retained.');
+  const next=nextCheckLabel(result.next_check);if(next)lines.push(next);
   append(lines.join('\n\n'),'result');
   return null;
  }
- // BEGIN ONLINE-ONLY RESEARCH RENDERERS
  if(result.kind==='multi_research'&&result.independent_verification===false&&Array.isArray(result.providers)&&Array.isArray(result.batches)){
   const fa=lang==='fa';
   const labels={retrieved:fa?'بازیابی شد':'Retrieved',disabled:fa?'غیرفعال':'Disabled',unavailable:fa?'در دسترس نبود':'Unavailable'};
   const lines=[fa?'تحقیق چندمنبعی؛ اعتبار علمی تأیید نشده است.':'Multi-source research; factual validity unverified.',...result.providers.map(p=>p.provider+': '+(labels[p.state]||labels.unavailable))];
+  if(result.providers.some(p=>p.state==='unavailable'))
+   lines.push(fa?'پوشش منابع ناقص است؛ نتیجه را جامع تلقی نکن.':'Source coverage is incomplete; do not treat the result as comprehensive.');
   append(lines.join('\n'),'result');
   if(result.synthesis_state==='draft'&&result.synthesis?.kind==='grounded_draft'){
    show(result.synthesis);
@@ -317,6 +353,17 @@ function show(result){
   const diagnostics=new Map((Array.isArray(result.evidence_diagnostic?.claims)?result.evidence_diagnostic.claims:[]).map(d=>[d.claim_index,d]));
   if(result.additional_review_performed===false&&result.processing_plan?.minimum_fits===false)
    lines.push(fa?'بررسی تکمیلی لازم انجام نشده است؛ نتیجه موقت است.':'Required additional review was not performed; this is provisional.');
+  if(result.revision_scope==='user_supplied_versions_same_request'){
+   if(result.revision_synthesis?.identical_input_reused===true)
+    lines.push(fa?'دو ورودی یکسان‌اند؛ یک تحلیل اولیه در همین درخواست برای هر دو استفاده شد.':'Identical inputs; one initial synthesis was reused within this request.');
+   else lines.push(fa?'مقایسهٔ دو نسخهٔ ارسالی؛ هر دو تحلیل در همین درخواست ساخته شده‌اند، نه از حافظه.':'Comparison of two supplied versions; both drafts were generated now, not recovered from history.');
+   if(result.evidence_delta?.needs_resynthesis===true)lines.push(fa?'متن شواهد تغییر کرده است؛ بازنگری معنایی همچنان نیازمند بررسی است.':'Evidence text changed; semantic reconsideration remains unverified.');
+   else if(result.evidence_delta?.needs_resynthesis===false)lines.push(fa?'تغییری در متن مقایسه‌شده شناسایی نشد.':'No change detected in the compared text.');
+  }
+  const repair=result.citation_repair?.state;
+  if(repair==='structural_improvement')lines.push(fa?'استنادهای پیشنهادی تکمیل شدند؛ صحت معنایی همچنان تأیید نشده است.':'Proposed citations supplemented; semantic accuracy remains unverified.');
+  else if(repair==='candidate_requires_review')lines.push(fa?'پیشنهاد اصلاح پذیرفته نشد؛ ممکن است نکتهٔ تازه‌ای نیازمند بررسی باشد.':'Repair candidate not accepted; possible new issues require review.');
+  else if(repair==='repair_unavailable'||repair==='not_accepted')lines.push(fa?'اصلاح استناد کامل نشد؛ پیش‌نویس اولیه حفظ شد.':'Citation repair incomplete; initial draft retained.');
   for(const [index,claim] of result.report.claims.entries()){
    lines.push(claim.text);
    const flags=diagnostics.get(index)?.flags;
@@ -333,6 +380,7 @@ function show(result){
    lines.push(claim.status==='exact_quote_matched'?(fa?'نقل‌قول مطابق متن ارسالی':'Exact quote matched'):(fa?'بدون استناد':'No citation'));
    for(const cite of claim.citations)lines.push('['+cite.source_id+'] '+(fa?'رابطهٔ پیشنهادی: ':'Proposed relation: ')+label(relations,cite.relation)+' — “'+cite.quote+'”');
   }
+  const next=nextCheckLabel(result.next_check);if(next)lines.push(next);
   append(lines.join('\n\n'),'result');
   return null; // No excerpt or grounded draft is added to conversational history.
  }

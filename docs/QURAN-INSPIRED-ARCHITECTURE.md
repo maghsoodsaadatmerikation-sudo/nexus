@@ -159,3 +159,219 @@ The existing assistant_interface boundary now exposes research_preflight, compos
 AssistantSession now exposes the phase 2 workflow root diagnostic and derives its existing summary from the same diagnostic. Private local outcomes remain the source of truth; the diagnostic exposes no output content. Three integration fixtures cover conflict-driven escalation under insufficient budget, preservation of host risk when no diagnostic flags appear, and agreement between root diagnostics and execution summary. No new module, dependencies, provider calls, UI settings, or permissions are added.
 
 This is partial core-level integration, not full orchestration of all phases or a live chat deployment. Memory, consultation, causal diagnostics, route balancing and quality gates still require integration at their actual call sites. Before adding further feature modules, prioritize compiling and running the entire branch, fixing regressions, and connecting the validated components to the actual hosted conversation path.
+
+
+## Phase 13 — integrated epistemic revision (Tawhid, Furqan, Mizan)
+
+Consolidate existing phases rather than creating another subsystem. The following
+Quran-inspired analogies are design provenance, not claims of scriptural
+algorithms or religious authority over the user.
+
+| Unified layer | Inspiration | Existing boundary / next proof |
+|---|---|---|
+| Human agency and trust | 4:58, 2:256 | Constitutional authorization; never replace consent with review |
+| Evidence and revision | 49:6, 17:36, 4:82 | Research snapshot delta + discernment + depth preflight |
+| Proportional processing | 55:7-9, 2:286 | Existing adaptive planner and router; real budgets enforced by host |
+| Plural reasoning | 42:38, 39:18, 12:108 | Existing consultation and causal diagnostics; host evaluation pending |
+| Continuity and recovery | 14:24-26, 17:106 | Existing workflow and memory boundaries; preserve independent ready work |
+| Measured improvement | 59:18, 11:88, 17:35 | Existing paired quality gate; independently observed CI and host evaluation |
+
+The new `assistant_interface::research_revision_preflight` composes
+`evidence_delta` with `research_with_preflight`: compare two trusted-host
+snapshots within the same authorized scope, validate the historical proposal
+against the old excerpts, validate the candidate against the current excerpts,
+and preserve the delta alongside the current diagnostic and processing plan.
+Any corpus change adds material uncertainty, including changes to surrounding
+text and new uncited sources. Existing risk signals cannot be reduced.
+A structurally clean candidate never clears `needs_resynthesis`; invalid old
+or new citations return an error. Reordering unchanged sources is not a change.
+This is advisory, not a proof of semantic reconsideration, current truth,
+permission, actual processing, or completed work. No extra dependencies,
+provider calls, persisted source data, UI settings, or execution authority.
+
+Regression fixtures cover retained quotes in changed context, new sources,
+stale citations, invalid old citations, unchanged snapshots with high host risk,
+and insufficient processing budget. The existing Assistant Core Acceptance
+workflow covers the changed Rust file. Passing CI and a hosted call-site
+integration are still required; no release or live-chat claim is made.
+
+Integration order: bind host snapshots to authenticated project scope; call
+the unified interface only when earlier research is being revised; surface
+changed-evidence and insufficient-budget limitations in the conversation;
+evaluate actual model revisions against predeclared paired cases; verify the
+deployed revision. Ordinary chat must not acquire an extra model call, settings
+screen, or approval gate because of this integration.
+
+
+## Phase 14 — explicit local research revision bridge
+
+The existing local CLI `assistant_model_bridge --research-revision` now
+accepts one bounded JSON object with `previous` and `current` research
+requests (each contains `sources` and `proposal`). It calls the unified
+core preflight from phase 13 and returns the current grounded draft,
+evidence delta and processing plan together. Unknown fields and invalid
+historical or current citations fail closed. Existing `--research` is
+unchanged. Two drafts are not proof of two review passes; both verification
+and additional-review flags remain false. No automatic storage, retrieval,
+model inference, external authorization, or HTTP/UI route is added.
+
+An explicit trusted local host must select the mode and bind both snapshots
+to the same authenticated project and research scope. Never expose a raw
+client-selected historical snapshot as trusted provenance. The existing
+live chat deliberately does not retain research results in conversation
+history; this change does not weaken that boundary. Hosted use requires
+a separately reviewed session-bound snapshot strategy and a user-visible
+revision indication. An integration regression exercises the actual CLI
+with changed and unchanged source contexts and invalid citations or
+forged review fields. CI for this revision remains required.
+
+
+## Phase 15 — explicit evidence-version comparison in local live chat
+
+In the existing source panel, enter `Revise evidence: question` or
+`بازنگری شواهد: پرسش`, and supply the earlier and current text versions,
+separated by a line containing only `===`. The two user-selected versions
+are treated as a single comparable source slot, not authenticated historical
+records. The existing loopback /api/grounded route validates the pair,
+generates two separate proposals with the configured local model, and
+calls the phase 14 bridge. The current draft and structural evidence delta
+are displayed together in English/Persian. Both drafts are newly generated;
+there is no claim of historical recall, independent semantic review, or
+successful correction. Ordinary source questions still use one synthesis.
+No new route, automatic transmission, persistent memory, access permission,
+or external provider is introduced. Existing no-store and history exclusion
+boundaries remain. A real loopback-to-Rust integration fixture tests changed
+versions, malformed inputs, isolated prompts and ordinary question regression.
+CI and verification in a real local model/browser session remain necessary;
+public Studio deployment is outside this change.
+
+
+## Phase 16 — Ihsan/Tazkiyah: bounded citation supplementation
+
+The explicit local evidence-version comparison can optionally use the
+existing operator self-review setting for at most one extra local inference
+call, only when current structural evidence flags exist. It sends the
+current selected excerpts, current draft and diagnostics, never the older
+excerpt or chat history. The same Rust revision bridge validates the
+candidate against the same source snapshots. A narrow structural gate
+requires identical claim text, classification and order, preservation of
+every original citation and proposed relation, no new per-claim flag and
+at least one strict flag-set reduction. No aggregate score, claim removal,
+or suppression of existing contradictory citations. Rejected candidates,
+including potential new conflicts, are explicitly marked as needing review;
+invalid candidates preserve the initial draft. This is citation
+supplementation only, not a proof of semantic correctness, full self-review,
+or independent verification. Both verification and additional-review flags
+remain false and the UI discloses the repair state. Ordinary questions do
+not gain additional inference. No new settings, dependencies, storage,
+network routes or external providers. Tests cover improvement, rewriting,
+invented quotations, conflicting additions, prompt scope and ordinary
+question regression. CI and real-model evaluation remain required.
+
+
+## Phase 17 — Shura/Basirat: bounded second perspective in local comparison
+
+The existing comparison path optionally requests one additional proposal
+when the operator has enabled self-review and user-supplied claims exist.
+Both prompts use exactly the same host-selected alternatives and claims;
+the second lens looks for contrary relationships and uncertainty without
+inventing objections. The new local CLI --consult uses the existing
+workspace validator and Rust consult function with fixed host-assigned
+perspective IDs. Unknown or invalid links fail closed. The primary validated
+comparison remains visible if the second proposal fails. The local chat
+renders differing, inconclusive and omitted relations, redundant proposals
+and unexamined pairs in Persian or English. No vote, winning option,
+causal inference, independent verification or new authority is produced.
+Both analyses use the configured local model; ordinary comparison with
+self-review disabled remains one inference. No new settings, storage,
+dependencies, external provider or network routes. Fixtures exercise dissent,
+repetition, omissions, invalid secondary output and default call count.
+CI and real-model evaluation remain required; public Studio is unchanged.
+
+
+### Phase 17 release regression correction — Mizan
+
+Assistant Core Acceptance run 48313573123 passed the Rust and local HTTP
+acceptance steps but failed the offline Pocket build at its existing 120,000
+byte size budget. The browser-only engine does not emit model comparison
+results; exclude that server-only renderer from the offline build using the
+existing renderer boundary, alongside the source renderers. The live browser
+retains consultation, and offline deterministic weighted/scenario comparison
+renderers remain outside the excluded section. Do not raise the portable size
+budget or remove storage, transport, or safety checks. Re-run the complete CI
+for the corrected revision before claiming release readiness.
+
+
+## Phase 18 — Sirat/Mizan: shortest valid evidence path
+
+Inspired by direction toward a clear goal (1:6) and proportionality (55:7-9)
+as engineering analogies. The explicit local evidence comparison now validates
+both serialized prompt budgets before any inference. Exactly identical
+serialized inputs within a single request reuse one initial synthesis instead
+of generating two stochastic drafts. Changed input still uses two isolated
+syntheses. The Rust revision bridge validates both proposals in either case;
+optional bounded citation supplementation remains unchanged. The result and
+Persian/English UI disclose reuse and the initial model call count is separate
+from any optional repair. No cross-request caching, stored answers, weakened
+checks, extra permissions, dependencies or changes to ordinary chat. Identical
+input is not semantic equivalence, independent confirmation or a quality claim.
+The acceptance test checks one versus two calls, no-change diagnostics, unchanged
+verification flags and oversized escaped inputs rejected before inference.
+CI and live model latency measurements remain required.
+
+
+## Phase 19 — Nur: proportional reasoning depth across consultation
+
+Inspired by layered illumination (24:35) and proportion (55:7-9) as design
+analogies. The existing local consultation bridge now derives task signals
+from the validated Rust consultation report and uses the same depth planner
+as research. A proposed directional disagreement requires Deep; omitted
+or inconclusive relations add material uncertainty, and unknown stakes
+preserve the Checked floor. No absence of disagreement establishes truth.
+Research intent is used only for the existing evidence-comparison depth
+floor, not to route execution or authorize retrieval. The available
+semantic-review stage budget remains one; generating two alternative
+proposals does not establish that either has been semantically reviewed.
+The existing Persian/English chat discloses the required depth and unmet
+minimum. No extra inference calls, settings, dependencies, storage,
+authority or provider changes. The test exercises Deep versus Checked,
+omissions, unavailable secondary proposals and the unchanged ordinary
+comparison. This is advisory planning and transparent limitation reporting,
+not implementation of a full deep review engine or public deployment.
+
+
+## Phase 20 — Hikmah: one actionable review priority
+
+Inspired by wisdom (2:269) as a design analogy, the local host now maps
+validated research and comparison diagnostics to a single fixed-code
+advisory next check. Explicit proposed conflicts take priority over changed
+evidence and coverage gaps. Missing decision evidence, an unavailable
+second perspective, and omitted or inconclusive relationships receive
+specific guidance. Even structurally clean output still asks for source
+credibility/entailment or assumption verification. This is not a truth
+score, automatic decision, permission or new model call. The same
+Persian/English renderer maps only recognized codes to text in the
+server-only section excluded from Pocket. No additional storage, external
+provider, dependencies or changes to ordinary chat. Tests cover priority,
+fallback, and integration into grounding, revision and comparison.
+The advisory layer does not perform the suggested semantic checks or
+establish independent verification. CI and real-model evaluation remain
+required.
+
+
+## Phase 21 — Tawhid: shared grounded response boundary
+
+Local source analysis, explicit evidence revision, and enabled public
+multi-source research now share one host-side grounded response check.
+The boundary requires explicit false verification/review flags and the
+structural report, diagnostic and processing plan objects; revision
+metadata is required only on the revision route. This is a shape and
+authority guard after Rust validation, not a second semantic validator.
+Public retrieval synthesis also uses the existing fixed-code next-check
+priority. The bilingual UI explicitly discloses partial provider failure,
+and successful retrievals remain visible when synthesis is unavailable.
+No additional model calls, history, provider, permissions or dependencies
+are introduced. Tests cover the common boundary, review flag spoofing,
+route separation, partial retrieval and advisory integration. Public Studio
+and deployment remain unchanged. The PR must pass current-head CI and
+release review before main integration.
