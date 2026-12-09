@@ -969,6 +969,38 @@ def public_body(client):
             "max_output_tokens": 128}
 
 
+def test_public_status_reports_cooldown_without_spending_or_retry(monkeypatch):
+    from adaptive_homeostasis import AdaptiveHomeostasis
+    enable_public_free(monkeypatch)
+    now = [100.0]
+    calls = []
+
+    def provider(req):
+        calls.append(req)
+        return httpx.Response(429)
+
+    with configured(monkeypatch, provider) as client:
+        client.app.state.adaptive_homeostasis = AdaptiveHomeostasis(
+            enabled=True, clock=lambda: now[0])
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        body = public_body(client)
+        for _ in range(2):
+            assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+        status = client.get("/studio-api/public/status").json()
+        assert status["configured"] is True
+        assert status["provider_cooldown_seconds"] == 30
+        assert status["remaining_process_attempts"] == 6
+        assert status["provider_access_verified"] is False
+        assert client.post("/studio-api/public/respond", json=body, headers=origin).status_code == 503
+        assert len(calls) == 2
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == 6
+        now[0] += 31
+        status = client.get("/studio-api/public/status").json()
+        assert status["provider_cooldown_seconds"] == 0
+        assert status["remaining_process_attempts"] == 6
+        assert len(calls) == 2
+
+
 def test_public_free_route_disabled_by_default(monkeypatch):
     monkeypatch.delenv("NEXUS_PUBLIC_FREE_CHAT", raising=False)
     with configured(monkeypatch, lambda _: pytest.fail("disabled public forward")) as c:
