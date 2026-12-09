@@ -1567,7 +1567,7 @@ def main():
         print("Optional model enabled. Ollama must be configured local-only with network isolation; this server cannot guarantee that daemon's behavior.",flush=True)
     # Fixed loopback, never bind public interfaces or accept a remote URL.
     with http.server.HTTPServer((HOST,PORT),Handler) as server:
-        print("NEXUS local workspace:",ORIGIN,flush=True)
+        print("MERIKATION AI local workspace:",ORIGIN,flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
