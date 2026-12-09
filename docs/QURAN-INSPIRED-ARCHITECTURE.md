@@ -287,3 +287,16 @@ self-review disabled remains one inference. No new settings, storage,
 dependencies, external provider or network routes. Fixtures exercise dissent,
 repetition, omissions, invalid secondary output and default call count.
 CI and real-model evaluation remain required; public Studio is unchanged.
+
+
+### Phase 17 release regression correction — Mizan
+
+Assistant Core Acceptance run 48313573123 passed the Rust and local HTTP
+acceptance steps but failed the offline Pocket build at its existing 120,000
+byte size budget. The browser-only engine does not emit model comparison
+results; exclude that server-only renderer from the offline build using the
+existing renderer boundary, alongside the source renderers. The live browser
+retains consultation, and offline deterministic weighted/scenario comparison
+renderers remain outside the excluded section. Do not raise the portable size
+budget or remove storage, transport, or safety checks. Re-run the complete CI
+for the corrected revision before claiming release readiness.

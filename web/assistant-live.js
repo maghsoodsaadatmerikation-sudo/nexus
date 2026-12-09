@@ -225,6 +225,7 @@ function show(result){
   append(lines.join('\n\n'),'result');
   return lines.join('\n\n');
  }
+ // BEGIN ONLINE-ONLY RESEARCH RENDERERS
  if(result.kind==='comparison_draft'&&result.decision_made===false&&result.independent_verification===false&&Array.isArray(result.report?.alternatives)){
   const fa=lang==='fa',claims=new Map((result.claims||[]).map(c=>[c.id,c.text]));
   const labels={supports:fa?'موافق':'Supports',challenges:fa?'مخالف':'Challenges',inconclusive:fa?'نامشخص':'Inconclusive'};
@@ -256,7 +257,6 @@ function show(result){
   append(lines.join('\n\n'),'result');
   return null;
  }
- // BEGIN ONLINE-ONLY RESEARCH RENDERERS
  if(result.kind==='multi_research'&&result.independent_verification===false&&Array.isArray(result.providers)&&Array.isArray(result.batches)){
   const fa=lang==='fa';
   const labels={retrieved:fa?'بازیابی شد':'Retrieved',disabled:fa?'غیرفعال':'Disabled',unavailable:fa?'در دسترس نبود':'Unavailable'};
