@@ -426,3 +426,22 @@ the public service-worker integrity digest/package identity is recalculated.
 The browser fixture checks rejected claims, route preservation, both
 languages and legacy compatibility. Full deterministic build verification
 and actual hosted deployment remain required.
+
+
+## Phase 31 — Mizan: mixed-version release compatibility
+
+Before staged promotion, retain the exact previous-live source
+669fea000732e2e33e94776b085d08c462eefaa1 and the reviewed main candidate.
+The Chromium receipt witness now explicitly tests a current client with
+a legacy v1 receipt lacking both new verification fields and runs against
+the pinned previous-live standalone client with a synthetic upgraded
+gateway. The historical client is expected to accept the additive fields;
+only the new client can reject unsupported explicit verification claims.
+No application behavior or public asset changes are introduced.
+The proposed order is gateway first, then static client after refreshed
+status and checks; old cached clients can remain in circulation.
+These are bounded synthetic receipt compatibility tests, not live model
+or provider rollback evidence. Do not promote until CI, exact-source
+deployment control, provider rollback eligibility and owner-specific
+release gates are satisfied. Existing free budget limits are unchanged;
+do not provision persistent paid storage as a side effect.
