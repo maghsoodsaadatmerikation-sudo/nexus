@@ -55,7 +55,7 @@ if candidate_match.group(1) not in readme:
     fail("README current-seal section omits the exact candidate")
 
 section_match = re.search(
-    rf"^## Current sealed release — v{re.escape(latest)}$(.*?)(?=^## )",
+    rf"^## Current sealed release — v{re.escape(latest)}$(.*?)(?=^## |\Z)",
     readme,
     re.MULTILINE | re.DOTALL,
 )

@@ -93,3 +93,45 @@ The next product milestone is **one reliable conversation journey**, not another
 ## Explicit non-claims
 
 This plan does not assert that a real model response has been independently verified today, that the public Render site has been redeployed, that Android hardware acceptance has passed, that private data is encrypted in every storage/export path, that an independent security audit exists, or that NEXUS has production SLA, paying customers or traction.
+
+## Product corrections adopted — 7 December 2026
+
+This section converts the external critique into decisions that can be checked against the product.
+
+### 1. One product, one first journey
+
+The public promise is a focused workspace for thinking, writing and working with evidence. The first journey is:
+
+**Ask → receive an honestly attributed response → continue or revise → save intentionally.**
+
+The default landing point is Chat. Projects organize work. Tools are secondary and searchable. Specialist music, orchestra/vocal, astrology and sky experiments remain optional labs behind the Tools entry point; they do not belong in the default chat navigation or first-run onboarding.
+
+### 2. Model truth is a release blocker, not a marketing detail
+
+The deterministic guide must be called a local guide, never an AI-generated answer. The optional on-device model is a constrained drafting aid, not a general assistant. Remote model chat may be advertised only after a real provider response is verified from the deployed route, with the exact model identity and failure behavior checked. A rate-limit response is a failed live acceptance, not a reason to silently retry, switch to a paid route or show scripted text.
+
+No new provider, credential, billing arrangement or paid infrastructure is assumed by this plan. If no already-authorized free provider is available, the product must state that remote generation is unavailable rather than pretend the gap has been solved.
+
+### 3. Consent should be meaningful, not repetitive
+
+Preserve explicit review when information leaves the device, when a model/provider/destination changes, and before irreversible or externally visible actions. Avoid asking again for low-risk navigation or reversible local actions. A scoped session permission may cover ordinary follow-ups only while the same provider, conversation and data class remain in scope; changing any of those must revoke it. Do not trade away exact-context review merely to reduce clicks.
+
+### 4. Architecture should follow the product boundary
+
+Keep the existing Rust authority boundary and gateway where they enforce real invariants. Do not add another service, framework, dashboard, memory subsystem or release layer for a feature that can live inside the existing Studio. Treat the static/offline pilot, Studio, model bridge and Stage D gateway as distinct deployment surfaces; never describe one surface's CI or LIVE status as proof for another. Consolidation means fewer user-visible paths and fewer duplicated responsibilities, not a risky rewrite of protected infrastructure.
+
+### 5. Security language must match evidence
+
+Use precise terms: encrypted browser archive, local processing, reviewed external request, transport authentication, source identity, or provider-reported status—only where each is actually demonstrated. Do not use blanket claims such as end-to-end encrypted, independently audited, production-secure or sealed product. Document what is not covered: plaintext drafts/exports, browser/device compromise, provider retention, key loss and unverified runtime state.
+
+### 6. Release and operating truth
+
+Every release claim names one immutable source SHA, one surface, one deployment identity and the acceptance evidence for that same candidate. Render AutoDeploy being off means a GitHub merge does not publish Studio. Railway Stage D, Render Studio and the offline pilot have separate readiness and rollback gates. A sleeping service is not an always-on service.
+
+### 7. First audience and distribution
+
+The initial audience is people who need to think and write carefully from supplied material. NEXUS is not positioned as a medical, legal or financial decision authority. Start with a small, consented beta, observe task completion and confusion, then publish practical demonstrations through free channels. Do not buy ads, add a new domain or infer product-market fit from repository activity.
+
+### 8. Feature admission rule
+
+No new specialist lab or infrastructure is admitted until the primary conversation journey passes the model-truth, privacy, exact-source deployment and real-browser gates above. Retain existing optional work behind Tools until usage and maintenance evidence supports retirement. This prevents scope creep without deleting work blindly.
