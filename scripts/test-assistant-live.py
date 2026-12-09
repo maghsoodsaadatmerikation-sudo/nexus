@@ -803,6 +803,43 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(report["independent_verification"])
         self.assertFalse(report["additional_review_performed"])
 
+    def test_research_revision_bridge_preserves_change_and_rejects_stale_evidence(self):
+        import subprocess
+        def snapshot(excerpt, sid="s1", quote="Observed."):
+            return {"sources":[{"id":sid,"label":"A","excerpt":excerpt}],
+                    "proposal":json.dumps({"claims":[{"text":"Observation",
+                        "classification":"observation","citations":[
+                            {"source_id":sid,"quote":quote,"relation":"supports"}]}]})}
+        def run(previous,current,**extra):
+            return subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                "assistant_model_bridge","--","--research-revision"],cwd=live.ROOT,
+                input=json.dumps({"previous":previous,"current":current,**extra}).encode(),
+                capture_output=True,timeout=120)
+        old=snapshot("Observed. Old context.")
+        current=snapshot("Observed. New context.")
+        result=run(old,current)
+        self.assertEqual(result.returncode,0,result.stderr.decode())
+        draft=json.loads(result.stdout)
+        self.assertEqual(draft["kind"],"grounded_draft")
+        self.assertTrue(draft["evidence_delta"]["needs_resynthesis"])
+        self.assertEqual(draft["evidence_delta"]["changed_source_ids"],["s1"])
+        self.assertEqual(draft["evidence_delta"]["directly_affected_claims"],[0])
+        self.assertIn("material_uncertainty",draft["processing_plan"]["reasons"])
+        self.assertFalse(draft["processing_plan"]["minimum_fits"])
+        self.assertFalse(draft["independent_verification"])
+        self.assertFalse(draft["additional_review_performed"])
+        unchanged=run(old,old)
+        self.assertEqual(unchanged.returncode,0,unchanged.stderr.decode())
+        self.assertFalse(json.loads(unchanged.stdout)["evidence_delta"]["needs_resynthesis"])
+        for previous,candidate,extra in [
+            (old,snapshot("Changed."),{}),
+            (snapshot("Missing."),current,{}),
+            (old,current,{"additional_review_performed":True}),
+        ]:
+            invalid=run(previous,candidate,**extra)
+            self.assertNotEqual(invalid.returncode,0)
+            self.assertFalse(invalid.stdout.strip())
+
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs
         from unittest.mock import patch

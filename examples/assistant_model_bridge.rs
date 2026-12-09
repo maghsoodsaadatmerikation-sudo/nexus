@@ -1,6 +1,6 @@
 //! Local CLI bridge to the assistant core. No model or network dependency here.
 use nexus_constitutional_core::assistant_execution::LocalInput;
-use nexus_constitutional_core::assistant_interface::{start, research_with_preflight, AssistantResponse, AssistantSession, InterfaceError};
+use nexus_constitutional_core::assistant_interface::{start, research_with_preflight, research_revision_preflight, AssistantResponse, AssistantSession, InterfaceError};
 use nexus_constitutional_core::assistant_adaptive::{Stakes, TaskSignals};
 use nexus_constitutional_core::assistant_execution::ToolError;
 use nexus_constitutional_core::assistant_workflow::StepState;
@@ -93,6 +93,37 @@ fn research_report(bytes: &[u8]) -> Result<(), &'static str> {
         .map_err(|_|"invalid research evidence")?;
     let result=json!({"kind":"grounded_draft","report":report,
         "evidence_diagnostic":preflight.evidence,"processing_plan":preflight.processing,
+        "additional_review_performed":false,"independent_verification":false});
+    println!("{}",serde_json::to_string(&result).map_err(|_|"output error")?);
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ResearchRevisionRequest {
+    previous: ResearchRequest,
+    current: ResearchRequest,
+}
+
+// Explicit local host call only. The caller must bind both snapshots to the
+// same authenticated scope. No model or HTTP request can select this mode.
+fn research_revision_report(bytes: &[u8]) -> Result<(), &'static str> {
+    let req: ResearchRevisionRequest=serde_json::from_slice(bytes)
+        .map_err(|_|"invalid research revision request")?;
+    let previous: Vec<_>=req.previous.sources.iter().map(|s|Source{
+        id:&s.id,label:&s.label,excerpt:&s.excerpt}).collect();
+    let current: Vec<_>=req.current.sources.iter().map(|s|Source{
+        id:&s.id,label:&s.label,excerpt:&s.excerpt}).collect();
+    // Two supplied drafts are not evidence of additional review passes.
+    let signals=TaskSignals{stakes:Stakes::Unknown,multi_step:false,
+        conflicting_evidence:false,material_uncertainty:false};
+    let (report,revision)=research_revision_preflight(&previous,&req.previous.proposal,
+        &current,&req.current.proposal,signals,None,1)
+        .map_err(|_|"invalid research revision evidence")?;
+    let result=json!({"kind":"grounded_draft","report":report,
+        "evidence_diagnostic":revision.current.evidence,
+        "processing_plan":revision.current.processing,
+        "evidence_delta":revision.delta,
         "additional_review_performed":false,"independent_verification":false});
     println!("{}",serde_json::to_string(&result).map_err(|_|"output error")?);
     Ok(())
@@ -229,17 +260,19 @@ fn run() -> Result<(), &'static str> {
     let weighted=args.len()==1 && args[0]=="--weighted-compare";
     let comparison=args.len()==1 && args[0]=="--compare";
     let research=args.len()==1 && args[0]=="--research";
+    let research_revision=args.len()==1 && args[0]=="--research-revision";
     let review=args.len()==1 && args[0]=="--review";
     // Host-only opt-in flag; never accepted from a model proposal or HTTP body.
     let recover=args.len()==1 && args[0]=="--recover-local";
     let independent=recover || (args.len()==1 && args[0]=="--continue-independent");
-    if !args.is_empty() && !review && !research && !independent && !comparison && !weighted && !scenario { return Err("unsupported arguments"); }
+    if !args.is_empty() && !review && !research && !research_revision && !independent && !comparison && !weighted && !scenario { return Err("unsupported arguments"); }
     let mut bytes = Vec::new();
     io::stdin().lock().take((MAX_INPUT + 1) as u64).read_to_end(&mut bytes)
         .map_err(|_| "input error")?;
     if bytes.len() > MAX_INPUT { return Err("input limit"); }
     if review {return review_rounds(&bytes);}
     if research {return research_report(&bytes);}
+    if research_revision {return research_revision_report(&bytes);}
     if comparison {return comparison_report(&bytes);}
     if weighted {return weighted_report(&bytes);}
     if scenario {return scenario_report(&bytes);}

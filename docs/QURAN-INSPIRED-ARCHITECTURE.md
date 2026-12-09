@@ -201,3 +201,26 @@ changed-evidence and insufficient-budget limitations in the conversation;
 evaluate actual model revisions against predeclared paired cases; verify the
 deployed revision. Ordinary chat must not acquire an extra model call, settings
 screen, or approval gate because of this integration.
+
+
+## Phase 14 — explicit local research revision bridge
+
+The existing local CLI `assistant_model_bridge --research-revision` now
+accepts one bounded JSON object with `previous` and `current` research
+requests (each contains `sources` and `proposal`). It calls the unified
+core preflight from phase 13 and returns the current grounded draft,
+evidence delta and processing plan together. Unknown fields and invalid
+historical or current citations fail closed. Existing `--research` is
+unchanged. Two drafts are not proof of two review passes; both verification
+and additional-review flags remain false. No automatic storage, retrieval,
+model inference, external authorization, or HTTP/UI route is added.
+
+An explicit trusted local host must select the mode and bind both snapshots
+to the same authenticated project and research scope. Never expose a raw
+client-selected historical snapshot as trusted provenance. The existing
+live chat deliberately does not retain research results in conversation
+history; this change does not weaken that boundary. Hosted use requires
+a separately reviewed session-bound snapshot strategy and a user-visible
+revision indication. An integration regression exercises the actual CLI
+with changed and unchanged source contexts and invalid citations or
+forged review fields. CI for this revision remains required.
