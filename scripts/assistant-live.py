@@ -882,7 +882,7 @@ def comparison_request(message):
         raise ValueError("invalid comparison input")
     return {"question":question,"alternatives":options,"claims":claims}
 
-def comparison_reply(model, request, adapter):
+def comparison_reply(model, request, adapter, *, consultation_enabled=False):
     # Only explicit user-provided claims are passed; no history or network.
     context={"question":request["question"],
              "alternatives":[{"id":f"a{i+1}","label":v} for i,v in enumerate(request["alternatives"])],
@@ -895,6 +895,25 @@ def comparison_reply(model, request, adapter):
     result=json.loads(adapter.core(("--compare",),payload={**request,"proposal":raw}))
     if result.get("kind")!="comparison_draft" or result.get("decision_made") is not False or result.get("independent_verification") is not False:
         raise ValueError("invalid comparison result")
+    if consultation_enabled and request["claims"]:
+        # A second lens, not an independent vote. Preserve the validated
+        # primary comparison if the optional second proposal fails.
+        result["consultation_state"]="unavailable"
+        try:
+            secondary=adapter.infer(model,prompt,instruction+
+                "\nExamine overlooked assumptions, contrary relationships and uncertainty. "
+                "All claims are user-supplied and unverified. Do not invent objections or force balance. "
+                "Use only supplied IDs, omit unassessable links and do not select a winner.")
+            combined=json.loads(adapter.core(("--consult",),payload={
+                **request,"primary":raw,"secondary":secondary}))
+            if (combined.get("kind")!="consultation_draft" or combined.get("decision_made") is not False
+                    or combined.get("independent_verification") is not False
+                    or not isinstance(combined.get("report"),dict)):
+                raise ValueError("invalid consultation result")
+            result["consultation"]=combined["report"]
+            result["consultation_state"]="compared"
+        except (ValueError,TypeError,KeyError,OSError,subprocess.TimeoutExpired,adapter.BridgeError):
+            pass
     return result
 
 def source_excerpts(excerpt):
@@ -1352,7 +1371,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if self.model is None:
                         return self.failure(503,"model_unavailable")
                     try:
-                        result=comparison_reply(self.model,comparison,self.adapter)
+                        result=comparison_reply(self.model,comparison,self.adapter,consultation_enabled=self.self_review)
                     except (ValueError,OSError,self.adapter.BridgeError):
                         return self.failure(503,"comparison_unavailable")
                     return self.reply(200,json.dumps(result,ensure_ascii=False,allow_nan=False).encode("utf-8"))

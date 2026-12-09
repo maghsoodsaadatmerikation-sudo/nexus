@@ -267,3 +267,23 @@ not gain additional inference. No new settings, dependencies, storage,
 network routes or external providers. Tests cover improvement, rewriting,
 invented quotations, conflicting additions, prompt scope and ordinary
 question regression. CI and real-model evaluation remain required.
+
+
+## Phase 17 — Shura/Basirat: bounded second perspective in local comparison
+
+The existing comparison path optionally requests one additional proposal
+when the operator has enabled self-review and user-supplied claims exist.
+Both prompts use exactly the same host-selected alternatives and claims;
+the second lens looks for contrary relationships and uncertainty without
+inventing objections. The new local CLI --consult uses the existing
+workspace validator and Rust consult function with fixed host-assigned
+perspective IDs. Unknown or invalid links fail closed. The primary validated
+comparison remains visible if the second proposal fails. The local chat
+renders differing, inconclusive and omitted relations, redundant proposals
+and unexamined pairs in Persian or English. No vote, winning option,
+causal inference, independent verification or new authority is produced.
+Both analyses use the configured local model; ordinary comparison with
+self-review disabled remains one inference. No new settings, storage,
+dependencies, external provider or network routes. Fixtures exercise dissent,
+repetition, omissions, invalid secondary output and default call count.
+CI and real-model evaluation remain required; public Studio is unchanged.

@@ -238,6 +238,21 @@ function show(result){
   }
   const unlinked=result.report.unlinked_claim_ids||[];
   if(unlinked.length)lines.push((fa?'ادعاهای بدون رابطهٔ پیشنهادی: ':'Unlinked claims: ')+unlinked.map(id=>claims.get(id)||id).join(' | '));
+  if(result.consultation_state==='compared'&&result.consultation){
+   const report=result.consultation, options=new Map(result.report.alternatives.map(a=>[a.alternative_id,a.label]));
+   lines.push(fa?'دو تحلیل پیشنهادی از یک مدل؛ استقلال و صحت تأیید نشده است.':'Two proposed analyses from one model; independence and accuracy unverified.');
+   const lens=id=>id==='primary'?(fa?'تحلیل اول':'First analysis'):(fa?'تحلیل دوم':'Second analysis');
+   for(const rel of report.relations||[]){
+    lines.push((options.get(rel.alternative_id)||rel.alternative_id)+' — '+(claims.get(rel.claim_id)||rel.claim_id));
+    for(const [key,label] of [['supporting_perspectives',labels.supports],['challenging_perspectives',labels.challenges],['inconclusive_perspectives',labels.inconclusive],['omitted_perspectives',fa?'بررسی‌نشده':'Omitted']]){
+     if(Array.isArray(rel[key])&&rel[key].length)lines.push(label+': '+rel[key].map(lens).join(' | '));
+    }
+    if(rel.directional_disagreement)lines.push(fa?'اختلاف جهت استدلال؛ حل‌نشده.':'Directional disagreement; unresolved.');
+   }
+   if(report.unexamined_pairs)lines.push((fa?'روابط بررسی‌نشده در هر دو تحلیل: ':'Pairs omitted by both analyses: ')+report.unexamined_pairs);
+   if(report.repeated_perspective_pairs?.length)lines.push(fa?'دو تحلیل روابط یکسانی پیشنهاد کرده‌اند؛ این تأیید مستقل نیست.':'Identical proposed relationships; not independent confirmation.');
+   if(report.alternatives_without_proposed_challenge?.length)lines.push((fa?'گزینه‌های بدون رابطهٔ مخالف پیشنهادی: ':'Options without proposed challenge: ')+report.alternatives_without_proposed_challenge.map(id=>options.get(id)||id).join(' | '));
+  }else if(result.consultation_state==='unavailable')lines.push(fa?'تحلیل دوم در دسترس نبود؛ مقایسهٔ نخست حفظ شد.':'Second analysis unavailable; first comparison retained.');
   append(lines.join('\n\n'),'result');
   return null;
  }

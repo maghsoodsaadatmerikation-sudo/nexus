@@ -930,6 +930,47 @@ class LiveAcceptance(unittest.TestCase):
         self.assertEqual(len(fixture.prompts),1)
         self.assertNotIn("citation_repair",result)
 
+    def test_consultation_preserves_disagreement_and_primary_on_failure(self):
+        import subprocess
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self,mode): self.mode=mode; self.prompts=[]
+            def core(self,args,payload=None):
+                if payload is None: return "Comparison instruction"
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                    "assistant_model_bridge","--",*args],cwd=live.ROOT,
+                    input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.prompts.append(json.loads(message))
+                if history is not None: raise AssertionError("unexpected history")
+                secondary=len(self.prompts)>1
+                return json.dumps({"links":[{"alternative_id":"fake" if secondary and self.mode=="invalid" else "a1",
+                    "claim_id":"c1","relation":"challenges" if secondary and self.mode=="dissent" else "supports"}]})
+        request={"question":"Which?","alternatives":["A","B"],"claims":["Claim"]}
+        for mode in ("dissent","repeat","invalid"):
+            fixture=Fixture(mode)
+            result=live.comparison_reply("fixture",request,fixture,consultation_enabled=True)
+            self.assertEqual(len(fixture.prompts),2)
+            self.assertEqual(fixture.prompts[0],fixture.prompts[1])
+            self.assertFalse(result["decision_made"])
+            self.assertFalse(result["independent_verification"])
+            self.assertEqual(result["report"]["alternatives"][0]["proposed_links"][0]["relation"],"supports")
+            if mode=="invalid":
+                self.assertEqual(result["consultation_state"],"unavailable")
+                self.assertNotIn("consultation",result)
+            else:
+                report=result["consultation"]
+                self.assertEqual(result["consultation_state"],"compared")
+                self.assertEqual(report["relations"][0]["directional_disagreement"],mode=="dissent")
+                self.assertEqual(bool(report["repeated_perspective_pairs"]),mode=="repeat")
+                self.assertEqual(report["unexamined_pairs"],1)
+        fixture=Fixture("dissent")
+        result=live.comparison_reply("fixture",request,fixture)
+        self.assertEqual(len(fixture.prompts),1)
+        self.assertNotIn("consultation_state",result)
+
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs
         from unittest.mock import patch
