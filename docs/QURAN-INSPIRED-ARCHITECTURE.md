@@ -357,3 +357,21 @@ fallback, and integration into grounding, revision and comparison.
 The advisory layer does not perform the suggested semantic checks or
 establish independent verification. CI and real-model evaluation remain
 required.
+
+
+## Phase 21 — Tawhid: shared grounded response boundary
+
+Local source analysis, explicit evidence revision, and enabled public
+multi-source research now share one host-side grounded response check.
+The boundary requires explicit false verification/review flags and the
+structural report, diagnostic and processing plan objects; revision
+metadata is required only on the revision route. This is a shape and
+authority guard after Rust validation, not a second semantic validator.
+Public retrieval synthesis also uses the existing fixed-code next-check
+priority. The bilingual UI explicitly discloses partial provider failure,
+and successful retrievals remain visible when synthesis is unavailable.
+No additional model calls, history, provider, permissions or dependencies
+are introduced. Tests cover the common boundary, review flag spoofing,
+route separation, partial retrieval and advisory integration. Public Studio
+and deployment remain unchanged. The PR must pass current-head CI and
+release review before main integration.

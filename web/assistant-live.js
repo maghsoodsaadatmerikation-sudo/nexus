@@ -279,6 +279,8 @@ function show(result){
   const fa=lang==='fa';
   const labels={retrieved:fa?'بازیابی شد':'Retrieved',disabled:fa?'غیرفعال':'Disabled',unavailable:fa?'در دسترس نبود':'Unavailable'};
   const lines=[fa?'تحقیق چندمنبعی؛ اعتبار علمی تأیید نشده است.':'Multi-source research; factual validity unverified.',...result.providers.map(p=>p.provider+': '+(labels[p.state]||labels.unavailable))];
+  if(result.providers.some(p=>p.state==='unavailable'))
+   lines.push(fa?'پوشش منابع ناقص است؛ نتیجه را جامع تلقی نکن.':'Source coverage is incomplete; do not treat the result as comprehensive.');
   append(lines.join('\n'),'result');
   if(result.synthesis_state==='draft'&&result.synthesis?.kind==='grounded_draft'){
    show(result.synthesis);

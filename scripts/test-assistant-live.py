@@ -1154,9 +1154,27 @@ class LiveAcceptance(unittest.TestCase):
         self.assertFalse(result["independent_verification"])
         self.assertEqual(result["sources"][0]["url"],"https://europepmc.org/article/MED/123")
         self.assertEqual(result["synthesis"]["report"]["claims"][0]["status"],"exact_quote_matched")
+        self.assertEqual(result["synthesis"]["next_check"],"check_evidence_coverage")
+        self.assertFalse(result["synthesis"]["additional_review_performed"])
         self.assertEqual(len(fixture.calls),1)
         self.assertEqual(fixture.calls[0]["sources"][0]["excerpt"],"Measured outcome")
         self.assertNotIn("excerpt",result["sources"][0])
+
+    def test_shared_grounded_boundary_rejects_unearned_review_claims(self):
+        valid={"kind":"grounded_draft","independent_verification":False,
+               "additional_review_performed":False,"report":{"claims":[]},
+               "evidence_diagnostic":{},"processing_plan":{}}
+        self.assertEqual(live.checked_grounded_result(json.dumps(valid)),valid)
+        for change in ({"independent_verification":True},{"additional_review_performed":True},
+                       {"processing_plan":None},{"report":{}},{"evidence_delta":{}}):
+            with self.assertRaises(ValueError):
+                live.checked_grounded_result(json.dumps({**valid,**change}))
+        with self.assertRaises(ValueError):
+            live.checked_grounded_result(json.dumps(valid),revision=True)
+        version={**valid,"evidence_delta":{}}
+        self.assertEqual(live.checked_grounded_result(json.dumps(version),revision=True),version)
+        with self.assertRaises(ValueError):
+            live.checked_grounded_result("[]")
 
     def test_multi_research_route_does_not_send_history_or_invent_results(self):
         from unittest.mock import patch
