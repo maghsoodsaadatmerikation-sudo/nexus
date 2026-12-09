@@ -375,3 +375,20 @@ are introduced. Tests cover the common boundary, review flag spoofing,
 route separation, partial retrieval and advisory integration. Public Studio
 and deployment remain unchanged. The PR must pass current-head CI and
 release review before main integration.
+
+
+## Phase 24 — Tajalli: shared behavioral guidance in hosted Studio
+
+The hosted Studio text gateway is distinct from the local Rust assistant.
+Its existing server-controlled policy now explicitly carries the shared
+principles of evidence revision, non-suppression of contrary evidence,
+non-independence of proposed perspectives, and one useful next check.
+The current policy fingerprint mechanism remains in place. No new model
+calls, provider, tools, persistence, permission, UI mode or religious
+presentation is added. Existing transport-contract tests and new policy
+assertions cover the guidance being sent by the server, not actual model
+compliance. This is a behavioral bridge only: the Rust structural
+validation, revision and consultation algorithms are NOT wired into the
+hosted completion route by this change. Hosted deployment and live-model
+semantic acceptance remain separate gates. Changes are staged in a new PR
+from the merged phase 21 main revision.

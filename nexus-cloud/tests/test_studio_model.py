@@ -142,6 +142,11 @@ def test_policy_requires_direct_answers_and_honest_source_limits(monkeypatch):
     assert "planned, attempted, locally observed and independently verified results" in model.POLICY
     assert "a user's approval as evidence of completion" in model.POLICY
     assert "Do not claim independent verification from this self-check" in model.POLICY
+    assert "reassess affected conclusions" in model.POLICY
+    assert "preserve unaffected supported conclusions" in model.POLICY
+    assert "do not establish truth or independence" in model.POLICY
+    assert "Do not force objections or suppress relevant contrary evidence" in model.POLICY
+    assert "most useful next check without claiming it was performed" in model.POLICY
     with configured(monkeypatch, lambda req: httpx.Response(200, json={
         "choices": [{"message": {"role": "assistant", "content": "Reviewed draft"},
                      "finish_reason": "stop"}],
