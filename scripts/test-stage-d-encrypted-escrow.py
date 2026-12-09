@@ -20,8 +20,8 @@ spec = importlib.util.spec_from_file_location("nexus_escrow_tests", ROOT / "stag
 escrow = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(escrow)
 VOLUME = "cc47a350-6c7e-4487-89d9-c4b390f94884"
-DEPLOY = "32cdcb2b-c03c-4a6f-b028-27a9977717ce"
-RUNTIME = "9abbc067aad3ebbb0956432cf6682d2ea70e2824"
+DEPLOY = "c448c0b0-d36b-4d03-996f-6a3f9c743ce4"
+RUNTIME = "cd59afed8613099fa1a39d50298d5d45a9288dc0"
 
 
 class EncryptedEscrowTests(unittest.TestCase):
