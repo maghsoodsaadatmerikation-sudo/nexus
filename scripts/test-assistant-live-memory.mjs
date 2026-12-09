@@ -162,6 +162,37 @@ test('invalid initial recovery data cannot create an empty durable vault',async(
  assert.equal((await a.restore(pass)).notes,'Valid retry');
 });
 
+test('initial recovery commits complete encrypted state once, or no record on rejected commit',async()=>{
+ let raw=null,commits=0,rejectWrite=true;
+ const store={read:async()=>raw,commit:async(expected,next,guard)=>{
+  if(!guard())throw Error('locked');
+  if((raw?JSON.parse(raw).revision:null)!==expected)throw Error('conflict');
+  commits++;
+  if(rejectWrite)throw Error('storage');
+  raw=next;
+ }};
+ const a=new M.Recovery(store);
+ const pending={draft:'Continue safely',summary:'No verified execution'};
+ const args=['Project A','Private notes',history,pending,{style:'compact',language:'fa'},['appropriate']];
+ await assert.rejects(a.create(pass,...args),/storage/);
+ assert.equal(raw,null);
+ assert.equal(a.unlocked,false);
+ assert.equal(commits,1);
+ rejectWrite=false;
+ await a.create(pass,...args);
+ assert.equal(commits,2);
+ assert.equal(a.unlocked,true);
+ assert(!raw.includes('Private notes'));
+ assert(!raw.includes('Continue safely'));
+ const first=await M.open(raw,pass);
+ assert.deepEqual(first,{title:'Project A',notes:'Private notes',history,checkpoint:pending,
+  preferences:{style:'compact',language:'fa'},feedback:['appropriate']});
+ const b=new M.Recovery(store);
+ await assert.rejects(b.create(pass,'Other project','',[]),/archive-exists/);
+ assert.equal(commits,2);
+ assert.deepEqual(await b.restore(pass),first);
+});
+
 test('concurrent recovery writers cannot silently overwrite a newer revision',async()=>{
  let raw=null;
  const store={read:async()=>raw,commit:async(expected,next,guard)=>{
