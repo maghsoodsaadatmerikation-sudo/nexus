@@ -111,7 +111,7 @@
   $('chat-export').addEventListener('click',()=>{
     if(!chatTurns.length)return;
     if(!window.confirm(t('m469')))return;
-    const text=['NEXUS — Guided Conversation','Human authority: unchanged',
+    const text=['MERIKATION AI — Guided Conversation','Human authority: unchanged',
       'Local scripted reflection, not a generative model or verified advice','',
       ...chatTurns.map(x=>(x.role==='human'?t('m445'):t('m446'))+':\n'+x.text+'\n')
     ].join('\n');
