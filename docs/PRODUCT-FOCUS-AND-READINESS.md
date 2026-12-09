@@ -1,10 +1,10 @@
-# NEXUS product focus and readiness plan
+# MERIKATION AI product focus and readiness plan
 
 **Status: product direction and verification plan; not a claim that the listed gates have passed.**
 
 ## Product promise
 
-NEXUS is a focused, human-directed AI workspace for thinking, writing and better-informed decisions. The default journey is:
+MERIKATION AI is a focused, human-directed AI workspace for thinking, writing and better-informed decisions. The default journey is:
 
 1. Ask in one conversation.
 2. Get a useful response from a clearly identified source: configured generative model, local non-generative guide, or a named local tool.
@@ -51,7 +51,7 @@ The existing `openrouter-free` route is a constrained option, not a guarantee of
 | Credentials | Provider keys remain server-side; the Studio access token is separate |
 | Release seal | Proves only its documented boundary and exact candidate, not universal product security |
 
-Do not label NEXUS end-to-end encrypted, enterprise-secure, independently audited or universally private unless those specific properties have been separately demonstrated.
+Do not label MERIKATION AI end-to-end encrypted, enterprise-secure, independently audited or universally private unless those specific properties have been separately demonstrated.
 
 ## Release gates: evidence before claims
 
@@ -60,7 +60,7 @@ Do not label NEXUS end-to-end encrypted, enterprise-secure, independently audite
 - Run one explicitly approved fictional smoke request.
 - Confirm the reply came from the selected provider/model and that failures do not fall back.
 - Test Persian and English separately; do not generalize quality from one language or one prompt.
-- Keep provider spend limits and free-tier availability distinct from NEXUS's local attempt counter.
+- Keep provider spend limits and free-tier availability distinct from MERIKATION AI's local attempt counter.
 
 ### Gate B — one clear user journey
 - Test first visit → start conversation → receive a correctly attributed answer → continue/edit → explicit save/export.
@@ -92,4 +92,4 @@ The next product milestone is **one reliable conversation journey**, not another
 
 ## Explicit non-claims
 
-This plan does not assert that a real model response has been independently verified today, that the public Render site has been redeployed, that Android hardware acceptance has passed, that private data is encrypted in every storage/export path, that an independent security audit exists, or that NEXUS has production SLA, paying customers or traction.
+This plan does not assert that a real model response has been independently verified today, that the public Render site has been redeployed, that Android hardware acceptance has passed, that private data is encrypted in every storage/export path, that an independent security audit exists, or that MERIKATION AI has production SLA, paying customers or traction.
