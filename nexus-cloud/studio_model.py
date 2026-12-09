@@ -796,7 +796,10 @@ def register(app):
         remaining, retry_after = budget.snapshot()
         if remaining == 0 and retry_after == 0:
             c = None
+        # A configured route and an available admission are different states.
+        cooldown = request.app.state.adaptive_homeostasis.retry_after("public") if c else 0
         summary = {"configured": c is not None, "authority": "none",
+                   "provider_cooldown_seconds": cooldown,
                    "remaining_process_attempts": remaining if c else 0,
                    "retry_after_seconds": retry_after if c else None,
                    "max_input_bytes": PUBLIC_FREE_MAX_INPUT,
