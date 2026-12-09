@@ -43,7 +43,8 @@ window.addEventListener('load',async()=>{
    if(replyCase==='wrong-slot')Object.assign(result,{model_slot:'secondary',configuration_id:rid});
    if(replyCase==='wrong-id')Object.assign(result,{model_slot:'primary',configuration_id:'f'.repeat(64)});
    if(replyCase==='partial')Object.assign(result,{model_slot:'primary'});
-   if(replyCase==='valid')Object.assign(result,{model_slot:'primary',configuration_id:rid});
+   if(replyCase==='valid'||replyCase==='false-proof')Object.assign(result,{model_slot:'primary',configuration_id:rid,
+     independent_verification:replyCase==='false-proof',semantic_review_performed:false});
    return Response.json(result);
  };
  try{
@@ -80,15 +81,22 @@ window.addEventListener('load',async()=>{
    change('language','en');
    replyCase='missing';await submit();
    assert(JSON.stringify(snapshot())===before&&calls===4,'missing-v1-receipt-rejected');
+   replyCase='false-proof';await submit();
+   assert(JSON.stringify(snapshot())===before&&calls===5,'unsupported-verification-rejected');
    replyCase='valid';await submit();
    await wait(()=>selected()?.nodes.some(n=>n.model_receipt?.configuration_id===rid));
    const answer=NexusStudio.path(selected()).at(-1);
    assert(answer.model_receipt?.model_slot==='primary'&&answer.model_receipt?.model===model&&
-     answer.model_receipt?.configuration_id===rid&&calls===5,
+     answer.model_receipt?.configuration_id===rid&&calls===6,
      'correct-route-receipt-is-preserved');
    assert($('messages').textContent.includes(model+' (primary)')&&
       !$('messages').textContent.includes('synthetic-tab-token'),
       'accepted-origin-label-is-visible-without-gateway-credential');
+   assert($('messages').textContent.includes('Not independently verified'),
+      'visible-unverified-content-label');
+   change('language','fa');
+   assert($('messages').textContent.includes('بدون تأیید مستقل'),'persian-unverified-content-label');
+   change('language','en');
    assert(!JSON.stringify(snapshot()).includes('synthetic-tab-token'),
       'gateway-credential-is-not-archived');
    receiptCapable=false;replyCase='missing';
@@ -97,7 +105,7 @@ window.addEventListener('load',async()=>{
    await submit();
    await wait(()=>NexusStudio.path(selected()).at(-1)?.text==='Reviewed model answer');
    const last=NexusStudio.path(selected()).at(-1);
-   assert(!last.model_receipt&&calls===6,'legacy-unattributed-reply-is-not-falsely-verified');
+   assert(!last.model_receipt&&calls===7,'legacy-unattributed-reply-is-not-falsely-verified');
    $('nexus-browser-result').textContent=JSON.stringify({
       status:'PASS',checks,width:innerWidth,provider_requests:0,authority:'none'});
  }catch(error){

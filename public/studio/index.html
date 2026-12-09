@@ -3087,9 +3087,12 @@ function renderMessage(n){
  const item=el('article','');
  item.className='message '+n.role;
  const heading=el('strong',messageOriginLabel(n));
- if(n.model_receipt)heading.title=language==='fa'?
-  'مسیر ثبت‌شدهٔ درگاه؛ هویت ارائه‌دهندهٔ بیرونی مستقل تأیید نشده است.':
-  'Gateway-selected route; external provider identity is not independently verified.';
+ if(n.origin==='model'){
+  heading.append(document.createTextNode(language==='fa'?' · بدون تأیید مستقل':' · Not independently verified'));
+  heading.title=language==='fa'?
+   'پاسخ پیشنهادی مدل؛ صحت محتوا مستقلاً تأیید نشده است. رسید مسیر، تأیید محتوا نیست.':
+   'Model draft; content is not independently verified. A route receipt is not content verification.';
+ }
  item.append(heading);
  const body=el('div',n.origin==='model'?'':n.text);
  body.className='body';body.dir='auto';
@@ -3631,6 +3634,10 @@ $('send-model').onclick=async()=>{
      (out.model_slot!==expectedSlot||
       out.configuration_id!==request.body.configuration_id))
    throw Error('model-route-mismatch');
+  if((publicReply||gatewayReply)&&
+     (Object.hasOwn(out,'independent_verification')||Object.hasOwn(out,'semantic_review_performed'))&&
+     (out.independent_verification!==false||out.semantic_review_performed!==false))
+   throw Error('model-response');
   const receipt=(publicReply||gatewayReply)&&reported?
    {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
   busy=false;

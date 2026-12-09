@@ -410,3 +410,19 @@ tests assert the limits. No extra inference, permissions, new dependencies
 or storage. This is a transport provenance guard, not semantic analysis
 of arbitrary prose, and does not prevent misleading claims within model
 text. UI display and hosted deployment are not implemented here.
+
+
+## Phase 26 — Bayan: visible limits in the existing chat heading
+
+All Studio model drafts display a compact independent-verification
+disclaimer in the existing heading (Persian/English). The route receipt
+does not authenticate the content. Gateway replies with explicit
+verification fields must supply both as false; older replies omitting
+both remain compatible and never get a verification label. Contradictory
+or incomplete explicit claims fail closed before transcript commit.
+No archive schema change or model calls. The standalone and public
+HTML bundles are updated from the same exact source replacements and
+the public service-worker integrity digest/package identity is recalculated.
+The browser fixture checks rejected claims, route preservation, both
+languages and legacy compatibility. Full deterministic build verification
+and actual hosted deployment remain required.
