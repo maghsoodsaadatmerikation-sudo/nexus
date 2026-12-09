@@ -27,6 +27,12 @@ class PilotUIClassificationTests(unittest.TestCase):
     def test_current_main_html_is_recognized_even_when_deployment_hint_is_stale(self):
         self.assertEqual(observer.inspect_page(CURRENT, LEGACY, CURRENT), "CURRENT_MAIN_UI")
 
+    def test_exact_rebranded_current_page_preserves_historical_recognition(self):
+        renamed = CURRENT.replace(b'<title>NEXUS new', b'<title>MERIKATION AI')
+        self.assertEqual(observer.inspect_page(renamed, LEGACY, renamed), "CURRENT_MAIN_UI")
+        self.assertEqual(observer.inspect_page(LEGACY, LEGACY, renamed), "OLDER_PINNED_UI")
+        self.assertEqual(observer.inspect_page(renamed + b'!', LEGACY, renamed), "PINNED_UI_MISMATCH")
+
     def test_unrecognized_revision_still_fails_closed(self):
         self.assertEqual(observer.inspect_page(UNKNOWN, LEGACY, CURRENT), "PINNED_UI_MISMATCH")
 
