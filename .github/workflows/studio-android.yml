@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/gradle-8.13/bin/gradle" --no-daemon --project-dir android :app:lintRelease :app:assembleDebug :app:bundleRelease
+          "$RUNNER_TEMP/gradle-8.13/bin/gradle" --no-daemon --project-dir android :app:lintRelease :app:assembleDebug :app:assembleDebugAndroidTest :app:bundleRelease
           mkdir -p "$RUNNER_TEMP/android-artifacts"
           cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/android-artifacts/NEXUS-Studio-Test.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/android-artifacts/NEXUS-Studio-Unsigned.aab"
@@ -105,6 +105,7 @@ jobs:
             exit 1
           fi
           echo "Android 16 emulator launch passed."
+          bash android/archive-check/run.sh
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: nexus-studio-android-candidate
