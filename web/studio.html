@@ -2013,99 +2013,99 @@ root.NexusTasks=Object.freeze({validate,Runner});
 </script><script>/* Tab-local, bounded label packs. No project state or executable content. */
 (function(root){'use strict';
 const MAX_BYTES=64000,MAX_PACKS=8,fail=()=>{throw Error('language-pack')};
-const interfaceCodes=['es','fr','de','ar'];
-const builtins=Object.freeze({en:'English',fa:'فارسی',es:'Español',fr:'Français',de:'Deutsch',ar:'العربية'});
+const interfaceCodes=['es','fr','de','ar','nl'];
+const builtins=Object.freeze({en:'English',fa:'فارسی',es:'Español',fr:'Français',de:'Deutsch',ar:'العربية',nl:'Nederlands'});
 const answers=Object.freeze({...builtins,it:'Italiano',pt:'Português',tr:'Türkçe',ru:'Русский',hi:'हिन्दी',ja:'日本語',ko:'한국어','zh-Hans':'简体中文'});
 const labels=Object.freeze({
- 'Language':['Idioma','Langue','Sprache','اللغة'],
- 'Interface language':['Idioma de la interfaz','Langue de l’interface','Sprache der Oberfläche','لغة الواجهة'],
- 'Answer language':['Idioma de la respuesta','Langue de réponse','Antwortsprache','لغة الإجابة'],
- 'Automatic':['Automático','Automatique','Automatisch','تلقائي'],
- 'Connected models follow the current message by default. Local guides follow the interface when set to Automatic.':['Por defecto, el modelo conectado sigue el idioma del mensaje. La guía local usa el idioma de la interfaz en modo automático.','Par défaut, le modèle connecté suit la langue du message. En mode automatique, le guide local utilise la langue de l’interface.','Das verbundene Modell folgt standardmäßig der Nachrichtensprache. Der lokale Leitfaden verwendet im Automatikmodus die Oberflächensprache.','يتبع النموذج المتصل لغة الرسالة افتراضيًا. ويستخدم الدليل المحلي لغة الواجهة في الوضع التلقائي.'],
- 'Some advanced tools display English labels. The small on-device model is designed for short English drafts.':['Algunas herramientas avanzadas tienen etiquetas en inglés. El modelo pequeño del dispositivo está pensado para borradores breves en inglés.','Certains outils avancés affichent des libellés en anglais. Le petit modèle sur l’appareil est conçu pour de courts brouillons en anglais.','Einige erweiterte Werkzeuge zeigen englische Beschriftungen. Das kleine Gerätemodell ist für kurze englische Entwürfe ausgelegt.','تظهر تسميات بعض الأدوات المتقدمة بالإنجليزية. النموذج الصغير على الجهاز مخصص لمسودات قصيرة بالإنجليزية.'],
- 'How can I help?':['¿En qué puedo ayudarte?','Comment puis-je vous aider ?','Wie kann ich helfen?','كيف يمكنني مساعدتك؟'],
- 'Write a message…':['Escribe un mensaje…','Écrivez un message…','Schreib eine Nachricht…','اكتب رسالة…'],
- 'Your message':['Tu mensaje','Votre message','Deine Nachricht','رسالتك'],
- 'Conversation':['Conversación','Conversation','Unterhaltung','المحادثة'],
- 'Conversation actions':['Acciones de conversación','Actions de conversation','Unterhaltungsaktionen','إجراءات المحادثة'],
- 'Conversation options':['Opciones de conversación','Options de conversation','Unterhaltungsoptionen','خيارات المحادثة'],
- 'Getting started':['Primeros pasos','Premiers pas','Erste Schritte','البدء'],
- 'Send':['Enviar','Envoyer','Senden','إرسال'],
- 'Send to provider':['Enviar al proveedor','Envoyer au fournisseur','An Anbieter senden','إرسال إلى المزوّد'],
- 'Review and send':['Revisar y enviar','Vérifier et envoyer','Prüfen und senden','مراجعة وإرسال'],
- 'Exact context to send':['Contexto exacto que se enviará','Contexte exact à envoyer','Genauer Kontext zum Senden','السياق المُرسل بالتحديد'],
- 'Add to conversation':['Añadir a la conversación','Ajouter à la conversation','Zur Unterhaltung hinzufügen','إضافة إلى المحادثة'],
- 'Attach files':['Adjuntar archivos','Joindre des fichiers','Dateien anhängen','إرفاق ملفات'],
- 'Attach files to this message':['Adjuntar archivos a este mensaje','Joindre des fichiers à ce message','Dateien an diese Nachricht anhängen','إرفاق ملفات بهذه الرسالة'],
- 'Clear attachments':['Quitar archivos adjuntos','Retirer les pièces jointes','Anhänge entfernen','إزالة المرفقات'],
- 'No model configured. Local guide remains available.':['No hay un modelo configurado. La guía local sigue disponible.','Aucun modèle n’est configuré. Le guide local reste disponible.','Kein Modell konfiguriert. Der lokale Leitfaden bleibt verfügbar.','لم يُضبط أي نموذج. الدليل المحلي متاح.'],
- 'Local guide':['Guía local','Guide local','Lokaler Leitfaden','الدليل المحلي'],
- 'Local reflection guide':['Guía local de reflexión','Guide de réflexion local','Lokaler Reflexionsleitfaden','دليل التفكير المحلي'],
- 'Guide — not a generative model':['Guía local · sin modelo generativo','Guide local · sans modèle génératif','Lokaler Leitfaden · ohne generatives Modell','دليل محلي · دون نموذج توليدي'],
- 'You':['Tú','Vous','Du','أنت'],
- 'Model draft':['Borrador del modelo','Brouillon du modèle','Modellentwurf','مسودة النموذج'],
- 'Tools':['Herramientas','Outils','Werkzeuge','الأدوات'],
- 'Choose a tool':['Elige una herramienta','Choisir un outil','Werkzeug auswählen','اختر أداة'],
- 'Search tools':['Buscar herramientas','Rechercher un outil','Werkzeuge suchen','البحث عن أدوات'],
- 'No tools match your search.':['No se encontraron herramientas.','Aucun outil ne correspond.','Keine passenden Werkzeuge.','لا توجد أدوات مطابقة.'],
- 'Back to message':['Volver al mensaje','Revenir au message','Zurück zur Nachricht','العودة إلى الرسالة'],
- 'Back to chat':['Volver al chat','Revenir à la conversation','Zurück zum Chat','العودة إلى المحادثة'],
- 'Menu':['Menú','Menu','Menü','القائمة'],
- 'Close menu':['Cerrar menú','Fermer le menu','Menü schließen','إغلاق القائمة'],
- 'New conversation':['Nueva conversación','Nouvelle conversation','Neue Unterhaltung','محادثة جديدة'],
- 'Conversations':['Conversaciones','Conversations','Unterhaltungen','المحادثات'],
- 'Search conversations':['Buscar conversaciones','Rechercher des conversations','Unterhaltungen suchen','البحث في المحادثات'],
- 'Show archived':['Mostrar archivadas','Afficher les archives','Archivierte anzeigen','إظهار المؤرشفة'],
- 'Archived':['Archivada','Archivée','Archiviert','مؤرشفة'],
- 'Temporary · not saved':['Temporal · sin guardar','Temporaire · non enregistré','Temporär · nicht gespeichert','مؤقت · غير محفوظ'],
- 'Unsaved changes':['Cambios sin guardar','Modifications non enregistrées','Ungespeicherte Änderungen','تغييرات غير محفوظة'],
- 'Archive unlocked':['Archivo desbloqueado','Archive déverrouillée','Archiv entsperrt','الأرشيف مفتوح'],
- 'Settings':['Configuración','Paramètres','Einstellungen','الإعدادات'],
- 'Privacy policy':['Política de privacidad','Politique de confidentialité','Datenschutzerklärung','سياسة الخصوصية'],
- 'Projects':['Proyectos','Projets','Projekte','المشاريع'],
- 'My conversations':['Mis conversaciones','Mes conversations','Meine Unterhaltungen','محادثاتي'],
- 'Private archive':['Archivo privado','Archive privée','Privates Archiv','الأرشيف الخاص'],
- 'Preferences & memory':['Preferencias y memoria','Préférences et mémoire','Einstellungen und Gedächtnis','التفضيلات والذاكرة'],
- 'Advanced workspace':['Espacio de trabajo avanzado','Espace de travail avancé','Erweiterter Arbeitsbereich','مساحة العمل المتقدمة'],
- 'Chat':['Chat','Conversation','Chat','المحادثة'],
- 'Save':['Guardar','Enregistrer','Speichern','حفظ'],
- 'Save session':['Guardar sesión','Enregistrer la session','Sitzung speichern','حفظ الجلسة'],
- 'Save encrypted session':['Guardar sesión cifrada','Enregistrer la session chiffrée','Verschlüsselte Sitzung speichern','حفظ الجلسة المشفّرة'],
- 'Set up private archive':['Configurar archivo privado','Configurer une archive privée','Privates Archiv einrichten','إعداد الأرشيف الخاص'],
- 'Response mode':['Modo de respuesta','Mode de réponse','Antwortmodus','وضع الإجابة'],
- 'Connected AI':['IA conectada','IA connectée','Verbundene KI','الذكاء الاصطناعي المتصل'],
- 'Connected AI model':['Modelo de IA conectado','Modèle d’IA connecté','Verbundenes KI-Modell','نموذج ذكاء اصطناعي متصل'],
- 'AI model options':['Opciones del modelo de IA','Options du modèle d’IA','KI-Modelloptionen','خيارات نموذج الذكاء الاصطناعي'],
- 'Model settings':['Configuración del modelo','Paramètres du modèle','Modelleinstellungen','إعدادات النموذج'],
- 'On-device AI':['IA en el dispositivo','IA sur l’appareil','KI auf dem Gerät','الذكاء الاصطناعي على الجهاز'],
- 'Model':['Modelo','Modèle','Modell','النموذج'],
- 'Study mode':['Modo de estudio','Mode étude','Lernmodus','وضع الدراسة'],
- 'Writing':['Escritura','Rédaction','Schreiben','الكتابة'],
- 'Research':['Investigación','Recherche','Recherche','البحث'],
- 'Data analysis':['Análisis de datos','Analyse de données','Datenanalyse','تحليل البيانات'],
- 'Integrated local data analysis':['Análisis de datos local','Analyse locale de données','Lokale Datenanalyse','تحليل البيانات محليًا'],
- 'Analyze selected data':['Analizar datos seleccionados','Analyser les données choisies','Ausgewählte Daten analysieren','تحليل البيانات المحددة'],
- 'Download summary (.xlsx)':['Descargar resumen (.xlsx)','Télécharger le bilan (.xlsx)','Übersicht herunterladen (.xlsx)','تنزيل الملخّص (.xlsx)'],
- 'Music Lab':['Laboratorio musical','Atelier musical','Musiklabor','مختبر الموسيقى'],
- 'Orchestra & vocal':['Orquesta y voz','Orchestre et voix','Orchester und Gesang','الأوركسترا والغناء'],
- 'Charts':['Gráficos','Graphiques','Diagramme','الرسوم البيانية'],
- 'Sources':['Fuentes','Sources','Quellen','المصادر'],
- 'Assistant & memory':['Asistente y memoria','Assistant et mémoire','Assistent und Gedächtnis','المساعد والذاكرة'],
- 'Code':['Código','Code','Code','البرمجة'],
- 'Reminders':['Recordatorios','Rappels','Erinnerungen','التذكيرات'],
- 'Tasks':['Tareas','Tâches','Aufgaben','المهام'],
- 'Astrology':['Astrología','Astrologie','Astrologie','التنجيم'],
- 'Sky':['Cielo','Ciel','Himmel','السماء'],
- 'Dictate':['Dictar','Dicter','Diktieren','الإملاء الصوتي'],
- 'Connections':['Conexiones','Connexions','Verbindungen','الاتصالات'],
- 'Image':['Imagen','Image','Bild','صورة'],
- 'Stop':['Detener','Arrêter','Stoppen','إيقاف'],
- 'Close':['Cerrar','Fermer','Schließen','إغلاق'],
- 'Unlock':['Desbloquear','Déverrouiller','Entsperren','فتح القفل'],
- 'Create archive':['Crear archivo','Créer une archive','Archiv erstellen','إنشاء أرشيف'],
- 'Encrypted backup':['Copia de seguridad cifrada','Sauvegarde chiffrée','Verschlüsselte Sicherung','نسخة احتياطية مشفّرة'],
- 'No matching conversations in this local session.':['No hay conversaciones coincidentes en esta sesión.','Aucune conversation correspondante dans cette session.','Keine passenden Unterhaltungen in dieser Sitzung.','لا توجد محادثات مطابقة في هذه الجلسة.'],
- 'No account needed.':['No necesitas una cuenta.','Aucun compte nécessaire.','Kein Konto erforderlich.','لا حاجة إلى حساب.'],
+ 'Language':['Idioma','Langue','Sprache','اللغة',"Taal"],
+ 'Interface language':['Idioma de la interfaz','Langue de l’interface','Sprache der Oberfläche','لغة الواجهة',"Interfacetaal"],
+ 'Answer language':['Idioma de la respuesta','Langue de réponse','Antwortsprache','لغة الإجابة',"Antwoordtaal"],
+ 'Automatic':['Automático','Automatique','Automatisch','تلقائي',"Automatisch"],
+ 'Connected models follow the current message by default. Local guides follow the interface when set to Automatic.':['Por defecto, el modelo conectado sigue el idioma del mensaje. La guía local usa el idioma de la interfaz en modo automático.','Par défaut, le modèle connecté suit la langue du message. En mode automatique, le guide local utilise la langue de l’interface.','Das verbundene Modell folgt standardmäßig der Nachrichtensprache. Der lokale Leitfaden verwendet im Automatikmodus die Oberflächensprache.','يتبع النموذج المتصل لغة الرسالة افتراضيًا. ويستخدم الدليل المحلي لغة الواجهة في الوضع التلقائي.',"Het verbonden model volgt standaard de taal van je bericht. De lokale gids gebruikt bij Automatisch de interfacetaal."],
+ 'Some advanced tools display English labels. The small on-device model is designed for short English drafts.':['Algunas herramientas avanzadas tienen etiquetas en inglés. El modelo pequeño del dispositivo está pensado para borradores breves en inglés.','Certains outils avancés affichent des libellés en anglais. Le petit modèle sur l’appareil est conçu pour de courts brouillons en anglais.','Einige erweiterte Werkzeuge zeigen englische Beschriftungen. Das kleine Gerätemodell ist für kurze englische Entwürfe ausgelegt.','تظهر تسميات بعض الأدوات المتقدمة بالإنجليزية. النموذج الصغير على الجهاز مخصص لمسودات قصيرة بالإنجليزية.',"Sommige geavanceerde hulpmiddelen hebben Engelse labels. Het kleine model op je apparaat is bedoeld voor korte Engelse conceptteksten."],
+ 'How can I help?':['¿En qué puedo ayudarte?','Comment puis-je vous aider ?','Wie kann ich helfen?','كيف يمكنني مساعدتك؟',"Waarmee kan ik je helpen?"],
+ 'Write a message…':['Escribe un mensaje…','Écrivez un message…','Schreib eine Nachricht…','اكتب رسالة…',"Schrijf een bericht…"],
+ 'Your message':['Tu mensaje','Votre message','Deine Nachricht','رسالتك',"Je bericht"],
+ 'Conversation':['Conversación','Conversation','Unterhaltung','المحادثة',"Gesprek"],
+ 'Conversation actions':['Acciones de conversación','Actions de conversation','Unterhaltungsaktionen','إجراءات المحادثة',"Gespreksacties"],
+ 'Conversation options':['Opciones de conversación','Options de conversation','Unterhaltungsoptionen','خيارات المحادثة',"Gespreksopties"],
+ 'Getting started':['Primeros pasos','Premiers pas','Erste Schritte','البدء',"Aan de slag"],
+ 'Send':['Enviar','Envoyer','Senden','إرسال',"Verzenden"],
+ 'Send to provider':['Enviar al proveedor','Envoyer au fournisseur','An Anbieter senden','إرسال إلى المزوّد',"Naar aanbieder sturen"],
+ 'Review and send':['Revisar y enviar','Vérifier et envoyer','Prüfen und senden','مراجعة وإرسال',"Controleren en verzenden"],
+ 'Exact context to send':['Contexto exacto que se enviará','Contexte exact à envoyer','Genauer Kontext zum Senden','السياق المُرسل بالتحديد',"Exacte context die wordt verzonden"],
+ 'Add to conversation':['Añadir a la conversación','Ajouter à la conversation','Zur Unterhaltung hinzufügen','إضافة إلى المحادثة',"Aan gesprek toevoegen"],
+ 'Attach files':['Adjuntar archivos','Joindre des fichiers','Dateien anhängen','إرفاق ملفات',"Bestanden toevoegen"],
+ 'Attach files to this message':['Adjuntar archivos a este mensaje','Joindre des fichiers à ce message','Dateien an diese Nachricht anhängen','إرفاق ملفات بهذه الرسالة',"Bestanden aan dit bericht toevoegen"],
+ 'Clear attachments':['Quitar archivos adjuntos','Retirer les pièces jointes','Anhänge entfernen','إزالة المرفقات',"Bijlagen verwijderen"],
+ 'No model configured. Local guide remains available.':['No hay un modelo configurado. La guía local sigue disponible.','Aucun modèle n’est configuré. Le guide local reste disponible.','Kein Modell konfiguriert. Der lokale Leitfaden bleibt verfügbar.','لم يُضبط أي نموذج. الدليل المحلي متاح.',"Er is geen model ingesteld. De lokale gids is beschikbaar."],
+ 'Local guide':['Guía local','Guide local','Lokaler Leitfaden','الدليل المحلي',"Lokale gids"],
+ 'Local reflection guide':['Guía local de reflexión','Guide de réflexion local','Lokaler Reflexionsleitfaden','دليل التفكير المحلي',"Lokale reflectiegids"],
+ 'Guide — not a generative model':['Guía local · sin modelo generativo','Guide local · sans modèle génératif','Lokaler Leitfaden · ohne generatives Modell','دليل محلي · دون نموذج توليدي',"Gids zonder generatief model"],
+ 'You':['Tú','Vous','Du','أنت',"Jij"],
+ 'Model draft':['Borrador del modelo','Brouillon du modèle','Modellentwurf','مسودة النموذج',"Concept van het model"],
+ 'Tools':['Herramientas','Outils','Werkzeuge','الأدوات',"Hulpmiddelen"],
+ 'Choose a tool':['Elige una herramienta','Choisir un outil','Werkzeug auswählen','اختر أداة',"Kies een hulpmiddel"],
+ 'Search tools':['Buscar herramientas','Rechercher un outil','Werkzeuge suchen','البحث عن أدوات',"Hulpmiddelen zoeken"],
+ 'No tools match your search.':['No se encontraron herramientas.','Aucun outil ne correspond.','Keine passenden Werkzeuge.','لا توجد أدوات مطابقة.',"Geen hulpmiddelen gevonden."],
+ 'Back to message':['Volver al mensaje','Revenir au message','Zurück zur Nachricht','العودة إلى الرسالة',"Terug naar bericht"],
+ 'Back to chat':['Volver al chat','Revenir à la conversation','Zurück zum Chat','العودة إلى المحادثة',"Terug naar gesprek"],
+ 'Menu':['Menú','Menu','Menü','القائمة',"Menu"],
+ 'Close menu':['Cerrar menú','Fermer le menu','Menü schließen','إغلاق القائمة',"Menu sluiten"],
+ 'New conversation':['Nueva conversación','Nouvelle conversation','Neue Unterhaltung','محادثة جديدة',"Nieuw gesprek"],
+ 'Conversations':['Conversaciones','Conversations','Unterhaltungen','المحادثات',"Gesprekken"],
+ 'Search conversations':['Buscar conversaciones','Rechercher des conversations','Unterhaltungen suchen','البحث في المحادثات',"Gesprekken zoeken"],
+ 'Show archived':['Mostrar archivadas','Afficher les archives','Archivierte anzeigen','إظهار المؤرشفة',"Gearchiveerde gesprekken tonen"],
+ 'Archived':['Archivada','Archivée','Archiviert','مؤرشفة',"Gearchiveerd"],
+ 'Temporary · not saved':['Temporal · sin guardar','Temporaire · non enregistré','Temporär · nicht gespeichert','مؤقت · غير محفوظ',"Tijdelijk · niet opgeslagen"],
+ 'Unsaved changes':['Cambios sin guardar','Modifications non enregistrées','Ungespeicherte Änderungen','تغييرات غير محفوظة',"Niet-opgeslagen wijzigingen"],
+ 'Archive unlocked':['Archivo desbloqueado','Archive déverrouillée','Archiv entsperrt','الأرشيف مفتوح',"Archief ontgrendeld"],
+ 'Settings':['Configuración','Paramètres','Einstellungen','الإعدادات',"Instellingen"],
+ 'Privacy policy':['Política de privacidad','Politique de confidentialité','Datenschutzerklärung','سياسة الخصوصية',"Privacybeleid"],
+ 'Projects':['Proyectos','Projets','Projekte','المشاريع',"Projecten"],
+ 'My conversations':['Mis conversaciones','Mes conversations','Meine Unterhaltungen','محادثاتي',"Mijn gesprekken"],
+ 'Private archive':['Archivo privado','Archive privée','Privates Archiv','الأرشيف الخاص',"Privéarchief"],
+ 'Preferences & memory':['Preferencias y memoria','Préférences et mémoire','Einstellungen und Gedächtnis','التفضيلات والذاكرة',"Voorkeuren en geheugen"],
+ 'Advanced workspace':['Espacio de trabajo avanzado','Espace de travail avancé','Erweiterter Arbeitsbereich','مساحة العمل المتقدمة',"Geavanceerde werkruimte"],
+ 'Chat':['Chat','Conversation','Chat','المحادثة',"Chat"],
+ 'Save':['Guardar','Enregistrer','Speichern','حفظ',"Opslaan"],
+ 'Save session':['Guardar sesión','Enregistrer la session','Sitzung speichern','حفظ الجلسة',"Sessie opslaan"],
+ 'Save encrypted session':['Guardar sesión cifrada','Enregistrer la session chiffrée','Verschlüsselte Sitzung speichern','حفظ الجلسة المشفّرة',"Sessie versleuteld opslaan"],
+ 'Set up private archive':['Configurar archivo privado','Configurer une archive privée','Privates Archiv einrichten','إعداد الأرشيف الخاص',"Privéarchief instellen"],
+ 'Response mode':['Modo de respuesta','Mode de réponse','Antwortmodus','وضع الإجابة',"Antwoordmodus"],
+ 'Connected AI':['IA conectada','IA connectée','Verbundene KI','الذكاء الاصطناعي المتصل',"Verbonden AI"],
+ 'Connected AI model':['Modelo de IA conectado','Modèle d’IA connecté','Verbundenes KI-Modell','نموذج ذكاء اصطناعي متصل',"Verbonden AI-model"],
+ 'AI model options':['Opciones del modelo de IA','Options du modèle d’IA','KI-Modelloptionen','خيارات نموذج الذكاء الاصطناعي',"AI-modelopties"],
+ 'Model settings':['Configuración del modelo','Paramètres du modèle','Modelleinstellungen','إعدادات النموذج',"Modelinstellingen"],
+ 'On-device AI':['IA en el dispositivo','IA sur l’appareil','KI auf dem Gerät','الذكاء الاصطناعي على الجهاز',"AI op je apparaat"],
+ 'Model':['Modelo','Modèle','Modell','النموذج',"Model"],
+ 'Study mode':['Modo de estudio','Mode étude','Lernmodus','وضع الدراسة',"Studiemodus"],
+ 'Writing':['Escritura','Rédaction','Schreiben','الكتابة',"Schrijven"],
+ 'Research':['Investigación','Recherche','Recherche','البحث',"Onderzoek"],
+ 'Data analysis':['Análisis de datos','Analyse de données','Datenanalyse','تحليل البيانات',"Gegevensanalyse"],
+ 'Integrated local data analysis':['Análisis de datos local','Analyse locale de données','Lokale Datenanalyse','تحليل البيانات محليًا',"Geïntegreerde lokale gegevensanalyse"],
+ 'Analyze selected data':['Analizar datos seleccionados','Analyser les données choisies','Ausgewählte Daten analysieren','تحليل البيانات المحددة',"Geselecteerde gegevens analyseren"],
+ 'Download summary (.xlsx)':['Descargar resumen (.xlsx)','Télécharger le bilan (.xlsx)','Übersicht herunterladen (.xlsx)','تنزيل الملخّص (.xlsx)',"Samenvatting downloaden (.xlsx)"],
+ 'Music Lab':['Laboratorio musical','Atelier musical','Musiklabor','مختبر الموسيقى',"Muzieklab"],
+ 'Orchestra & vocal':['Orquesta y voz','Orchestre et voix','Orchester und Gesang','الأوركسترا والغناء',"Orkest en zang"],
+ 'Charts':['Gráficos','Graphiques','Diagramme','الرسوم البيانية',"Grafieken"],
+ 'Sources':['Fuentes','Sources','Quellen','المصادر',"Bronnen"],
+ 'Assistant & memory':['Asistente y memoria','Assistant et mémoire','Assistent und Gedächtnis','المساعد والذاكرة',"Assistent en geheugen"],
+ 'Code':['Código','Code','Code','البرمجة',"Code"],
+ 'Reminders':['Recordatorios','Rappels','Erinnerungen','التذكيرات',"Herinneringen"],
+ 'Tasks':['Tareas','Tâches','Aufgaben','المهام',"Taken"],
+ 'Astrology':['Astrología','Astrologie','Astrologie','التنجيم',"Astrologie"],
+ 'Sky':['Cielo','Ciel','Himmel','السماء',"Hemel"],
+ 'Dictate':['Dictar','Dicter','Diktieren','الإملاء الصوتي',"Dicteren"],
+ 'Connections':['Conexiones','Connexions','Verbindungen','الاتصالات',"Verbindingen"],
+ 'Image':['Imagen','Image','Bild','صورة',"Afbeelding"],
+ 'Stop':['Detener','Arrêter','Stoppen','إيقاف',"Stoppen"],
+ 'Close':['Cerrar','Fermer','Schließen','إغلاق',"Sluiten"],
+ 'Unlock':['Desbloquear','Déverrouiller','Entsperren','فتح القفل',"Ontgrendelen"],
+ 'Create archive':['Crear archivo','Créer une archive','Archiv erstellen','إنشاء أرشيف',"Archief maken"],
+ 'Encrypted backup':['Copia de seguridad cifrada','Sauvegarde chiffrée','Verschlüsselte Sicherung','نسخة احتياطية مشفّرة',"Versleutelde back-up"],
+ 'No matching conversations in this local session.':['No hay conversaciones coincidentes en esta sesión.','Aucune conversation correspondante dans cette session.','Keine passenden Unterhaltungen in dieser Sitzung.','لا توجد محادثات مطابقة في هذه الجلسة.',"Geen bijpassende gesprekken in deze lokale sessie."],
+ 'No account needed.':['No necesitas una cuenta.','Aucun compte nécessaire.','Kein Konto erforderlich.','لا حاجة إلى حساب.',"Geen account nodig."],
 });
 function label(code,en,fa=en){
  if(code==='fa')return fa;
@@ -2130,11 +2130,56 @@ const guides={
  ar:[
   q=>`دليل محلي · دون نموذج توليدي.\n\nبخصوص «${q}»، حدّد النتيجة التي تريدها، ثم ابحث عن مثال أو مصدر يساعدك على التحقّق منها.`,
   q=>`دليل محلي · اتخاذ القرار\n\nبخصوص «${q}»، حدّد أهم معيار لديك وقارن الخيارات. ما المعلومات التي قد تغيّر قرارك؟`,
-  q=>`دليل محلي · الدراسة\n\nما الجزء غير الواضح في «${q}»؟ اشرحه بكلماتك، ثم ابحث عن مثال وتحقّق من شرحك.`]
+  q=>`دليل محلي · الدراسة\n\nما الجزء غير الواضح في «${q}»؟ اشرحه بكلماتك، ثم ابحث عن مثال وتحقّق من شرحك.`],
+ 'nl':[
+  q=>`Lokale gids · zonder generatief model.\n\nWelk resultaat zoek je bij «${q}»? Met welk voorbeeld of welke bron kun je het toetsen?`,
+  q=>`Lokale gids · zonder generatief model.\n\nWat weegt voor jou het zwaarst bij «${q}»? Vergelijk de opties. Welke informatie zou je keuze veranderen?`,
+  q=>`Lokale gids · zonder generatief model.\n\nWelk deel van «${q}» is onduidelijk? Leg het in eigen woorden uit en toets je uitleg met een voorbeeld.`],
+ 'it':[
+  q=>`Guida locale · senza modello generativo.\n\nPer «${q}», quale risultato cerchi? Con quale esempio o fonte puoi verificarlo?`,
+  q=>`Guida locale · senza modello generativo.\n\nPer «${q}», confronta le opzioni secondo il criterio più importante per te. Cosa ti farebbe cambiare idea?`,
+  q=>`Guida locale · senza modello generativo.\n\nQuale parte di «${q}» ti sembra poco chiara? Spiegala con parole tue e verifica la spiegazione con un esempio.`],
+ 'pt':[
+  q=>`Guia local · sem modelo generativo.\n\nPara «${q}», que resultado procura? Que exemplo ou fonte permite verificá-lo?`,
+  q=>`Guia local · sem modelo generativo.\n\nEm «${q}», compare as opções segundo a sua prioridade. Que informação mudaria a sua escolha?`,
+  q=>`Guia local · sem modelo generativo.\n\nQue parte de «${q}» precisa de esclarecimento? Explique com as suas palavras e teste a explicação com um exemplo.`],
+ 'tr':[
+  q=>`Yerel rehber · üretken model kullanılmaz.\n\n“${q}” için nasıl bir sonuç istiyorsun? Bunu hangi örnek veya kaynakla kontrol edebilirsin?`,
+  q=>`Yerel rehber · üretken model kullanılmaz.\n\n“${q}” için seçenekleri önceliğine göre karşılaştır. Hangi bilgi kararını değiştirirdi?`,
+  q=>`Yerel rehber · üretken model kullanılmaz.\n\n“${q}” konusunda hangi nokta belirsiz? Kendi sözlerinle açıkla ve bir örnekle kontrol et.`],
+ 'ru':[
+  q=>`Локальный помощник · без генеративной модели.\n\nКакого результата вы хотите добиться в вопросе «${q}»? Какой пример или источник поможет его проверить?`,
+  q=>`Локальный помощник · без генеративной модели.\n\nСравните варианты для «${q}» по важному для вас критерию. Какая информация изменила бы ваш выбор?`,
+  q=>`Локальный помощник · без генеративной модели.\n\nЧто для вас неясно в «${q}»? Объясните своими словами и проверьте объяснение на примере.`],
+ 'hi':[
+  q=>`स्थानीय मार्गदर्शक · जनरेटिव मॉडल के बिना।\n\n“${q}” में आप क्या हासिल करना चाहते हैं? किस उदाहरण या स्रोत से इसकी जाँच कर सकते हैं?`,
+  q=>`स्थानीय मार्गदर्शक · जनरेटिव मॉडल के बिना।\n\n“${q}” के विकल्पों को अपनी प्राथमिकता के आधार पर परखें। कौन सी जानकारी आपका निर्णय बदल सकती है?`,
+  q=>`स्थानीय मार्गदर्शक · जनरेटिव मॉडल के बिना।\n\n“${q}” का कौन सा हिस्सा समझना मुश्किल है? उसे अपने शब्दों में समझाएँ और एक उदाहरण से जाँचें।`],
+ 'ja':[
+  q=>`ローカルガイド（生成モデルは使用しません）\n\n「${q}」で何を達成したいですか。どのような例や資料で確かめられますか。`,
+  q=>`ローカルガイド（生成モデルは使用しません）\n\n「${q}」の選択肢を、自分が重視する点に沿って比べてみましょう。どんな情報があれば判断が変わりますか。`,
+  q=>`ローカルガイド（生成モデルは使用しません）\n\n「${q}」のどの部分が分かりにくいですか。自分の言葉で説明し、具体例で確かめてみましょう。`],
+ 'ko':[
+  q=>`로컬 가이드 · 생성 모델을 사용하지 않습니다.\n\n‘${q}’에서 원하는 결과는 무엇인가요? 어떤 예시나 자료로 확인할 수 있나요?`,
+  q=>`로컬 가이드 · 생성 모델을 사용하지 않습니다.\n\n‘${q}’의 선택지를 가장 중요한 기준에 따라 비교해 보세요. 어떤 정보가 있다면 선택이 달라질까요?`,
+  q=>`로컬 가이드 · 생성 모델을 사용하지 않습니다.\n\n‘${q}’의 어느 부분이 어려운가요? 자신의 말로 설명하고 예시로 확인해 보세요.`],
+ 'zh-Hans':[
+  q=>`本地指南（不使用生成模型）\n\n对于“${q}”，你希望得到什么结果？可以用哪个例子或来源来验证？`,
+  q=>`本地指南（不使用生成模型）\n\n对于“${q}”，请按你最看重的标准比较选项。什么信息会改变你的选择？`,
+  q=>`本地指南（不使用生成模型）\n\n“${q}”的哪一部分不容易理解？试着用自己的话解释，再用一个例子检验。`]
 };
 function guide(code,input,study=false,choice=false){
  if(!Object.hasOwn(guides,code))return null;
- const cue={es:/^(?:debería|qué opción|qué me conviene)|elegir entre|pros y contras/iu,fr:/^(?:devrais-je|quelle option)|choisir entre|avantages et inconvénients/iu,de:/^(?:soll ich|welche option)|vor- und nachteile|entscheiden zwischen/iu,ar:/^(?:هل ينبغي|هل أختار|أيهما|أي خيار)|مزايا وعيوب/u}[code];
+ const cue={es:/^(?:debería|qué opción|qué me conviene)|elegir entre|pros y contras/iu,fr:/^(?:devrais-je|quelle option)|choisir entre|avantages et inconvénients/iu,de:/^(?:soll ich|welche option)|vor- und nachteile|entscheiden zwischen/iu,ar:/^(?:هل ينبغي|هل أختار|أيهما|أي خيار)|مزايا وعيوب/u,
+  'nl':/^(?:moet ik|welke optie)/iu,
+  'it':/^(?:dovrei|quale opzione)/iu,
+  'pt':/^(?:devo|qual opção)/iu,
+  'tr':/^(?:hangi seçenek|hangisini seç)/iu,
+  'ru':/^(?:стоит ли|какой вариант)/iu,
+  'hi':/^(?:क्या मुझे|कौन सा विकल्प)/iu,
+  'ja':/^(?:どちら|どの選択肢)/iu,
+  'ko':/^(?:어느 쪽|어떤 선택)/iu,
+  'zh-Hans':/^(?:我应该|哪个选项|哪种方案)/iu}[code];
  return guides[code][study?2:choice||cue.test(input.trim())?1:0](Array.from(input).slice(0,160).join(''));
 }
 function savedPreference(key,valid,fallback){
@@ -3156,7 +3201,7 @@ function directChatKey(){
     !p()||p().instructions.trim()||profileDirty||
     chatAttachments.length||$('attach-document').checked||
     ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
- if(usePublicChat())return JSON.stringify([projectId,threadId,'public',publicChatInfo.configuration_id]);
+ if(usePublicChat())return JSON.stringify([projectId,threadId,'public',publicChatInfo.configuration_id,answerLanguage]);
  if(!modelInfo?.configured||$('gateway-token').value.trim().length<32)return null;
  try{
   if(modelInfo.gateway!==gateway())return null;
@@ -3571,7 +3616,9 @@ function preparePublicChat(regenerate){
   return status('publicChatTextOnly');
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
  const info=publicChatInfo;
- const messages=[{role:'user',content:latest.text}];
+ const content=answerLanguage==='auto'?latest.text:
+  'Answer language (BCP 47): '+answerLanguage+'. Follow any explicit language request in the message below.\n\n'+latest.text;
+ const messages=[{role:'user',content}];
  const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
  const bytes=()=>new TextEncoder().encode(JSON.stringify(body)).length;
  if(bytes()>info.max_input_bytes)return status('publicChatTooLong');
@@ -3722,7 +3769,7 @@ $('branch').onchange=()=>{
  if(!mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).head=head,{afterCommit:()=>{directChatGrant=null;finishAnswerProgress();window.NexusStudioVision?.clear?.();clearChatDraft()}}))render();
 };
 function localGuideLanguage(){
- return answerLanguage!=='auto'&&NexusLocales.isBuiltin(answerLanguage)?answerLanguage:language;
+ return answerLanguage==='auto'?language:answerLanguage;
 }
 function localGuide(input,thread){
  const code=localGuideLanguage(),study=$('study-mode').checked;

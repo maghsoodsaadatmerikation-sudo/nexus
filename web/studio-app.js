@@ -430,7 +430,7 @@ function directChatKey(){
     !p()||p().instructions.trim()||profileDirty||
     chatAttachments.length||$('attach-document').checked||
     ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
- if(usePublicChat())return JSON.stringify([projectId,threadId,'public',publicChatInfo.configuration_id]);
+ if(usePublicChat())return JSON.stringify([projectId,threadId,'public',publicChatInfo.configuration_id,answerLanguage]);
  if(!modelInfo?.configured||$('gateway-token').value.trim().length<32)return null;
  try{
   if(modelInfo.gateway!==gateway())return null;
@@ -845,7 +845,9 @@ function preparePublicChat(regenerate){
   return status('publicChatTextOnly');
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
  const info=publicChatInfo;
- const messages=[{role:'user',content:latest.text}];
+ const content=answerLanguage==='auto'?latest.text:
+  'Answer language (BCP 47): '+answerLanguage+'. Follow any explicit language request in the message below.\n\n'+latest.text;
+ const messages=[{role:'user',content}];
  const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
  const bytes=()=>new TextEncoder().encode(JSON.stringify(body)).length;
  if(bytes()>info.max_input_bytes)return status('publicChatTooLong');
@@ -996,7 +998,7 @@ $('branch').onchange=()=>{
  if(!mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).head=head,{afterCommit:()=>{directChatGrant=null;finishAnswerProgress();window.NexusStudioVision?.clear?.();clearChatDraft()}}))render();
 };
 function localGuideLanguage(){
- return answerLanguage!=='auto'&&NexusLocales.isBuiltin(answerLanguage)?answerLanguage:language;
+ return answerLanguage==='auto'?language:answerLanguage;
 }
 function localGuide(input,thread){
  const code=localGuideLanguage(),study=$('study-mode').checked;
