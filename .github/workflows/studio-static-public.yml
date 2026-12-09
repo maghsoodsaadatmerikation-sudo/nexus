@@ -1,4 +1,4 @@
-name: NEXUS Studio Witness (check live acceptance job)
+name: NEXUS Public Studio Witness
 
 on:
   pull_request:
