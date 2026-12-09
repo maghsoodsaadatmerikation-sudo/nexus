@@ -22,7 +22,7 @@ window.addEventListener('load',async()=>{
   assert(!$('music-midi').disabled===false,'start-no-midi-before-score');
   assert($('music-card')!==null,'music-panel-visible-in-dom');
   assert(NexusStudioFocus.openPanel('music-card'),'music-mobile-navigation');
-  $('music-bars').value='32';$('music-bars').dispatchEvent(new Event('change',{bubbles:true}));
+  $('music-bars').value='8';$('music-bars').dispatchEvent(new Event('change',{bubbles:true}));
   $('music-bpm').value='140';$('music-bpm').dispatchEvent(new Event('change',{bubbles:true}));
   $('music-build').click();
   assert(NexusMusicUI.hasScore(),'score-is-real');
