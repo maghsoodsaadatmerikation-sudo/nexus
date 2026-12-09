@@ -30,7 +30,7 @@ ok(()=>assert(!JSON.stringify(S.context(p,candidate)).includes('PRIVATE-MEMORY')
 p.threads=[branch];v={schema:S.SCHEMA,projects:[p]};ok(()=>assert.equal(S.search(v,'original question').length,1));p.threads[0].archived=true;ok(()=>assert.equal(S.search(v,'original').length,0));ok(()=>assert.equal(S.search(v,'original',true).length,1));p.threads[0].archived=false;
 ok(()=>assert(S.guide('hello').includes('not a generative model')));ok(()=>assert(S.guide('سلام',true).includes('مدل مولد نیست')));
 ok(()=>assert.equal(S.context(p,candidate).study,false));
-ok(()=>assert.match(S.context(p,candidate).messages[0].content,/NEXUS response guidance/));
+ok(()=>assert.match(S.context(p,candidate).messages[0].content,/MERIKATION AI response guidance/));
 ok(()=>assert.doesNotMatch(S.context(p,candidate,{onDevice:true}).messages[0].content,/response guidance|For this choice/));
 const deviceChoice=S.append(branch,'user','Should I launch today or wait?','human');
 ok(()=>assert.match(S.context(p,deviceChoice,{onDevice:true}).messages[0].content,/For this choice, compare the main options/));
