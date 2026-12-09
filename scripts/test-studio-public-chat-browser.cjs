@@ -162,9 +162,9 @@ async function main() {
     assert.equal(sent().length, 3, 'an unavailable status check must not send the draft');
     assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
     reject = false;
-    remaining = 1;
+    remaining = 2;
     await recover.tap();
-    await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 1 &&
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 2 &&
       document.querySelector('#studio-answer-recover').textContent.includes('بازبینی'));
     assert.equal(sent().length, 3, 'metadata refresh must not resend a private draft');
     assert.equal(await draft.inputValue(), 'پیام باقی‌مانده');
