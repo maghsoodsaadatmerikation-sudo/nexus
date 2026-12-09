@@ -10,6 +10,12 @@ Start with one conversation. NEXUS helps you clarify a question, work with suppl
 
 The Rust core records human judgment through a separate, explicit human action. **NEXUS may assist judgment; it must not own judgment.** [Current capabilities, model availability and limits](docs/STUDIO-CAPABILITIES.md) · [Product focus and readiness plan](docs/PRODUCT-FOCUS-AND-READINESS.md).
 
+## Public release status
+
+**2026-12-09 observation (not a release seal):** Render reported both the public Studio and its connections gateway LIVE on source `669fea000732e2e33e94776b085d08c462eefaa1` (December 5), not the reviewed main candidate `fc801bb5b4729818b5cd7251e0e2f77444b51e2a`. Static and gateway deployments are separate and must be promoted and verified separately. A [green source witness run](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/48363468977) ran verifier unit checks but **skipped** live HTTPS/browser/model acceptance. Do not equate that workflow's success with live acceptance.
+
+Before advertising general availability: finish exact-source CI; reconcile pending multilingual and encrypted-recovery changes ([#701](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/701), [#693](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/693)); use the existing [static promotion preflight](docs/STUDIO-STATIC-PROMOTION.md); independently verify the promoted public bytes, browser behavior and actual provider response. Keep Android hardware, offsite recovery and independent attestation separate from synthetic tests. No paid fallback, production-data modification or release authority follows from these checks.
+
 ## Core principle
 
 > **NEXUS may assist judgment; NEXUS must not own judgment.**
