@@ -16,7 +16,7 @@ async function main() {
   try {
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});
     const calls = [];
-    let configured = false, reject = false, authLeaked = false, remaining = 8;
+    let configured = false, reject = false, authLeaked = false, remaining = 8, cooldown = 0;
     await context.route('**/*', async route => {
       const request = route.request(), url = new URL(request.url());
       if (url.origin === site && request.method() === 'GET') {
@@ -33,7 +33,8 @@ async function main() {
         return route.fulfill({headers, json:{configured, authority:'none', slot:'primary', model,
           provider_host:'openrouter.ai', configuration_id:configuration, reply_receipt_version:1,
           max_input_bytes:8192, max_output_tokens:512, max_messages:9,
-          remaining_process_attempts:configured ? remaining : 0}});
+          remaining_process_attempts:configured ? remaining : 0,
+          provider_cooldown_seconds:configured ? cooldown : 0}});
       }
       if (url.pathname === '/studio-api/public/respond' && request.method() === 'POST') {
         calls.push({type:'send', body:request.postDataJSON()});
@@ -82,6 +83,22 @@ async function main() {
     await firstRun.waitFor({state:'hidden'});
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
     assert.equal(sent().length, 0, 'new configuration never sends the retained draft');
+    cooldown = 30;
+    await open();
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public' &&
+      NexusStudioUI.modelAvailability().providerCooldownSeconds === 30);
+    assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
+    await firstRun.waitFor({state:'visible'});
+    await draft.fill('پیش‌نویس هنگام محدودیت موقت');
+    await id('studio-compose-mode').selectOption('model');
+    await send.tap();
+    assert.equal(sent().length, 0, 'cooldown must prevent sending despite remaining attempts');
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام محدودیت موقت');
+    cooldown = 0;
+    await firstRunCheck.tap();
+    await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 8);
+    assert.equal(sent().length, 0, 'cooldown recovery never replays a draft');
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام محدودیت موقت');
     remaining = 0;
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 0);
