@@ -224,3 +224,23 @@ a separately reviewed session-bound snapshot strategy and a user-visible
 revision indication. An integration regression exercises the actual CLI
 with changed and unchanged source contexts and invalid citations or
 forged review fields. CI for this revision remains required.
+
+
+## Phase 15 — explicit evidence-version comparison in local live chat
+
+In the existing source panel, enter `Revise evidence: question` or
+`بازنگری شواهد: پرسش`, and supply the earlier and current text versions,
+separated by a line containing only `===`. The two user-selected versions
+are treated as a single comparable source slot, not authenticated historical
+records. The existing loopback /api/grounded route validates the pair,
+generates two separate proposals with the configured local model, and
+calls the phase 14 bridge. The current draft and structural evidence delta
+are displayed together in English/Persian. Both drafts are newly generated;
+there is no claim of historical recall, independent semantic review, or
+successful correction. Ordinary source questions still use one synthesis.
+No new route, automatic transmission, persistent memory, access permission,
+or external provider is introduced. Existing no-store and history exclusion
+boundaries remain. A real loopback-to-Rust integration fixture tests changed
+versions, malformed inputs, isolated prompts and ordinary question regression.
+CI and verification in a real local model/browser session remain necessary;
+public Studio deployment is outside this change.

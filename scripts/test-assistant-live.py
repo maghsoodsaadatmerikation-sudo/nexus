@@ -840,6 +840,54 @@ class LiveAcceptance(unittest.TestCase):
             self.assertNotEqual(invalid.returncode,0)
             self.assertFalse(invalid.stdout.strip())
 
+    def test_grounded_revision_explicit_loopback_and_no_history(self):
+        from unittest.mock import patch
+        import subprocess
+        class Fixture:
+            class BridgeError(Exception): pass
+            def __init__(self): self.prompts=[]; self.commands=[]
+            def core(self,args,payload=None):
+                self.commands.append(args)
+                if payload is None: return "Research instruction"
+                result=subprocess.run(["cargo","run","--quiet","--offline","--locked","--example",
+                    "assistant_model_bridge","--",*args],cwd=live.ROOT,
+                    input=json.dumps(payload,ensure_ascii=False).encode(),capture_output=True,timeout=120)
+                if result.returncode: raise self.BridgeError("rejected")
+                return result.stdout.decode()
+            def infer(self,model,message,instruction,*,history=None):
+                self.prompts.append(json.loads(message))
+                if history is not None: raise AssertionError("unexpected history")
+                return json.dumps({"claims":[{"text":"Observation","classification":"observation",
+                    "citations":[{"source_id":"s1","quote":"Observed.","relation":"supports"}]}]})
+        fixture=Fixture()
+        with patch.object(live.Handler,"model","fixture"),patch.object(live.Handler,"adapter",fixture):
+            status,body,headers=self.call("POST","/api/grounded",json.dumps({
+                "question":"بازنگری شواهد: نتیجه چیست؟",
+                "excerpt":"Observed. Old context.\n===\nObserved. New context."}))
+            self.assertEqual(status,200,body)
+            result=json.loads(body)
+            self.assertEqual(headers["Cache-Control"],"no-store")
+            self.assertEqual(result["revision_scope"],"user_supplied_versions_same_request")
+            self.assertTrue(result["evidence_delta"]["needs_resynthesis"])
+            self.assertFalse(result["independent_verification"])
+            self.assertFalse(result["additional_review_performed"])
+            self.assertEqual(len(fixture.prompts),2)
+            self.assertEqual(fixture.prompts[1]["question"],"نتیجه چیست؟")
+            self.assertNotIn("Old context",json.dumps(fixture.prompts[1]))
+            self.assertNotIn("New context",json.dumps(fixture.prompts[0]))
+            self.assertEqual(fixture.commands[-1],("--research-revision",))
+            for invalid in ("Only one version","a\n===\n","a\n===\nb\n===\nc"):
+                status,_,_=self.call("POST","/api/grounded",json.dumps({
+                    "question":"Revise evidence: question","excerpt":invalid}))
+                self.assertEqual(status,400)
+            self.assertEqual(len(fixture.prompts),2)
+            status,body,_=self.call("POST","/api/grounded",json.dumps({
+                "question":"Ordinary question","excerpt":"Observed."}))
+            self.assertEqual(status,200)
+            self.assertEqual(len(fixture.prompts),3)
+            self.assertEqual(fixture.commands[-1],("--research",))
+            self.assertNotIn("revision_scope",json.loads(body))
+
     def test_encyclopedia_search_fixed_host_and_no_context_leak(self):
         from urllib.parse import urlsplit,parse_qs
         from unittest.mock import patch

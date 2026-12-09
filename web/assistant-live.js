@@ -85,6 +85,7 @@ function localize(){
  $('source-panel').hidden=!modelEnabled;
  $('source-label').textContent=lang==='fa'?'پاسخ براساس منبع':'Answer from a source';
  $('source-help').textContent=lang==='fa'?'تا چهار گزیده را با --- در یک خط جدا کن. متن‌ها همراه پرسش به مدل می‌رسند؛ تطابق نقل‌قول بررسی می‌شود، نه صحت ادعا.':'Separate up to four excerpts with --- on its own line. Excerpts accompany the question to the configured model. Quotes are checked, not factual accuracy.';
+ if(modelEnabled)$('source-help').textContent+=' '+(lang==='fa'?'برای مقایسه: «بازنگری شواهد: پرسش» و دو نسخه با === در یک خط جدا.':'To compare: Revise evidence: question, with two versions separated by === on its own line.');
  $('source-excerpt').setAttribute('aria-label',lang==='fa'?'گزیدهٔ منبع':'Source excerpt');
  for(const id of ['memory-label','memory-help','project-label','notes-label','pass-label','archive-save','archive-open'])$(id).textContent=memoryLabels[lang][id];
  $('memory-help').textContent+=' '+(lang==='fa'?'بازخورد صریح «پاسخ خیلی طولانی بود» یا «پاسخ خیلی کوتاه بود» به تنظیم طول پاسخ‌های بعدی کمک می‌کند.':'Explicit feedback such as “That answer was too long” or “That answer was too short” adapts future answer length.');
@@ -317,6 +318,11 @@ function show(result){
   const diagnostics=new Map((Array.isArray(result.evidence_diagnostic?.claims)?result.evidence_diagnostic.claims:[]).map(d=>[d.claim_index,d]));
   if(result.additional_review_performed===false&&result.processing_plan?.minimum_fits===false)
    lines.push(fa?'بررسی تکمیلی لازم انجام نشده است؛ نتیجه موقت است.':'Required additional review was not performed; this is provisional.');
+  if(result.revision_scope==='user_supplied_versions_same_request'){
+   lines.push(fa?'مقایسهٔ دو نسخهٔ ارسالی؛ هر دو تحلیل در همین درخواست ساخته شده‌اند، نه از حافظه.':'Comparison of two supplied versions; both drafts were generated now, not recovered from history.');
+   if(result.evidence_delta?.needs_resynthesis===true)lines.push(fa?'متن شواهد تغییر کرده است؛ بازنگری معنایی همچنان نیازمند بررسی است.':'Evidence text changed; semantic reconsideration remains unverified.');
+   else if(result.evidence_delta?.needs_resynthesis===false)lines.push(fa?'تغییری در متن مقایسه‌شده شناسایی نشد.':'No change detected in the compared text.');
+  }
   for(const [index,claim] of result.report.claims.entries()){
    lines.push(claim.text);
    const flags=diagnostics.get(index)?.flags;
