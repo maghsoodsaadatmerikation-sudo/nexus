@@ -2860,7 +2860,7 @@ recoverAnswer.onclick=async()=>{
   refreshAnswerNotice();
   await check;
   if(rev!==revision||answerNotice!==notice||!usePublicChat())return;
-  if(publicChatInfo.remaining_process_attempts){
+  if(publicChatReady()){
    answerNotice={...notice,reason:'publicChatRecovered'};
    status('publicChatRecovered');
   }else status('publicChatUnavailable');
@@ -2923,6 +2923,10 @@ function usePublicChat(){
  return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
   $('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
 }
+function publicChatReady(){
+ return publicChatObservation==='configured'&&Boolean(publicChatInfo?.remaining_process_attempts)&&
+  (publicChatInfo.provider_cooldown_seconds??0)===0;
+}
 async function checkPublicChat(){
  if(location.origin!==PUBLIC_CHAT_SITE||publicChatChecking)return;
  publicChatChecking=true;
@@ -2936,6 +2940,8 @@ async function checkPublicChat(){
    typeof out.model==='string'&&out.model.length<=150&&/^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i.test(out.model)&&
    typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
    Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
+   (out.provider_cooldown_seconds===undefined||(Number.isInteger(out.provider_cooldown_seconds)&&
+    out.provider_cooldown_seconds>=0&&out.provider_cooldown_seconds<=30))&&
    out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
   publicChatObservation=config?'configured':out.configured===false&&out.authority==='none'&&out.remaining_process_attempts===0?'disabled':'invalid';
   if(config){
@@ -2960,11 +2966,14 @@ function refreshPublicChatFirstRun(){
  const official=location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
   !$('gateway-token').value.trim()&&$('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
  const configured=publicChatObservation==='configured';
- publicFirstRun.hidden=!official||(configured&&publicChatInfo.remaining_process_attempts>0);
+ publicFirstRun.hidden=!official||publicChatReady();
  publicFirstRunCheck.disabled=busy||publicChatChecking;
  publicFirstRunCheck.textContent=NexusLocales.label(language,'Check online chat','بررسی گفتگوی آنلاین');
  publicFirstRunText.textContent=publicChatChecking?NexusLocales.label(language,
   'Checking online chat… No message is sent.','در حال بررسی گفتگوی آنلاین… هیچ پیامی ارسال نمی‌شود.'):
+  configured&&publicChatInfo.provider_cooldown_seconds>0?NexusLocales.label(language,
+   'The online provider is temporarily busy. Check again later; your draft is kept.',
+   'ارائه‌دهندهٔ آنلاین موقتاً در دسترس نیست. بعداً دوباره بررسی کن؛ پیش‌نویس محفوظ است.'):
   configured?NexusLocales.label(language,
    'Online chat has no requests remaining. You can check again later.',
    'سهمیهٔ گفتگوی آنلاین تمام شده است. می‌توانی بعداً دوباره بررسی کنی.'):
@@ -3396,7 +3405,7 @@ function publicChatBlocked(regenerate){
  clearModelReview();controls();status('publicChatUnavailable');
 }
 function preparePublicChat(regenerate){
- if(!publicChatInfo.remaining_process_attempts)return publicChatBlocked(regenerate);
+ if(!publicChatReady())return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
     ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))
   return status('publicChatTextOnly');
@@ -3640,7 +3649,7 @@ $('send-model').onclick=async()=>{
  const publicReply=request.destination==='public';
  if(publicReply){
   if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
-     !publicChatInfo.remaining_process_attempts)return publicChatBlocked(request.regenerate);
+     !publicChatReady())return publicChatBlocked(request.regenerate);
   if(directEligible())directChatGrant=request.directKey;
   else if(!privacyPanel.hidden)directChatGrant=null;
  }
@@ -3959,7 +3968,9 @@ function modelAvailability(){
  // Configuration is not a provider liveness or billing attestation.
  if(usePublicChat())return {kind:'public',checked:['configured','disabled'].includes(publicChatObservation),
   configured:publicChatObservation==='configured',
-  model:publicChatInfo.model,remainingRequests:publicChatInfo.remaining_process_attempts};
+  model:publicChatInfo.model,remainingRequests:publicChatReady()?publicChatInfo.remaining_process_attempts:0,
+  remainingLocalAttempts:publicChatInfo.remaining_process_attempts,
+  providerCooldownSeconds:publicChatObservation==='configured'?(publicChatInfo.provider_cooldown_seconds??0):0};
  if($('model-engine')?.value==='device'){
   const info=window.NexusDevice?.info();
   return {kind:'device',checked:Boolean(info),configured:Boolean(info?.ready),
