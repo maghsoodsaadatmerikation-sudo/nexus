@@ -1,4 +1,4 @@
-/* NEXUS Studio: honest chat composer and explicit archive shortcut.
+/* MERIKATION AI: honest chat composer and explicit archive shortcut.
  * Presentation only. All executions delegate to the existing reviewed actions.
  */
 (()=>{'use strict';
@@ -105,7 +105,7 @@ directoryClose.onclick=()=>{closeDirectory();$('message').focus()};
 function showDirectory(query=''){
  closeDirectory();directory.hidden=false;
  directory.setAttribute('aria-label',words('Available capabilities','قابلیت‌های در دسترس'));
- directoryTitle.textContent=words('NEXUS capabilities','قابلیت‌های نکسوس');
+ directoryTitle.textContent=words('MERIKATION AI capabilities','قابلیت‌های مریکیشن');
  directoryNote.textContent=words('Choose a command to fill the chat. Nothing runs until you review and approve it.',
   'یک فرمان را برای درج در گفتگو انتخاب کن. تا بازبینی و تأیید، هیچ کاری اجرا نمی‌شود.');
  directoryClose.textContent=words('Close','بستن');
