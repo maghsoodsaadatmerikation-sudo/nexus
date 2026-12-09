@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><title>Android archive check</title>
+<iframe title="Studio" src="./index.html"></iframe>
+<script>
+const frame = document.querySelector('iframe');
+frame.onload = async () => {
+  const phase = document.documentElement.dataset.phase;
+  const w = frame.contentWindow;
+  const element = id => w.document.getElementById(id);
+  const pass = 'Synthetic migration test only';
+  const first = 'پیام اول آزمایشی', second = 'پیام دوم آزمایشی';
+  const snapshot = () => w.NexusStudioUI.snapshot();
+  const messages = () => snapshot().projects.flatMap(p => p.threads.flatMap(t =>
+    t.nodes.filter(n => n.role === 'user').map(n => n.text)));
+  async function until(predicate, label) {
+    for (let i = 0; i < 160; i++) {
+      if (await predicate()) return;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    throw Error(label);
+  }
+  function fill(id, value) {
+    element(id).value = value;
+    element(id).dispatchEvent(new w.Event('input', {bubbles:true}));
+  }
+  async function save() {
+    element('status').textContent = '';
+    element('save').click();
+    await until(() => element('status').textContent.includes('session saved'), 'save');
+    const raw = await new w.NexusStudio.IndexedStore().read();
+    if (!raw || raw.includes(first) || raw.includes(second)) throw Error('ciphertext');
+  }
+  function send(text) {
+    fill('message', text);
+    element('guide').click();
+  }
+  try {
+    w.confirm = () => true;
+    if (phase === 'live') {
+      fill('project-title', 'Synthetic migration'); element('new-project').click();
+      element('new-thread').click();
+      send(first);
+      await until(() => messages().includes(first), 'first-message');
+      fill('passphrase', pass); fill('repeat-passphrase', pass);
+      element('create-vault').click();
+      await until(() => !element('save').disabled, 'create');
+      await save();
+    } else {
+      if (snapshot().projects.length) throw Error('unlocked-before-passphrase');
+      fill('passphrase', pass); element('unlock').click();
+      const expected = phase === 'candidate' ? [first] : [first, second];
+      await until(() => JSON.stringify(messages()) === JSON.stringify(expected), 'reopen');
+      if (phase === 'candidate') {
+        send(second);
+        await until(() => messages().includes(second), 'second-message');
+        await save();
+      }
+    }
+    document.title = 'ARCHIVE_PASS_' + phase;
+  } catch (error) {
+    document.title = 'ARCHIVE_FAIL_' + phase + '_' + error.message;
+  }
+};
+</script>
