@@ -25,7 +25,7 @@ window.addEventListener('load',async()=>{
   window.fetch=()=>{throw Error('unexpected-network')};
   const submit=()=>$('studio-compose-send').click();
   const chooseAnswer=code=>{$('answer-language').value=code;$('answer-language').dispatchEvent(new Event('change'))};
-  const expected=[['es','Enviar','¿En qué puedo ayudarte?'],['fr','Envoyer','Comment puis-je vous aider ?'],['de','Senden','Wie kann ich helfen?'],['ar','إرسال','كيف يمكنني مساعدتك؟']];
+  const expected=[['nl','Verzenden','Waarmee kan ik je helpen?'],['es','Enviar','¿En qué puedo ayudarte?'],['fr','Envoyer','Comment puis-je vous aider ?'],['de','Senden','Wie kann ich helfen?'],['ar','إرسال','كيف يمكنني مساعدتك؟']];
   for(const [code,send,title] of expected){
    change(code);
    assert(document.documentElement.lang===code&&$('studio-compose-send').textContent===send&&
@@ -39,6 +39,8 @@ window.addEventListener('load',async()=>{
   chooseAnswer('es');fill('message','Give a local guide for a synthetic task');submit();
   assert($('messages').textContent.includes('Para «Give a local guide')&&document.documentElement.lang==='fr','local-answer-language-is-independent-of-interface');
   assert(JSON.stringify(NexusStudioUI.snapshot()).includes('Guía local'),'localized-guide-is-saved-as-message-text');
+  chooseAnswer('ja');fill('message','どちらを選ぶ？');submit();
+  assert($('messages').textContent.includes('自分が重視する点'),'japanese-local-choice-with-french-interface');
   change('en');chooseAnswer('auto');window.confirm=()=>true;$('lock').click();
   window.confirm=()=>true;window.fetch=()=>{throw Error('unexpected-network')};fill('project-title','SYNTHETIC LOCALE PROJECT');$('new-project').click();const original=snapshot();
   await upload(pack('es','Conversación'));assert(document.documentElement.lang==='es'&&title()==='Conversación','first-pack-applies');
@@ -79,7 +81,7 @@ window.addEventListener('load',async()=>{
   const status=$('status').textContent;await upload(null);assert($('status').textContent===status,'cancelled-picker-is-silent');
   await upload('{invalid');assert(document.documentElement.lang==='fr'&&$('status').textContent.includes('Operation failed'),'invalid-pack-does-not-change-language');
   for(const code of ['de','it','pt','nl','ja'])await upload(pack(code,'Label '+code));
-  assert($('language').options.length===11,'eight-imported-packs-and-six-builtins-are-deduplicated');const bounded=snapshot();
+  assert($('language').options.length===11,'eight-imported-packs-and-seven-builtins-are-deduplicated');const bounded=snapshot();
   await upload(pack('sv','Overflow'));assert(document.documentElement.lang==='ja'&&!Array.from($('language').options).some(o=>o.value==='sv'),'ninth-pack-is-rejected-without-evicting-existing-packs');
   await upload(pack('es','Conversación actualizada'));assert(title()==='Conversación actualizada'&&$('language').options.length===11,'existing-pack-can-be-updated-at-capacity');
   change('he');assert(title()==='שיחה'&&document.documentElement.dir==='rtl','capacity-and-updates-preserve-other-packs');assert(snapshot()===bounded,'capacity-errors-and-updates-preserve-projects');

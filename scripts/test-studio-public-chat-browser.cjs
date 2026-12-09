@@ -175,6 +175,19 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 8);
     assert.equal(sent().length, 4);
     assert.equal(await draft.inputValue(), '');
+    await id('answer-language').evaluate(el => {
+      el.value = 'nl';
+      el.dispatchEvent(new Event('change'));
+    });
+    await draft.fill('Explain tides');
+    await send.tap();
+    await review.waitFor({state:'visible'});
+    const preview = JSON.parse(await id('request-context').textContent());
+    assert.match(preview.messages.at(-1).content, /BCP 47\): nl\./);
+    assert.equal(sent().length, 4);
+    await id('send-model').tap();
+    await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 10);
+    assert.deepEqual(sent()[4].messages, preview.messages);
     assert.equal(authLeaked, false);
     assert.ok(sent().every(body => body.consent === true && body.max_output_tokens === 512));
     console.log('PASS: offline/default route, mobile first review, direct follow-up, credential review, local material isolation, draft recovery and replenished quota');

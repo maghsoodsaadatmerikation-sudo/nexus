@@ -1,5 +1,7 @@
 # NEXUS Studio — capability comparison and operating contract
 
+Studio chat includes core interface labels in English, Persian, Arabic, Spanish, French, German and Dutch. Settings → Answer language is independent of the interface. The offline reflection guide provides general, decision and study replies in those seven languages plus Italian, Portuguese, Turkish, Russian, Hindi, Japanese, Korean and Simplified Chinese. Public online chat includes an explicit language choice in the reviewed message. Automatic mode follows the interface for the offline guide and the current message for connected models. Some advanced panels use English labels. The optional on-device generative model is designed for short English drafts.
+
 Reviewed 13 November 2026 against the current repository, the separately retrieved
 Stage 27 Android prototype, and official OpenAI documentation:
 
