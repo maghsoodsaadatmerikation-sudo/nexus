@@ -1,4 +1,4 @@
-# NEXUS Studio — capability comparison and operating contract
+# MERIKATION AI — capability comparison and operating contract
 
 Studio chat includes core interface labels in English, Persian, Arabic, Spanish, French, German and Dutch. Settings → Answer language is independent of the interface. The offline reflection guide provides general, decision and study replies in those seven languages plus Italian, Portuguese, Turkish, Russian, Hindi, Japanese, Korean and Simplified Chinese. Public online chat includes an explicit language choice in the reviewed message. Automatic mode follows the interface for the offline guide and the current message for connected models. Some advanced panels use English labels. The optional on-device generative model is designed for short English drafts.
 
@@ -121,9 +121,9 @@ before the learner approves the send. Changing the option invalidates a
 pending review. The option resets when switching conversations or clearing
 private state.
 
-## How NEXUS supports judgment in chat
+## How MERIKATION AI supports judgment in chat
 
-Write the question in the ordinary composer. NEXUS answers routine questions
+Write the question in the ordinary composer. MERIKATION AI answers routine questions
 directly. For meaningful choices, the response guidance asks the model to weigh
 evidence, uncertainty and consequences against the user's criteria. The
 non-generative local guide uses English and Persian choice cues to offer
@@ -163,7 +163,7 @@ its capabilities in the [capability overview](https://help.openai.com/en/article
 and [sharing guide](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt).
 Availability in ChatGPT varies by account, client and plan.
 
-| Workflow | NEXUS Studio implementation | Open work |
+| Workflow | MERIKATION AI implementation | Open work |
 | --- | --- | --- |
 | Compose and use answers | Copy an answer, prepare an alternate answer in the focused chat, and stage a paste that would overflow the draft as temporary reviewed text. The paste can be up to 128 KiB. Compatible gateways can show streamed answer text after request approval. Finished replies format Markdown headings, lists, quotes, tables, code and HTTPS links. | Rich-text paste and further formatting such as math. |
 | History, projects and sharing | Local search, branches, archives and transcript export. An individual answer can be downloaded as a readable HTML file. Project instructions, manually curated memory, reviewed excerpts from related chats, and a per-chat temporary mode. | Hosted share links, multi-user access and cross-device sync. |
@@ -192,7 +192,7 @@ review. The saved document and its versions are independent of that attachment.
 
 Select a supported text, Word, PowerPoint or Excel file from the attachment picker,
 or drop it onto the message field. A valid first attachment can start a local
-conversation while keeping the typed question. NEXUS reads the file on the
+conversation while keeping the typed question. MERIKATION AI reads the file on the
 device and stages its text for review. A failed batch leaves the draft and any
 earlier attachments intact. Only reviewed excerpts are sent on approval.
 
@@ -261,7 +261,7 @@ in place and stops on navigation or opt-out. Browser voice availability varies.
 The [ChatGPT Plus and Pro comparison](https://chatgpt.com/pricing/) is the
 reference for the consumer-plan features below.
 
-| ChatGPT capability | NEXUS boundary after this change | Required next dependency |
+| ChatGPT capability | MERIKATION AI boundary after this change | Required next dependency |
 | --- | --- | --- |
 | Hosted frontier-model reasoning | No hosted model/key supplied | A funded/authorized provider or a separately hosted local model with sufficient compute |
 | Live web retrieval / deep research | Review and run up to four queries, one per line, against Wikipedia, Crossref or Europe PMC, individually or in a combined plan. Europe PMC may supply a bounded abstract excerpt. Matching DOI records are consolidated, and selected sources can be exported or attached to the chat. | Broader search APIs, source verification, model/tool orchestration and source-quality evaluations |
@@ -293,10 +293,10 @@ sources and memory have separate lifecycles. Exported copies need their own
 cleanup.
 
 The separate training choice starts off and resets when the tab is locked
-or closed. There is no NEXUS model training service. Opting in lets you review
+or closed. There is no MERIKATION AI model training service. Opting in lets you review
 and manually download the current branch as a plain JSON text file, including
 only speaker roles and message text. Original attachments, audio, project
-memory and source records are excluded. NEXUS sends no training data.
+memory and source records are excluded. MERIKATION AI sends no training data.
 Online inference still requires its existing review and approval and is
 subject to the provider's policy.
 
@@ -355,7 +355,7 @@ message path, preferences, selected memory and selected source passages. No
 content is sent until the user approves that prepared request. Approval includes
 a configuration fingerprint; a changed model/endpoint requires a new review.
 Credentials stay outside project state, ciphertext and exported transcripts.
-The gateway adds the NEXUS policy as a system message, disables provider storage
+The gateway adds the MERIKATION AI policy as a system message, disables provider storage
 where the compatible API supports that parameter, uses no tools, follows no
 redirects and rejects tool-call responses. The fixed policy is a prompt and not
 proof of a model's alignment. Provider retention terms still apply.
