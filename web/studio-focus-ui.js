@@ -1,4 +1,4 @@
-/* NEXUS Studio: opt-out chat-first mobile navigation; presentation-only. */
+/* MERIKATION AI: opt-out chat-first mobile navigation; presentation-only. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),media=matchMedia('(max-width:780px)');
 const targets=[
@@ -102,8 +102,8 @@ function refreshLabels(){
  returnToMessage.textContent=words('Back to message','بازگشت به پیام');
  toggle.textContent=focused?words('Show all sections','نمایش همهٔ بخش‌ها'):words('Focus on one section','تمرکز بر یک بخش');
  toggle.setAttribute('aria-pressed',String(focused));
- nav.setAttribute('aria-label',words('Primary Studio navigation','ناوبری اصلی نکسوس'));
- toolsTray.setAttribute('aria-label',words('Studio tools','ابزارهای نکسوس'));
+ nav.setAttribute('aria-label',words('Primary Studio navigation','ناوبری اصلی مریکیشن'));
+ toolsTray.setAttribute('aria-label',words('Studio tools','ابزارهای مریکیشن'));
  onboarding.setAttribute('aria-label',words('Getting started','شروع کار'));
  toolHeading.textContent=words('Choose a tool','انتخاب ابزار');
  catalog.textContent=toolsOpen?words('Close tools','بستن ابزارها'):words('Browse tools','دیدن ابزارها');
@@ -204,7 +204,7 @@ openLinkedPanel();
 })();
 
 
-/* NEXUS Zen: conversation is the home on every screen. */
+/* MERIKATION AI Zen: conversation is the home on every screen. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),focus=window.NexusStudioFocus;
 if(!focus||!$('studio-focus-top'))return;
@@ -212,7 +212,7 @@ document.documentElement.classList.add('nexus-zen-active');
 const tr=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
 const make=(id,label)=>{const x=document.createElement('button');x.type='button';x.id=id;x.className='secondary';x.textContent=label;return x};
 const bar=document.createElement('div');bar.id='nexus-zen-bar';
-const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','NEXUS'),newChat=make('nexus-zen-new','✎');
+const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','MERIKATION'),newChat=make('nexus-zen-new','✎');
 menu.setAttribute('aria-controls','nexus-zen-drawer');menu.setAttribute('aria-expanded','false');
 const safety=document.createElement('small');safety.id='nexus-zen-storage-indicator';home.append(safety);
 const mark=document.querySelector('.studio-brand .studio-mark');

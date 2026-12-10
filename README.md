@@ -1,24 +1,28 @@
-# NEXUS
+# MERIKATION AI
+
+**Think deeper. Stay in control.**
+
+Formerly NEXUS. The public brand is MERIKATION AI; compatible archives, package IDs, technical interfaces and historical evidence are retained. [Brand transition and deployment status](docs/MERIKATION-AI-BRAND.md).
 
 **A focused AI workspace for thinking, writing and making better-informed decisions.**
 
 Created by **Maryam Najafi** · [maryamnajafi4991@gmail.com](mailto:maryamnajafi4991@gmail.com)
 
-Start with one conversation. NEXUS helps you clarify a question, work with supplied material, draft and revise writing, and examine evidence, uncertainty and consequences. You remain responsible for the decision.
+Start with one conversation. MERIKATION AI helps you clarify a question, work with supplied material, draft and revise writing, and examine evidence, uncertainty and consequences. You remain responsible for the decision.
 
-**Be clear about the answer source:** the local reflection guide is deterministic and non-generative. Generative answers are available only when an operator has configured a real model provider and the user reviews and approves the exact request. A configured route is not, by itself, proof of live availability or answer quality. NEXUS does not silently substitute a scripted answer for a model response.
+**Be clear about the answer source:** the local reflection guide is deterministic and non-generative. Generative answers are available only when an operator has configured a real model provider and the user reviews and approves the exact request. A configured route is not, by itself, proof of live availability or answer quality. MERIKATION AI does not silently substitute a scripted answer for a model response.
 
-The Rust core records human judgment through a separate, explicit human action. **NEXUS may assist judgment; it must not own judgment.** [Current capabilities, model availability and limits](docs/STUDIO-CAPABILITIES.md) · [Product focus and readiness plan](docs/PRODUCT-FOCUS-AND-READINESS.md).
+The Rust core records human judgment through a separate, explicit human action. **MERIKATION AI may assist judgment; it must not own judgment.** [Current capabilities, model availability and limits](docs/STUDIO-CAPABILITIES.md) · [Product focus and readiness plan](docs/PRODUCT-FOCUS-AND-READINESS.md).
 
 ## Public release status
 
 **2026-12-09 observation (not a release seal):** Render reported both the public Studio and its connections gateway LIVE on source `669fea000732e2e33e94776b085d08c462eefaa1` (December 5), not the reviewed main candidate `fc801bb5b4729818b5cd7251e0e2f77444b51e2a`. Static and gateway deployments are separate and must be promoted and verified separately. A [green source witness run](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/48363468977) ran verifier unit checks but **skipped** live HTTPS/browser/model acceptance. Do not equate that workflow's success with live acceptance.
 
-Before advertising general availability: finish exact-source CI; reconcile pending multilingual and encrypted-recovery changes ([#701](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/701), [#693](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/693)); use the existing [static promotion preflight](docs/STUDIO-STATIC-PROMOTION.md); independently verify the promoted public bytes, browser behavior and actual provider response. Keep Android hardware, offsite recovery and independent attestation separate from synthetic tests. No paid fallback, production-data modification or release authority follows from these checks.
+Before advertising general availability: finish exact-source CI; verify merged multilingual, encrypted-recovery and online-readiness changes ([#701](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/701), [#703](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/703), [#704](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/704), [#705](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/705)); use the existing [static promotion preflight](docs/STUDIO-STATIC-PROMOTION.md); independently verify the promoted public bytes, browser behavior and actual provider response. Keep Android hardware, offsite recovery and independent attestation separate from synthetic tests. No paid fallback, production-data modification or release authority follows from these checks.
 
 ## Core principle
 
-> **NEXUS may assist judgment; NEXUS must not own judgment.**
+> **MERIKATION AI may assist judgment; MERIKATION AI must not own judgment.**
 
 The system separates human authority, evidence, machine analysis, execution authority, and auditability. The constitutional invariant remains:
 
@@ -26,7 +30,7 @@ The system separates human authority, evidence, machine analysis, execution auth
 A_out <= A_in
 ```
 
-## NEXUS Studio: private conversations and writing
+## MERIKATION AI: private conversations and writing
 
 The Rust gateway now serves `/studio`: project conversation history, search,
 non-destructive branches, reviewed project memory, local source passages and a
@@ -71,9 +75,9 @@ source before advertising it as deployed. The separate
 [local Android/Termux ZIP](docs/STUDIO-PHONE-LOCAL.md) can be built from the
 reviewed exact `main` source without Railway or Render.
 
-## NEXUS Music Lab — fully local original music (no Suno)
+## MERIKATION AI Music Lab — fully local original music (no Suno)
 
-NEXUS Studio now includes a **native procedural music composition and sound
+MERIKATION AI now includes a **native procedural music composition and sound
 synthesis lab**, independent of Suno or any external music API. From an
 eastern-influenced mode, tempo, narrative arc and featured instrumental solo,
 it generates a repeatable original multi-track score, true type-1 **MIDI**
@@ -87,7 +91,7 @@ audio-quality roadmap](docs/NEXUS-MUSIC-LAB.md).
 
 ## Orchestra & Vocal Lab — local scoring and synthetic voice
 
-The companion **Orchestra / آواز** panel in NEXUS Studio now accepts a
+The companion **Orchestra / آواز** panel in MERIKATION AI now accepts a
 limited, *inspectable* English/Persian music-command grammar, then generates
 multi-part original **MusicXML 4.0, MIDI and stereo WAV** for Western
 orchestral instruments, electronic opera/pop/rap/hypnotic/chant vowel
@@ -118,7 +122,7 @@ server on Ctrl+C. The local reflection guide works without a model provider;
 actual model responses require explicit server configuration and per-request
 review in Studio. [Setup, credential handling and operational limits](docs/LOCAL-STUDIO.md).
 
-## Try NEXUS on the web (static, no account)
+## Try MERIKATION AI on the web (static, no account)
 
 The English-first multilingual mobile pilot is hosted at
 **https://nexus-offline-pilot.onrender.com/**. Render reported LIVE for
@@ -232,11 +236,11 @@ synthetic tests do not prove real-human operation or physical device support.
 
 ## User-directed Internet research (Pilot 19)
 
-NEXUS adds a **Web research** panel with 15 built-in public search destinations,
+MERIKATION AI adds a **Web research** panel with 15 built-in public search destinations,
 an optional custom HTTPS query-URL template and direct public HTTPS navigation.
 Only a user-confirmed browser link opens an external provider in a separate
-no-opener/no-referrer tab; the provider, not NEXUS, processes the search.
-NEXUS does not scrape result pages, access third-party search APIs, automatically
+no-opener/no-referrer tab; the provider, not MERIKATION AI, processes the search.
+MERIKATION AI does not scrape result pages, access third-party search APIs, automatically
 verify results or independently support every engine on Earth. The static
 application retains CSP `connect-src 'none'`, and manually typed queries
 are never copied from workspaces, files or passwords. Users may paste a short
@@ -252,9 +256,9 @@ only passing independent CI evidence permits public verification claims.
 This does not prove every external search provider's availability or return
 an automated search API to the standalone app.
 
-## Talk with NEXUS — human-guided conversation (Pilot 20 candidate)
+## Talk with MERIKATION AI — human-guided conversation (Pilot 20 candidate)
 
-The workshop gains a bilingual **Talk with NEXUS** panel. A person can send
+The workshop gains a bilingual **Talk with MERIKATION AI** panel. A person can send
 and receive multiple text turns in a deterministic six-stage reflection
 dialogue: clarify a question, distinguish evidence from interpretation,
 compare alternatives, map uncertainty, identify values/consequences, and
@@ -281,7 +285,7 @@ manual Render deployment and public HTTPS acceptance before publication.
 
 Pilot 11 adds **file-picker verification of an actual downloaded encrypted JSON file**, with the original passphrase, against the *committed* workspace. This does not replace the workspace, upload it or claim that the file is safe outside the device. The independent HTTPS observer checks the published source. [Pilot 11 details](docs/PILOT-11-VERIFIED-ENCRYPTED-EXPORT.md).
 
-## Try NEXUS now — free offline decision pilot
+## Try MERIKATION AI now — free offline decision pilot
 
 The deployed Pilot 09 adds a one-click, visibly fictional first-run exercise
 that creates evidence and alternatives but **no human decision**, and never
@@ -303,6 +307,8 @@ A real authenticated online user pilot is tracked separately in [Issue #70](
 https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/70).
 The original Railway storage must not be modified before independently
 verified recovery.
+
+> **Historical engineering record:** the sections below preserve the former NEXUS name where it identifies immutable releases, workflow names, API/configuration identifiers and source paths. The current public product is MERIKATION AI.
 
 ## Current sealed release — v2.5.0
 

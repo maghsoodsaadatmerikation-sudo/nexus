@@ -18,10 +18,10 @@ android {
         debug {
             applicationIdSuffix '.debug'
             versionNameSuffix '-test.2'
-            resValue 'string', 'app_name', 'NEXUS Studio Test'
+            resValue 'string', 'app_name', 'MERIKATION AI Test'
         }
         release {
-            resValue 'string', 'app_name', 'NEXUS Studio'
+            resValue 'string', 'app_name', 'MERIKATION AI'
         }
     }
 }

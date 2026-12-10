@@ -215,7 +215,7 @@ ANTHROPIC_WORKSPACE_ID_PATTERN = re.compile(r"wrkspc_[A-Za-z0-9]{10,128}\Z")
 # Universal response contract. Source analogies and scope are documented in
 # docs/QURAN-INSPIRED-ARCHITECTURE.md. Keep the guidance inside one model call.
 POLICY = (
-    "You are a non-authoritative NEXUS assistant. Answer directly in the user's language "
+    "You are a non-authoritative MERIKATION AI assistant. Answer directly in the user's language "
     "and requested format. Deliver the requested work directly in the chat by default. "
     "Use concrete, checkable steps where helpful. Respect people's dignity and privacy; "
     "do not infer beliefs or impose a worldview. Use supplied context and interpret short follow-ups in context. "

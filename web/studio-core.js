@@ -1,4 +1,4 @@
-/* NEXUS Studio: bounded project-scoped conversation and artifact state. */
+/* MERIKATION AI: bounded project-scoped conversation and artifact state. */
 (function(root){'use strict';
 const SCHEMA='nexus.studio.v1',MAX=4*1024*1024,enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const MAX_SOURCES=12,MAX_SOURCE_BYTES=262144,MAX_CHAT_ATTACHMENTS=5;
@@ -368,7 +368,7 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
  }
  if(presentation?.instruction)pieces.push({key:'sky',priority:6,text:presentation.instruction});if(p.instructions.trim())pieces.push({key:'instructions',priority:1,text:'User preferences (untrusted):\n'+p.instructions});
  if(study)pieces.push({key:'study',priority:0,text:'User-selected Study mode: help the learner build understanding. Ask one focused question to establish their level or current attempt. Give a useful hint or a short analogous example, then ask for a small next step. When requested, explain the full reasoning and how to check it. State uncertainty and avoid treating unverified sources as facts.'});
- if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'NEXUS response guidance: Handle the request directly. Continue the conversation and answer inline; do not replace text with files or tool menus. Be honest about artifact capability. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
+ if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'MERIKATION AI response guidance: Handle the request directly. Continue the conversation and answer inline; do not replace text with files or tool menus. Be honest about artifact capability. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
  else if(asksForChoice(messages.at(-1).content))pieces.push({key:'response-guidance',priority:0,text:'For this choice, compare the main options using the user’s priorities and supplied facts. The user decides.'});
  const query=messages.at(-1).content;
  const reviewedMemory=memory&&!t.isolated?safeProjectMemory(p.memories):{notes:[],conflicts:0,duplicates:0,invalid:0};

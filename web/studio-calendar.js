@@ -34,7 +34,7 @@ function calendarFile({title, start, repeat, advance}, {uid = crypto.randomUUID(
   const compact = value => value.replace(/[-:]/g, '');
   const summary = escapeText(text);
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NEXUS Studio//Calendar reminders//EN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MERIKATION AI//Calendar reminders//EN',
     'BEGIN:VEVENT', 'UID:' + uid + '@nexus-studio', 'DTSTAMP:' + compact(now.toISOString().slice(0, 19)) + 'Z',
     'DTSTART:' + compact(start) + '00', 'DURATION:PT5M', 'TRANSP:TRANSPARENT', 'SUMMARY:' + summary
   ];

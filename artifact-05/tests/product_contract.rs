@@ -166,7 +166,7 @@ async fn studio_is_available_without_claiming_a_configured_model() {
     assert_eq!(response.headers()["cache-control"], "no-store");
     let html = response.into_body().collect().await.unwrap().to_bytes();
     let html = std::str::from_utf8(&html).unwrap();
-    assert!(html.contains("NEXUS Studio") && html.contains("nexus.studio.v1"));
+    assert!(html.contains("<title>MERIKATION AI</title>") && html.contains("nexus.studio.v1"));
     let status = app
         .oneshot(
             Request::builder()

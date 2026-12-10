@@ -192,6 +192,7 @@ try{
  await js("(()=>{const code=document.getElementById('code');code.value='';code.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
  checks.push('static-tools-bootstrap-and-isolated-code');
  stage='web-app-install';
+ const expectedBrand=sourceHtml.includes('<meta property="og:title" content="MERIKATION AI">')?'MERIKATION AI':'NEXUS Studio';
  const installCheck=await js(`(async()=>{
    const install=document.getElementById('studio-install');
    const privacy=document.querySelector('a[href="#studio-privacy"]');
@@ -204,7 +205,8 @@ try{
    const origin='https://nexus-studio-merikation.onrender.com/';
    if(document.querySelector('link[rel="canonical"]')?.href!==origin||
       document.querySelector('meta[property="og:url"]')?.content!==origin||
-      document.querySelector('meta[property="og:title"]')?.content!=='NEXUS Studio'||
+      document.querySelector('meta[property="og:title"]')?.content!==${JSON.stringify(expectedBrand)}||
+      document.title!==${JSON.stringify(expectedBrand)}||
       !document.querySelector('meta[property="og:description"]')?.content||
       document.querySelector('meta[property="og:image"]')?.content!==origin+'icons/nexus-512.png')return 'share-metadata-missing';
    let prompted=0;

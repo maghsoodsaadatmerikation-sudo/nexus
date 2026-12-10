@@ -1,4 +1,4 @@
-/* NEXUS Orchestra Lab v1 — deterministic, original, offline score + sound.
+/* MERIKATION AI Orchestra Lab v1 — deterministic, original, offline score + sound.
  * Prompt understanding is an inspectable constrained grammar, NOT semantic AI.
  * Generic vowel voices and animal-inspired electronic effects are NOT people,
  * singing understandable words, or field recordings. No external networks.
@@ -257,7 +257,7 @@ function compose(spec,seed=61234){
 function xmlEsc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))}
 function musicXML(score){
  if(score?.schema!=='nexus.music.orchestra-score.v1')fail('invalid-orchestra-score');
- const name=xmlEsc('NEXUS original orchestral score');
+ const name=xmlEsc('MERIKATION AI original orchestral score');
  const majorFifths=[0,-5,2,-3,4,-1,6,1,-4,3,-2,5];
  const tonic=((score.spec.rootMidi%12)+12)%12;
  const fifths=majorFifths[(tonic+(score.spec.mode==='minor'?3:0))%12];
@@ -283,7 +283,7 @@ function musicXML(score){
  }
  const metadata=['<?xml version="1.0" encoding="utf-8"?>',
  '<score-partwise version="4.0"><work><work-title>'+name+'</work-title></work>',
- '<movement-title>'+name+'</movement-title><identification><creator type="composer">NEXUS deterministic local engine</creator></identification>',
+ '<movement-title>'+name+'</movement-title><identification><creator type="composer">MERIKATION AI deterministic local engine</creator></identification>',
  '<defaults><scaling><millimeters>7</millimeters><tenths>40</tenths></scaling></defaults>',
  '<part-list>',...score.parts.map((p,i)=>'<score-part id="P'+(i+1)+'"><part-name>'+xmlEsc(GM[p].name)+'</part-name>'+
    '<part-abbreviation>'+xmlEsc(GM[p].name.slice(0,12))+'</part-abbreviation></score-part>'),'</part-list>'];

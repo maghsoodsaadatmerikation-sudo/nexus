@@ -12,12 +12,12 @@ from studio_public_assets import ASTRONOMY_MODULE, COMPOSER_MODULE, PDF_MODULES,
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_ORIGIN = "https://nexus-studio-merikation.onrender.com"
-PUBLIC_DESCRIPTION = "Chat, research, analyze files, make music and weigh decisions with NEXUS, an AI assistant built to support human judgment."
+PUBLIC_DESCRIPTION = "MERIKATION AI: a human-directed workspace for thinking, writing and reviewing decisions. Local guide and optional generative models, with explicit saving."
 PUBLIC_METADATA = (
     f'<link rel="canonical" href="{PUBLIC_ORIGIN}/">'
     f'<meta name="description" content="{PUBLIC_DESCRIPTION}">'
     '<meta property="og:type" content="website">'
-    '<meta property="og:title" content="NEXUS Studio">'
+    '<meta property="og:title" content="MERIKATION AI">'
     f'<meta property="og:description" content="{PUBLIC_DESCRIPTION}">'
     f'<meta property="og:url" content="{PUBLIC_ORIGIN}/">'
     f'<meta property="og:image" content="{PUBLIC_ORIGIN}/icons/nexus-512.png">'
@@ -38,12 +38,12 @@ PANEL = '''<details id="studio-install-card">
 <a href="#studio-privacy"><span class="studio-en">Privacy policy</span><span class="studio-fa">سیاست حریم خصوصی</span></a>
 </div></details>'''
 PRIVACY = '''<section class="card" id="studio-privacy">
-<div class="studio-en"><h2>NEXUS Studio privacy policy</h2>
+<div class="studio-en"><h2>MERIKATION AI privacy policy</h2>
 <p>Studio runs in your browser, including when you install it. It requires no Studio account. Chats, drafts, source files, audio and analysis stay on your device during local use. Saving a project creates an encrypted archive in your browser profile. Exporting a backup or other file creates a copy at the location you choose.</p>
 <p>The website host receives connection and request information, such as your IP address, when you load the site. The initial availability check also contacts the Studio gateway and sends no chat text. If you request public research, the selected provider receives the approved query. If you approve an online model request, the configured gateway and its model provider process the reviewed content under their own policies. An optional on-device model download contacts its file host, then performs inference on your device. Browser speech and operating-system features are subject to your device and provider settings.</p>
 <p>Use Private archive to erase the browser archive. Remove offline copy clears app code, and the device model panel can remove its downloaded model. You can also clear this site’s data in browser settings. Delete any exported copies separately. For privacy and security questions, email <a href="mailto:maryamnajafi4991@gmail.com">Maryam Najafi</a> and omit private data.</p></div>
-<div class="studio-fa" lang="fa" dir="rtl"><h2>سیاست حریم خصوصی نکسوس استودیو</h2>
-<p>استودیو در مرورگر اجرا می‌شود، حتی وقتی آن را نصب می‌کنی. برای استفاده به حساب نکسوس نیاز نداری. در استفادهٔ محلی، گفتگوها، پیش‌نویس‌ها، فایل‌ها، صدا و تحلیل روی دستگاه می‌مانند. ذخیرهٔ پروژه یک آرشیو رمزگذاری‌شده در پروفایل مرورگر می‌سازد. با خروجی گرفتن، یک کپی در محل انتخابی خودت ایجاد می‌شود.</p>
+<div class="studio-fa" lang="fa" dir="rtl"><h2>سیاست حریم خصوصی مریکیشن</h2>
+<p>استودیو در مرورگر اجرا می‌شود، حتی وقتی آن را نصب می‌کنی. برای استفاده به حساب مریکیشن نیاز نداری. در استفادهٔ محلی، گفتگوها، پیش‌نویس‌ها، فایل‌ها، صدا و تحلیل روی دستگاه می‌مانند. ذخیرهٔ پروژه یک آرشیو رمزگذاری‌شده در پروفایل مرورگر می‌سازد. با خروجی گرفتن، یک کپی در محل انتخابی خودت ایجاد می‌شود.</p>
 <p>با باز کردن سایت، میزبان اطلاعات اتصال و درخواست، مانند IP، را دریافت می‌کند. بررسی اولیهٔ وضعیت گفتگو هم با درگاه استودیو تماس می‌گیرد و متنی از گفتگو نمی‌فرستد. در پژوهش عمومی، ارائه‌دهندهٔ انتخابی عبارت تأییدشده را دریافت می‌کند. اگر درخواست مدل آنلاین را تأیید کنی، درگاه انتخابی و ارائه‌دهندهٔ مدل محتوای بازبینی‌شده را طبق سیاست خود پردازش می‌کنند. مدل اختیاری روی دستگاه ابتدا از میزبان فایل دانلود می‌شود و سپس روی دستگاه اجرا می‌شود. امکانات گفتاری مرورگر تابع تنظیمات دستگاه و ارائه‌دهنده‌اند.</p>
 <p>از بخش آرشیو خصوصی می‌توانی آرشیو مرورگر را پاک کنی. حذف نسخهٔ آفلاین، کد برنامه را پاک می‌کند. پنل مدل روی دستگاه امکان حذف فایل مدل را دارد. داده‌های سایت را می‌توانی از تنظیمات مرورگر هم پاک کنی. فایل‌های خروجی را جداگانه حذف کن. برای پرسش‌های حریم خصوصی و امنیت به <a href="mailto:maryamnajafi4991@gmail.com">مریم نجفی</a> ایمیل بزن و اطلاعات خصوصی را حذف کن.</p></div>
 </section>'''
@@ -61,7 +61,7 @@ window.addEventListener('beforeinstallprompt',event=>{
 window.addEventListener('appinstalled',()=>{
  installPrompt=null;
  install.hidden=true;
- installState.textContent=text('NEXUS Studio is installed.','نکسوس استودیو نصب شد.');
+ installState.textContent=text('MERIKATION AI is installed.','مریکیشن نصب شد.');
 });
 install.onclick=async()=>{
  const prompt=installPrompt;
@@ -165,7 +165,7 @@ def artifacts():
         (ROOT/'web/studio.html').read_text(),
         (ROOT/'web/device/device-panel.html').read_text(),
     )
-    manifest={"id":"./", "name":"NEXUS Studio", "short_name":"NEXUS", "start_url":"./", "scope":"./", "display":"standalone", "lang":"en", "dir":"ltr", "background_color":"#f1f5f3", "theme_color":"#185e48", "icons":[{"src":f"./icons/nexus-{size}.png","sizes":f"{size}x{size}","type":"image/png","purpose":"any"} for size in (192,512)]}
+    manifest={"id":"./", "name":"MERIKATION AI", "short_name":"MERIKATION", "start_url":"./", "scope":"./", "display":"standalone", "lang":"en", "dir":"ltr", "background_color":"#f1f5f3", "theme_color":"#185e48", "icons":[{"src":f"./icons/nexus-{size}.png","sizes":f"{size}x{size}","type":"image/png","purpose":"any"} for size in (192,512)]}
     code=[]
     for name in ['device-engine.js','device-worker.js','device-ui.js','model-manifest.json']:
         content=(ROOT/'public/studio/device'/name).read_bytes();code.append({'path':'device/'+name,'bytes':len(content),'sha256':hashlib.sha256(content).hexdigest(),'kind':'json' if name.endswith('.json') else 'javascript'})

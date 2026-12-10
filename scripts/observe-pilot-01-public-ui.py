@@ -24,7 +24,8 @@ def inspect_page(body, pinned, current):
         return "BODY_OVERSIZE"
     # Both references are immutable Git content. A live deployment can be
     # newer than the workflow's pinned deployment hint, so test current first.
-    if (b"<title>NEXUS" not in body or b'id="token"' not in body or
+    if (not any(title in body for title in (b"<title>NEXUS", b"<title>MERIKATION AI")) or
+            b'id="token"' not in body or
             b'onclick="createWorkspace()"' not in body or
             b'onclick="recordJudgment()"' not in body or
             b'onclick="backupWorkspace()"' not in body):
