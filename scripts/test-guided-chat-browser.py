@@ -120,9 +120,10 @@ window.addEventListener('load',async()=>{
     transcript.includes('Could we discuss a community project')&&
     transcript.includes('MERIKATION AI guide:')&&!transcript.includes('TOP_SECRET'),
     'export-is-human-readable-session-only-no-password');
+  const countBeforeLanguageSwitch=labels().length;
   change('ui-language','fa');
-  assert(document.documentElement.dir==='rtl'&&$('chat-title').textContent.startsWith('گفت‌وگو با نکسوس')&&
-    $('chat-messages').querySelectorAll('.chat-entry').length===labels().length,
+  assert(document.documentElement.dir==='rtl'&&$('chat-title').textContent==='گفت‌وگو با مریکیشن — گفت‌وگوی هدایت‌شده'&&
+    labels().length===countBeforeLanguageSwitch,
     'persian-switch-preserves-conversation-history');
   assert($('chat-messages').textContent.includes('community project'),
     'language-switch-does-not-translate-or-modify-personal-messages');
