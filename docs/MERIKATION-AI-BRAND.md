@@ -22,4 +22,6 @@ The candidate changes the primary conversation UI, navigation labels, local mode
 4. For a new domain, keep the old origin available to export encrypted work, document import at the new origin, test physical devices and preserve rollback. Update every allowlist, CORS rule, Trusted Web Activity association, canonical URL, API client, connector and automation only after that migration is verified.
 5. Rename the GitHub repository and provider slugs only when the owner has access to the relevant controls and dependent integrations are inventoried. Do not incur hosting, domain or trademark fees without approval.
 
+The legacy Pilot 12 Android self-report form and validator retain their historical public source digest. The rebranded offline shell has a distinct candidate digest checked against its worker; it is not evidence of public deployment or physical-device acceptance. Update the public witness only after separate HTTPS and hardware verification.
+
 **Status:** source-level rebrand candidate. No production deployment, paid purchase, trademark registration, or repository/host rename is implied.

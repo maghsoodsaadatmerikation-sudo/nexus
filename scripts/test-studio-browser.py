@@ -251,13 +251,13 @@ window.addEventListener('load',async()=>{
   fill('message','orchard trees');$('prepare').click();
   const chatReview=JSON.parse($('request-context').textContent);
   assert(chatReview.response_style==='standard'&&
-   chatReview.messages[0].content.includes('NEXUS response guidance: Handle the request directly')&&
+   chatReview.messages[0].content.includes('MERIKATION AI response guidance: Handle the request directly')&&
    chatReview.messages.at(-1).content==='orchard trees'&&
    !$('consent')&&network===1,'normal-chat-discloses-built-in-model-guidance');
   assert(!$('request-context').textContent.includes('REVIEWED SECRET MEMORY'),'memory-not-sent-by-default');
   $('use-memory').checked=true;$('use-memory').dispatchEvent(new Event('input'));assert($('request-review').hidden,'context-change-invalidates-approval');$('use-sources').checked=true;$('prepare').click();assert($('request-context').textContent.includes('REVIEWED SECRET MEMORY')&&$('request-context').textContent.includes('notes.txt'),'exact-selected-context-visible');
   const count=network;assert(network===count&&!$('send-model').disabled,'review-alone-does-not-connect');$('send-model').click();await wait(()=>current().threads[0].nodes.at(-1)?.origin==='model');assert(posted.consent===true&&posted.configuration_id==='a'.repeat(64),'approved-request-binds-configuration');assert(!JSON.stringify(posted).includes('TRANSIENT ACCESS TOKEN'),'gateway-token-excluded-from-context');
-  assert(posted.messages[0].content.includes('NEXUS response guidance'),'approved-standard-request-includes-judgment-guidance');
+  assert(posted.messages[0].content.includes('MERIKATION AI response guidance'),'approved-standard-request-includes-judgment-guidance');
   const formatted=$('messages').querySelector('.reply-format');
   assert(formatted.querySelector('h3').textContent==='Synthetic answer'&&formatted.querySelector('p strong').textContent==='carefully'&&
    formatted.querySelector('p code').textContent==='sample()'&&formatted.querySelector('p em').textContent==='context',
@@ -362,7 +362,7 @@ window.addEventListener('load',async()=>{
    canvasEditor.value=originalCanvasText;
    URL.createObjectURL=previousCreate;HTMLAnchorElement.prototype.click=previousClick;window.confirm=previousConfirm;
   }
-  assert((await NexusOfficeZip.readDocx(answerWord))==='NEXUS answer\n'+formattedReply.trim(),
+  assert((await NexusOfficeZip.readDocx(answerWord))==='MERIKATION AI answer\n'+formattedReply.trim(),
    'word-answer-roundtrip-preserves-answer-only-including-code-and-persian');
   assert((await NexusOfficeZip.readDocx(canvasWord))==='PRIVATE DOC\nپیش‌نویس\n\n<draft> &\tfinal'&&
    JSON.stringify(snapshot())===beforeExport&&network===beforeExportCalls,

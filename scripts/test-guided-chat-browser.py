@@ -39,7 +39,7 @@ window.addEventListener('load',async()=>{
  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:synth});
  window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
  try{
-  assert(document.documentElement.lang==='en'&&$('chat-title').textContent==='Talk with NEXUS — guided conversation',
+  assert(document.documentElement.lang==='en'&&$('chat-title').textContent==='Talk with MERIKATION AI — guided conversation',
     'english-first-guided-chat-panel-exists');
   assert($('chat-help').textContent.includes('not a generative AI model'),'no-fake-ai-service-claim');
   assert(!$('chat-use-workspace').checked&&$('chat-messages').textContent.includes('Start with a question'),
@@ -118,7 +118,7 @@ window.addEventListener('load',async()=>{
   const transcript=await downloads.at(-1).blob.text();
   assert(downloads.length===n+1&&downloads.at(-1).name.endsWith('.txt')&&
     transcript.includes('Could we discuss a community project')&&
-    transcript.includes('NEXUS guide:')&&!transcript.includes('TOP_SECRET'),
+    transcript.includes('MERIKATION AI guide:')&&!transcript.includes('TOP_SECRET'),
     'export-is-human-readable-session-only-no-password');
   change('ui-language','fa');
   assert(document.documentElement.dir==='rtl'&&$('chat-title').textContent.startsWith('گفت‌وگو با نکسوس')&&

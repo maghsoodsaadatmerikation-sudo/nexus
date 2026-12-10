@@ -172,7 +172,7 @@ try{
    const blocked=await poll(async()=>{
      const doc=observedDocuments.findLast(x=>x.public_root&&x.status===503);
      if(!doc)return null;
-     const dom=await retryJs("(()=>({complete:document.readyState==='complete',fallback:document.body?.textContent?.includes('NEXUS offline app shell is unavailable.')===true,app_shell:!!document.getElementById('load-demo'),offline:navigator.onLine===false}))()");
+     const dom=await retryJs("(()=>({complete:document.readyState==='complete',fallback:document.body?.textContent?.includes('MERIKATION AI offline app shell is unavailable.')===true,app_shell:!!document.getElementById('load-demo'),offline:navigator.onLine===false}))()");
      return dom?.complete?{...dom,...doc}:null;
    },20000,'corrupt-cache-did-not-show-verified-503-error-shell');
    assert(blocked.from_worker===true&&blocked.status===503&&blocked.fallback===true&&
@@ -222,7 +222,7 @@ try{
 }catch(error){
  if(stage==='real-network-offline-corrupt-cache'){
    let safeDom=null;
-   try{safeDom=await retryJs("(()=>({state:document.readyState,offline:navigator.onLine===false,has_app:!!document.getElementById('load-demo'),has_fallback:document.body?.textContent?.includes('NEXUS offline app shell is unavailable.')===true,worker_controls:!!navigator.serviceWorker?.controller,at_root:location.href==='https://nexus-pilot12-disposable.example/'||location.href==='http://127.0.0.1:8765/'}))()")}catch{}
+   try{safeDom=await retryJs("(()=>({state:document.readyState,offline:navigator.onLine===false,has_app:!!document.getElementById('load-demo'),has_fallback:document.body?.textContent?.includes('MERIKATION AI offline app shell is unavailable.')===true,worker_controls:!!navigator.serviceWorker?.controller,at_root:location.href==='https://nexus-pilot12-disposable.example/'||location.href==='http://127.0.0.1:8765/'}))()")}catch{}
    process.stderr.write(JSON.stringify({event:'pilot12-corrupt-cache-diagnostic',
      documents:observedDocuments.slice(-8),failures:documentFailures.slice(-8),
      frames:frameTransitions.slice(-8),dom:safeDom,

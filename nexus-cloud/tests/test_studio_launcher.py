@@ -77,7 +77,7 @@ def test_local_guide_restart_lock_and_shutdown(tmp_path):
         assert stat.S_IMODE(state.stat().st_mode) == 0o700
         assert stat.S_IMODE((state / "api-token").stat().st_mode) == 0o600
         code, html = get(info["url"])
-        assert code == 200 and b"NEXUS Studio" in html and token.encode() not in html
+        assert code == 200 and b"<title>MERIKATION AI</title>" in html and token.encode() not in html
         base = info["url"].removesuffix("/studio")
         code, body = get(base + "/")
         assert code == 200 and json.loads(body)["core"] == "unconfigured"

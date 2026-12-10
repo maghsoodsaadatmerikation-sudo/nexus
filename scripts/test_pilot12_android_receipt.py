@@ -162,11 +162,19 @@ class ReceiptTests(unittest.TestCase):
             subprocess.run(["node", "--check", str(path)], check=True,
                            capture_output=True, timeout=12)
 
-    def test_reviewed_baseline_matches_source_without_network(self):
+    def test_historical_public_receipt_pin_is_unchanged(self):
+        # The public receipt is historical; a source candidate is not a new
+        # public witness and must never silently relabel old device reports.
+        self.assertEqual(SOURCE_HASH, "7e205bf30f8c2347845fc03a3578676d46f22e83d2897a17fcf1bd34bd058dd1")
+        form = (ROOT / "web/pilot12-android-field-witness.html").read_text("utf-8")
+        self.assertIn("reviewed_public_html_sha256:'" + SOURCE_HASH + "'", form)
+
+    def test_candidate_shell_matches_worker_pin_without_network(self):
         html = (ROOT / "web/offline-pilot.html").read_bytes()
         sw = (ROOT / "public/service-worker.js").read_text("utf-8")
-        self.assertEqual(hashlib.sha256(html).hexdigest(), SOURCE_HASH)
-        self.assertIn("const EXPECTED_SHA256='" + SOURCE_HASH + "'", sw)
+        candidate_hash = "45ae6cba733b94d1fc7f435acea7a0e67b58fa16af42fca65c96960fc8ac78ad"
+        self.assertEqual(hashlib.sha256(html).hexdigest(), candidate_hash)
+        self.assertIn("const EXPECTED_SHA256='" + candidate_hash + "'", sw)
 
 
 if __name__ == "__main__":
