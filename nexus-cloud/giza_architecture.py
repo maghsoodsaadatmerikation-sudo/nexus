@@ -8,6 +8,8 @@ from __future__ import annotations
 import hashlib
 import json
 
+from cognitive_coordination import reviewed_claim_state
+
 MAX_REVIEW_BATCH = 3
 ARCHITECTURE_VERSION = "giza-v1"
 
@@ -66,12 +68,12 @@ def review_giza(*, coordination: dict, shared_plan: dict | None,
     missing, conflicting, uncertain, support, oppose = [], [], [], [], []
     for row in evidence:
         claim = row["claim_id"]
-        state = row["disposition"]
-        if row["declared_source_family_count"] == 0:
+        state = reviewed_claim_state(row)
+        if state == "missing_evidence":
             missing.append(claim)
         elif state == "conflicting_reports":
             conflicting.append(claim)
-        elif state == "insufficient_or_uncertain_reports":
+        elif state == "uncertain_reports":
             uncertain.append(claim)
         elif state == "supporting_reports":
             support.append(claim)
@@ -113,7 +115,7 @@ def review_giza(*, coordination: dict, shared_plan: dict | None,
             "no_claims_does_not_establish_truth": True,
         },
         "compass": {
-            "truth": "review_gaps" if missing or conflicting or uncertain else
+            "truth": "review_gaps" if missing or conflicting or uncertain or oppose else
                      "declared_reports_only" if evidence else "not_assessed",
             "logic": "review_regressions_or_inconsistencies" if regression_count or inconsistent_steps
                      or (revisions is not None and revisions["stop_reason"] == "regression")
