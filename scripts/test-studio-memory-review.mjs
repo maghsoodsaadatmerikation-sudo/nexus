@@ -75,3 +75,7 @@ function testContinuity(review){
  return checks;
 }
 console.log('PROJECT CONTINUITY REVIEW: PASS ('+testContinuity(reviewProjectContinuity)+' checks)');
+
+assert.deepEqual(reviewMemoryConflicts(['[fact] برنامهریزی = الف','[fact] برنامه‌ریزی = ب'],{enabled:true}).groups,[{alternatives:[[0],[1]]}]);
+assert.deepEqual(reviewMemoryConflicts(['[fact] برنامه‍ریزی = الف','[fact] برنامهریزی = ب'],{enabled:true}).groups,[{alternatives:[[0],[1]]}]);
+assert.deepEqual(reviewMemoryConflicts(['[fact] برنامه‌ریزی = الف','[fact] برنامهریزی = الف'],{enabled:true}).groups,[]);
