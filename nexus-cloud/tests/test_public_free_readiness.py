@@ -55,7 +55,7 @@ def test_disabled_preflight_never_opens_provider_client(monkeypatch, capsys):
     (0.01, 200, "test/model:free", 0, "ZERO_LIMIT_NOT_REPORTED"),
     (0, 402, "test/model:free", 0, "SAMPLE_CREDIT_OR_LIMIT_REJECTED"),
     (0, 404, "test/model:free", 0, "SAMPLE_MODEL_OR_ROUTE_NOT_FOUND"),
-    (0, 429, "test/model:free", 0, "SAMPLE_PROVIDER_RATE_LIMITED"),
+    (0, 429, "test/model:free", 0, "SAMPLE_HTTP_429_UNCLASSIFIED"),
     (0, 503, "test/model:free", 0, "SAMPLE_PROVIDER_UNAVAILABLE"),
     (0, 302, "test/model:free", 0, "SAMPLE_REJECTED"),
     (0, 200, "test/other:free", 0, "SAMPLE_MODEL_MISMATCH"),
