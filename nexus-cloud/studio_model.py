@@ -400,7 +400,12 @@ def dedicated_free_model_settings(env: dict[str, str]) -> ModelSettings | None:
     return ModelSettings(endpoint=OPENROUTER_CHAT_COMPLETIONS, model_id=model_id,
                          studio_token="", provider_host="openrouter.ai",
                          adapter="openrouter-free", provider_api_key=key,
-                         streaming=False, policy=POLICY)
+                         streaming=False, policy=POLICY + (
+                             "\nKeep the requested language and script consistent. "
+                             "For Persian prose, use natural Persian spelling and do not mix "
+                             "unrelated scripts within words. Preserve requested translations, "
+                             "names, quotations, mathematical notation, URLs and code."
+                         ))
 
 
 def public_model_choice(c: ModelSettings) -> dict:

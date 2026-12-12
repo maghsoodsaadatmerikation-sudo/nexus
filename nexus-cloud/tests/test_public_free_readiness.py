@@ -140,6 +140,9 @@ def test_private_probe_missing_or_shared_key_makes_no_http_call(monkeypatch, cap
 @pytest.mark.parametrize(("answer", "expected"), [
     ("برنامه‌ریزی روزانه باعث صرفه‌جویی در زمان و کاهش استرس می‌شود.", True),
     ("می‌توانید کارها را مرتب کنید و با تمرکز بیشتری انجام دهید.", True),
+    ("برنامه‌ریزی به مدیریت زمان و کاهش استرストس کمک می‌کند.", False),
+    ("برنامه‌ریزی باعث تمرکز بیشتر و کاهش 而 استرس می‌شود.", False),
+    ("برنامه‌ریزی روزانه به مدیریت زمان و تمرکز بیشتر کمک می‌کند.", True),
     ("امروز آسمان ابری است و شاید باران ببارد.", False),
     ("يساعد التخطيط اليومي على توفير الوقت وتقليل التوتر.", False),
     ("Daily planning helps manage time and prioritize work.", False),
