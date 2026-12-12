@@ -34,6 +34,7 @@ async function main() {
           provider_host:'openrouter.ai', configuration_id:configuration, reply_receipt_version:1,
           max_input_bytes:8192, max_output_tokens:512, max_messages:9,
           remaining_process_attempts:configured ? remaining : 0,
+          retry_after_seconds:configured && remaining === 0 ? 3600 : 0,
           provider_cooldown_seconds:configured ? cooldown : 0}});
       }
       if (url.pathname === '/studio-api/public/respond' && request.method() === 'POST') {
@@ -105,6 +106,13 @@ async function main() {
     assert.equal(await id('studio-compose-mode').inputValue(), 'guide', 'an exhausted route must not become the default');
     await firstRun.waitFor({state:'visible'});
     await draft.fill('پیش‌نویس در انتظار سهمیه');
+    assert.match(await firstRun.textContent(), /به وقت دستگاه/);
+    const localOption = id('studio-public-local-option');
+    await localOption.tap();
+    await id('device-model-card').waitFor({state:'visible'});
+    await page.locator('#device-model-card .studio-return-to-message').tap();
+    assert.equal(await draft.inputValue(), 'پیش‌نویس در انتظار سهمیه');
+    assert.equal(sent().length, 0, 'opening device settings must not submit a draft');
     configured = false;
     await firstRunCheck.tap();
     await page.waitForFunction(() => !NexusStudioUI.modelAvailability().configured);

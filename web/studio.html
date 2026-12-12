@@ -3204,7 +3204,9 @@ async function checkPublicChat(){
   publicChatObservation=config?'configured':out.configured===false&&out.authority==='none'&&out.remaining_process_attempts===0?'disabled':'invalid';
   if(config){
    if(publicChatInfo?.configuration_id!==out.configuration_id&&publicChatInfo&&usePublicChat())stop({refresh:false});
-   publicChatInfo=out;
+   const delay=out.retry_after_seconds;
+   publicChatInfo={...out,retryAt:out.remaining_process_attempts===0&&
+    Number.isInteger(delay)&&delay>0&&delay<=86400?Date.now()+delay*1000:0};
   }else if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }catch{
   publicChatObservation='unreachable';
@@ -3217,7 +3219,13 @@ publicFirstRun.id='studio-public-first-run';publicFirstRun.hidden=true;
 publicFirstRunText.className='help';publicFirstRunText.setAttribute('role','status');
 publicFirstRunCheck.type='button';publicFirstRunCheck.className='secondary';
 publicFirstRunCheck.id='studio-public-first-run-check';
-publicFirstRun.append(publicFirstRunText,publicFirstRunCheck);
+const publicLocalOption=el('button','');
+publicLocalOption.type='button';publicLocalOption.className='secondary';
+publicLocalOption.id='studio-public-local-option';publicLocalOption.hidden=true;
+publicLocalOption.onclick=()=>{
+ if(!busy&&!publicChatChecking)document.querySelector('button[data-panel="device-model-card"]')?.click();
+};
+publicFirstRun.append(publicFirstRunText,publicFirstRunCheck,publicLocalOption);
 recoverAnswer.after(publicFirstRun);
 publicFirstRunCheck.onclick=()=>{if(!publicChatChecking&&!busy)void checkPublicChat()};
 function refreshPublicChatFirstRun(){
@@ -3226,6 +3234,11 @@ function refreshPublicChatFirstRun(){
  const configured=publicChatObservation==='configured';
  publicFirstRun.hidden=!official||publicChatReady();
  publicFirstRunCheck.disabled=busy||publicChatChecking;
+ publicLocalOption.hidden=!official||!configured||publicChatChecking||busy||
+  publicChatInfo.remaining_process_attempts!==0||!$('device-model-card');
+ publicLocalOption.textContent=NexusLocales.label(language,
+  'Explore on-device English drafts (167 MB download)',
+  'مدل روی دستگاه برای پیش‌نویس انگلیسی (دانلود ۱۶۷ مگابایت)');
  publicFirstRunCheck.textContent=NexusLocales.label(language,'Check online chat','بررسی گفتگوی آنلاین');
  publicFirstRunText.textContent=publicChatChecking?NexusLocales.label(language,
   'Checking online chat… No message is sent.','در حال بررسی گفتگوی آنلاین… هیچ پیامی ارسال نمی‌شود.'):
@@ -3240,6 +3253,17 @@ function refreshPublicChatFirstRun(){
    'گفتگوی آنلاین فعال نیست. راهنمای محلی هوش مصنوعی مولد نیست.'):
    NexusLocales.label(language,'Online AI chat is not confirmed. You can check again without sending your message.',
    'گفتگوی آنلاین هنوز تأیید نشده است. می‌توانی بدون ارسال پیام دوباره بررسی کنی.');
+ if(configured&&!publicChatChecking&&publicChatInfo.remaining_process_attempts===0&&
+    !publicChatInfo.provider_cooldown_seconds&&publicChatInfo.retryAt){
+  const at=new Date(publicChatInfo.retryAt);
+  const local=at.toLocaleString(language==='fa'?'fa-IR':'en-US',
+   {weekday:'short',hour:'2-digit',minute:'2-digit'});
+  publicFirstRunText.textContent=Date.now()<publicChatInfo.retryAt?
+   NexusLocales.label(language,'Shared chat limit reached. Check again around '+local+' (local time).',
+    'ظرفیت مشترک چت پر شده. حدود '+local+' به وقت دستگاه دوباره بررسی کن.'):
+   NexusLocales.label(language,'Check shared chat availability again. Your draft will stay here.',
+    'ظرفیت چت را دوباره بررسی کن. پیش‌نویست اینجا می‌ماند.');
+ }
 }
 document.addEventListener('nexus-studio-state',refreshPublicChatFirstRun);
 document.addEventListener('nexus-studio-language',refreshPublicChatFirstRun);
