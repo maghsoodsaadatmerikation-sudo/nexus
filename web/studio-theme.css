@@ -412,3 +412,45 @@ html.studio-focus-mode{
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
 #messages .chat-answer-more[open]{display:block;margin:6px 0}
+
+/* Mobile transcript controls stay tappable without filling the conversation. */
+@media (max-width: 640px) {
+  .studio-focus-mode #conversation-card #nexus-zen-more {
+    flex: 0 0 44px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin-inline-start: auto;
+    border-radius: 50%;
+  }
+  .studio-focus-mode #messages .message.user > button,
+  .studio-focus-mode #messages .message > button[data-chat-copy],
+  .studio-focus-mode #messages .chat-answer-more > summary {
+    width: fit-content;
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 10px 6px;
+    margin-block: 0;
+    font-size: .83rem;
+    line-height: 1.5;
+    font-weight: 500;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .studio-focus-mode #messages .chat-answer-more {
+    max-width: 100%;
+    margin-inline-start: 0;
+  }
+  .studio-focus-mode #messages .message > button:focus-visible,
+  .studio-focus-mode #messages .chat-answer-more > summary:focus-visible {
+    outline: 2px solid #b9a5ff;
+    outline-offset: 1px;
+  }
+}
