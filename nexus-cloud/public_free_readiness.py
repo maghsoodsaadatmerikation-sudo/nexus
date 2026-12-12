@@ -41,8 +41,10 @@ def matches_persian_sample(content: str) -> bool:
     words = set(re.findall(r"[^\W\d_]+", normalized))
     persian_cue = bool(set("پچژگ") & set(normalized) or words & {"را", "می", "شود", "کند"})
     benefit_cue = bool(words & {"زمان", "وقت", "اولویت", "تمرکز", "نظم", "استرس", "کارها", "بهره"})
-    mostly_arabic_script = 10 * arabic_script_count >= 7 * len(letters)
-    return len(words) >= 5 and mostly_arabic_script and persian_cue and benefit_cue
+    # This single planning prompt needs no foreign names, URLs or code.
+    # Do not impose this restriction on multilingual user conversations.
+    return (len(words) >= 5 and arabic_script_count == len(letters)
+            and persian_cue and benefit_cue)
 
 
 def matches_english_sample(content: str) -> bool:
