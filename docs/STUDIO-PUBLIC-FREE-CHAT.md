@@ -22,9 +22,14 @@ GET /studio-api/public/status returns configuration identity, local remaining
 attempts and a retry delay when the worker budget is exhausted. POST /studio-api/public/respond accepts the existing explicitly
 consented text-only completion schema, with at most 8192 request bytes,
 9 alternating messages, 512 output tokens, and a separate one-concurrent-request
-limiter. Each worker allows eight provider attempts in any rolling 24-hour
-window. Each attempt is charged before dispatch and expires 24 hours after
-reservation, including failed attempts. When the local limit is reached, the
+limiter. By default each worker allows eight attempts per rolling 24 hours.
+For a dedicated zero-spend pilot with provider-side limits, setting
+`NEXUS_PUBLIC_FREE_WINDOW=8h` at startup allows eight attempts per rolling
+eight hours (at most 24 attempts per uninterrupted worker over 24 hours).
+Each attempt, including a failure, counts before dispatch and expires separately.
+Any other value retains the 24-hour window. Remove the setting and restart to
+restore the default. The durable lifetime budget is unchanged. The status
+counter reports shared local slots, never an individual provider allowance. When the local limit is reached, the
 gateway returns HTTP 429 with Retry-After. A tab with an exhausted snapshot
 checks availability when the user presses Send and preserves the draft until
 they send again. The operator model budget is separate. No per-user identity,

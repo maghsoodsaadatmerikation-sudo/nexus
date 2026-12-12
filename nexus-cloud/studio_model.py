@@ -127,10 +127,13 @@ class ModelRequestBudget:
 
 
 class PublicFreeRequestBudget:
-    """Bound each worker to eight attempts across any sliding 24-hour window."""
+    """Eight slots per worker, individually replenished on a rolling window."""
 
     def __init__(self, clock: Callable[[], float] | None = None) -> None:
         self._clock = monotonic if clock is None else clock
+        # Select a fixed profile once per worker. No arbitrary numeric override.
+        self._window = (8 * 60 * 60 if os.environ.get("NEXUS_PUBLIC_FREE_WINDOW") == "8h"
+                        else PUBLIC_FREE_WINDOW_SECONDS)
         self._attempts: deque[float] = deque()
         self._lock = Lock()
         self._receipt_fault = False
@@ -151,7 +154,7 @@ class PublicFreeRequestBudget:
         pass
 
     def _expire(self, now: float) -> None:
-        while self._attempts and self._attempts[0] <= now - PUBLIC_FREE_WINDOW_SECONDS:
+        while self._attempts and self._attempts[0] <= now - self._window:
             self._attempts.popleft()
 
     def reserve(self) -> bool:
@@ -168,7 +171,7 @@ class PublicFreeRequestBudget:
             now = self._clock()
             self._expire(now)
             remaining = PUBLIC_FREE_MAX_ATTEMPTS - len(self._attempts)
-            retry_after = 0 if remaining else ceil(self._attempts[0] + PUBLIC_FREE_WINDOW_SECONDS - now)
+            retry_after = 0 if remaining else ceil(self._attempts[0] + self._window - now)
             return remaining, retry_after
 
 
