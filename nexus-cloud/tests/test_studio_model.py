@@ -1446,3 +1446,28 @@ def test_public_durable_counter_isolated_from_private_counter(tmp_path):
     finally:
         public.close()
         private.close()
+
+
+@pytest.mark.parametrize("profile,hours", [(None, 24), ("0", 24), ("8H", 24), ("8h", 8)])
+def test_public_window_profiles_are_bounded_and_fixed_at_creation(monkeypatch, profile, hours):
+    monkeypatch.delenv("NEXUS_PUBLIC_FREE_WINDOW", raising=False)
+    if profile is not None:
+        monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", profile)
+    now = [0]
+    budget = model.PublicFreeRequestBudget(clock=lambda: now[0])
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "8h" if hours == 24 else "24h")
+    for _ in range(24 // hours):
+        assert budget.snapshot() == (8, 0)
+        assert all(budget.reserve() for _ in range(8))
+        assert not budget.reserve()
+        assert budget.snapshot() == (0, hours * 3600)
+        now[0] += hours * 3600 - 1
+        assert budget.snapshot() == (0, 1)
+        assert not budget.reserve()
+        now[0] += 1
+    assert now[0] == 86400
+    assert budget.snapshot() == (8, 0)
+    budget.suspend_for_receipt_fault()
+    now[0] += 86400
+    assert budget.admission_closed()
+    assert not budget.reserve()
