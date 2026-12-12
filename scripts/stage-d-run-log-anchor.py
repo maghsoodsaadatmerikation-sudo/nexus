@@ -66,7 +66,15 @@ def canonical_read(path, limit):
     return snapshot.read_regular(path, limit)
 
 
-def read_cipher_receipt(directory):
+def policy_pin(expected_pin):
+    if expected_pin is None:
+        return escrow.CERT_SHA256
+    require(type(expected_pin) is str and
+            expected_pin in {value[1] for value in escrow.RECIPIENTS.values()})
+    return expected_pin
+
+
+def read_cipher_receipt(directory, *, expected_pin=None):
     require(directory.is_absolute() and directory.is_dir() and
             directory == directory.resolve() and not directory.is_symlink())
     cipher_file = directory / CIPHERTEXT
@@ -84,7 +92,7 @@ def read_cipher_receipt(directory):
         "release_authorized": False,
         "seal": False,
         "authority": "none",
-        "recipient_cert_sha256": escrow.CERT_SHA256,
+        "recipient_cert_sha256": policy_pin(expected_pin),
         "ciphertext_sha256": hashlib.sha256(cipher_bytes).hexdigest(),
         "ciphertext_bytes": len(cipher_bytes),
     }
@@ -100,8 +108,8 @@ def positive_int(value):
     return int(value)
 
 
-def make_anchor(directory, environ):
-    cipher_bytes, receipt_bytes, meta = read_cipher_receipt(directory)
+def make_anchor(directory, environ, *, expected_pin=None):
+    cipher_bytes, receipt_bytes, meta = read_cipher_receipt(directory, expected_pin=expected_pin)
     require(environ.get("GITHUB_ACTIONS") == "true" and
             environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and
             environ.get("GITHUB_REF") == "refs/heads/main" and
@@ -123,7 +131,7 @@ def make_anchor(directory, environ):
         "ciphertext_sha256": meta["ciphertext_sha256"],
         "ciphertext_bytes": meta["ciphertext_bytes"],
         "receipt_sha256": hashlib.sha256(receipt_bytes).hexdigest(),
-        "recipient_cert_sha256": escrow.CERT_SHA256,
+        "recipient_cert_sha256": policy_pin(expected_pin),
         "provider_origin": "not_independently_attested",
         "release_authorized": False,
         "authority": "none",
@@ -136,7 +144,7 @@ def make_anchor(directory, environ):
     return anchor
 
 
-def validate_anchor(anchor, expected_run_id, expected_attempt, expected_sha):
+def validate_anchor(anchor, expected_run_id, expected_attempt, expected_sha, *, expected_pin=None):
     require(type(anchor) is dict and set(anchor) == ANCHOR_KEYS)
     exact = {
         "schema": SCHEMA,
@@ -149,7 +157,7 @@ def validate_anchor(anchor, expected_run_id, expected_attempt, expected_sha):
         "run_attempt": expected_attempt,
         "commit_sha": expected_sha,
         "original_volume_id": VOLUME,
-        "recipient_cert_sha256": escrow.CERT_SHA256,
+        "recipient_cert_sha256": policy_pin(expected_pin),
         "provider_origin": "not_independently_attested",
         "release_authorized": False,
         "authority": "none",
@@ -164,13 +172,13 @@ def validate_anchor(anchor, expected_run_id, expected_attempt, expected_sha):
             256 < anchor["ciphertext_bytes"] <= MAX_CIPHER)
 
 
-def verify(directory, log_line, expected_run_id, expected_attempt, expected_sha):
+def verify(directory, log_line, expected_run_id, expected_attempt, expected_sha, *, expected_pin=None):
     require(type(log_line) is str and len(log_line) <= MAX_ANCHOR and
             log_line.startswith(PREFIX) and log_line.count("\n") <= 1)
     encoded = log_line[len(PREFIX):].strip("\r\n")
     anchor = strict_json(encoded)
-    validate_anchor(anchor, expected_run_id, expected_attempt, expected_sha)
-    cipher_bytes, receipt_bytes, meta = read_cipher_receipt(directory)
+    validate_anchor(anchor, expected_run_id, expected_attempt, expected_sha, expected_pin=expected_pin)
+    cipher_bytes, receipt_bytes, meta = read_cipher_receipt(directory, expected_pin=expected_pin)
     require(anchor["ciphertext_sha256"] == meta["ciphertext_sha256"] and
             anchor["ciphertext_bytes"] == meta["ciphertext_bytes"] and
             anchor["receipt_sha256"] == hashlib.sha256(receipt_bytes).hexdigest())
@@ -201,10 +209,12 @@ def main():
     verify_parser.add_argument("--expected-run-id", required=True)
     verify_parser.add_argument("--expected-attempt", required=True)
     verify_parser.add_argument("--expected-sha", required=True)
+    emit_parser.add_argument("--expected-recipient-sha256")
+    verify_parser.add_argument("--expected-recipient-sha256")
     args = parser.parse_args()
     try:
         if args.operation == "emit":
-            anchor = make_anchor(args.encrypted_dir, os.environ)
+            anchor = make_anchor(args.encrypted_dir, os.environ, expected_pin=args.expected_recipient_sha256)
             print(PREFIX + json.dumps(anchor, sort_keys=True, separators=(",", ":")))
         else:
             require(type(args.expected_sha) is str and
@@ -213,7 +223,7 @@ def main():
             report = verify(args.encrypted_dir, anchor_line,
                             positive_int(args.expected_run_id),
                             positive_int(args.expected_attempt),
-                            args.expected_sha)
+                            args.expected_sha, expected_pin=args.expected_recipient_sha256)
             print(json.dumps(report, sort_keys=True))
         return 0
     except (ValueError, OSError, TypeError, UnicodeError):
