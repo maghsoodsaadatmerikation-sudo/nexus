@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>Android archive check</title>
-<iframe title="Studio" src="./index.html"></iframe>
+<iframe width="360" height="740" title="Studio" src="./index.html"></iframe>
 <script>
 const frame = document.querySelector('iframe');
 frame.onload = async () => {
@@ -33,6 +33,22 @@ frame.onload = async () => {
     fill('message', text);
     element('guide').click();
   }
+  async function checkMobileTranscript() {
+    const row = () => [...element('messages').querySelectorAll('.message.user')]
+      .find(node => node.querySelector('.body')?.textContent === second);
+    await until(() => row() && element('messages').querySelector('button[data-chat-copy]'), 'transcript');
+    const edit = row().querySelector('button');
+    const copy = element('messages').querySelector('button[data-chat-copy]');
+    for (const control of [edit, copy, element('nexus-zen-more')]) {
+      const box = control.getBoundingClientRect();
+      if (box.width < 44 || box.height < 44 || box.width > w.innerWidth)
+        throw Error('mobile-touch-target');
+    }
+    edit.click();
+    await until(() => element('message').value === second, 'persian-edit');
+    if (JSON.stringify(messages()) !== JSON.stringify([first, second]))
+      throw Error('edit-mutated-history');
+  }
   try {
     w.confirm = () => true;
     if (phase === 'live') {
@@ -55,6 +71,7 @@ frame.onload = async () => {
         await save();
       }
     }
+    if (phase === 'reopen') await checkMobileTranscript();
     document.title = 'ARCHIVE_PASS_' + phase;
   } catch (error) {
     document.title = 'ARCHIVE_FAIL_' + phase + '_' + error.message;
