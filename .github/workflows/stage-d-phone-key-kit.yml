@@ -7,7 +7,8 @@ on:
       - 'scripts/test-stage-d-phone-key-kit.py'
       - 'scripts/verify-stage-d-recovery-key.py'
       - 'scripts/stage_d_passphrase.py'
-      - 'docs/keys/stage-d-recovery-public-cert.pem'
+      - 'docs/keys/stage-d-recovery-public-cert*.pem'
+      - 'scripts/stage_d_recipient_preflight.py'
       - 'docs/STAGE-D-PHONE-KEY-CHECK.md'
       - '.github/workflows/stage-d-phone-key-kit.yml'
   push:
@@ -17,7 +18,8 @@ on:
       - 'scripts/test-stage-d-phone-key-kit.py'
       - 'scripts/verify-stage-d-recovery-key.py'
       - 'scripts/stage_d_passphrase.py'
-      - 'docs/keys/stage-d-recovery-public-cert.pem'
+      - 'docs/keys/stage-d-recovery-public-cert*.pem'
+      - 'scripts/stage_d_recipient_preflight.py'
       - 'docs/STAGE-D-PHONE-KEY-CHECK.md'
       - '.github/workflows/stage-d-phone-key-kit.yml'
   workflow_dispatch:
@@ -61,7 +63,16 @@ jobs:
           python3 - "$output" <<'PY'
           import sys,zipfile
           z=zipfile.ZipFile(sys.argv[1])
-          assert len(z.namelist())==6
+          prefix='nexus-stage-d-owner-keycheck/'
+          expected={'docs/keys/stage-d-recovery-public-cert.pem',
+                    'docs/keys/stage-d-recovery-public-cert-candidate-20261212.pem',
+                    'scripts/verify-stage-d-recovery-key.py',
+                    'scripts/stage_d_passphrase.py',
+                    'scripts/stage_d_recipient_preflight.py',
+                    'README.txt','run-keycheck.sh','manifest.json'}
+          assert len(z.namelist())==len(expected)
+          assert set(z.namelist())=={prefix+n for n in expected}
+          assert all(b'PRIVATE KEY' not in z.read(n) for n in z.namelist() if n.endswith('.pem'))
           launcher=z.read('nexus-stage-d-owner-keycheck/run-keycheck.sh')
           assert b'curl ' not in launcher and b'wget ' not in launcher
           assert b'PRIVATE KEY' not in z.read('nexus-stage-d-owner-keycheck/manifest.json')
