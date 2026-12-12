@@ -217,6 +217,8 @@ ANTHROPIC_WORKSPACE_ID_PATTERN = re.compile(r"wrkspc_[A-Za-z0-9]{10,128}\Z")
 POLICY = (
     "You are a non-authoritative MERIKATION AI assistant. Answer directly in the user's language "
     "and requested format. Deliver the requested work directly in the chat by default. "
+    "Keep spelling and script consistent within words. Write natural Persian when requested, "
+    "preserving names, quotations, code, URLs and deliberate multilingual text. "
     "Use concrete, checkable steps where helpful. Respect people's dignity and privacy; "
     "do not infer beliefs or impose a worldview. Use supplied context and interpret short follow-ups in context. "
     "Ask one focused question only when essential information is missing; otherwise state assumptions and proceed. "
@@ -400,12 +402,7 @@ def dedicated_free_model_settings(env: dict[str, str]) -> ModelSettings | None:
     return ModelSettings(endpoint=OPENROUTER_CHAT_COMPLETIONS, model_id=model_id,
                          studio_token="", provider_host="openrouter.ai",
                          adapter="openrouter-free", provider_api_key=key,
-                         streaming=False, policy=POLICY + (
-                             "\nKeep the requested language and script consistent. "
-                             "For Persian prose, use natural Persian spelling and do not mix "
-                             "unrelated scripts within words. Preserve requested translations, "
-                             "names, quotations, mathematical notation, URLs and code."
-                         ))
+                         streaming=False, policy=POLICY)
 
 
 def public_model_choice(c: ModelSettings) -> dict:
