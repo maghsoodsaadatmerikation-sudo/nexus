@@ -4,7 +4,7 @@
 **Creator:** Maryam Najafi.  
 **Former public name:** NEXUS, retained only where needed for compatibility or historical evidence.
 
-The candidate changes the primary conversation UI, navigation labels, local model guidance, exports, public SEO/share metadata, privacy headings, installable Studio manifest, Android app labels, legacy offline workshop and its English/Persian catalogs, gateway welcome page and introductory product documentation. The review build is not the deployed website.
+The candidate changes the primary conversation UI, navigation labels, local model guidance, exports, public SEO/share metadata, privacy headings, installable Studio manifest, Android app labels, legacy offline workshop and its English/Persian catalogs, gateway welcome page and introductory product documentation. RC1 was manually deployed on December 10, 2026; later source changes are not automatically deployed.
 
 ## Compatibility contract
 
@@ -24,4 +24,4 @@ The candidate changes the primary conversation UI, navigation labels, local mode
 
 The legacy Pilot 12 Android self-report form and validator retain their historical public source digest. The rebranded offline shell has a distinct candidate digest checked against its worker; it is not evidence of public deployment or physical-device acceptance. Update the public witness only after separate HTTPS and hardware verification.
 
-**Status:** source-level rebrand candidate. No production deployment, paid purchase, trademark registration, or repository/host rename is implied.
+**Status (2026-12-12):** Render reports exact RC1 `63f2a2c29a235d271f888953341b247d492f385b` live on both the static Studio and connections gateway. This is provider metadata, not independent HTTPS byte parity, model inference, owner-device recovery or a release seal. The owner reported failed conversational acceptance; general availability remains on HOLD. See [issue #707](https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/707). No paid purchase, trademark registration or repository/host rename is implied.

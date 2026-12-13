@@ -16,9 +16,9 @@ The Rust core records human judgment through a separate, explicit human action. 
 
 ## Public release status
 
-**2026-12-09 observation (not a release seal):** Render reported both the public Studio and its connections gateway LIVE on source `669fea000732e2e33e94776b085d08c462eefaa1` (December 5), not the reviewed main candidate `fc801bb5b4729818b5cd7251e0e2f77444b51e2a`. Static and gateway deployments are separate and must be promoted and verified separately. A [green source witness run](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/48363468977) ran verifier unit checks but **skipped** live HTTPS/browser/model acceptance. Do not equate that workflow's success with live acceptance.
+**2026-12-12 observation (not a release seal):** Render reports both public Studio and connections gateway LIVE on the exact RC1 source `63f2a2c29a235d271f888953341b247d492f385b`, manually promoted on December 10. Studio deploy `dep-dcdf5cjncjis73ftct9g`; gateway deploy `dep-dcdf3o0n74is738ui5cg`. AutoDeploy is OFF on both and on the separate legacy gateway. This resolves provider-reported source drift for these two services, not independent HTTPS byte parity or recovery. The [owner's Android acceptance](https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/707#issuecomment-7596702216) failed: online chat was unavailable, a Persian greeting received a non-generative English template, and chat controls were too prominent. General availability remains on HOLD.
 
-Before advertising general availability: finish exact-source CI; verify merged multilingual, encrypted-recovery and online-readiness changes ([#701](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/701), [#703](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/703), [#704](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/704), [#705](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/705)); use the existing [static promotion preflight](docs/STUDIO-STATIC-PROMOTION.md); independently verify the promoted public bytes, browser behavior and actual provider response. Keep Android hardware, offsite recovery and independent attestation separate from synthetic tests. No paid fallback, production-data modification or release authority follows from these checks.
+**Next release gates:** independently verify current public status and the 19 public assets; check the dedicated free-only key's zero provider limit and no linked BYOK, then run one approved fictional Persian and one English [private model probe](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/workflows/studio-free-chat-probe.yml). A private sample or startup metadata alone is not public inference. Only after passing those checks, explicitly enable the public route on the reviewed gateway, verify exact deployed source, and test actual conversation on the owner phone. Preserve explicit persistence consent and encrypted archives; simplify the chat-first interface without removing the ability to edit or recover work. No paid fallback, secret disclosure, destructive restore, or general availability claim. Track the remaining work in [RC1 issue #707](https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/707); original Railway recovery remains separate ([#104](https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/104)).
 
 ## Core principle
 
@@ -69,9 +69,7 @@ non-generative local guide or open a separately approved exact-context model
 request, with visible unsaved-work indicators and an explicit encrypted-save
 shortcut. Nothing is automatically sent to a model or saved to cloud storage.
 [Composer UX and consent safeguards](docs/STUDIO-CLEAR-COMPOSER-UX.md).
-Because static Render AutoDeploy is off, this GitHub change alone **does not mean**
-the hosted link already runs the new layout; update and verify the published
-source before advertising it as deployed. The separate
+Static Render AutoDeploy remains off. RC1 was promoted on December 10; the owner's Android test still identified layout friction. Verify each subsequent candidate on the public origin before claiming usability improvements. The separate
 [local Android/Termux ZIP](docs/STUDIO-PHONE-LOCAL.md) can be built from the
 reviewed exact `main` source without Railway or Render.
 
