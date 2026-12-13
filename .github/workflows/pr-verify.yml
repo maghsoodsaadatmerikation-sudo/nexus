@@ -22,6 +22,18 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
+
+
+      - name: Recompute Stage D source-tree identity at deployed and main commits (read-only)
+        env:
+          DEPLOYED_COMMIT: 9abbc067aad3ebbb0956432cf6682d2ea70e2824
+          OBSERVED_RUNTIME_DIGEST: 2c50a584954da25fb82c03db40eaaf7d93f6e5f2e7ff136eede1ac9445f13883
+          MAIN_REF: origin/main
+        run: |
+          set -euo pipefail
+          bash -n scripts/lim-runtime-digest-forensics.sh
+          bash scripts/lim-runtime-digest-forensics.sh
 
       - name: Test fail-closed runtime diagnostics
         run: |
