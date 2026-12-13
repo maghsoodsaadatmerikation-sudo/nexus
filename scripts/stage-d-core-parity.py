@@ -23,6 +23,19 @@ SOURCE_BLOBS = {
     "src/analysis.rs": "50a56cdb06913efb29143cd9260efcd769a072e4",
     "rust-toolchain.toml": "c1e056341ae53ab62167ba45f4376342218a138e",
 }
+CURRENT_OBSERVED_COMMIT = "cd59afed8613099fa1a39d50298d5d45a9288dc0"
+CURRENT_SOURCE_BLOBS = {
+    "src/workspace.rs": "4e29473cc711b510cf584129ae76fb66a7bf3a6e",
+    "src/workspace_persistence.rs": "6f04b344903554a41b9bde1fe330a2b4c82ae549",
+    "src/epistemic.rs": "7dbc4c3a195715da25913c5e570b2b6ee522473a",
+    "src/analysis.rs": "cb7be8aacfc396ff7dab527c1b15e0c0847f1ae1",
+    "rust-toolchain.toml": "c1e056341ae53ab62167ba45f4376342218a138e",
+}
+# Preserve historical pins; never infer a policy from the local checkout.
+RUNTIME_PINS = {
+    DEPLOYED_COMMIT: SOURCE_BLOBS,
+    CURRENT_OBSERVED_COMMIT: CURRENT_SOURCE_BLOBS,
+}
 MAX_SOURCE_BYTES = 1024 * 1024
 
 
@@ -31,12 +44,12 @@ class ParityError(ValueError):
 
 
 def check(repo_root: Path, runtime_commit: str) -> int:
-    if runtime_commit != DEPLOYED_COMMIT:
+    if runtime_commit not in RUNTIME_PINS:
         raise ParityError("unsupported supplied runtime source revision")
     root = Path(repo_root).absolute()
     if not root.is_dir() or root != root.resolve():
         raise ParityError("noncanonical local source root")
-    for relative, expected_blob in SOURCE_BLOBS.items():
+    for relative, expected_blob in RUNTIME_PINS[runtime_commit].items():
         file = root / relative
         try:
             meta = file.lstat()
@@ -53,7 +66,7 @@ def check(repo_root: Path, runtime_commit: str) -> int:
         blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\x00" + data).hexdigest()
         if blob != expected_blob:
             raise ParityError("local Rust workspace source differs from pinned commit")
-    return len(SOURCE_BLOBS)
+    return len(RUNTIME_PINS[runtime_commit])
 
 
 def main():
