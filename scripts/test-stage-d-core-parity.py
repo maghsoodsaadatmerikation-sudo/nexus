@@ -37,6 +37,14 @@ class CoreSourceParityTests(unittest.TestCase):
         with self.assertRaises(parity.ParityError):
             parity.check(ROOT, parity.DEPLOYED_COMMIT)
 
+    def test_current_observed_runtime_matches_selected_checkout_sources(self):
+        self.assertEqual(parity.check(ROOT, parity.CURRENT_OBSERVED_COMMIT),
+                         len(parity.CURRENT_SOURCE_BLOBS))
+
+    def test_legacy_fixture_cannot_claim_current_runtime(self):
+        with self.assertRaises(parity.ParityError):
+            parity.check(FIXTURE, parity.CURRENT_OBSERVED_COMMIT)
+
     def test_disposable_valid_source_copy_passes(self):
         self.assertEqual(parity.check(self.copy, parity.DEPLOYED_COMMIT),
                          len(parity.SOURCE_BLOBS))
