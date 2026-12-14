@@ -418,6 +418,9 @@ window.addEventListener('load',async()=>{
    JSON.stringify(networkBefore),'capability-browser-has-no-network-effects');
   const search=$('studio-capability-search');
   assert(document.activeElement===search,'capability-search-receives-focus');
+  fill(search.id,'بازنويسي');
+  assert([...palette.querySelector('div').children].filter(x=>!x.hidden).map(x=>x.textContent.split(' ')[0]).join()==='/write',
+   'shared-writing-hint-finds-only-the-editor');
   fill(search.id,'موسيقي');
   assert([...palette.querySelector('div').children].filter(x=>!x.hidden).length===1&&
    ![...palette.querySelector('div').children].find(x=>x.textContent.startsWith('/music ·')).hidden,

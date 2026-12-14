@@ -370,10 +370,14 @@ try{
    const tray=document.getElementById('studio-focus-tools');
    const choices=()=>[...tray.querySelectorAll('button[data-panel]:not([hidden])')].map(button=>button.dataset.panel);
    const query=text=>{search.value=text;search.dispatchEvent(new Event('input'))};
+   const headings=()=>tray.querySelectorAll('.studio-tool-group:not([hidden])').length;
+   if(headings()!==6||new Set(choices()).size!==14)return false;
+   query('بازنويسي');if(choices().join()!=='canvas-card'||headings()!==1)return false;
+   query('melody');if(choices().join()!=='music-card'||headings()!==1)return false;
    query('CSV');if(choices().join()!=='data-card')return false;
    query('ميكس');if(choices().join()!=='orchestra-card')return false;
    query('Reminders');if(choices().join()!=='reminders-card')return false;
-   query('xyz-no-such-tool');if(choices().length||tray.querySelector('[role=status]').hidden)return false;
+   query('xyz-no-such-tool');if(headings()||choices().length||tray.querySelector('[role=status]').hidden)return false;
    query('');return choices().length===14&&choices().includes('device-model-card')&&tray.querySelector('[role=status]').hidden;
  })()`),'tool-catalog-search-and-empty-state');
  await js("document.querySelector('#studio-focus-tools button[data-panel=data-card]').click();true");

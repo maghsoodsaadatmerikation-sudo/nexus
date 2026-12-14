@@ -454,3 +454,11 @@ html.studio-focus-mode{
     outline-offset: 1px;
   }
 }
+.studio-focus-tools-grid .studio-tool-group {
+ grid-column:1 / -1;
+ margin:14px 0 0;
+ font-size:1rem;
+ line-height:1.55;
+ text-align:start;
+}
+.studio-focus-tools-grid [hidden] {display:none!important}
