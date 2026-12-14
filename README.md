@@ -18,7 +18,7 @@ The Rust core records human judgment through a separate, explicit human action. 
 
 **Public pilot · 14 December 2026** — [Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/). Start with a non-sensitive text question. Send shares text and recent online turns with OpenRouter. Enable optional review in the + menu. Chats are temporary unless you explicitly save them. Export an encrypted archive before clearing browser storage or switching devices.
 
-The pilot shares eight attempts per rolling five hours on the current worker, with one active online request at a time. Failed provider calls can count. Provider limits and restarts affect availability. [Check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status). The local guide does not generate AI answers.
+The paced pilot shares eight initial attempts, replenishes one every 30 minutes up to eight, and allows at most 48 attempts per rolling day on an uninterrupted worker. One online request runs at a time. Failed provider calls can count. Provider limits and restarts affect availability. [Check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status). The local guide does not generate AI answers.
 
 General availability remains pending. See the [release checklist](docs/STUDIO-STATIC-PROMOTION.md) and [public source recovery record](docs/STUDIO-LIVE-ROLLBACK-FALLBACK.md).
 

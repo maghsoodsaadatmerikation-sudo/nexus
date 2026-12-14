@@ -31,7 +31,13 @@ The optional `5h` profile permits eight attempts per rolling five hours, up to
 process-local route reports `local_window_seconds` on GET status. This value
 does not measure upstream availability or remaining provider credits.
 Each attempt, including a failure, counts before dispatch and expires separately.
-Any other value retains the 24-hour window. Remove the setting and restart to
+The optional `paced` profile starts with eight shared attempts and replenishes
+one every 1,800 seconds, up to eight. A separate rolling 86,400-second limit
+allows at most 48 attempts per uninterrupted worker. Status reports both limits
+and the refill period. When both limits apply, the retry delay covers both.
+Restarting a worker resets local counters. Provider limits remain independent.
+Set the previous profile and restart to revert. Unrecognized settings retain the
+eight-per-day default. Remove the setting and restart to
 restore the default. The durable lifetime budget is unchanged. The status
 counter reports shared local slots, never an individual provider allowance. When the local limit is reached, the
 gateway returns HTTP 429 with Retry-After. A tab with an exhausted snapshot
