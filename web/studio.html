@@ -5369,7 +5369,62 @@ row.append(actions,select,send);
 mode.append(heading,modelStrip,config,privacy);
 const compareLocal=document.createElement('button');compareLocal.type='button';compareLocal.className='secondary';
 compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('merikation-compare'))};
-actionPanel.append(attach,toolsButton,compareLocal,study,directRevoke,save,storage,mode);
+// Extract original sentences locally. No model, conversation history or network.
+function localHighlights(source){
+ if(source.length>60000)return [];
+ const sentences=source.split(/\n+|(?<=[.!?؟。！？])\s+/u).map(s=>s.trim()).filter(Boolean);
+ const seen=new Set(),freq=new Map(),rows=[];
+ for(const text of sentences){
+  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'');
+  if(seen.has(key))continue;
+  seen.add(key);
+  const terms=new Set(key.match(/[\p{L}\p{N}\u200c]{3,}/gu)||[]);
+  for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
+  rows.push({text,terms,index:rows.length});
+ }
+ if(rows.length<3)return [];
+ const covered=new Set(),chosen=[];
+ const count=Math.min(3,Math.ceil(rows.length/3));
+ for(let k=0;k<count;k++){
+  let best=null,high=-Infinity;
+  for(const row of rows){
+   if(chosen.includes(row))continue;
+   let score=0;
+   for(const term of row.terms){
+    const n=freq.get(term);
+    if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
+   }
+   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index);
+   if(score>high){high=score;best=row}
+  }
+  chosen.push(best);
+  for(const term of best.terms)covered.add(term);
+ }
+ return chosen.sort((a,b)=>a.index-b.index).map(row=>row.text);
+}
+const highlights=document.createElement('button');
+highlights.type='button';highlights.id='local-highlights';highlights.className='secondary';
+highlights.onclick=()=>{
+ actions.open=false;
+ const source=$('message').value,lines=localHighlights(source);
+ const dialog=document.createElement('dialog');dialog.className='pilot-dialog';
+ dialog.setAttribute('aria-label',highlights.textContent);
+ const note=document.createElement('p');
+ note.textContent=source.length>60000?words('Use up to 60,000 characters.','حداکثر ۶۰ هزار نویسه وارد کن.'):
+  lines.length?words('Original excerpts selected on this device. Check the full text for context.','این جمله‌ها روی دستگاه از متن اصلی انتخاب شدند. برای درک زمینه، متن کامل را هم بخوان.'):
+  words('Write at least three different sentences or lines in the message box.','حداقل سه جمله یا سطر متفاوت در کادر پیام بنویس.');
+ dialog.append(note);
+ for(const line of lines){
+  const p=document.createElement('p');p.dir='auto';p.style.overflowWrap='anywhere';p.textContent=line;dialog.append(p);
+ }
+ const close=document.createElement('button');close.type='button';close.textContent=words('Close','بستن');
+ const clear=()=>{dialog.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',clear,{once:true});
+ document.addEventListener('nexus-studio-private-clear',clear);
+ dialog.append(close);document.body.append(dialog);dialog.showModal();
+};
+actionPanel.append(attach,toolsButton,compareLocal,highlights,study,directRevoke,save,storage,mode);
 box.append(row);
 $('branch-notice').after(box);
 
@@ -5846,6 +5901,8 @@ function refresh(){
  $('message').placeholder=words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
+ highlights.hidden=!$('message').value.trim()||state.busy;
+ highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
  compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');

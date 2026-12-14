@@ -4713,7 +4713,7 @@ $('data-export-xlsx').onclick=()=>{
 window.addEventListener('keydown',event=>{if(event.key==='Escape'){stop();return}if(!(event.ctrlKey||event.metaKey)||event.altKey)return;if(event.key==='Enter'&&event.target===$('message')){event.preventDefault();if(busy)return;(modelInfo?.configured?$('prepare'):$('guide')).click()}if(event.shiftKey&&event.key.toLowerCase()==='s'){event.preventDefault();if(!$('save').disabled)$('save').click()}});
 window.NexusQualityUI=Object.freeze({cancel,clear,render,refreshStatus:capabilities,hasTransientWork:()=>Boolean(file||analysis)});applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-us1BwzIiFow3T1NK19ut1Wo0CQLlK1uc851H+sbOwf8="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-icyVZ3GhbDWTGGz1L46E3ujJDcwfDpg0L3nmwy5nZHg="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
 (() => {'use strict';
 const $ = id => document.getElementById(id);
 if (!window.NexusStudioUI?.selection || !$('studio-compose') || !$('conversation-card')) return;
