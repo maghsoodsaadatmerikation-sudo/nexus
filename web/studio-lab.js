@@ -159,5 +159,33 @@ class Sandbox{
   });
  }
 }
-root.NexusLab=Object.freeze({researchRequest,results,fetchResearch,researchBatch,researchPlan,researchBrief,sourceText,chart,draw,Sandbox});
+// Compare serialized JSON only. No evaluation, coercion or persistence.
+function checkOutput(actual,expected){
+ if(!expected.trim())return {status:'unchecked'};
+ if(enc.encode(expected).length>64000||enc.encode(actual).length>64000)return {status:'limit'};
+ let want,got;
+ try{want=JSON.parse(expected)}catch{return {status:'invalid'}}
+ try{got=JSON.parse(actual)}catch{return {status:'unreadable'}}
+ const kind=x=>x===null?'null':Array.isArray(x)?'array':typeof x;
+ function visit(a,b,path,depth){
+  if(depth>64)return {status:'limit'};
+  const issue=status=>({status,path:path.slice(0,160)});
+  if(kind(a)!==kind(b))return issue('type');
+  if(typeof a==='number'&&(!Number.isFinite(a)||!Number.isFinite(b)||
+     [a,b].some(n=>Number.isInteger(n)&&!Number.isSafeInteger(n))))return issue('precision');
+  if(a===b)return null;
+  if(!a||typeof a!=='object')return issue('value');
+  if(Array.isArray(a)&&a.length!==b.length)return issue('length');
+  for(const key of Object.keys(b)){
+   const next=path+(Array.isArray(a)?'['+key+']':'['+JSON.stringify(key)+']');
+   if(!Object.prototype.hasOwnProperty.call(a,key))return {status:'missing',path:next.slice(0,160)};
+   const diff=visit(a[key],b[key],next,depth+1);
+   if(diff)return diff;
+  }
+  if(Object.keys(a).length!==Object.keys(b).length)return issue('extra');
+  return null;
+ }
+ return visit(got,want,'$',0)||{status:'match'};
+}
+root.NexusLab=Object.freeze({checkOutput,researchRequest,results,fetchResearch,researchBatch,researchPlan,researchBrief,sourceText,chart,draw,Sandbox});
 })(globalThis);

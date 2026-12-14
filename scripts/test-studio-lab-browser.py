@@ -43,6 +43,15 @@ window.addEventListener('load',async()=>{
   $('code-sample').click();assert(!$('code-result').textContent,'loading-sample-does-not-execute-code');$('code-run').click();await wait(()=>$('code-result').textContent.includes('Local calculation'));assert($('code-console').textContent.includes('sum'),'local-code-really-computes');
   $('chart-use').click();$('chart-draw').click();assert(!$('chart').hidden&&$('chart').width===1200,'code-result-renders-chart');const color=$('chart').getContext('2d').getImageData(600,200,1,1).data;assert(color[1]>color[0]&&color[3]===255,'chart-has-rendered-data-pixels');
   $('code-sample').click();assert(!$('code-result').textContent&&!$('code-console').textContent,'loading-new-code-clears-old-result');$('code-copy').click();assert(!$('editor').value,'old-result-cannot-be-copied-after-code-change');
+  fill('code','return {values:[1,3]}');fill('code-expected','{"values":[1,2]}');
+  $('code-run').click();await wait(()=>!$('code-run').disabled);
+  assert($('code-feedback').textContent.includes('$["values"][1]'),'first-mismatch-located');
+  fill('code','return {values:[1,2]}');
+  assert(!$('code-feedback').textContent&&!$('code-result').textContent,'edit-invalidates-old-check');
+  $('code-run').click();await wait(()=>!$('code-run').disabled);
+  assert($('code-feedback').textContent.includes('case passed'),'same-case-passes-after-fix');
+  fill('code','throw Error("PRIVATE_TEST_DATA")');$('code-run').click();await wait(()=>!$('code-run').disabled);
+  assert($('code-status').textContent.includes('console.log')&&!$('code-status').textContent.includes('PRIVATE_TEST_DATA')&&!$('code-feedback').textContent,'failure-clears-pass-and-omits-exception');
   const runner=new NexusLab.Sandbox();
   const isolated=JSON.parse(await runner.run("let storage;try{indexedDB.open('nexus-studio-v1');storage='OPEN'}catch(e){storage=e.name}return {document:typeof document,parent:typeof parent,process:typeof process,studio:typeof NexusStudio,storage,origin:self.location.origin};"));
   assert(isolated.document==='undefined'&&isolated.parent==='undefined'&&isolated.process==='undefined'&&isolated.studio==='undefined','worker-cannot-access-page-or-host');assert(isolated.storage==='SecurityError'&&isolated.origin==='null','opaque-origin-blocks-archive-storage');
@@ -66,7 +75,7 @@ window.addEventListener('load',async()=>{
   assert(!document.querySelector('iframe'),'task-workers-removed-after-cancel');
   fill('task-plan',taskPlan([{id:'old',code:'await new Promise(r=>setTimeout(r,200));return "OLD";'}]));$('task-run').click();fill('project-title','SECOND TASK PROJECT');$('new-project').click();await new Promise(r=>setTimeout(r,300));assert(!$('task-plan').value&&!$('task-report').textContent,'project-change-clears-workers-and-stale-reports');
   $('task-sample').click();$('task-run').click();
-  $('lock').click();assert(!$('code').value&&!$('code-input').value&&!$('code-result').textContent&&!$('research-query').value&&!$('research-cards').textContent&&$('chart').width===1,'lock-clears-lab-data-and-pixels');
+  $('lock').click();assert(!$('code-expected').value&&!$('code-feedback').textContent&&!$('code').value&&!$('code-input').value&&!$('code-result').textContent&&!$('research-query').value&&!$('research-cards').textContent&&$('chart').width===1,'lock-clears-lab-data-and-pixels');
   assert(snapshot().projects.length===0,'lock-clears-project-state');assert(!$('task-plan').value&&!$('task-report').textContent&&!document.querySelector('iframe'),'lock-clears-task-plans-and-workers');assert(document.documentElement.scrollWidth<=innerWidth+2,'lab-responsive-without-horizontal-scroll');
   $('nexus-browser-result').textContent=JSON.stringify({status:'PASS',checks,width:innerWidth,authority:'none',real_model_tested:false});
  }catch(e){$('nexus-browser-result').textContent=JSON.stringify({status:'FAIL',reason:e.message,checks})}

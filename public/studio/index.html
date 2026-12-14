@@ -1794,7 +1794,35 @@ class Sandbox{
   });
  }
 }
-root.NexusLab=Object.freeze({researchRequest,results,fetchResearch,researchBatch,researchPlan,researchBrief,sourceText,chart,draw,Sandbox});
+// Compare serialized JSON only. No evaluation, coercion or persistence.
+function checkOutput(actual,expected){
+ if(!expected.trim())return {status:'unchecked'};
+ if(enc.encode(expected).length>64000||enc.encode(actual).length>64000)return {status:'limit'};
+ let want,got;
+ try{want=JSON.parse(expected)}catch{return {status:'invalid'}}
+ try{got=JSON.parse(actual)}catch{return {status:'unreadable'}}
+ const kind=x=>x===null?'null':Array.isArray(x)?'array':typeof x;
+ function visit(a,b,path,depth){
+  if(depth>64)return {status:'limit'};
+  const issue=status=>({status,path:path.slice(0,160)});
+  if(kind(a)!==kind(b))return issue('type');
+  if(typeof a==='number'&&(!Number.isFinite(a)||!Number.isFinite(b)||
+     [a,b].some(n=>Number.isInteger(n)&&!Number.isSafeInteger(n))))return issue('precision');
+  if(a===b)return null;
+  if(!a||typeof a!=='object')return issue('value');
+  if(Array.isArray(a)&&a.length!==b.length)return issue('length');
+  for(const key of Object.keys(b)){
+   const next=path+(Array.isArray(a)?'['+key+']':'['+JSON.stringify(key)+']');
+   if(!Object.prototype.hasOwnProperty.call(a,key))return {status:'missing',path:next.slice(0,160)};
+   const diff=visit(a[key],b[key],next,depth+1);
+   if(diff)return diff;
+  }
+  if(Object.keys(a).length!==Object.keys(b).length)return issue('extra');
+  return null;
+ }
+ return visit(got,want,'$',0)||{status:'match'};
+}
+root.NexusLab=Object.freeze({checkOutput,researchRequest,results,fetchResearch,researchBatch,researchPlan,researchBrief,sourceText,chart,draw,Sandbox});
 })(globalThis);
 </script><script>/* Bounded asynchronous local DAG scheduler. It is not an LLM or OS agent. */
 (function(root){'use strict';
@@ -4148,9 +4176,49 @@ function cancel(){const oldResearch=activeResearchAttempt,oldCode=activeCodeAtte
  epoch++;searchController?.abort();codeController?.abort();searchController=codeController=null;
  if(oldResearch!==null)localLifecycle('research',oldResearch,'cancelled');
  if(oldCode!==null)localLifecycle('code',oldCode,'cancelled');run.cancel();$('research-run').disabled=false;$('code-run').disabled=false;$('research-stop').disabled=true;$('code-stop').disabled=true;$('code-status').textContent='';$('research-status').textContent=''}
-const workFields=['research-query','code','code-input','chart-json'];
+const testPanel=document.createElement('details'),testTitle=document.createElement('summary');
+const expected=document.createElement('textarea'),feedback=document.createElement('p');
+expected.id='code-expected';expected.dir='ltr';expected.maxLength=64000;expected.spellcheck=false;
+feedback.id='code-feedback';feedback.setAttribute('role','status');feedback.dir='auto';
+testPanel.append(testTitle,expected);$('code-run').before(testPanel);$('code-status').after(feedback);
+const labWords=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
+const checks={
+ match:['This case passed. Try an empty input or a boundary value next.','این مورد درست بود. ورودی خالی یا مقدار مرزی را هم امتحان کن.'],
+ invalid:['Fix the expected JSON before comparing.','ابتدا JSON مورد انتظار را اصلاح کن.'],
+ unreadable:['Return a JSON-compatible value.','مقداری قابل تبدیل به JSON برگردان.'],
+ limit:['Use a smaller or less deeply nested test.','حجم یا عمق دادهٔ آزمون را کم کن.'],
+ precision:['Compare large integers as strings. Check for overflow.','اعداد صحیح بزرگ را به شکل رشته مقایسه کن و سرریز را بررسی کن.'],
+ type:['Different data types','نوع داده متفاوت است'],
+ value:['Different values','مقدار متفاوت است'],
+ length:['Different array lengths','طول آرایه متفاوت است'],
+ missing:['Missing output field','این فیلد در خروجی نیست'],
+ extra:['Unexpected output field in object','شیء خروجی فیلد اضافه دارد']
+};
+function reviewOutput(){
+ const check=result===null?null:L.checkOutput(result,expected.value);
+ feedback.textContent=check&&checks[check.status]?labWords(...checks[check.status])+(check.path?' · '+check.path:''):'';
+}
+function testLabels(){
+ testTitle.textContent=labWords('Test expected output (optional JSON)','آزمون خروجی مورد انتظار (JSON اختیاری)');
+ expected.setAttribute('aria-label',testTitle.textContent);reviewOutput();
+}
+testLabels();document.addEventListener('nexus-studio-language',testLabels);
+expected.addEventListener('input',()=>{reviewOutput();renderStorage()});
+function executionHint(error){
+ const hints=new Map([
+  ['execution-timeout',['Time limit (3 s). Check loop exits and awaited operations.','مهلت ۳ ثانیه تمام شد. شرط پایان حلقه و عملیات ناهمگام را بررسی کن.']],
+  ['input-limit',['Shorten the source or input. Limits apply to UTF-8 bytes.','کد یا ورودی را کوتاه کن. محدودیت بر حسب بایت UTF-8 است.']],
+  ['output-limit',['Reduce console logs or return a smaller result.','تعداد پیام‌های کنسول یا حجم خروجی را کم کن.']],
+  ['script-error',['Check JavaScript syntax, brackets and quotes.','ساختار جاوااسکریپت، پرانتزها و گیومه‌ها را بررسی کن.']],
+  ['sandbox-unavailable',['The local worker could not start.','اجرای محلی آغاز نشد.']],
+  ['sandbox-start-timeout',['The local worker took too long to start.','مهلت شروع اجرای محلی تمام شد.']]
+ ]);
+ // Never echo arbitrary exception messages into the UI.
+ return labWords(...(hints.get(error?.message)||['Check input format and intermediate values with console.log.','قالب ورودی و مقادیر میانی را با console.log بررسی کن.']));
+}
+const workFields=['code-expected','research-query','code','code-input','chart-json'];
 function hasTransientWork(){return workFields.some(id=>$(id).value.length>0)}
-function clear(){cancel();cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
+function clear(){cancel();testPanel.open=false;feedback.textContent="";cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
 function renderCards(){
  $('research-cards').replaceChildren();for(const card of cards){const box=el('article','');box.className='message';const link=el('a',card.title);link.href=card.url;link.target='_blank';link.rel='noopener noreferrer';box.append(link,el('p',card.kind+' · '+card.at),el('p',card.excerpt),el('p',card.license));const add=el('button',t('researchAdd'));add.disabled=!p();add.onclick=()=>{if(!p())return;const source={id:S.uid(),name:(card.engine+' · '+card.title).slice(0,160),text:L.sourceText(card)};mutate(v=>projectIn(v).sources.push(source))};const use=el('button',t('researchChat'));use.className='secondary';use.onclick=()=>{window.NexusStudioUI?.stageChatContext((card.engine+' · '+card.title).slice(0,160),L.sourceText(card))};const pick=el('input','');pick.type='checkbox';pick.checked=selectedSources.has(card);
  const label=el('label','');label.className='inline';label.append(pick,' '+t('researchPick'));
@@ -4176,12 +4244,13 @@ $('research-run').onclick=async()=>{
  }catch(error){if(scope===epoch){$('research-status').textContent=t(error?.message==='query-plan'?'researchInvalidPlan':'researchFailed');localLifecycle('research',runId,'failed')}}finally{clearTimeout(timer);if(scope===epoch){activeResearchAttempt=null;searchController=null;$('research-run').disabled=false;$('research-stop').disabled=true}}
 };
 $('research-stop').onclick=cancel;
-for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancel();result=null;$('code-result').textContent='';$('code-console').textContent=''});
-$('code-sample').onclick=()=>{if($('code').value&&!confirm(t('discard')))return;cancel();result=null;$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
+for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancel();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent=''});
+$('code-sample').onclick=()=>{if(($('code').value||expected.value||$('code-input').value)&&!confirm(t('discard')))return;expected.value='';cancel();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
 $('code-run').onclick=async()=>{
  if(codeController||!$('code').value.trim())return;const scope=epoch,abort=new AbortController();codeController=abort;$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
+ reviewOutput();
  const runId=++localAttempt;activeCodeAttempt=runId;localLifecycle('code',runId,'started');
- try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(scope===epoch)$('code-console').textContent+=line+'\n'}});if(scope!==epoch)return;result=text;$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch{if(scope===epoch){$('code-status').textContent=t('codeFailed');localLifecycle('code',runId,'failed')}}finally{if(scope===epoch){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
+ try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(scope===epoch)$('code-console').textContent+=line+'\n'}});if(scope!==epoch)return;result=text;reviewOutput();$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch(error){if(scope===epoch){$('code-status').textContent=t('codeFailed')+' '+executionHint(error);localLifecycle('code',runId,'failed')}}finally{if(scope===epoch){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
 };
 $('code-stop').onclick=cancel;
 $('code-chat').onclick=()=>{if(result!==null)window.NexusStudioUI?.stageChatContext('Local code result · untrusted',result)};
@@ -4630,149 +4699,7 @@ window.NexusStudioFocus={searchHints:id=>hints[id]||"",openPanel,openTools,setFo
 layout();
 openLinkedPanel();
 })();
-
-
-/* MERIKATION AI Zen: conversation is the home on every screen. */
-(()=>{'use strict';
-const $=id=>document.getElementById(id),focus=window.NexusStudioFocus;
-if(!focus||!$('studio-focus-top'))return;
-document.documentElement.classList.add('nexus-zen-active');
-const tr=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
-const make=(id,label)=>{const x=document.createElement('button');x.type='button';x.id=id;x.className='secondary';x.textContent=label;return x};
-const bar=document.createElement('div');bar.id='nexus-zen-bar';
-const menu=make('nexus-zen-menu','☰'),home=make('nexus-zen-home','MERIKATION'),newChat=make('nexus-zen-new','✎');
-menu.setAttribute('aria-controls','nexus-zen-drawer');menu.setAttribute('aria-expanded','false');
-const safety=document.createElement('small');safety.id='nexus-zen-storage-indicator';home.append(safety);
-const mark=document.querySelector('.studio-brand .studio-mark');
-if(mark)home.prepend(mark.cloneNode(true));
-bar.append(menu,home,newChat);$('studio-focus-top').prepend(bar);
-const shade=document.createElement('div'),drawer=document.createElement('aside');
-shade.id='nexus-zen-shade';drawer.id='nexus-zen-drawer';shade.hidden=drawer.hidden=true;
-drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
-const header=document.createElement('div');header.className='nexus-zen-drawer-head';
-const title=document.createElement('strong'),close=make('nexus-zen-close','×');
-header.append(title,close);
-const find=document.createElement('input');find.type='search';find.maxLength=200;find.id='nexus-zen-find';
-const archiveLabel=document.createElement('label');archiveLabel.className='nexus-zen-archived';
-const archiveToggle=document.createElement('input');archiveToggle.id='nexus-zen-archived';archiveToggle.type='checkbox';
-const archiveWords=document.createElement('span');archiveLabel.append(archiveToggle,archiveWords);
-const history=document.createElement('div');history.id='nexus-zen-history';
-const actions=document.createElement('div');actions.className='nexus-zen-links';
-const nav=[['projects-card','Projects','پروژه‌ها'],['vault-card','Private archive','آرشیو خصوصی'],['profile-card','Preferences & memory','ترجیحات و حافظه']];
-const links=nav.map(([id,en,fa])=>{const b=make('nexus-zen-'+id,'');b.addEventListener('click',()=>go(id));actions.append(b);return [b,en,fa]});
-const full=make('nexus-zen-full','');full.addEventListener('click',()=>{dismiss();focus.setFocus(false,true)});actions.append(full);
-const settings=document.createElement('details'),settingsTitle=document.createElement('summary');
-settings.id='nexus-zen-settings';settings.append(settingsTitle);
-const privacy=document.createElement('details'),privacyTitle=document.createElement('summary');
-privacy.append(privacyTitle);settings.append(privacy);
-const settingsControls=['studio-language-settings','studio-install-card','studio-privacy'].flatMap(id=>{
- const element=$(id);if(!element)return [];
- const anchor=document.createComment(id);element.before(anchor);
- return [{element,anchor,target:id==='studio-privacy'?privacy:settings}];
-});
-function placeSettings(){
- for(const {element,anchor,target} of settingsControls){
-  if(focus.isFocused())target.insertBefore(element,target===settings?privacy:null);
-  else anchor.after(element);
- }
-}
-placeSettings();document.addEventListener('nexus-studio-chat-layout',placeSettings);
-$('studio-install-card')?.querySelector('a[href="#studio-privacy"]')?.addEventListener('click',()=>{privacy.open=true});
-drawer.append(header,find,archiveLabel,history,actions,settings);document.body.append(shade,drawer);
-let restore=null;
-function dismiss(){if(drawer.hidden)return;drawer.hidden=shade.hidden=true;menu.setAttribute('aria-expanded','false');restore?.focus?.({preventScroll:true})}
-function show(){restore=document.activeElement;drawer.hidden=shade.hidden=false;menu.setAttribute('aria-expanded','true');render();find.focus()}
-function go(id){dismiss();focus.openPanel(id)}
-function start(){
- dismiss();
- if(!window.NexusStudioUI?.startConversation(true))return;
- go('conversation-card');$('message').focus({preventScroll:true});
-}
-function render(){
- history.replaceChildren();
- const state=window.NexusStudioUI?.snapshot?.(),q=find.value.trim().toLocaleLowerCase();
- let n=0;
- // Inspect session state directly. The old hidden history pane may be filtered,
- // so it must not be the source of truth for the chat drawer.
- for(const project of [...(state?.projects||[])].reverse()){
-  for(const thread of [...(project.threads||[])].reverse()){
-   if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
-   const texts=thread.nodes||[];
-   const preview=(texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,72);
-   if(q&&![project.title,thread.title].some(x=>x.toLocaleLowerCase().includes(q))&&
-      !texts.some(x=>typeof x.text==='string'&&x.text.toLocaleLowerCase().includes(q)))continue;
-   const b=make('',preview&&/^(New conversation|گفتگوی جدید)$/i.test(thread.title)?preview:thread.title);
-   b.removeAttribute('id');b.className='nexus-zen-chat-result';
-   const detail=document.createElement('small');
-   detail.textContent=project.title+(thread.archived?' · '+tr('Archived','آرشیوشده'):'');
-   if(window.NexusStudioUI?.hasParkedDraft?.(project.id,thread.id))detail.textContent+=' · '+tr('Draft','پیش‌نویس');
-   b.append(detail);
-   const selection=window.NexusStudioUI?.selection?.();
-   b.setAttribute('aria-current',thread.id===selection?.threadId&&project.id===selection?.projectId?'page':'false');
-   b.addEventListener('click',()=>{
-    if(window.NexusStudioUI?.openConversation?.(project.id,thread.id))go('conversation-card');
-   });
-   history.append(b);n++;if(n>=80)break;
-  }
-  if(n>=80)break;
- }
- if(!n){const p=document.createElement('p');p.className='help';p.textContent=tr('No matching conversations in this local session.','گفتگوی مطابقی در این نشست محلی نیست.');history.append(p)}
- else if(n>=80){const p=document.createElement('p');p.className='help';p.textContent=tr('Showing 80 conversations. Narrow the search to find more.','۸۰ گفتگو نمایش داده شده؛ برای یافتن موارد بیشتر جست‌وجو را دقیق‌تر کن.');history.append(p)}
-}
-function refreshSafety(){
- const s=window.NexusStudioUI?.uiStatus?.();
- if(!s)return;
- const unsaved=Boolean(s.lossRisk||s.dirty||s.unsavedForms||s.unsavedLocalMedia);
- safety.textContent=unsaved?tr('Unsaved changes','تغییرات ذخیره‌نشده'):
-  s.vaultUnlocked?tr('Archive unlocked','آرشیو باز است'):tr('Temporary · not saved','موقت · ذخیره‌نشده');
- safety.dataset.unsaved=String(unsaved);
- newChat.style.visibility=s.threadReady||unsaved?'':'hidden';
- home.setAttribute('aria-label',tr('Back to chat: ','بازگشت به گفتگو: ')+safety.textContent);
-}
-function labels(){
- settingsTitle.textContent=tr('Settings','تنظیمات');
- privacyTitle.textContent=tr('Privacy policy','سیاست حریم خصوصی');
- title.textContent=tr('Conversations','گفتگوها');find.placeholder=tr('Search conversations','جست‌وجوی گفتگوها');find.setAttribute('aria-label',find.placeholder);
- archiveWords.textContent=tr('Show archived','نمایش گفتگوهای آرشیوشده');
- archiveToggle.setAttribute('aria-label',archiveWords.textContent);
- drawer.setAttribute('aria-label',tr('Conversations and settings','گفتگوها و تنظیمات'));
- for(const [b,en,fa] of links)b.textContent=tr(en,fa);
- full.textContent=tr('Advanced workspace','نمایش همهٔ بخش‌ها');
- for(const [b,en,fa] of [[menu,'Menu','منو'],[home,'Back to chat','بازگشت به گفتگو'],[newChat,'New conversation','گفتگوی جدید'],[close,'Close menu','بستن منو']])b.setAttribute('aria-label',tr(en,fa));
- render();refreshSafety();
-}
-menu.addEventListener('click',()=>drawer.hidden?show():dismiss());close.addEventListener('click',dismiss);shade.addEventListener('click',dismiss);
-home.addEventListener('click',()=>go('conversation-card'));newChat.addEventListener('click',start);
-document.addEventListener('nexus-studio-open-tools',()=>{dismiss();focus.openTools()});find.addEventListener('input',render);
-archiveToggle.addEventListener('change',render);
-document.addEventListener('nexus-studio-state',()=>{refreshSafety();if(!drawer.hidden)render()});
-document.addEventListener('nexus-studio-private-clear',()=>{
- find.value='';archiveToggle.checked=false;history.replaceChildren();dismiss();
-});
-document.addEventListener('input',refreshSafety);
-document.addEventListener('change',refreshSafety);
-document.addEventListener('nexus-studio-media-state',refreshSafety);
-document.addEventListener('nexus-studio-language',labels);
-document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&!drawer.hidden){event.preventDefault();dismiss()}
- if(drawer.hidden||event.key!=='Tab')return;
- const a=[...drawer.querySelectorAll('button,input,select,summary,a[href]')].filter(x=>!x.disabled&&x.getClientRects().length);
- if(event.shiftKey&&document.activeElement===a[0]){event.preventDefault();a.at(-1).focus()}
- else if(!event.shiftKey&&document.activeElement===a.at(-1)){event.preventDefault();a[0].focus()}
-});
-const more=make('nexus-zen-more','···');$('conversation-card').querySelector('.row').append(more);
-more.setAttribute('aria-expanded','false');
-more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو'));
-document.addEventListener('nexus-studio-language',()=>more.setAttribute('aria-label',tr('Conversation options','گزینه‌های گفتگو')));
-function setChatOptions(open){
- document.documentElement.classList.toggle('nexus-chat-options-open',open);
- more.setAttribute('aria-expanded',String(open));more.textContent=open?'×':'···';
-}
-more.addEventListener('click',()=>setChatOptions(more.getAttribute('aria-expanded')!=='true'));
-document.addEventListener('nexus-studio-show-chat-options',()=>setChatOptions(true));
-labels();
-})();
-</script><script src="./studio-composer-ui.js" integrity="sha256-DIcXvEcWATOz1/L0RgriYNWazQGby0f5qBULKtzM8hA="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-5c+1VkYbv7YgPV21udq6Q7qBaROJeAIClgSStO+RqJs="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
 (() => {'use strict';
 const $ = id => document.getElementById(id);
 if (!window.NexusStudioUI?.selection || !$('studio-compose') || !$('conversation-card')) return;

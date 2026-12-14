@@ -45,9 +45,49 @@ function cancel(){const oldResearch=activeResearchAttempt,oldCode=activeCodeAtte
  epoch++;searchController?.abort();codeController?.abort();searchController=codeController=null;
  if(oldResearch!==null)localLifecycle('research',oldResearch,'cancelled');
  if(oldCode!==null)localLifecycle('code',oldCode,'cancelled');run.cancel();$('research-run').disabled=false;$('code-run').disabled=false;$('research-stop').disabled=true;$('code-stop').disabled=true;$('code-status').textContent='';$('research-status').textContent=''}
-const workFields=['research-query','code','code-input','chart-json'];
+const testPanel=document.createElement('details'),testTitle=document.createElement('summary');
+const expected=document.createElement('textarea'),feedback=document.createElement('p');
+expected.id='code-expected';expected.dir='ltr';expected.maxLength=64000;expected.spellcheck=false;
+feedback.id='code-feedback';feedback.setAttribute('role','status');feedback.dir='auto';
+testPanel.append(testTitle,expected);$('code-run').before(testPanel);$('code-status').after(feedback);
+const labWords=(en,fa)=>NexusLocales.label(document.documentElement.lang,en,fa);
+const checks={
+ match:['This case passed. Try an empty input or a boundary value next.','این مورد درست بود. ورودی خالی یا مقدار مرزی را هم امتحان کن.'],
+ invalid:['Fix the expected JSON before comparing.','ابتدا JSON مورد انتظار را اصلاح کن.'],
+ unreadable:['Return a JSON-compatible value.','مقداری قابل تبدیل به JSON برگردان.'],
+ limit:['Use a smaller or less deeply nested test.','حجم یا عمق دادهٔ آزمون را کم کن.'],
+ precision:['Compare large integers as strings. Check for overflow.','اعداد صحیح بزرگ را به شکل رشته مقایسه کن و سرریز را بررسی کن.'],
+ type:['Different data types','نوع داده متفاوت است'],
+ value:['Different values','مقدار متفاوت است'],
+ length:['Different array lengths','طول آرایه متفاوت است'],
+ missing:['Missing output field','این فیلد در خروجی نیست'],
+ extra:['Unexpected output field in object','شیء خروجی فیلد اضافه دارد']
+};
+function reviewOutput(){
+ const check=result===null?null:L.checkOutput(result,expected.value);
+ feedback.textContent=check&&checks[check.status]?labWords(...checks[check.status])+(check.path?' · '+check.path:''):'';
+}
+function testLabels(){
+ testTitle.textContent=labWords('Test expected output (optional JSON)','آزمون خروجی مورد انتظار (JSON اختیاری)');
+ expected.setAttribute('aria-label',testTitle.textContent);reviewOutput();
+}
+testLabels();document.addEventListener('nexus-studio-language',testLabels);
+expected.addEventListener('input',()=>{reviewOutput();renderStorage()});
+function executionHint(error){
+ const hints=new Map([
+  ['execution-timeout',['Time limit (3 s). Check loop exits and awaited operations.','مهلت ۳ ثانیه تمام شد. شرط پایان حلقه و عملیات ناهمگام را بررسی کن.']],
+  ['input-limit',['Shorten the source or input. Limits apply to UTF-8 bytes.','کد یا ورودی را کوتاه کن. محدودیت بر حسب بایت UTF-8 است.']],
+  ['output-limit',['Reduce console logs or return a smaller result.','تعداد پیام‌های کنسول یا حجم خروجی را کم کن.']],
+  ['script-error',['Check JavaScript syntax, brackets and quotes.','ساختار جاوااسکریپت، پرانتزها و گیومه‌ها را بررسی کن.']],
+  ['sandbox-unavailable',['The local worker could not start.','اجرای محلی آغاز نشد.']],
+  ['sandbox-start-timeout',['The local worker took too long to start.','مهلت شروع اجرای محلی تمام شد.']]
+ ]);
+ // Never echo arbitrary exception messages into the UI.
+ return labWords(...(hints.get(error?.message)||['Check input format and intermediate values with console.log.','قالب ورودی و مقادیر میانی را با console.log بررسی کن.']));
+}
+const workFields=['code-expected','research-query','code','code-input','chart-json'];
 function hasTransientWork(){return workFields.some(id=>$(id).value.length>0)}
-function clear(){cancel();cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
+function clear(){cancel();testPanel.open=false;feedback.textContent="";cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
 function renderCards(){
  $('research-cards').replaceChildren();for(const card of cards){const box=el('article','');box.className='message';const link=el('a',card.title);link.href=card.url;link.target='_blank';link.rel='noopener noreferrer';box.append(link,el('p',card.kind+' · '+card.at),el('p',card.excerpt),el('p',card.license));const add=el('button',t('researchAdd'));add.disabled=!p();add.onclick=()=>{if(!p())return;const source={id:S.uid(),name:(card.engine+' · '+card.title).slice(0,160),text:L.sourceText(card)};mutate(v=>projectIn(v).sources.push(source))};const use=el('button',t('researchChat'));use.className='secondary';use.onclick=()=>{window.NexusStudioUI?.stageChatContext((card.engine+' · '+card.title).slice(0,160),L.sourceText(card))};const pick=el('input','');pick.type='checkbox';pick.checked=selectedSources.has(card);
  const label=el('label','');label.className='inline';label.append(pick,' '+t('researchPick'));
@@ -73,12 +113,13 @@ $('research-run').onclick=async()=>{
  }catch(error){if(scope===epoch){$('research-status').textContent=t(error?.message==='query-plan'?'researchInvalidPlan':'researchFailed');localLifecycle('research',runId,'failed')}}finally{clearTimeout(timer);if(scope===epoch){activeResearchAttempt=null;searchController=null;$('research-run').disabled=false;$('research-stop').disabled=true}}
 };
 $('research-stop').onclick=cancel;
-for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancel();result=null;$('code-result').textContent='';$('code-console').textContent=''});
-$('code-sample').onclick=()=>{if($('code').value&&!confirm(t('discard')))return;cancel();result=null;$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
+for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancel();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent=''});
+$('code-sample').onclick=()=>{if(($('code').value||expected.value||$('code-input').value)&&!confirm(t('discard')))return;expected.value='';cancel();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
 $('code-run').onclick=async()=>{
  if(codeController||!$('code').value.trim())return;const scope=epoch,abort=new AbortController();codeController=abort;$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
+ reviewOutput();
  const runId=++localAttempt;activeCodeAttempt=runId;localLifecycle('code',runId,'started');
- try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(scope===epoch)$('code-console').textContent+=line+'\n'}});if(scope!==epoch)return;result=text;$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch{if(scope===epoch){$('code-status').textContent=t('codeFailed');localLifecycle('code',runId,'failed')}}finally{if(scope===epoch){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
+ try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(scope===epoch)$('code-console').textContent+=line+'\n'}});if(scope!==epoch)return;result=text;reviewOutput();$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch(error){if(scope===epoch){$('code-status').textContent=t('codeFailed')+' '+executionHint(error);localLifecycle('code',runId,'failed')}}finally{if(scope===epoch){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
 };
 $('code-stop').onclick=cancel;
 $('code-chat').onclick=()=>{if(result!==null)window.NexusStudioUI?.stageChatContext('Local code result · untrusted',result)};

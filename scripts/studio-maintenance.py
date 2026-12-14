@@ -15,6 +15,8 @@ BUILDERS = ("build-studio.py", "build-device-model.py", "build-studio-static.py"
 GENERATED = {
     "web/studio.html",
     "public/studio/index.html",
+    "public/studio/studio-composer-ui.js",
+    "public/studio/vendor/astronomy-2.1.19.min.js",
     "public/studio/manifest.json",
     "public/studio/service-worker.js",
     "public/studio/icons/nexus-192.png",

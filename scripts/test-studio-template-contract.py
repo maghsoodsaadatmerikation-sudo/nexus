@@ -146,6 +146,22 @@ class StudioMaintenanceTests(unittest.TestCase):
         return json.loads(self.command(sys.executable, "scripts/studio-maintenance.py",
                                        *args, expected=expected))
 
+    def test_repair_generated_chat_and_astronomy_copies(self):
+        names = ["public/studio/studio-composer-ui.js",
+                 "public/studio/vendor/astronomy-2.1.19.min.js"]
+        originals = {name: (self.repo / name).read_bytes() for name in names}
+        for name in names:
+            (self.repo / name).write_bytes(b"// stale fixture")
+        self.commit("Simulate stale public modules")
+        report = self.audit("--repair")
+        self.assertEqual(report["status"], "repaired")
+        self.assertEqual(report["changed_files"], names)
+        self.assertEqual(report["reproducibility"], "matched")
+        for name in names:
+            self.assertEqual((self.repo / name).read_bytes(), originals[name])
+        self.commit("Verify repaired build")
+        self.assertEqual(self.audit("--reproducible")["status"], "healthy")
+
     def test_audit_and_repair_stale_and_missing_assets(self):
         healthy = self.audit()
         self.assertEqual(healthy["status"], "healthy")
