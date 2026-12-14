@@ -166,7 +166,11 @@ const select=document.createElement('select');select.id='studio-compose-mode';
 select.add(new Option('','guide'));select.add(new Option('','model'));
 const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
 const directRevoke=document.createElement('button');directRevoke.type='button';directRevoke.className='secondary';directRevoke.hidden=true;
-directRevoke.onclick=()=>window.NexusStudioUI.revokeDirectChat();
+let reviewPublic=false;
+directRevoke.onclick=()=>{
+ if(window.NexusStudioUI.modelAvailability().kind==='public')reviewPublic=!reviewPublic;
+ window.NexusStudioUI.revokeDirectChat();
+};
 const save=document.createElement('button');save.type='button';save.id='studio-compose-save';save.className='secondary';
 const config=document.createElement('button');config.type='button';config.id='studio-compose-config';config.className='secondary';
 const modelStrip=document.createElement('div');modelStrip.id='studio-compose-model-info';modelStrip.className='studio-compose-model-info';modelStrip.hidden=true;
@@ -649,8 +653,10 @@ function refresh(){
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
  if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
- directRevoke.hidden=!direct;
- directRevoke.textContent=words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
+ const online=select.value==='model'&&availability.kind==='public';
+ directRevoke.hidden=!online&&!direct;
+ directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
+  words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
@@ -669,14 +675,14 @@ function refresh(){
  const tool=suggestion($('message').value);
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&!direct&&window.NexusStudioUI.modelAvailability?.().kind!=='device'?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
+ send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(state.answering)send.textContent=words('Stop','توقف');
  send.disabled=state.answering?false:!ready||!$('message').value.trim();
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
  select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
-  availability.kind==='public'?words('Online chat','گفتگوی آنلاین'):
+  availability.kind==='public'?words('Online · OpenRouter','آنلاین · OpenRouter'):
   direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
@@ -728,7 +734,7 @@ function refresh(){
  config.disabled=state.busy;
  config.textContent=words('Model settings','تنظیمات مدل');
  privacy.textContent=model&&availability.kind==='public'?
-  words('The first send shows which conversation text goes online.','در ارسال اول می‌بینی چه متنی از گفتگو آنلاین فرستاده می‌شود.'):
+  words('Send shares this message and recent online turns with OpenRouter.','با ارسال، این پیام و پیام‌های آنلاین اخیر همین گفتگو به OpenRouter می‌روند.'):
   model&&availability.kind==='device'?
   words('Text stays on this device during generation. Loading the model requires separate download consent.',
         'متن هنگام تولید پاسخ روی همین دستگاه می‌ماند. بارگذاری مدل نیاز به تأیید جداگانهٔ دانلود دارد.'):
@@ -782,7 +788,9 @@ function run({routeTools=true}={}){
  running=true;
  try{
   if(select.value==='model'){
-   $('prepare').click();
+   const publicSend=!reviewPublic&&window.NexusStudioUI.modelAvailability().kind==='public';
+   if(publicSend)window.NexusStudioUI.sendPublicText();
+   else $('prepare').click();
    if(!$('request-review').hidden){
     if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
     if(window.NexusStudioUI.sendDirectChat?.())return;
@@ -843,7 +851,7 @@ $('message').addEventListener('keydown',event=>{
   // local guide when no model was configured. Stop this duplicate event ONLY
   // in focused mode; full-view shortcuts retain their previous behavior.
   event.stopPropagation();
-  run(); // Connected models still open the provider review.
+  run();
  }
 });
 document.addEventListener('nexus-studio-language',()=>{if(!directory.hidden)showDirectory(directorySearch.value);refresh()});

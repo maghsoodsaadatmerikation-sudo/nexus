@@ -44,9 +44,8 @@ No auto-retry, fallback to paid models, or credential exposure is permitted.
 
 The official Studio page checks public route configuration without sending chat
 content. When configured and no operator token or on-device model is selected,
-the existing composer offers online text chat. The first send shows the exact
-messages and provider. That send authorizes ordinary follow-ups in the active
-chat until the user leaves or revokes permission. Only earlier online turns
+the existing composer offers online text chat. Send submits ordinary text directly to the displayed OpenRouter route.
+Use + to turn on review before every send for this session. Only earlier online turns
 confirmed in the current tab and route can be included. Suspected secrets still
 require separate confirmation. Public chat excludes files and project context.
 A failed attempt keeps the draft and never automatically switches providers.
