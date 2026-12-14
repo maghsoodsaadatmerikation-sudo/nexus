@@ -115,12 +115,16 @@ async function main() {
     await firstRun.waitFor({state:'hidden'});
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
     assert.equal(sent().length, 0, 'new configuration never sends the retained draft');
+    await id('public-send-disclosure').waitFor({state:'visible'});
+    assert.match(await id('public-send-disclosure').textContent(), /OpenRouter/);
     cooldown = 30;
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public' &&
       NexusStudioUI.modelAvailability().providerCooldownSeconds === 30);
     assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
     await firstRun.waitFor({state:'visible'});
+    assert.ok(await id('studio-public-local-option').isVisible());
+    assert.ok(await id('public-send-disclosure').isHidden());
     await draft.fill('پیش‌نویس هنگام محدودیت موقت');
     await id('studio-compose-mode').selectOption('model');
     await send.tap();

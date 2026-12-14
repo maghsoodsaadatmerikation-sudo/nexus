@@ -4,7 +4,23 @@ const MAX_BYTES=64000,MAX_PACKS=8,fail=()=>{throw Error('language-pack')};
 const interfaceCodes=['es','fr','de','ar','nl'];
 const builtins=Object.freeze({en:'English',fa:'فارسی',es:'Español',fr:'Français',de:'Deutsch',ar:'العربية',nl:'Nederlands'});
 const answers=Object.freeze({...builtins,it:'Italiano',pt:'Português',tr:'Türkçe',ru:'Русский',hi:'हिन्दी',ja:'日本語',ko:'한국어','zh-Hans':'简体中文'});
+function browserLanguage(tags){
+ for(const tag of tags||[]){
+  const code=String(tag).toLowerCase().split('-')[0];
+  if(isBuiltin(code))return code;
+ }
+ return 'en';
+}
 const labels=Object.freeze({
+ 'Online AI chat is not enabled. The local guide is not generative AI.':['Chat desactivado. La guía local no genera texto con IA.','Chat désactivé. Le guide local est sans IA générative.','Chat deaktiviert. Lokale Hilfe ohne generative KI.','الدردشة معطلة. الدليل المحلي لا يستخدم ذكاءً توليديًا.','Chat uitgeschakeld. Lokale hulp zonder generatieve AI.'],
+ 'Online AI chat is not confirmed. You can check again without sending your message.':['Chat sin confirmar. Comprueba sin enviar.','Chat non confirmé. Vérifiez sans envoyer.','Chat unbestätigt. Ohne Senden prüfen.','الاتصال غير مؤكد. تحقّق دون إرسال.','Chat niet bevestigd. Controleer zonder te verzenden.'],
+ 'Compare two choices offline':['Comparar dos opciones sin conexión','Comparer deux options hors ligne','Zwei Optionen offline vergleichen','قارن خيارين دون اتصال','Twee opties offline vergelijken'],
+ 'Check online chat':['Comprobar el chat','Vérifier le chat','Chat prüfen','تحقّق من الدردشة','Chat controleren'],
+ 'Checking online chat… No message is sent.':['Comprobando sin enviar tu mensaje…','Vérification sans envoi du message…','Prüfung ohne Nachrichtenversand…','جارٍ التحقق دون إرسال رسالتك…','Controleren zonder bericht te versturen…'],
+ 'The online provider is temporarily busy. Check again later; your draft is kept.':['Servicio ocupado. Tu borrador sigue aquí.','Service occupé. Votre brouillon reste ici.','Dienst ausgelastet. Dein Entwurf bleibt hier.','الخدمة مشغولة. مسودتك محفوظة هنا.','Dienst bezet. Je concept blijft hier.'],
+ 'Shared limit. Check again around {time} (local time).':['Límite compartido. Vuelve hacia las {time} (hora local).','Quota partagé atteint. Réessayez vers {time} (heure locale).','Limit erreicht. Gegen {time} erneut prüfen (Ortszeit).','نفدت الحصة المشتركة. تحقّق نحو {time} بالتوقيت المحلي.','Gedeelde limiet bereikt. Probeer rond {time} (lokale tijd).'],
+ 'Explore on-device English drafts (167 MB download)':['Borradores locales en inglés (167 MB)','Brouillons locaux en anglais (167 Mo)','Englische Entwürfe auf dem Gerät (167 MB)','مسودات إنجليزية على الجهاز (تنزيل 167 م.ب.)','Lokale Engelse concepten (167 MB)'],
+ 'Online · OpenRouter':['En línea · OpenRouter','En ligne · OpenRouter','Online · OpenRouter','عبر الإنترنت · OpenRouter','Online · OpenRouter'],
  'Language':['Idioma','Langue','Sprache','اللغة',"Taal"],
  'Interface language':['Idioma de la interfaz','Langue de l’interface','Sprache der Oberfläche','لغة الواجهة',"Interfacetaal"],
  'Answer language':['Idioma de la respuesta','Langue de réponse','Antwortsprache','لغة الإجابة',"Antwoordtaal"],
@@ -195,5 +211,5 @@ class Registry{
   this.#packs.set(code,pack);return pack;
  }
 }
-root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,savedPreference,savePreference});
+root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,browserLanguage,savedPreference,savePreference});
 })(globalThis);

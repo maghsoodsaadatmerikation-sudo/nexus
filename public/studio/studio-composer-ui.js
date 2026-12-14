@@ -496,7 +496,18 @@ highlights.onclick=()=>{
  dialog.append(close);document.body.append(dialog);dialog.showModal();
 };
 actionPanel.append(attach,toolsButton,compareLocal,highlights,study,directRevoke,save,storage,mode);
-box.append(row);
+const disclosure=document.createElement('p');
+disclosure.id='public-send-disclosure';disclosure.className='help';disclosure.hidden=true;
+const transferNotice=Object.freeze({
+ en:'Send shares your text and recent online messages with OpenRouter.',
+ fa:'با ارسال، متن و پیام‌های آنلاین اخیر این گفتگو به OpenRouter می‌روند.',
+ es:'Al enviar, compartes el texto y los mensajes recientes en línea con OpenRouter.',
+ fr:'L’envoi transmet votre texte et les messages en ligne récents à OpenRouter.',
+ de:'Beim Senden erhält OpenRouter deinen Text und die letzten Online-Nachrichten.',
+ nl:'Bij verzenden ontvangt OpenRouter je tekst en recente online berichten.',
+ ar:'عند الإرسال، يصل نصك ورسائلك الأخيرة عبر الإنترنت إلى OpenRouter.'
+});
+box.append(row,disclosure);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
@@ -963,6 +974,10 @@ function refresh(){
  if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&availability.kind==='public';
+ disclosure.hidden=!online;
+ const locale=document.documentElement.lang;
+ const notice=Object.hasOwn(transferNotice,locale)?transferNotice[locale]:transferNotice.en;
+ if(disclosure.textContent!==notice)disclosure.textContent=notice;
  directRevoke.hidden=!online&&!direct;
  directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
   words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');

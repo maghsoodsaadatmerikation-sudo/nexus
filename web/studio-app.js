@@ -1,6 +1,6 @@
 'use strict';
 const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSlot=new S.UndoSlot(),localePacks=new NexusLocales.Registry();
-let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,'en'),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
+let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language])),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let answerLanguage=NexusLocales.savedPreference('answer-language',NexusLocales.isAnswer,'auto');
 const parkedDrafts=new Map();
 const draftSaveButton=document.createElement('button');
@@ -475,8 +475,8 @@ function refreshPublicChatFirstRun(){
  const configured=publicChatObservation==='configured';
  publicFirstRun.hidden=!official||publicChatReady();
  publicFirstRunCheck.disabled=busy||publicChatChecking;
- publicLocalOption.hidden=!official||!configured||publicChatChecking||busy||
-  publicChatInfo.remaining_process_attempts!==0||!$('device-model-card');
+ publicLocalOption.hidden=!official||publicChatReady()||publicChatChecking||busy||
+  !$('device-model-card');
  publicLocalOption.textContent=NexusLocales.label(language,
   'Explore on-device English drafts (167 MB download)',
   'مدل روی دستگاه برای پیش‌نویس انگلیسی (دانلود ۱۶۷ مگابایت)');
@@ -497,11 +497,11 @@ function refreshPublicChatFirstRun(){
  if(configured&&!publicChatChecking&&publicChatInfo.remaining_process_attempts===0&&
     !publicChatInfo.provider_cooldown_seconds&&publicChatInfo.retryAt){
   const at=new Date(publicChatInfo.retryAt);
-  const local=at.toLocaleString(language==='fa'?'fa-IR':'en-US',
+  const local=at.toLocaleString(NexusLocales.isBuiltin(language)?language:'en',
    {weekday:'short',hour:'2-digit',minute:'2-digit'});
   publicFirstRunText.textContent=Date.now()<publicChatInfo.retryAt?
-   NexusLocales.label(language,'Shared chat limit reached. Check again around '+local+' (local time).',
-    'ظرفیت مشترک چت پر شده. حدود '+local+' به وقت دستگاه دوباره بررسی کن.'):
+   NexusLocales.label(language,'Shared limit. Check again around {time} (local time).',
+    'ظرفیت مشترک چت پر شده. حدود {time} به وقت دستگاه دوباره بررسی کن.').replace('{time}',local):
    NexusLocales.label(language,'Check shared chat availability again. Your draft will stay here.',
     'ظرفیت چت را دوباره بررسی کن. پیش‌نویست اینجا می‌ماند.');
  }
