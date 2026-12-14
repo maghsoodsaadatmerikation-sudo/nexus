@@ -564,6 +564,7 @@ function clearModelReview(){
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
 }
 function stop({refresh=true}={}){
+ const report=$('verify-backup-report');if(report)report.textContent='';
  if(activeAnswer){directChatGrant=null;finishAnswerProgress('cancelled')}
  languageImport++;toolLifecycle('cancel');revision++;controller?.abort();controller=null;busy=false;
  clearModelReview();window.NexusSpeechPlayback?.stop();if(refresh)controls();
@@ -582,7 +583,7 @@ function controls(){
 
  $('study-mode').disabled=busy||Boolean(chat()?.archived);
  $('canvas-chat').disabled=busy||!p()||Boolean(chat()?.archived||chat()?.isolated)||!$('editor').value.trim();
- for(const id of ['new-project','delete-project','new-thread','rename-thread','archive-thread','delete-thread','guide','prepare','apply-profile','new-document','save-version','delete-document','projects','branch','documents','create-vault','unlock','save','backup','restore','erase','language-file'])$(id).disabled=busy;
+ for(const id of ['new-project','delete-project','new-thread','rename-thread','archive-thread','delete-thread','guide','prepare','apply-profile','new-document','save-version','delete-document','projects','branch','documents','create-vault','unlock','save','backup','verify-backup','restore','erase','language-file'])$(id).disabled=busy;
  $('chat-file').disabled=busy||attachmentLoading||Boolean(chat()?.archived);
  $('clear-chat-files').disabled=busy||(!attachmentLoading&&!chatAttachments.length&&!$('attach-document').checked);
  const thread=chat();
@@ -1410,6 +1411,49 @@ $('save').onclick=()=>{
  },'saved');
 };
 $('lock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const clean=toolLifecycle('private');undoSlot.clear();stop({refresh:false});clearChatDraft();modelInfo=null;vault.lock();data=S.empty();projectId=threadId=documentId=null;dirty=profileDirty=editorDirty=false;for(const id of ['passphrase','repeat-passphrase','gateway-token','project-title','document-title','instructions','memories','editor','source-query','search'])$(id).value='';$('model-status').textContent='';$('source-results').textContent='';renderVersions();render();if(!clean)location.reload()};
+// Verify the selected download without opening a vault or installing its data.
+const backupCheck=el('button',''),backupFile=document.createElement('input'),backupReport=el('p','');
+backupCheck.id='verify-backup';backupCheck.type='button';backupCheck.className='secondary';
+backupFile.type='file';backupFile.id='verify-backup-file';backupFile.hidden=true;
+backupReport.id='verify-backup-report';backupReport.setAttribute('role','status');
+$('backup').after(backupCheck,backupFile,backupReport);
+const backupLabel=(en,fa)=>NexusLocales.label(language,en,fa);
+function labelBackupCheck(){
+ backupCheck.textContent=backupLabel('Check backup without opening','بررسی فایل پشتیبان بدون جایگزینی');
+}
+labelBackupCheck();document.addEventListener('nexus-studio-language',labelBackupCheck);
+backupCheck.onclick=()=>{
+ if(busy)return;
+ if(!$('passphrase').value){backupReport.textContent=backupLabel('Enter the backup passphrase first.','اول رمز فایل پشتیبان را وارد کن.');$('passphrase').focus();return}
+ backupReport.textContent='';backupFile.click();
+};
+backupFile.onchange=async()=>{
+ const file=backupFile.files[0];backupFile.value='';
+ if(!file||busy)return;
+ const pass=$('passphrase').value;
+ $('passphrase').value='';$('repeat-passphrase').value='';
+ const rev=revision,abort=new AbortController();
+ controller=abort;busy=true;controls();
+ backupReport.textContent=backupLabel('Checking locally…','در حال بررسی روی دستگاه…');
+ try{
+  if(!file.size||file.size>6*1024*1024)throw Error('file-size');
+  const raw=await file.text();
+  if(rev!==revision||abort.signal.aborted)return;
+  const opened=await S.decrypt(raw,pass,{signal:abort.signal});
+  if(rev!==revision||abort.signal.aborted)return;
+  const same=JSON.stringify(opened.data)===JSON.stringify(S.retainHistory(data));
+  backupReport.textContent=same?
+   backupLabel('Readable. Matches exportable data at check time. Drafts and temporary chats excluded.',
+    'فایل خواناست و با داده‌های قابل خروجی در زمان بررسی یکسان است. پیش‌نویس‌ها و چت‌های موقت در این مقایسه نیستند.'):
+   backupLabel('Readable. Contents differ from this session. Nothing was replaced.',
+    'فایل خواناست اما محتوایش با این نشست فرق دارد. چیزی جایگزین نشد.');
+ }catch{
+  if(rev===revision)backupReport.textContent=backupLabel('Could not verify. Check the file and passphrase. Nothing was replaced.',
+   'بررسی ناموفق بود. فایل و رمز را بررسی کن. چیزی جایگزین نشد.');
+ }finally{
+  if(controller===abort){controller=null;busy=false;controls()}
+ }
+};
 $('backup').onclick=()=>{if(!noForms())return;const pass=$('passphrase').value;if(pass!==$('repeat-passphrase').value)return status('failed');$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const raw=await vault.export(data,pass,{signal:abort.signal});if(rev===revision)download(raw,'nexus-studio.encrypted.json','application/json')})};
 $('restore').onclick=()=>$('restore-file').click();$('restore-file').onchange=event=>{const f=event.target.files[0];event.target.value='';if(!f||f.size>6*1024*1024||!confirm(t('discard')))return;const pass=$('passphrase').value;$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const raw=await f.text();if(rev!==revision||abort.signal.aborted)return;const opened=await S.decrypt(raw,pass,{signal:abort.signal});if(rev!==revision)return;undoSlot.clear();
  const imported=opened.data;
