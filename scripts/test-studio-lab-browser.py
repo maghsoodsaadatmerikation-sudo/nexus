@@ -23,7 +23,14 @@ window.addEventListener('load',async()=>{
   assert($('research-cards').textContent.includes('unverified external excerpt')&&!$('research-cards').querySelector('img'),'source-text-is-inert');assert($('research-cards').querySelector('a').rel.includes('noreferrer'),'source-links-do-not-share-referrer');
   $('research-cards').querySelector('button').click();assert(snapshot().projects[0].sources[0].text.includes('https://en.wikipedia.org/?curid=42')&&snapshot().projects[0].sources[0].text.includes('Query: explicit public query'),'keeping-source-is-explicit-and-provenanced');
   fill('research-query','new query');assert(searches===1&&!$('research-cards').children.length,'editing-clears-results-without-searching-again');
-  late=true;$('research-run').click();await wait(()=>release);fill('research-query','different query');release();await new Promise(r=>setTimeout(r,40));assert(!$('research-cards').children.length,'late-research-result-discarded');late=false;
+  late=true;$('research-run').click();await wait(()=>release);
+  fill('code','return 42');$('code-run').click();
+  assert($('research-run').disabled,'code-edit-keeps-research-active');
+  fill('research-query','different query');
+  await wait(()=>!$('code-run').disabled);
+  assert($('code-result').textContent==='42','research-edit-keeps-code-active');
+  fill('code','');
+  release();await new Promise(r=>setTimeout(r,40));assert(!$('research-cards').children.length,'late-research-result-discarded');late=false;
   $('research-provider').value='crossref';$('research-provider').dispatchEvent(new Event('change'));$('research-run').click();await wait(()=>$('research-cards').children.length===1);assert($('research-cards').textContent.includes('bibliographic-metadata-only'),'article-metadata-not-claimed-full-text');
   $('research-provider').value='both';$('research-provider').dispatchEvent(new Event('change'));
   fill('research-query','first topic\nsecond topic\nfirst topic');const beforePlan=searches;
@@ -61,6 +68,8 @@ window.addEventListener('load',async()=>{
   let capped=false;try{await runner.run("console.log('x'.repeat(100000));return 'bad'")}catch{capped=true}assert(capped,'oversized-output-is-rejected');
   assert(await runner.run('return 2+2')==='4','sandbox-remains-usable-after-failures');assert(!document.querySelector('iframe'),'sandbox-contexts-removed-after-run');
   fill('chart-json','{"type":"bar","labels":["a"],"values":[1e99]}');$('chart-draw').click();assert($('chart').hidden&&$('chart-status').textContent,'invalid-chart-not-rendered');
+  fill('chart-json','{}');
+  assert(!$('chart-status').textContent&&$('chart').hidden,'chart-edit-invalidates-error');
   $('task-sample').click();assert(!$('task-report').textContent,'loading-sample-does-not-run-plan');
   $('task-run').click();await wait(()=>!$('task-run').disabled&&$('task-report').textContent);
   let taskReport=JSON.parse($('task-report').textContent);assert(taskReport.jobs.every(j=>j.status==='succeeded'),'real-task-workers-complete');assert(Math.abs(Number(taskReport.jobs.find(j=>j.id==='mean').output)-10/3)<1e-10,'dependency-output-feeds-real-calculation');

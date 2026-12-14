@@ -40,11 +40,19 @@ function renderBrief(){
   checkbox.disabled=limit&&!checkbox.checked;
  }
 }
-function cancel(){const oldResearch=activeResearchAttempt,oldCode=activeCodeAttempt;
- activeResearchAttempt=activeCodeAttempt=null;
- epoch++;searchController?.abort();codeController?.abort();searchController=codeController=null;
- if(oldResearch!==null)localLifecycle('research',oldResearch,'cancelled');
- if(oldCode!==null)localLifecycle('code',oldCode,'cancelled');run.cancel();$('research-run').disabled=false;$('code-run').disabled=false;$('research-stop').disabled=true;$('code-stop').disabled=true;$('code-status').textContent='';$('research-status').textContent=''}
+function cancelResearch(){
+ const id=activeResearchAttempt;
+ activeResearchAttempt=null;searchController?.abort();searchController=null;
+ $('research-run').disabled=false;$('research-stop').disabled=true;$('research-status').textContent='';
+ if(id!==null)localLifecycle('research',id,'cancelled');
+}
+function cancelCode(){
+ const id=activeCodeAttempt;
+ activeCodeAttempt=null;codeController?.abort();codeController=null;run.cancel();
+ $('code-run').disabled=false;$('code-stop').disabled=true;$('code-status').textContent='';
+ if(id!==null)localLifecycle('code',id,'cancelled');
+}
+function cancel(){epoch++;cancelResearch();cancelCode()}
 const testPanel=document.createElement('details'),testTitle=document.createElement('summary');
 const expected=document.createElement('textarea'),feedback=document.createElement('p');
 expected.id='code-expected';expected.dir='ltr';expected.maxLength=64000;expected.spellcheck=false;
@@ -87,7 +95,7 @@ function executionHint(error){
 }
 const workFields=['code-expected','research-query','code','code-input','chart-json'];
 function hasTransientWork(){return workFields.some(id=>$(id).value.length>0)}
-function clear(){cancel();testPanel.open=false;feedback.textContent="";cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
+function clear(){cancel();testPanel.open=false;feedback.textContent="";cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','chart-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
 function renderCards(){
  $('research-cards').replaceChildren();for(const card of cards){const box=el('article','');box.className='message';const link=el('a',card.title);link.href=card.url;link.target='_blank';link.rel='noopener noreferrer';box.append(link,el('p',card.kind+' · '+card.at),el('p',card.excerpt),el('p',card.license));const add=el('button',t('researchAdd'));add.disabled=!p();add.onclick=()=>{if(!p())return;const source={id:S.uid(),name:(card.engine+' · '+card.title).slice(0,160),text:L.sourceText(card)};mutate(v=>projectIn(v).sources.push(source))};const use=el('button',t('researchChat'));use.className='secondary';use.onclick=()=>{window.NexusStudioUI?.stageChatContext((card.engine+' · '+card.title).slice(0,160),L.sourceText(card))};const pick=el('input','');pick.type='checkbox';pick.checked=selectedSources.has(card);
  const label=el('label','');label.className='inline';label.append(pick,' '+t('researchPick'));
@@ -96,36 +104,39 @@ function renderCards(){
  box.append(add,use,label);$('research-cards').append(box)}
  renderBrief();
 }
-for(const id of ['research-query','research-provider','research-language'])for(const event of ['input','change'])$(id).addEventListener(event,()=>{cancel();cards=[];selectedSources.clear();renderCards();$('research-status').textContent=''});
+for(const id of ['research-query','research-provider','research-language'])for(const event of ['input','change'])$(id).addEventListener(event,()=>{cancelResearch();cards=[];selectedSources.clear();renderCards();$('research-status').textContent=''});
 $('research-run').onclick=async()=>{
  if(searchController||!$('research-query').value.trim())return;
- const query=$('research-query').value.trim(),provider=$('research-provider').value,lang=$('research-language').value,scope=epoch;const abort=new AbortController();searchController=abort;$('research-run').disabled=true;$('research-stop').disabled=false;$('research-status').textContent=t('researchWorking');cards=[];selectedSources.clear();renderCards();const timer=setTimeout(()=>abort.abort(),20000),runId=++localAttempt;
+ const query=$('research-query').value.trim(),provider=$('research-provider').value,lang=$('research-language').value;const abort=new AbortController();searchController=abort;$('research-run').disabled=true;$('research-stop').disabled=false;$('research-status').textContent=t('researchWorking');cards=[];selectedSources.clear();renderCards();const timer=setTimeout(()=>abort.abort(),20000),runId=++localAttempt;
  activeResearchAttempt=runId;localLifecycle('research',runId,'started');
  try{
   const {cards:found,failed,successful,timedOut}=await L.researchPlan(provider,query,lang,abort.signal,(completed,total)=>{
-   if(scope===epoch&&total>1)$('research-status').textContent=t('researchProgress')+' · '+completed+'/'+total;
+   if(searchController===abort&&total>1)$('research-status').textContent=t('researchProgress')+' · '+completed+'/'+total;
   });
-  if(scope!==epoch)return;
+  if(searchController!==abort)return;
   cards=found;renderCards();
   $('research-status').textContent=timedOut?t('researchTimeLimit'):!successful?t('researchFailed'):
    failed.length?t('researchPartial')+failed.join(', '):cards.length?'':t('researchEmpty');
   localLifecycle('research',runId,!successful?'failed':timedOut||failed.length?'partial':'succeeded');
- }catch(error){if(scope===epoch){$('research-status').textContent=t(error?.message==='query-plan'?'researchInvalidPlan':'researchFailed');localLifecycle('research',runId,'failed')}}finally{clearTimeout(timer);if(scope===epoch){activeResearchAttempt=null;searchController=null;$('research-run').disabled=false;$('research-stop').disabled=true}}
+ }catch(error){if(searchController===abort){$('research-status').textContent=t(error?.message==='query-plan'?'researchInvalidPlan':'researchFailed');localLifecycle('research',runId,'failed')}}finally{clearTimeout(timer);if(searchController===abort){activeResearchAttempt=null;searchController=null;$('research-run').disabled=false;$('research-stop').disabled=true}}
 };
-$('research-stop').onclick=cancel;
-for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancel();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent=''});
-$('code-sample').onclick=()=>{if(($('code').value||expected.value||$('code-input').value)&&!confirm(t('discard')))return;expected.value='';cancel();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
+$('research-stop').onclick=cancelResearch;
+for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancelCode();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent=''});
+$('code-sample').onclick=()=>{if(($('code').value||expected.value||$('code-input').value)&&!confirm(t('discard')))return;expected.value='';cancelCode();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
 $('code-run').onclick=async()=>{
- if(codeController||!$('code').value.trim())return;const scope=epoch,abort=new AbortController();codeController=abort;$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
+ if(codeController||!$('code').value.trim())return;const abort=new AbortController();codeController=abort;$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
  reviewOutput();
  const runId=++localAttempt;activeCodeAttempt=runId;localLifecycle('code',runId,'started');
- try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(scope===epoch)$('code-console').textContent+=line+'\n'}});if(scope!==epoch)return;result=text;reviewOutput();$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch(error){if(scope===epoch){$('code-status').textContent=t('codeFailed')+' '+executionHint(error);localLifecycle('code',runId,'failed')}}finally{if(scope===epoch){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
+ try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(codeController===abort)$('code-console').textContent+=line+'\n'}});if(codeController!==abort)return;result=text;reviewOutput();$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch(error){if(codeController===abort){$('code-status').textContent=t('codeFailed')+' '+executionHint(error);localLifecycle('code',runId,'failed')}}finally{if(codeController===abort){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
 };
-$('code-stop').onclick=cancel;
+$('code-stop').onclick=cancelCode;
 $('code-chat').onclick=()=>{if(result!==null)window.NexusStudioUI?.stageChatContext('Local code result · untrusted',result)};
 $('code-copy').onclick=()=>{if(result===null)return;if($('editor').value&&!confirm(t('discard')))return;$('editor').value=result;editorDirty=true;stop()};
-$('chart-use').onclick=()=>{if(result!==null){$('chart-json').value=result;chartData=null;$('chart').hidden=true;renderStorage()}};
-$('chart-json').addEventListener('input',()=>{chartData=null;$('chart').hidden=true});
+function invalidateChart(){
+ chartData=null;$('chart').hidden=true;$('chart-status').textContent='';
+}
+$('chart-use').onclick=()=>{if(result!==null){$('chart-json').value=result;invalidateChart();renderStorage()}};
+$('chart-json').addEventListener('input',invalidateChart);
 $('chart-draw').onclick=()=>{try{chartData=L.draw($('chart'),JSON.parse($('chart-json').value));$('chart').hidden=false;$('chart-status').textContent=''}catch{chartData=null;$('chart').hidden=true;$('chart-status').textContent=t('chartFailed')}};
 $('chart-export').onclick=()=>{if(!chartData||!confirm(t('plain')))return;const scope=epoch,snapshot=chartData;$('chart').toBlob(blob=>{if(!blob||scope!==epoch||snapshot!==chartData)return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='nexus-chart.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')};
 window.NexusLabUI=Object.freeze({cancel,clear,hasTransientWork,render:renderCards,setChart:value=>{const checked=L.chart(value);$('chart-json').value=JSON.stringify(checked);$('chart-draw').click();renderStorage()}});applyLanguage();
