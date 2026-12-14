@@ -11,6 +11,7 @@ import json
 from math import ceil
 import os
 import re
+import unicodedata
 from threading import Lock
 from time import monotonic
 from dataclasses import dataclass, field, replace
@@ -336,10 +337,25 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool) -> l
     return [{"role": "system", "content": policy}, *turns]
 
 
+def has_chat_text(value: str) -> bool:
+    """Check for a base character without normalizing or stripping the message."""
+    # Separators, controls, formatting codes and combining marks alone do
+    # not form a chat turn. Keep them intact alongside text and emoji.
+    return any(unicodedata.category(char)[0] in "LNPS" for char in value)
+
+
 class Message(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=24000)
+
+    @field_validator("content")
+    @classmethod
+    def require_chat_text(cls, value: str) -> str:
+        if not has_chat_text(value):
+            raise ValueError("Empty chat turn")
+        return value
+
 
 class Completion(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -650,7 +666,7 @@ def accepted_buffered_answer(raw: bytes) -> tuple[str, bool]:
         message = choice["message"]
         content = message["content"]
         finish_reason = choice.get("finish_reason")
-        if (not isinstance(content, str) or not content.strip()
+        if (not isinstance(content, str) or not has_chat_text(content)
             or answer_utf16_units(content) > 24000
             or message.get("role") not in {None, "assistant"}
             or message.get("tool_calls") or message.get("function_call")
@@ -685,7 +701,7 @@ def accepted_anthropic_answer(raw: bytes) -> tuple[str, bool]:
                 raise ValueError("Anthropic response contained a non-text block")
             pieces.append(block["text"])
         answer = "".join(pieces)
-        if not answer.strip() or answer_utf16_units(answer) > 24000:
+        if not has_chat_text(answer) or answer_utf16_units(answer) > 24000:
             raise ValueError("Anthropic answer size or content invalid")
         answer.encode("utf-8")
         return answer, message["stop_reason"] == "max_tokens"
@@ -770,7 +786,7 @@ class ModelAnswerStream:
             self._units += answer_utf16_units(content)
             if self._units > 24000:
                 raise ValueError("answer exceeded limit")
-            self._visible_text |= bool(content.strip())
+            self._visible_text = self._visible_text or has_chat_text(content)
         return content
 
 

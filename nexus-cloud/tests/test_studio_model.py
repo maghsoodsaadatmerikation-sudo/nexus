@@ -1668,3 +1668,51 @@ def test_public_waiter_rechecks_receipt_suspension_before_dispatch(monkeypatch):
             assert second.result() == 503
         assert calls == [1]
         assert limiter.borrowed_tokens == 0
+
+
+def test_public_invisible_turns_rejected_before_quota(monkeypatch):
+    enable_public_free(monkeypatch)
+    seen = []
+    with configured(monkeypatch, lambda req: seen.append(req)) as client:
+        body = public_body(client)
+        budget = client.app.state.public_free_budget
+        before = budget.snapshot()
+        for blank in (" \n\t", "\u200c\u200b\ufeff", "\u2067\u200f\u2069", "\x00\ufe0f"):
+            body["messages"] = [{"role": "user", "content": blank}]
+            result = client.post("/studio-api/public/respond", json=body,
+                                 headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+            assert result.status_code == 422
+        assert budget.snapshot() == before
+        assert seen == []
+
+
+@pytest.mark.parametrize("value", ["\u200c \u200f", "\ufeff\u2060", "\ufe0f\x00"])
+def test_invisible_answers_never_complete(value):
+    with pytest.raises(ValueError):
+        model.accepted_buffered_answer(json.dumps({"choices": [
+            {"message": {"content": value}, "finish_reason": "stop"}]}).encode())
+    with pytest.raises(ValueError):
+        model.accepted_anthropic_answer(json.dumps({
+            "type": "message", "role": "assistant", "stop_reason": "end_turn",
+            "content": [{"type": "text", "text": value}]}).encode())
+    stream = model.ModelAnswerStream()
+    list(stream.feed(chat_delta(value, "stop")))
+    with pytest.raises(ValueError):
+        list(stream.feed(b"data: [DONE]\n\n"))
+    assert not stream.finished
+
+
+def chat_delta(value, finish=None):
+    data = {"choices": [{"index": 0, "delta": {"content": value}, "finish_reason": finish}]}
+    return b"data: " + json.dumps(data).encode() + b"\n\n"
+
+
+@pytest.mark.parametrize("value", ["می\u200cخواهم", "👩‍⚕️", "نَعَم", "。", "42"])
+def test_chat_preserves_multilingual_text_across_deltas(value):
+    parts = ["\u200f", *value, "\u200c"]
+    original = "".join(parts)
+    assert model.Message(role="user", content=original).content == original
+    stream = model.ModelAnswerStream()
+    output = [delta for part in parts for delta in stream.feed(chat_delta(part))]
+    list(stream.feed(chat_delta("", "stop") + b"data: [DONE]\n\n"))
+    assert stream.finished and "".join(output) == original
