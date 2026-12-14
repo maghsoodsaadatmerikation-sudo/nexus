@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MERIKATION AI · Compare two choices</title>
+<meta name="description" content="Try a private decision exercise in seven languages. Change the scores, test your priorities and download a copy for offline use.">
+<meta property="og:title" content="MERIKATION AI · What would change your mind?">
+<meta property="og:description" content="Compare two options in your browser. Try a shift in priorities and see the result.">
+<link rel="canonical" href="https://merikation-ai.onrender.com/start/">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style></head>
+<body><main><header><b dir="ltr">MERIKATION AI</b><select id="lang" aria-label="Language"></select></header>
+<h1 id="title">What would change your mind?</h1><p id="intro"></p>
+<noscript>Enable JavaScript for the local calculator. <a href="https://nexus-studio-merikation.onrender.com/">Open chat</a></noscript>
+<section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
+<output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p></section>
+<footer><button id="reset"></button><a class="primary" id="chat" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
+<p id="notice"></p>
+<details><summary id="tools"></summary><p id="info"></p><a id="offline" href="./offline.html" download="MERIKATION-Offline.html"></a><a id="reader" href="./reader.html" download="MERIKATION-Offline-Reader.html"></a></details>
+<details><summary id="feedback"></summary><p id="policy"></p>
+<label><input id="remember" type="checkbox" style="width:auto;min-height:20px"> <span id="opt"></span></label>
+<div class="line"><button id="yes"></button><button id="no"></button></div><p id="report" role="status"></p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+</main><script>
+'use strict';
+const copy={
+en:'English|What would change your mind?|Live or recorded? Rename both options to try your own decision. Score each from 1 to 5. Higher is better.|Priority|Live|Recorded|Benefit|Feasibility|Reversibility|Count twice|Equal weights|The ranking changed.|The ranking stayed the same.|Tied|Reset example|Open chat|This calculation stays here. Chat opens separately with a shared quota. Online messages go through OpenRouter.|Offline tools|Save both files before an outage. Studio needs a compatible browser. The reader needs your separate encrypted backup and passphrase. Keep them apart.|Save Studio|Save reader|Was this helpful?|Optional. Nothing is sent automatically. Email only the code if you want to share it. Email reveals your address.|Measure return visits using today’s date in this browser. Deleted on the next visit after 30 days or when unchecked.|Yes|No|Storage unavailable',
+fa:'فارسی|چه چیزی نظرت را عوض می‌کند؟|کلاس زنده یا ضبط‌شده؟ نام دو گزینه را عوض کن و از ۱ تا ۵ امتیاز بده. عدد بالاتر یعنی بهتر.|معیار|زنده|ضبط‌شده|فایده|امکان اجرا|برگشت‌پذیری|وزن دوبرابر|وزن برابر|رتبه‌بندی تغییر کرد.|رتبه‌بندی ثابت ماند.|برابر|بازنشانی مثال|ورود به چت|محاسبه روی همین دستگاه است. چت جدا باز می‌شود و سهمیهٔ مشترک دارد. پیام آنلاین از OpenRouter می‌گذرد.|ابزارهای آفلاین|هر دو فایل را پیش از قطعی ذخیره کن. مرورگر سازگار لازم است. برای خواندن آرشیو به فایل پشتیبان رمزگذاری‌شده و رمز آن هم نیاز داری. جدا نگهشان دار.|ذخیرهٔ برنامه|ذخیرهٔ ابزار بازیابی|مفید بود؟|اختیاری است. چیزی خودکار ارسال نمی‌شود. اگر مایل بودی فقط کد را ایمیل کن. نشانی ایمیلت دیده می‌شود.|برای سنجش بازگشت، تاریخ امروز در این مرورگر ذخیره شود. با برداشتن تیک یا اولین بازدید پس از ۳۰ روز پاک می‌شود.|بله|خیر|ذخیره‌سازی در دسترس نیست',
+ar:'العربية|ما الذي قد يغيّر رأيك؟|درس مباشر أم مسجّل؟ غيّر اسمي الخيارين وقيّم كلًّا منهما من 1 إلى 5. الأعلى أفضل.|المعيار|مباشر|مسجّل|الفائدة|إمكانية التنفيذ|سهولة التراجع|وزن مضاعف|أوزان متساوية|تغيّر الترتيب.|لم يتغيّر الترتيب.|تعادل|إعادة المثال|افتح الدردشة|الحساب محلي. تفتح الدردشة منفصلة بحصة مشتركة وتمر الرسائل عبر OpenRouter.|أدوات دون اتصال|احفظ الملفين قبل انقطاع الخدمة. يلزم متصفح متوافق. يحتاج القارئ إلى نسخة احتياطية مشفرة وكلمة مرور. احفظهما منفصلتين.|حفظ التطبيق|حفظ القارئ|هل كان مفيدًا؟|اختياري. لا يُرسل شيء تلقائيًا. يمكنك إرسال الرمز فقط بالبريد وسيظهر عنوانك.|احفظ تاريخ اليوم في المتصفح لقياس العودة. يُحذف عند إلغاء التحديد أو أول زيارة بعد 30 يومًا.|نعم|لا|التخزين غير متاح',
+de:'Deutsch|Was würde deine Meinung ändern?|Live oder aufgezeichnet? Benenne beide Optionen um und vergib 1 bis 5 Punkte. Mehr ist besser.|Kriterium|Live|Aufnahme|Nutzen|Machbarkeit|Umkehrbarkeit|Doppelt zählen|Gleich gewichten|Die Rangfolge hat sich geändert.|Die Rangfolge bleibt gleich.|Gleichstand|Zurücksetzen|Chat öffnen|Die Berechnung bleibt lokal. Der separate Chat hat ein gemeinsames Kontingent. Nachrichten laufen über OpenRouter.|Offline-Werkzeuge|Beide Dateien vor einem Ausfall speichern. Kompatibler Browser erforderlich. Für den Leser brauchst du ein verschlüsseltes Backup und das Passwort. Getrennt aufbewahren.|Studio speichern|Leser speichern|War das hilfreich?|Freiwillig. Kein automatischer Versand. Sende nur den Code per E-Mail, wenn du möchtest. Deine Adresse wird sichtbar.|Heutiges Datum lokal für Folgebesuche merken. Löschung beim Abwählen oder ersten Besuch nach 30 Tagen.|Ja|Nein|Speicher nicht verfügbar',
+fr:'Français|Qu’est-ce qui changerait votre avis ?|En direct ou en différé ? Renommez les deux options et notez-les de 1 à 5. La meilleure note est 5.|Critère|Direct|Différé|Bénéfice|Faisabilité|Réversibilité|Poids double|Poids égaux|Le classement change.|Le classement reste identique.|Égalité|Réinitialiser|Ouvrir le chat|Calcul local. Le chat séparé utilise un quota partagé. Les messages passent par OpenRouter.|Outils hors ligne|Enregistrez les deux fichiers avant une panne. Navigateur compatible requis. Pour le lecteur, gardez votre sauvegarde chiffrée et votre mot de passe séparément.|Enregistrer Studio|Enregistrer le lecteur|Utile ?|Facultatif. Aucun envoi automatique. Vous pouvez envoyer uniquement le code par e-mail. Votre adresse sera visible.|Enregistrer la date du jour dans le navigateur pour mesurer les retours. Effacement au premier retour après 30 jours ou si décoché.|Oui|Non|Stockage indisponible',
+es:'Español|¿Qué te haría cambiar de opinión?|¿En directo o grabado? Cambia los nombres y puntúa ambas opciones del 1 al 5. 5 es la mejor nota.|Criterio|Directo|Grabado|Beneficio|Viabilidad|Reversibilidad|Peso doble|Pesos iguales|Cambió el orden.|El orden se mantiene.|Empate|Restablecer|Abrir el chat|El cálculo es local. El chat se abre aparte con una cuota compartida. Los mensajes pasan por OpenRouter.|Herramientas sin conexión|Guarda ambos archivos antes de un corte. Necesitas un navegador compatible. El lector requiere tu copia cifrada y tu contraseña. Guárdalas por separado.|Guardar Studio|Guardar lector|¿Te sirvió?|Opcional. No se envía nada automáticamente. Puedes enviar solo el código por correo. Se verá tu dirección.|Guardar la fecha de hoy en este navegador para medir los regresos. Se borra al desmarcar o en la primera visita tras 30 días.|Sí|No|Almacenamiento no disponible',
+nl:'Nederlands|Wanneer zou je van mening veranderen?|Live of opgenomen? Geef beide opties een eigen naam en 1 tot 5 punten. Hoger is beter.|Criterium|Live|Opname|Voordeel|Haalbaarheid|Omkeerbaarheid|Dubbel tellen|Gelijk gewicht|De volgorde is veranderd.|De volgorde blijft gelijk.|Gelijkspel|Voorbeeld herstellen|Chat openen|De berekening blijft lokaal. De aparte chat heeft een gedeeld quotum. Berichten gaan via OpenRouter.|Offline hulpmiddelen|Bewaar beide bestanden vóór een storing. Een geschikte browser is vereist. De lezer heeft je versleutelde back-up en wachtwoord nodig. Bewaar ze apart.|Studio opslaan|Lezer opslaan|Was dit nuttig?|Vrijwillig. Er wordt niets automatisch verstuurd. Mail alleen de code als je wilt. Je e-mailadres wordt zichtbaar.|Bewaar de datum lokaal om terugkeer te meten. Wissen bij uitvinken of het eerste bezoek na 30 dagen.|Ja|Nee|Opslag niet beschikbaar'
+};
+const $=id=>document.getElementById(id),grid=$('grid'),lang=$('lang'),priority=$('priority');
+const names=[],scores=[],criteria=[],texts={};
+for(const [code,value] of Object.entries(copy)){
+ texts[code]=value.split('|');lang.add(new Option(texts[code][0],code));
+}
+function calculate(values,priority){
+ const base=[0,0],total=[0,0];
+ values.forEach((v,i)=>{base[i%2]+=v;total[i%2]+=v*(Math.floor(i/2)===priority?2:1)});
+ return {total,changed:Math.sign(base[0]-base[1])!==Math.sign(total[0]-total[1])};
+}
+function add(tag){const item=document.createElement(tag);grid.append(item);return item}
+const heading=add('span');
+for(let i=0;i<2;i++){const input=add('input');input.maxLength=40;input.dir='auto';input.autocomplete='off';input.spellcheck=false;names.push(input)}
+for(let i=0;i<3;i++){
+ criteria.push(add('span'));
+ for(let j=0;j<2;j++){
+  const choice=add('select');for(let n=1;n<=5;n++)choice.add(new Option(String(n),String(n)));scores.push(choice);
+ }
+}
+let labels;
+function render(){
+ const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
+ const namesNow=names.map(n=>n.value.trim()||n.placeholder);
+ scores.forEach((s,i)=>s.setAttribute('aria-label',namesNow[i%2]+' · '+labels[6+Math.floor(i/2)]));
+ const result=$('result');result.replaceChildren();
+ total.forEach((n,i)=>{
+  if(i)result.append('   /   ');
+  const span=document.createElement('bdi');span.textContent=namesNow[i]+' · '+n;span.style.color=i?'#8ceac4':'#cfb4ff';result.append(span);
+ });
+ $('bar').style.width=100*total[0]/(total[0]+total[1])+'%';
+ $('change').textContent=(total[0]===total[1]?labels[13]+' · ':'')+labels[changed?11:12];
+}
+function translate(){
+ labels=texts[lang.value];document.documentElement.lang=lang.value;
+ document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
+ for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
+ heading.textContent=labels[3];
+ names.forEach((n,i)=>{n.placeholder=labels[4+i];n.setAttribute('aria-label',labels[4+i])});
+ const before=priority.value||'-1';priority.replaceChildren(new Option(labels[10],'-1'));
+ criteria.forEach((c,i)=>{c.textContent=labels[6+i];priority.add(new Option(c.textContent,String(i)))});
+ priority.value=before;render();
+}
+function reset(){
+ names.forEach(n=>n.value='');scores.forEach((s,i)=>s.value=String([5,3,3,5,3,4][i]));
+ priority.value='-1';render();
+}
+const key='merikation.start.optin.day.v1',remember=$('remember'),report=$('report');
+const day=()=>Math.floor(Date.now()/86400000);
+function age(){
+ const stored=localStorage.getItem(key);if(stored===null)return null;
+ const n=day()-Number(stored);
+ if(!Number.isInteger(n)||n<0||n>=30){localStorage.removeItem(key);return null}
+ return n;
+}
+remember.onchange=()=>{
+ report.textContent='';
+ try{if(remember.checked)localStorage.setItem(key,String(day()));else localStorage.removeItem(key)}
+ catch{remember.checked=false;report.textContent=labels[26]}
+};
+function rate(value){
+ let interval='skip';
+ try{const n=age();remember.checked=n!==null;if(n!==null)interval=n===0?'day0':n<7?'day1-6':n===7?'day7':'day8-29'}catch{}
+ report.textContent=['MERIKATION','start-v1',value,interval].join(' / ');report.dir='ltr';
+}
+$('yes').onclick=()=>rate('useful');$('no').onclick=()=>rate('unhelpful');
+grid.oninput=render;priority.onchange=render;$('reset').onclick=reset;lang.onchange=translate;
+lang.value=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>Object.hasOwn(copy,s))||'en';
+translate();reset();
+try{remember.checked=age()!==null}catch{remember.disabled=true;report.textContent=labels[26]}
+</script></body></html>

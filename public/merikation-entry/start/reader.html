@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MERIKATION AI · Offline reader</title>
+<style>body{color:#eee;background:#13121c;font:17px/1.6 system-ui;max-width:48rem;margin:auto;padding:20px}button,input{box-sizing:border-box;font:inherit;padding:10px;max-width:100%;margin:6px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{color:#9fe2c9;font-size:1.45rem}</style>
+<h1>MERIKATION AI · Offline reader</h1>
+<p>Open a trusted encrypted Studio v1 export offline. This viewer shows private data as readable JSON. It never writes to Studio. Clear when finished.</p>
+<p lang="fa" dir="rtl">فقط فایل پشتیبان رمزگذاری‌شدهٔ خودت را باز کن. اطلاعات خصوصی به شکل متن خوانا نمایش داده می‌شود. در پایان پاک کن. این ابزار چیزی در برنامه تغییر نمی‌دهد.</p>
+<label>Backup · پشتیبان<br><input type="file" id="file"></label><br><label>Passphrase · رمز<br><input type="password" autocomplete="off" id="pass"></label><br>
+<button id="read">Read · خواندن</button> <button id="clear">Clear · پاک کردن</button>
+<pre dir="auto" id="result"></pre><script>(function recoveryReader(){
+ async function readBackup(raw,pass){
+  const e=JSON.parse(raw),enc=new TextEncoder();
+  const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+  if(e.schema!=='nexus.studio.v1'||e.iterations!==310000||decode(e.iv).length!==12||
+     decode(e.salt).length!==16||!pass||pass.length>512)throw Error();
+  const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(e.salt),iterations:e.iterations},
+   material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const additionalData=enc.encode([e.schema,e.iterations,e.revision,e.salt].join('|'));
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(e.iv),additionalData},key,decode(e.ciphertext));
+  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+  if(data.schema!==e.schema||!Array.isArray(data.projects))throw Error();
+  return data;
+ }
+ const get=id=>document.getElementById(id);
+ let epoch=0;
+ function clear(){epoch++;get('pass').value='';get('file').value='';get('result').textContent=''}
+ get('clear').onclick=clear;
+ window.addEventListener('pagehide',clear);
+ get('read').onclick=async()=>{
+  const id=++epoch,file=get('file').files[0],pass=get('pass').value;
+  get('pass').value='';get('result').textContent='…';
+  try{
+   if(!file||file.size>6291456)throw Error();
+   const data=await readBackup(await file.text(),pass);
+   if(id===epoch)get('result').textContent=JSON.stringify(data,null,2);
+  }catch{if(id===epoch)get('result').textContent='Check the file, passphrase and browser support. فایل، رمز و پشتیبانی مرورگر را بررسی کن.'}
+ };
+})();</script></html>
