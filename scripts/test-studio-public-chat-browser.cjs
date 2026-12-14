@@ -16,6 +16,7 @@ async function main() {
   try {
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});
     const calls = [];
+    let warming = true;
     let configured = false, reject = false, authLeaked = false, remaining = 8, cooldown = 0;
     await context.route('**/*', async route => {
       const request = route.request(), url = new URL(request.url());
@@ -30,6 +31,10 @@ async function main() {
       authLeaked ||= Boolean(actualHeaders.authorization || actualHeaders.cookie);
       if (url.pathname === '/studio-api/public/status') {
         calls.push({type:'status', body:request.postData()});
+        if (warming) {
+          warming = false;
+          return route.fulfill({headers, status:503, body:'Starting'});
+        }
         return route.fulfill({headers, json:{configured, authority:'none', slot:'primary', model,
           provider_host:'openrouter.ai', configuration_id:configuration, reply_receipt_version:1,
           max_input_bytes:8192, max_output_tokens:512, max_messages:9,
@@ -61,6 +66,10 @@ async function main() {
       await probe;
     };
     await open();
+    await draft.fill('پیش‌نویس هنگام راه‌اندازی');
+    await page.waitForFunction(() => !document.querySelector('#studio-public-first-run-check').disabled);
+    assert.deepEqual(calls, Array(2).fill({type:'status', body:null}));
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام راه‌اندازی');
     assert.equal(await localStatus(), 'gateway');
     assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
     assert.equal(sent().length, 0);

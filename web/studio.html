@@ -3190,9 +3190,19 @@ async function checkPublicChat(){
  publicChatChecking=true;
  refreshPublicChatFirstRun();
  try{
-  const out=await boundedJson(await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
-   mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(75000)
+  // Retry only the read-only status request, within the original time limit.
+  const signal=AbortSignal.timeout(75000);
+  const readStatus=async()=>boundedJson(await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
+   mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal
   }),8000);
+  let out;
+  try{out=await readStatus()}catch(error){
+   if(signal.aborted||navigator.onLine===false||
+      !(error instanceof TypeError||/^gateway-status-50[234]$/.test(error.message)))throw error;
+   await new Promise(resolve=>setTimeout(resolve,2500));
+   if(signal.aborted||navigator.onLine===false)throw error;
+   out=await readStatus();
+  }
   const config=out.configured===true&&out.authority==='none'&&out.reply_receipt_version===1&&
    out.provider_host==='openrouter.ai'&&out.slot==='primary'&&
    typeof out.model==='string'&&out.model.length<=150&&/^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i.test(out.model)&&
