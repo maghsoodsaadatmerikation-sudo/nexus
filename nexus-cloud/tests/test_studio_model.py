@@ -1504,14 +1504,14 @@ def test_paced_concurrency_partial_refill_idle_and_suspension():
     now[0] = 90000.25
     with ThreadPoolExecutor(max_workers=16) as pool:
         assert sum(pool.map(lambda _: budget.reserve(), range(100))) == 8
-    assert budget.snapshot() == (0, 1800)
-    now[0] += 1799.99
+    assert budget.snapshot() == (0, 1728)
+    now[0] += 1727.99
     assert budget.snapshot() == (0, 1)
     assert not budget.reserve()
     now[0] += 1
     assert budget.snapshot() == (1, 0)
     assert budget.reserve()
-    now[0] += 1799
+    now[0] += 1727
     assert budget.snapshot() == (0, 1)
     now[0] += 0.02
     assert budget.snapshot() == (1, 0)
@@ -1529,12 +1529,12 @@ def test_paced_daily_ceiling_and_exact_expiry():
     for day in range(3):
         assert budget.snapshot() == (8, 0)
         assert all(budget.reserve() for _ in range(8))
-        for _ in range(40):
-            now[0] += 1800
+        for _ in range(42):
+            now[0] += 1728
             assert budget.reserve()
             assert not budget.reserve()
-        assert budget.snapshot() == (0, 14400)
-        now[0] += 14399
+        assert budget.snapshot() == (0, 13824)
+        now[0] += 13823
         assert budget.snapshot() == (0, 1)
         assert not budget.reserve()
         now[0] += 1
@@ -1562,8 +1562,9 @@ def test_paced_public_status_and_policy_receipt(monkeypatch):
     with configured(monkeypatch, provider) as client:
         status = client.get("/studio-api/public/status").json()
         assert status["local_window_seconds"] == 86400
-        assert status["local_window_limit"] == 48
-        assert status["local_refill_seconds"] == 1800
+        assert status["local_window_limit"] == 50
+        assert status["local_parallel_limit"] == 2
+        assert status["local_refill_seconds"] == 1728
         assert status["local_burst_limit"] == status["remaining_process_attempts"] == 8
         body = public_body(client)
         origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
@@ -1668,3 +1669,61 @@ def test_public_waiter_rechecks_receipt_suspension_before_dispatch(monkeypatch):
             assert second.result() == 503
         assert calls == [1]
         assert limiter.borrowed_tokens == 0
+
+
+@pytest.mark.parametrize("bad_receipt", [False, True])
+def test_paced_two_active_two_waiting_and_overflow(monkeypatch, bad_receipt):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    import time
+
+    enable_public_free(monkeypatch)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "paced")
+    both, release = Event(), Event()
+    calls = []
+
+    async def provider(req):
+        calls.append(json.loads(req.content)["messages"][-1]["content"])
+        if len(calls) == 2:
+            both.set()
+        with anyio.fail_after(8):
+            while not release.is_set():
+                await anyio.sleep(0.01)
+        return httpx.Response(200, json={
+            "model": "wrong" if bad_receipt else "example/test-model:free",
+            "usage": {"cost": 0},
+            "choices": [{"message": {"content": "OK"}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        limiter = client.app.state.public_free_limiter
+        budget = client.app.state.public_free_budget
+
+        def send(i):
+            data = dict(body, messages=[{"role": "user", "content": str(i)}])
+            return client.post("/studio-api/public/respond", json=data,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN}).status_code
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            try:
+                active = [pool.submit(send, i) for i in range(2)]
+                assert both.wait(2)
+                waiting = [pool.submit(send, i) for i in range(2, 4)]
+                for _ in range(200):
+                    if client.portal.call(lambda: limiter.statistics().tasks_waiting) == 2:
+                        break
+                    time.sleep(0.005)
+                else:
+                    pytest.fail("Two requests did not queue")
+                assert send(4) == 429
+                assert budget.snapshot() == (6, 0)
+            finally:
+                release.set()
+            assert [f.result() for f in active] == ([502, 502] if bad_receipt else [200, 200])
+            assert [f.result() for f in waiting] == ([503, 503] if bad_receipt else [200, 200])
+        assert sorted(calls) == (["0", "1"] if bad_receipt else ["0", "1", "2", "3"])
+        assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
+        assert budget.admission_closed() == bad_receipt
+        if not bad_receipt:
+            assert budget.snapshot() == (4, 0)
