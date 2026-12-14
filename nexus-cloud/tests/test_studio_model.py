@@ -1471,3 +1471,26 @@ def test_public_window_profiles_are_bounded_and_fixed_at_creation(monkeypatch, p
     now[0] += 86400
     assert budget.admission_closed()
     assert not budget.reserve()
+
+
+def test_five_hour_public_window_concurrency_and_individual_expiry(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "5h")
+    now = [0]
+    budget = model.PublicFreeRequestBudget(clock=lambda: now[0])
+    assert budget.window_seconds == 18000
+    assert budget.reserve()
+    now[0] = 60
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        assert sum(pool.map(lambda _: budget.reserve(), range(100))) == 7
+    assert budget.snapshot() == (0, 17940)
+    now[0] = 18000
+    assert budget.snapshot() == (1, 0)
+    assert budget.reserve()
+    assert budget.snapshot() == (0, 60)
+    now[0] += 60
+    assert budget.snapshot() == (7, 0)
+    budget.suspend_for_receipt_fault()
+    now[0] += 86400
+    assert not budget.reserve()

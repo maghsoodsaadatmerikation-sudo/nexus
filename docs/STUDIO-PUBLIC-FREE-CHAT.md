@@ -26,6 +26,10 @@ limiter. By default each worker allows eight attempts per rolling 24 hours.
 For a dedicated zero-spend pilot with provider-side limits, setting
 `NEXUS_PUBLIC_FREE_WINDOW=8h` at startup allows eight attempts per rolling
 eight hours (at most 24 attempts per uninterrupted worker over 24 hours).
+The optional `5h` profile permits eight attempts per rolling five hours, up to
+40 in any 24-hour interval on one uninterrupted worker. The configured
+process-local route reports `local_window_seconds` on GET status. This value
+does not measure upstream availability or remaining provider credits.
 Each attempt, including a failure, counts before dispatch and expires separately.
 Any other value retains the 24-hour window. Remove the setting and restart to
 restore the default. The durable lifetime budget is unchanged. The status

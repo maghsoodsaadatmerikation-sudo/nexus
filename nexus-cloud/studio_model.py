@@ -132,11 +132,16 @@ class PublicFreeRequestBudget:
     def __init__(self, clock: Callable[[], float] | None = None) -> None:
         self._clock = monotonic if clock is None else clock
         # Select a fixed profile once per worker. No arbitrary numeric override.
-        self._window = (8 * 60 * 60 if os.environ.get("NEXUS_PUBLIC_FREE_WINDOW") == "8h"
-                        else PUBLIC_FREE_WINDOW_SECONDS)
+        self._window = {"5h": 18000, "8h": 28800}.get(
+            os.environ.get("NEXUS_PUBLIC_FREE_WINDOW"), PUBLIC_FREE_WINDOW_SECONDS
+        )
         self._attempts: deque[float] = deque()
         self._lock = Lock()
         self._receipt_fault = False
+
+    @property
+    def window_seconds(self) -> int:
+        return self._window
 
     def suspend_for_receipt_fault(self) -> None:
         """Fail closed for this process; never refund or automatically reset."""
@@ -813,6 +818,8 @@ def register(app):
                    "provider_access_verified": False}
         if c is not None:
             summary.update(public_model_choice(c), reply_receipt_version=1)
+            if isinstance(budget, PublicFreeRequestBudget):
+                summary["local_window_seconds"] = budget.window_seconds
         return JSONResponse(summary, headers={"Cache-Control": "no-store"})
 
     @app.get("/studio-api/operator-readiness")
