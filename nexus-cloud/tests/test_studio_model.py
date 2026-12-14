@@ -1037,7 +1037,7 @@ def test_public_policy_change_requires_fresh_review_without_spending_attempt(mon
         origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
         old = public_body(client)
         before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
-        monkeypatch.setattr(model, "POLICY", model.POLICY + " Revised evidence guidance.")
+        monkeypatch.setattr(model, "PUBLIC_CHAT_POLICY", model.PUBLIC_CHAT_POLICY + " Revised evidence guidance.")
         fresh = public_body(client)
         assert fresh["configuration_id"] != old["configuration_id"]
         assert client.post("/studio-api/public/respond", json=old, headers=origin).status_code == 409
@@ -1048,7 +1048,7 @@ def test_public_policy_change_requires_fresh_review_without_spending_attempt(mon
         assert response.json()["independent_verification"] is False
         assert response.json()["semantic_review_performed"] is False
         assert len(calls) == 1
-        assert calls[0]["messages"][0]["content"] == model.POLICY
+        assert calls[0]["messages"][0]["content"] == model.PUBLIC_CHAT_POLICY
 
 def test_public_free_route_bounds_quota_and_price_without_operator_access(monkeypatch):
     enable_public_free(monkeypatch)
@@ -1258,7 +1258,7 @@ def test_public_free_feedback_keeps_fixed_policy(monkeypatch):
     def provider(req):
         payload = json.loads(req.content)
         calls.append(payload)
-        assert payload["messages"][0]["content"] == model.POLICY
+        assert payload["messages"][0]["content"] == model.PUBLIC_CHAT_POLICY
         return httpx.Response(200, json={
             "model": "example/test-model:free", "usage": {"cost": 0},
             "choices": [{"message": {"content": "Synthetic answer"}, "finish_reason": "stop"}],
@@ -1494,3 +1494,93 @@ def test_five_hour_public_window_concurrency_and_individual_expiry(monkeypatch):
     budget.suspend_for_receipt_fault()
     now[0] += 86400
     assert not budget.reserve()
+
+
+def test_paced_concurrency_partial_refill_idle_and_suspension():
+    from concurrent.futures import ThreadPoolExecutor
+
+    now = [0.0]
+    budget = model.PacedPublicBudget(clock=lambda: now[0])
+    now[0] = 90000.25
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        assert sum(pool.map(lambda _: budget.reserve(), range(100))) == 8
+    assert budget.snapshot() == (0, 1800)
+    now[0] += 1799.99
+    assert budget.snapshot() == (0, 1)
+    assert not budget.reserve()
+    now[0] += 1
+    assert budget.snapshot() == (1, 0)
+    assert budget.reserve()
+    now[0] += 1799
+    assert budget.snapshot() == (0, 1)
+    now[0] += 0.02
+    assert budget.snapshot() == (1, 0)
+    now[0] += 36000
+    assert budget.snapshot() == (8, 0)
+    budget.suspend_for_receipt_fault()
+    now[0] += 172800
+    assert budget.snapshot() == (0, 0)
+    assert not budget.reserve()
+
+
+def test_paced_daily_ceiling_and_exact_expiry():
+    now = [0]
+    budget = model.PacedPublicBudget(clock=lambda: now[0])
+    for day in range(3):
+        assert budget.snapshot() == (8, 0)
+        assert all(budget.reserve() for _ in range(8))
+        for _ in range(40):
+            now[0] += 1800
+            assert budget.reserve()
+            assert not budget.reserve()
+        assert budget.snapshot() == (0, 14400)
+        now[0] += 14399
+        assert budget.snapshot() == (0, 1)
+        assert not budget.reserve()
+        now[0] += 1
+        assert now[0] == (day + 1) * 86400
+
+
+def test_paced_public_status_and_policy_receipt(monkeypatch):
+    enable_public_free(monkeypatch)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "paced")
+    calls = []
+
+    def provider(req):
+        payload = json.loads(req.content)
+        assert payload["messages"][0] == {"role": "system", "content": model.PUBLIC_CHAT_POLICY}
+        assert payload["provider"]["allow_fallbacks"] is False
+        assert set(payload["provider"]["max_price"].values()) == {0}
+        calls.append(payload)
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": "پاسخ آزمایشی"}, "finish_reason": "stop"}],
+        })
+
+    assert "فارسی روان" in model.PUBLIC_CHAT_POLICY
+    assert len(model.PUBLIC_CHAT_POLICY) < len(model.POLICY) // 2
+    with configured(monkeypatch, provider) as client:
+        status = client.get("/studio-api/public/status").json()
+        assert status["local_window_seconds"] == 86400
+        assert status["local_window_limit"] == 48
+        assert status["local_refill_seconds"] == 1800
+        assert status["local_burst_limit"] == status["remaining_process_attempts"] == 8
+        body = public_body(client)
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        endpoint = "/studio-api/public/respond"
+        body["messages"][0]["content"] = "یک جمله بنویس"
+        result = client.post(endpoint, json=body, headers=origin)
+        assert result.status_code == 200 and result.json()["text"] == "پاسخ آزمایشی"
+        assert calls[0]["messages"][1:] == body["messages"]
+        monkeypatch.setattr(model, "PUBLIC_CHAT_POLICY", model.PUBLIC_CHAT_POLICY + " Changed.")
+        assert client.post(endpoint, json=body, headers=origin).status_code == 409
+        assert len(calls) == 1
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == 7
+
+
+def test_paced_does_not_override_explicit_broken_durable_budget(monkeypatch):
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "paced")
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_BUDGET_DIR", "")
+    budget = model.create_public_free_budget()
+    assert not budget.reserve()
+    assert budget.admission_closed()
