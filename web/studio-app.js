@@ -722,7 +722,28 @@ function compareLocally(){
    (totals[0]===totals[1]?w(' — tied',' — برابر'):'')+
    (changed?w(' · The extra weight changes the ranking.',' · وزن اضافه رتبه‌بندی را عوض می‌کند.'):'');
  };
- dialog.append(grid,label,result,el('p',w('Which score would you change if your assumptions were wrong?',
+ const examples={
+  en:['Try an example','Live workshop','Recorded lesson'],
+  fa:['یک نمونه را امتحان کن','کارگاه زنده','درس ضبط‌شده'],
+  ar:['جرّب مثالًا','ورشة مباشرة','درس مسجّل'],
+  es:['Probar un ejemplo','Taller en directo','Clase grabada'],
+  fr:['Essayer un exemple','Atelier en direct','Cours enregistré'],
+  de:['Beispiel ausprobieren','Live-Workshop','Videokurs'],
+  nl:['Probeer een voorbeeld','Live workshop','Opgenomen les']
+ };
+ const [prompt,a,b]=Object.hasOwn(examples,language)?examples[language]:examples.en;
+ const example=el('button',prompt);example.type='button';example.id='pilot-example';example.className='secondary';
+ // Never replace a draft, including edits made with a mobile picker.
+ const protect=()=>{example.hidden=true};
+ dialog.addEventListener('input',protect);dialog.addEventListener('change',protect);
+ example.onclick=()=>{
+  if(example.hidden||options.some(o=>o.value)||priority.value!=='-1'||
+     rows.some(r=>r.criterion.value||r.fields.some(f=>f.value!=='3')))return;
+  options[0].value=a;options[1].value=b;
+  rows[0].fields[0].value='5';rows[1].fields[1].value='5';rows[2].fields[1].value='4';
+  priority.value='0';protect();update();priority.focus();
+ };
+ dialog.append(example,grid,label,result,el('p',w('Which score would you change if your assumptions were wrong?',
  'اگر یکی از فرض‌هایت اشتباه باشد، کدام امتیاز را عوض می‌کنی؟')));
  dialog.addEventListener('input',update);dialog.addEventListener('change',update);update();show();
 }
