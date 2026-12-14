@@ -333,3 +333,30 @@ ok(()=>assert.equal(S.inspectSecrets([{role:'user',content:'-----BEGIN PUBLIC KE
 ok(()=>assert.throws(()=>S.inspectSecrets([{role:'system',content:'not a chat turn'}]),/privacy-input/));
 ok(()=>assert.throws(()=>S.inspectSecrets([{role:'user',content:4}]),/privacy-input/));
 console.log(JSON.stringify({status:'PASS',checks,scope:'synthetic-state-and-encryption',live_model_tested:false}));
+
+{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const js=readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8');
+ const fragment=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
+ const prior=runInNewContext(fragment('function priorAnswer(','const previousAnswer=')+';priorAnswer');
+ assert.equal(prior(S.path(branch),'original question'),null);
+ assert.equal(prior(S.path(branch),'edited question'),'alternative answer');
+ assert.equal(prior(S.path(branch),'Edited question'),null);
+ const attached=S.path(branch);attached[0].attached_files=['test'];assert.equal(prior(attached,'edited question'),null);
+ const page=runInNewContext(fragment('function recoveryReader(','const readerDownload=')+';readerPage()');
+ assert.ok(page.includes("default-src 'none'"));
+ const elements={};for(const id of ['file','read','pass','clear','result'])elements[id]={};
+ runInNewContext(page.split('<script>')[1].split('</script>')[0],{crypto,TextEncoder,TextDecoder,atob,document:{getElementById:id=>elements[id]},window:{addEventListener(){}}});
+ const pass='synthetic-recovery-2026',sample=S.project('کوه');
+ sample.threads=[branch];
+ const raw=await new S.Vault({}).export({schema:S.SCHEMA,projects:[sample]},pass);
+ const attempt=async(s,key)=>{elements.file.files=[{size:s.length,text:async()=>s}];elements.pass.value=key;await elements.read.onclick();return elements.result.textContent};
+ assert.equal(JSON.parse(await attempt(raw,pass)).projects[0].title,'کوه');
+ assert.equal(elements.pass.value,'');
+ assert.match(await attempt(raw,pass+'wrong'),/Check/);
+ const broken=JSON.parse(raw);broken.revision+='z';
+ assert.match(await attempt(JSON.stringify(broken),pass),/Check/);
+ elements.clear.onclick();assert.equal(elements.result.textContent,'');
+ console.log('Offline recovery and branch-scoped reuse passed');
+}

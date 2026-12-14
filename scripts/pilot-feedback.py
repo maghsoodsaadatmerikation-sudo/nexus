@@ -32,15 +32,23 @@ def read_record(path):
 def summarize(paths):
     counts = {key: Counter() for key in ("source", "outcome", "quality", "visit")}
     invalid = 0
+    by_visit = {k: Counter() for k in FIELDS["visit"]}
     for path in set(paths):
         try:
             row = read_record(path)
         except (ValueError, TypeError, OSError, RecursionError):
             invalid += 1
             continue
+        by_visit[row["visit"]][row["quality"]] += 1
         for key in counts:
             counts[key][row[key]] += 1
-    return dict(valid_files=sum(counts["source"].values()), invalid_files=invalid,
+    known = counts["visit"]["return"] + counts["visit"]["first"]
+    def share(n, total):
+        return round(n / total, 4) if total else None
+    return dict(useful_share=share(counts["quality"]["good"], sum(counts["quality"].values())),
+                self_reported_return_share=share(counts["visit"]["return"], known),
+                answered_visit=known, quality_by_visit=by_visit,
+                valid_files=sum(counts["source"].values()), invalid_files=invalid,
                 unit="files, not unique participants", counts=counts)
 
 
