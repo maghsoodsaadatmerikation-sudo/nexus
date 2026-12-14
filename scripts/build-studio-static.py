@@ -128,6 +128,12 @@ self.addEventListener('fetch',event=>{
 '''
 
 
+def composer_bundle():
+    # Keep adjacent UI modules in execution order in one integrity-checked request.
+    return ((ROOT / 'web/studio-focus-ui.js').read_bytes() +
+            (ROOT / 'web' / COMPOSER_MODULE).read_bytes())
+
+
 def render_public_shell(source: str, device_panel: str) -> bytes:
     """Assemble the public shell; refuse missing or duplicated integration slots."""
     # The standalone remains self-contained. Public Studio loads the same pinned
@@ -139,9 +145,12 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     integrity=base64.b64encode(digest).decode('ascii')
     source=replace_exact(source, '<script>'+astronomy.decode('utf-8')+'</script>',
                          f'<script src="./{ASTRONOMY_MODULE}" integrity="sha256-{integrity}"></script>')
-    composer = (ROOT / 'web' / COMPOSER_MODULE).read_bytes()
+    composer = composer_bundle()
     composer_integrity = base64.b64encode(hashlib.sha256(composer).digest()).decode('ascii')
-    source = replace_exact(source, '<script>' + composer.decode('utf-8') + '</script>',
+    adjacent_ui = '</script><script>'.join(
+        (ROOT / 'web' / name).read_text(encoding='utf-8')
+        for name in ('studio-focus-ui.js', COMPOSER_MODULE))
+    source = replace_exact(source, '<script>' + adjacent_ui + '</script>',
                            f'<script src="./{COMPOSER_MODULE}" integrity="sha256-{composer_integrity}"></script>')
     source=replace_exact(source, "script-src 'unsafe-inline'", "script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval'")
     # Enable the public device worker in the page policy. The lab's srcdoc
@@ -176,7 +185,7 @@ def artifacts():
         code.append({'path':name,'bytes':len(content),'sha256':hashlib.sha256(content).hexdigest(),'kind':'javascript'})
     astronomy=(ROOT/'web'/ASTRONOMY_MODULE).read_bytes()
     code.append({'path':ASTRONOMY_MODULE,'bytes':len(astronomy),'sha256':hashlib.sha256(astronomy).hexdigest(),'kind':'javascript'})
-    composer = (ROOT / 'web' / COMPOSER_MODULE).read_bytes()
+    composer = composer_bundle()
     code.append({'path':COMPOSER_MODULE,'bytes':len(composer),'sha256':hashlib.sha256(composer).hexdigest(),'kind':'javascript'})
     worker=replace_exact(WORKER, '__DIGEST__', hashlib.sha256(html).hexdigest())
     worker=replace_exact(worker, '__INDEX_BYTES__', str(len(html)))
