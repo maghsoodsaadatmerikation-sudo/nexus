@@ -1,5 +1,18 @@
 # Phase 46 — NEXUS Studio public static promotion preflight and rollback boundary
 
+## Release review · 14 December 2026
+
+Render reported Studio `dep-dcfp15avcj2c73dvvfq0` and gateway `dep-dcfp4ltg1s2s73bd46e0` live. The Studio public directory at `ee735bd3dda51e9c7a825bf2d2d5d7a90434340f` matches the Git tree for that directory at gateway revision `104ca1937888f985215b6a17e75c4aa91c43ae5d`.
+
+Before announcing general availability, record the following evidence in [issue 707](https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/707).
+
+- Confirm all 19 live files against the candidate and verify the restored source in Chromium. Retain the ZIP and checksum outside the expiring Actions run.
+- Verify provider rollback availability for each service before changing it. Keep the public source drill separate from recovery of private data.
+- On physical Android hardware, test offline reopening and migration of a synthetic encrypted archive. Verify independent offsite recovery for stored production data.
+- Confirm sustainable service capacity and multilingual quality. The shared five-hour pilot quota cannot support unrestricted traffic.
+- Record service-specific launch approval against the reviewed versions. Repeat affected checks when versions change.
+
+
 ## Purpose
 
 Turn the current reviewed Studio from a GitHub-only/local-phone release into a **source-bound, inspectable public release candidate** before any authorized promotion of the existing Render static service. This stage creates a public-only immutable ZIP, an independent SHA-256 manifest, a real local Chromium acceptance record and a **read-only observation** of the presently deployed public assets. It **does not deploy or restart any service**.

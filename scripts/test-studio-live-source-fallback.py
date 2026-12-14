@@ -213,8 +213,8 @@ class SourceFallbackTests(unittest.TestCase):
         self.assertEqual(len(set(fallback.FILES)), 19)
         self.assertIn('vendor/astronomy-2.1.19.min.js', fallback.FILES)
         self.assertEqual(fallback.SERVICE, "srv-dbrjurc9v7es73cqe0v0")
-        self.assertEqual(fallback.LIVE_COMMIT, "669fea000732e2e33e94776b085d08c462eefaa1")
-        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dc9s1pp7lnhs739jq91g")
+        self.assertEqual(fallback.LIVE_COMMIT, "ee735bd3dda51e9c7a825bf2d2d5d7a90434340f")
+        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dcfp15avcj2c73dvvfq0")
 
 
 if __name__ == "__main__":

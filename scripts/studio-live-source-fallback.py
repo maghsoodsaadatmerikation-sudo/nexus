@@ -35,9 +35,10 @@ _obs_spec = importlib.util.spec_from_file_location(
 origin = importlib.util.module_from_spec(_obs_spec)
 _obs_spec.loader.exec_module(origin)
 
-LIVE_COMMIT = "669fea000732e2e33e94776b085d08c462eefaa1"
-LIVE_DEPLOY = "dep-dc9s1pp7lnhs739jq91g"
+LIVE_COMMIT = "ee735bd3dda51e9c7a825bf2d2d5d7a90434340f"
+LIVE_DEPLOY = "dep-dcfp15avcj2c73dvvfq0"
 SNAPSHOTS = {
+    ("669fea000732e2e33e94776b085d08c462eefaa1", "dep-dc9s1pp7lnhs739jq91g"): FILES,
     (LIVE_COMMIT, LIVE_DEPLOY): FILES,
     ("8a9780d2727b095da3c3662ccb284badd5d2c6d3", "dep-dc8kj26q1p3s738ddmcg"): FILES,
     ("9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f", "dep-dc80vh3m8hqs73dsc3h0"): PRE_COMPOSER_FILES,

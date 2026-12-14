@@ -16,9 +16,11 @@ The Rust core records human judgment through a separate, explicit human action. 
 
 ## Public release status
 
-**2026-12-09 observation (not a release seal):** Render reported both the public Studio and its connections gateway LIVE on source `669fea000732e2e33e94776b085d08c462eefaa1` (December 5), not the reviewed main candidate `fc801bb5b4729818b5cd7251e0e2f77444b51e2a`. Static and gateway deployments are separate and must be promoted and verified separately. A [green source witness run](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/48363468977) ran verifier unit checks but **skipped** live HTTPS/browser/model acceptance. Do not equate that workflow's success with live acceptance.
+**Public pilot · 14 December 2026** — [Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/). Start with a non-sensitive text question. Review what will go to OpenRouter before sending. Chats are temporary unless you explicitly save them. Export an encrypted archive before clearing browser storage or switching devices.
 
-Before advertising general availability: finish exact-source CI; verify merged multilingual, encrypted-recovery and online-readiness changes ([#701](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/701), [#703](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/703), [#704](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/704), [#705](https://github.com/maghsoodsaadatmerikation-sudo/nexus/pull/705)); use the existing [static promotion preflight](docs/STUDIO-STATIC-PROMOTION.md); independently verify the promoted public bytes, browser behavior and actual provider response. Keep Android hardware, offsite recovery and independent attestation separate from synthetic tests. No paid fallback, production-data modification or release authority follows from these checks.
+The pilot shares eight attempts per rolling five hours on the current worker, with one active online request at a time. Failed provider calls can count. Provider limits and restarts affect availability. [Check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status). The local guide does not generate AI answers.
+
+General availability remains pending. See the [release checklist](docs/STUDIO-STATIC-PROMOTION.md) and [public source recovery record](docs/STUDIO-LIVE-ROLLBACK-FALLBACK.md).
 
 ## Core principle
 
