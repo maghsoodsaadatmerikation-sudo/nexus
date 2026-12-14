@@ -56,7 +56,9 @@ class ReproducibilityTests(unittest.TestCase):
 
     def test_repair_matching_patch_checks_before_apply(self):
         result = (["web/studio.html"], b"patch")
-        code, report, inspect, git = self.invoke(["--repair"], [result, result])
+        with patch.object(maintenance, "verify_repair") as verify:
+            code, report, inspect, git = self.invoke(["--repair"], [result, result])
+        verify.assert_called_once_with("base", result[0])
         self.assertEqual(code, 0)
         self.assertEqual(report["status"], "repaired")
         self.assertEqual(inspect.call_count, 2)
@@ -64,6 +66,20 @@ class ReproducibilityTests(unittest.TestCase):
         self.assertEqual([call.args[1:] for call in calls],
                          [("apply", "--check", "-"), ("apply", "-")])
         self.assertTrue(all(call.kwargs["patch"] == b"patch" for call in calls))
+
+    def test_applied_patch_is_not_success_when_check_fails(self):
+        result = (["web/studio.html"], b"patch")
+        with patch.object(maintenance, "verify_repair", side_effect=RuntimeError("stale")):
+            code, report, _, git = self.invoke(["--repair"], [result, result])
+        self.assertEqual(code, 2)
+        self.assertEqual(report["status"], "blocked")
+        self.assertIn("patch applied but verification failed", report["reason"])
+        self.assertEqual(sum("apply" in call.args for call in git.call_args_list), 2)
+
+    def test_unrelated_change_blocks_success(self):
+        with patch.object(maintenance, "run"), patch.object(maintenance, "git", return_value=b"base"), patch.object(maintenance, "current_changes", return_value=b" M web/studio.html\0?? notes.txt\0"):
+            with self.assertRaisesRegex(RuntimeError, "changed paths"):
+                maintenance.verify_repair("base", ["web/studio.html"])
 
     def test_second_build_failure_blocks_repair(self):
         code, report, inspect, git = self.invoke(
