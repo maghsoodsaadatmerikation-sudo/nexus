@@ -40,8 +40,8 @@ const privacy=document.createElement('p');privacy.id='studio-compose-privacy';pr
 privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
 row.append(actions,select,send);
-mode.append(heading,config,privacy);
-actionPanel.append(toolsButton,attach,mode,modelStrip,study,directRevoke,save,storage);
+mode.append(heading,modelStrip,config,privacy);
+actionPanel.append(attach,toolsButton,study,directRevoke,save,storage,mode);
 box.append(row);
 $('branch-notice').after(box);
 
@@ -116,8 +116,8 @@ function showDirectory(query=''){
   const b=document.createElement('button');b.type='button';b.className='secondary';
   b.textContent='/'+item.command+' · '+words(item.en,item.fa)+' · '+
    (item.kind==='connection-review'?words('Connection review','بازبینی اتصال'):words('Tool review','بازبینی ابزار'));
-  const aliases=routes.find(row=>row[0]===item.command)[5];
-  b.dataset.search=searchText(['/'+item.command,item.en,item.fa,aliases].join(' '));
+  const [,panel,,,,aliases]=routes.find(row=>row[0]===item.command);
+  b.dataset.search=searchText(['/'+item.command,item.en,item.fa,aliases,window.NexusStudioFocus?.searchHints?.(panel)].join(' '));
   b.onclick=()=>{
    const draft=$('message').value.trim();
    if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)){
