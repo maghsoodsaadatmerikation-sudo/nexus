@@ -126,6 +126,19 @@ class ModelRequestBudget:
         pass
 
 
+async def acquire_chat_slot(limiter, public_free: bool, wait_seconds: float = 3.0) -> bool:
+    """Serialize provider calls. Allow two public waiters within the UI deadline."""
+    try:
+        limiter.acquire_nowait()
+        return False
+    except anyio.WouldBlock:
+        if not public_free or limiter.statistics().tasks_waiting >= 2:
+            raise
+    with anyio.fail_after(wait_seconds):
+        await limiter.acquire()
+    return True
+
+
 class PublicFreeRequestBudget:
     """Eight slots per worker, individually replenished on a rolling window."""
 
@@ -997,9 +1010,10 @@ def register(app):
         route = "public_buffered" if public_free else "private_stream" if stream else "private_buffered"
         started = None
         outcome = "interrupted"
+        queued = False
         try:
-            limiter.acquire_nowait()
-        except anyio.WouldBlock:
+            queued = await acquire_chat_slot(limiter, public_free)
+        except (anyio.WouldBlock, TimeoutError):
             tomography.reject(route, "capacity")
             raise HTTPException(429, "Model capacity is busy", headers={"Retry-After": "5"}) from None
         try:
@@ -1023,6 +1037,15 @@ def register(app):
                        for i, m in enumerate(data.messages))
             ):
                 raise HTTPException(422, "Public free chat context or output limit exceeded")
+            if queued:
+                # The previous request may have suspended this route. Never
+                # spend a waiting user's slot after cancellation or rotation.
+                if await request.is_disconnected():
+                    raise HTTPException(408, "Request disconnected")
+                fresh = None if budget.admission_closed() else public_free_settings()
+                if fresh is None:
+                    raise HTTPException(503, "Public free chat is disabled")
+                catalog = {"primary": fresh}
             selected = catalog.get(data.model_slot)
             selected_id = configuration_id(selected) if selected is not None else None
             if selected is None or data.configuration_id != selected_id:

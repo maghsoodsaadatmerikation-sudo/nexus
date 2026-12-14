@@ -462,3 +462,16 @@ html.studio-focus-mode{
  text-align:start;
 }
 .studio-focus-tools-grid [hidden] {display:none!important}
+
+#pilot-compare{display:block;margin:0 auto 12px;min-height:44px;font-size:.92rem}
+#pilot-compare[hidden]{display:none}
+.pilot-dialog{box-sizing:border-box;width:min(94vw,30rem);max-height:88dvh;overflow:auto;padding:18px;border:1px solid #635581;border-radius:20px;background:#171822;color:#f4f2ff;color-scheme:dark;line-height:1.55}
+.pilot-dialog::backdrop{background:rgba(6,7,12,.76)}
+.pilot-dialog h2{margin:0;font-size:1.2rem}
+.pilot-dialog label{display:block;margin:12px 0}
+.pilot-dialog input,.pilot-dialog select{width:100%;min-width:0;box-sizing:border-box;min-height:44px;margin:0;background:#252637;color:#fff;border:1px solid #65627c;border-radius:9px;padding:6px}
+.pilot-dialog input::placeholder{color:#d5d3eb}
+.pilot-dialog button{min-height:44px;margin:4px}
+.pilot-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;align-items:center}
+.pilot-grid>*{min-width:0}
+#pilot-comparison-result{color:#9ce7c9;overflow-wrap:anywhere;font-weight:bold}

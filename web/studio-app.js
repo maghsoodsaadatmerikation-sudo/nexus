@@ -592,6 +592,7 @@ function clearModelReview(){
  $('model-stream-preview').hidden=true;$('model-stream-text').textContent='';
 }
 function stop({refresh=true}={}){
+ const report=$('verify-backup-report');if(report)report.textContent='';
  if(activeAnswer){directChatGrant=null;finishAnswerProgress('cancelled')}
  languageImport++;toolLifecycle('cancel');revision++;controller?.abort();controller=null;busy=false;
  clearModelReview();window.NexusSpeechPlayback?.stop();if(refresh)controls();
@@ -610,7 +611,7 @@ function controls(){
 
  $('study-mode').disabled=busy||Boolean(chat()?.archived);
  $('canvas-chat').disabled=busy||!p()||Boolean(chat()?.archived||chat()?.isolated)||!$('editor').value.trim();
- for(const id of ['new-project','delete-project','new-thread','rename-thread','archive-thread','delete-thread','guide','prepare','apply-profile','new-document','save-version','delete-document','projects','branch','documents','create-vault','unlock','save','backup','restore','erase','language-file'])$(id).disabled=busy;
+ for(const id of ['new-project','delete-project','new-thread','rename-thread','archive-thread','delete-thread','guide','prepare','apply-profile','new-document','save-version','delete-document','projects','branch','documents','create-vault','unlock','save','backup','verify-backup','restore','erase','language-file'])$(id).disabled=busy;
  $('chat-file').disabled=busy||attachmentLoading||Boolean(chat()?.archived);
  $('clear-chat-files').disabled=busy||(!attachmentLoading&&!chatAttachments.length&&!$('attach-document').checked);
  const thread=chat();
@@ -663,6 +664,88 @@ function messageOriginLabel(n){
  // Only receipts accepted from the reviewed gateway route are attributed.
  return n.origin==='model'&&n.model_receipt?
   ordinary+' · '+n.model_receipt.model+' ('+n.model_receipt.model_slot+')':ordinary;
+}
+// Local-only pilot controls. Dialog contents never enter a thread or model request.
+const pilotWords=(en,fa)=>NexusLocales.label(language,en,fa);
+function pilotDialog(title){
+ const dialog=el('dialog',''),heading=el('h2',title);
+ dialog.className='pilot-dialog';dialog.setAttribute('aria-label',title);
+ const close=el('button',pilotWords('Close','بستن'));close.type='button';close.className='secondary';
+ close.onclick=()=>dialog.close();
+ const clear=()=>{dialog.close();dialog.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
+ document.addEventListener('nexus-studio-private-clear',clear);
+ dialog.addEventListener('close',clear,{once:true});
+ dialog.append(heading);document.body.append(dialog);
+ return {dialog,show(){dialog.append(close);dialog.showModal()}};
+}
+function compareLocally(){
+ const w=pilotWords,{dialog,show}=pilotDialog(w('Compare two options','مقایسهٔ دو انتخاب'));
+ dialog.append(el('p',w('Only on this device. Rate each option from 1 to 5. Higher is better. Closing clears your entries.',
+  'فقط روی این دستگاه. به هر انتخاب از ۱ تا ۵ امتیاز بده. امتیاز بیشتر یعنی بهتر. با بستن پنجره داده‌ها پاک می‌شوند.')));
+ const input=(title,placeholder)=>{
+  const field=el('input','');field.placeholder=placeholder;field.maxLength=48;field.dir='auto';field.autocomplete='off';
+  field.setAttribute('aria-label',title);return field;
+ };
+ const names=[w('Option A','انتخاب اول'),w('Option B','انتخاب دوم')];
+ const options=names.map(name=>input(name,name));
+ const grid=el('div','');grid.className='pilot-grid';
+ grid.append(el('strong',w('Priority','اولویت')),...options);
+ const score=title=>{
+  const field=el('select','');field.setAttribute('aria-label',title);
+  for(let i=1;i<=5;i++)field.add(new Option(String(i),String(i)));
+  field.value='3';return field;
+ };
+ const rows=[w('Benefit','فایده'),w('Feasibility','امکان اجرا'),w('Reversibility','برگشت‌پذیری')].map((name,i)=>{
+  const criterion=input(w('Criterion ','معیار ')+(i+1),name);
+  const fields=names.map(label=>score(label+' · '+name));
+  grid.append(criterion,...fields);
+  return {criterion,fields};
+ });
+ const label=el('label',w('Count one priority twice','به یک معیار وزن دوبرابر بده'));
+ const priority=el('select','');priority.add(new Option(w('Equal weights','وزن برابر'),'-1'));
+ rows.forEach(({criterion},i)=>priority.add(new Option(criterion.placeholder,String(i))));
+ label.append(priority);
+ const result=el('p','');result.setAttribute('role','status');result.id='pilot-comparison-result';
+ const update=()=>{
+  const titles=options.map(o=>o.value.trim()||o.placeholder);
+  const totals=[0,0],base=[0,0];
+  rows.forEach(({criterion,fields},i)=>{
+   const name=criterion.value.trim()||criterion.placeholder;
+   priority.options[i+1].textContent=name;
+   fields.forEach((f,j)=>{
+    f.setAttribute('aria-label',titles[j]+' · '+name);
+    base[j]+=Number(f.value);totals[j]+=Number(f.value)*(Number(priority.value)===i?2:1);
+   });
+  });
+  const changed=Math.sign(base[0]-base[1])!==Math.sign(totals[0]-totals[1]);
+  result.textContent=titles.map((title,i)=>title+' · '+totals[i]).join('   /   ')+
+   (totals[0]===totals[1]?w(' — tied',' — برابر'):'')+
+   (changed?w(' · The extra weight changes the ranking.',' · وزن اضافه رتبه‌بندی را عوض می‌کند.'):'');
+ };
+ dialog.append(grid,label,result,el('p',w('Which score would you change if your assumptions were wrong?',
+ 'اگر یکی از فرض‌هایت اشتباه باشد، کدام امتیاز را عوض می‌کنی؟')));
+ dialog.addEventListener('input',update);dialog.addEventListener('change',update);update();show();
+}
+document.addEventListener('merikation-compare',compareLocally);
+function rateAnswer(origin){
+ const w=pilotWords,{dialog,show}=pilotDialog(w('Rate this task','ارزیابی این کار'));
+ dialog.append(el('p',w('Optional. Download your ratings to share manually. No chat text or identifiers are included. Nothing is sent automatically.',
+ 'اختیاری است. می‌توانی فایل ارزیابی را دانلود و خودت ارسال کنی. متن گفتگو و شناسه‌ای در فایل نیست. چیزی خودکار ارسال نمی‌شود.')));
+ const record={schema:'merikation.pilot.v1',source:origin==='model'?'model':'guide'};
+ const save=el('button',w('Download feedback','دانلود ارزیابی'));save.disabled=true;save.type='button';
+ const fields=[
+  ['outcome',w('Did you finish the task?','کارت انجام شد؟'),[['yes',w('Yes','بله')],['partial',w('Partly','تا حدی')],['no',w('No','نه')]]],
+  ['quality',w('How useful was the answer?','پاسخ چقدر مفید بود؟'),[['good',w('Useful','مفید')],['mixed',w('Somewhat','تا حدی')],['poor',w('Unhelpful','نامفید')]]],
+  ['visit',w('Have you used this before?','قبلاً از این دستیار استفاده کرده‌ای؟'),[['first',w('First visit','اولین بار')],['return',w('Returning','قبلاً استفاده کرده‌ام')],['skip',w('Skip','بدون پاسخ')]]]
+ ];
+ for(const [key,title,choices] of fields){
+  const label=el('label',title),select=el('select','');select.add(new Option('—',''));
+  for(const [value,name] of choices)select.add(new Option(name,value));
+  select.onchange=()=>{record[key]=select.value;save.disabled=!fields.every(([k])=>record[k])};
+  label.append(select);dialog.append(label);
+ }
+ save.onclick=()=>download(JSON.stringify(record),'merikation-feedback.json','application/json');
+ dialog.append(save);show();
 }
 function renderMessage(n){
  const item=el('article','');
@@ -720,7 +803,10 @@ function renderMessage(n){
   speak.onclick=()=>window.NexusSpeechPlayback?.start(body.innerText||n.text,speak);
   const more=el('details',''),summary=el('summary',NexusLocales.label(language,'More','بیشتر'));
   more.className='chat-answer-more';
-  more.append(summary,exportAnswer,exportWord,canvas,speak);
+  const rate=el('button',pilotWords('Rate this task','ارزیابی این کار'));
+  rate.type='button';rate.className='secondary';rate.dataset.pilotRate='';
+  rate.onclick=()=>rateAnswer(n.origin);
+  more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
   item.append(copy,more);
  }
  return item;
@@ -1471,6 +1557,49 @@ $('save').onclick=()=>{
  },'saved');
 };
 $('lock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const clean=toolLifecycle('private');undoSlot.clear();stop({refresh:false});clearChatDraft();modelInfo=null;vault.lock();data=S.empty();projectId=threadId=documentId=null;dirty=profileDirty=editorDirty=false;for(const id of ['passphrase','repeat-passphrase','gateway-token','project-title','document-title','instructions','memories','editor','source-query','search'])$(id).value='';$('model-status').textContent='';$('source-results').textContent='';renderVersions();render();if(!clean)location.reload()};
+// Verify the selected download without opening a vault or installing its data.
+const backupCheck=el('button',''),backupFile=document.createElement('input'),backupReport=el('p','');
+backupCheck.id='verify-backup';backupCheck.type='button';backupCheck.className='secondary';
+backupFile.type='file';backupFile.id='verify-backup-file';backupFile.hidden=true;
+backupReport.id='verify-backup-report';backupReport.setAttribute('role','status');
+$('backup').after(backupCheck,backupFile,backupReport);
+const backupLabel=(en,fa)=>NexusLocales.label(language,en,fa);
+function labelBackupCheck(){
+ backupCheck.textContent=backupLabel('Check backup without opening','بررسی فایل پشتیبان بدون جایگزینی');
+}
+labelBackupCheck();document.addEventListener('nexus-studio-language',labelBackupCheck);
+backupCheck.onclick=()=>{
+ if(busy)return;
+ if(!$('passphrase').value){backupReport.textContent=backupLabel('Enter the backup passphrase first.','اول رمز فایل پشتیبان را وارد کن.');$('passphrase').focus();return}
+ backupReport.textContent='';backupFile.click();
+};
+backupFile.onchange=async()=>{
+ const file=backupFile.files[0];backupFile.value='';
+ if(!file||busy)return;
+ const pass=$('passphrase').value;
+ $('passphrase').value='';$('repeat-passphrase').value='';
+ const rev=revision,abort=new AbortController();
+ controller=abort;busy=true;controls();
+ backupReport.textContent=backupLabel('Checking locally…','در حال بررسی روی دستگاه…');
+ try{
+  if(!file.size||file.size>6*1024*1024)throw Error('file-size');
+  const raw=await file.text();
+  if(rev!==revision||abort.signal.aborted)return;
+  const opened=await S.decrypt(raw,pass,{signal:abort.signal});
+  if(rev!==revision||abort.signal.aborted)return;
+  const same=JSON.stringify(opened.data)===JSON.stringify(S.retainHistory(data));
+  backupReport.textContent=same?
+   backupLabel('Readable. Matches exportable data at check time. Drafts and temporary chats excluded.',
+    'فایل خواناست و با داده‌های قابل خروجی در زمان بررسی یکسان است. پیش‌نویس‌ها و چت‌های موقت در این مقایسه نیستند.'):
+   backupLabel('Readable. Contents differ from this session. Nothing was replaced.',
+    'فایل خواناست اما محتوایش با این نشست فرق دارد. چیزی جایگزین نشد.');
+ }catch{
+  if(rev===revision)backupReport.textContent=backupLabel('Could not verify. Check the file and passphrase. Nothing was replaced.',
+   'بررسی ناموفق بود. فایل و رمز را بررسی کن. چیزی جایگزین نشد.');
+ }finally{
+  if(controller===abort){controller=null;busy=false;controls()}
+ }
+};
 $('backup').onclick=()=>{if(!noForms())return;const pass=$('passphrase').value;if(pass!==$('repeat-passphrase').value)return status('failed');$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const raw=await vault.export(data,pass,{signal:abort.signal});if(rev===revision)download(raw,'nexus-studio.encrypted.json','application/json')})};
 $('restore').onclick=()=>$('restore-file').click();$('restore-file').onchange=event=>{const f=event.target.files[0];event.target.value='';if(!f||f.size>6*1024*1024||!confirm(t('discard')))return;const pass=$('passphrase').value;$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const raw=await f.text();if(rev!==revision||abort.signal.aborted)return;const opened=await S.decrypt(raw,pass,{signal:abort.signal});if(rev!==revision)return;undoSlot.clear();
  const imported=opened.data;

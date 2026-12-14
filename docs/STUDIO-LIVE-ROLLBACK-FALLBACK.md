@@ -2,7 +2,7 @@
 
 ## Pre-deployment recovery target observed on 14 December 2026
 
-Render reported static service `srv-dbrjurc9v7es73cqe0v0` live on `d9509fb3a2d4f9b7095197eea420661f2525f957` with deploy `dep-dcfsknugekts73e8ic6g`. The fallback workflow checks all 19 assets against this revision. Preserve older source and deployment pairs for historical archive verification. The ZIP covers public client code only. Provider rollback, private data recovery and the gateway require separate verification.
+Render reported static service `srv-dbrjurc9v7es73cqe0v0` live on `0a19fc2a2e4f184d908cbbaa6c329b21fc56ebb2` with deploy `dep-dcft6bgm7kps73fhjvr0`. The fallback workflow checks all 19 assets against this revision. Preserve older source and deployment pairs for historical archive verification. The ZIP covers public client code only. Provider rollback, private data recovery and the gateway require separate verification.
 
 ## Historical pin — 9 December 2026
 
