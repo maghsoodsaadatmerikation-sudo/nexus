@@ -66,6 +66,19 @@ async function main() {
       await probe;
     };
     await open();
+    await id('pilot-compare').tap();
+    const modal=page.locator('dialog.pilot-dialog');
+    assert.ok(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth));
+    await modal.locator('input').first().fill('آزمایش خصوصی');
+    const scores=modal.locator('select');
+    await scores.nth(0).selectOption('5');
+    await scores.nth(3).selectOption('5');
+    await scores.last().selectOption('0');
+    assert.match(await id('pilot-comparison-result').textContent(),/رتبه‌بندی/);
+    await modal.getByRole('button',{name:'بستن'}).tap();
+    await modal.waitFor({state:'detached'});
+    assert.equal(sent().length,0);
+    assert.equal(await draft.inputValue(),'');
     await draft.fill('پیش‌نویس هنگام راه‌اندازی');
     await page.waitForFunction(() => !document.querySelector('#studio-public-first-run-check').disabled);
     assert.deepEqual(calls, Array(2).fill({type:'status', body:null}));
@@ -155,6 +168,21 @@ async function main() {
     assert.equal(await draft.inputValue(), '');
     assert.equal(await page.locator('#messages .assistant .body p').last().getAttribute('dir'),'auto');
 
+    await page.locator('#messages .assistant .chat-answer-more summary').last().tap();
+    await page.locator('[data-pilot-rate]').last().tap();
+    const ratings=modal.locator('select');
+    await ratings.nth(0).selectOption('partial');
+    await ratings.nth(1).selectOption('mixed');
+    await ratings.nth(2).selectOption('skip');
+    const downloading=page.waitForEvent('download');
+    await modal.getByRole('button',{name:'دانلود ارزیابی'}).tap();
+    const feedback=await downloading;
+    assert.deepEqual(JSON.parse(require('node:fs').readFileSync(await feedback.path(),'utf8')),
+      {schema:'merikation.pilot.v1',source:'model',outcome:'partial',quality:'mixed',visit:'skip'});
+    await feedback.delete();
+    await modal.getByRole('button',{name:'بستن'}).tap();
+    await modal.waitFor({state:'detached'});
+    assert.equal(sent().length,1);
     const followup = 'ادامهٔ همان گفتگو';
     await draft.fill(followup);
     await send.tap();

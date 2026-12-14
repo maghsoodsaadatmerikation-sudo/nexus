@@ -41,10 +41,12 @@ PRIVACY = '''<section class="card" id="studio-privacy">
 <div class="studio-en"><h2>MERIKATION AI privacy policy</h2>
 <p>Studio runs in your browser, including when you install it. It requires no Studio account. Chats, drafts, source files, audio and analysis stay on your device during local use. Saving a project creates an encrypted archive in your browser profile. Exporting a backup or other file creates a copy at the location you choose.</p>
 <p>The website host receives connection and request information, such as your IP address, when you load the site. The initial availability check also contacts the Studio gateway and sends no chat text. If you request public research, the selected provider receives the approved query. In online chat, Send shares your message and recent online turns through the gateway with OpenRouter and its model provider. Enable review in the + menu to preview each request. An optional on-device model download contacts its file host, then performs inference on your device. Browser speech and operating-system features are subject to your device and provider settings.</p>
+<p>Compare choices works locally and clears entries when closed. Optional feedback downloads contain only the answer source, task outcome, usefulness and self-reported visit category. Nothing is submitted automatically. Share the file only if you choose. Do not send sensitive information to online chat. Online replies can be inaccurate. Review important decisions yourself.</p>
 <p>Use Private archive to erase the browser archive. Remove offline copy clears app code, and the device model panel can remove its downloaded model. You can also clear this site’s data in browser settings. Delete any exported copies separately. For privacy and security questions, email <a href="mailto:maryamnajafi4991@gmail.com">Maryam Najafi</a> and omit private data.</p></div>
 <div class="studio-fa" lang="fa" dir="rtl"><h2>سیاست حریم خصوصی مریکیشن</h2>
 <p>استودیو در مرورگر اجرا می‌شود، حتی وقتی آن را نصب می‌کنی. برای استفاده به حساب مریکیشن نیاز نداری. در استفادهٔ محلی، گفتگوها، پیش‌نویس‌ها، فایل‌ها، صدا و تحلیل روی دستگاه می‌مانند. ذخیرهٔ پروژه یک آرشیو رمزگذاری‌شده در پروفایل مرورگر می‌سازد. با خروجی گرفتن، یک کپی در محل انتخابی خودت ایجاد می‌شود.</p>
 <p>با باز کردن سایت، میزبان اطلاعات اتصال و درخواست، مانند IP، را دریافت می‌کند. بررسی اولیهٔ وضعیت گفتگو هم با درگاه استودیو تماس می‌گیرد و متنی از گفتگو نمی‌فرستد. در پژوهش عمومی، ارائه‌دهندهٔ انتخابی عبارت تأییدشده را دریافت می‌کند. در گفتگوی آنلاین، با ارسال، پیام و بخش اخیر همین گفتگوی آنلاین از طریق درگاه به OpenRouter و ارائه‌دهندهٔ مدل می‌رسد. برای دیدن متن پیش از ارسال، بازبینی را از منوی + فعال کن. مدل اختیاری روی دستگاه ابتدا از میزبان فایل دانلود می‌شود و سپس روی دستگاه اجرا می‌شود. امکانات گفتاری مرورگر تابع تنظیمات دستگاه و ارائه‌دهنده‌اند.</p>
+<p>ابزار مقایسه روی دستگاه اجرا می‌شود و با بستن پنجره داده‌ها پاک می‌شوند. فایل اختیاری ارزیابی فقط شامل نوع پاسخ‌دهنده، نتیجهٔ کار، میزان مفید بودن و سابقهٔ استفاده به گفتهٔ خودت است. چیزی خودکار ارسال نمی‌شود. فقط اگر خواستی فایل را به اشتراک بگذار. در چت آنلاین اطلاعات حساس نفرست. پاسخ‌ها ممکن است اشتباه باشند. تصمیم‌های مهم را خودت بررسی کن.</p>
 <p>از بخش آرشیو خصوصی می‌توانی آرشیو مرورگر را پاک کنی. حذف نسخهٔ آفلاین، کد برنامه را پاک می‌کند. پنل مدل روی دستگاه امکان حذف فایل مدل را دارد. داده‌های سایت را می‌توانی از تنظیمات مرورگر هم پاک کنی. فایل‌های خروجی را جداگانه حذف کن. برای پرسش‌های حریم خصوصی و امنیت به <a href="mailto:maryamnajafi4991@gmail.com">مریم نجفی</a> ایمیل بزن و اطلاعات خصوصی را حذف کن.</p></div>
 </section>'''
 BOOTSTRAP = r'''
@@ -126,6 +128,12 @@ self.addEventListener('fetch',event=>{
 '''
 
 
+def composer_bundle():
+    # Keep adjacent UI modules in execution order in one integrity-checked request.
+    return ((ROOT / 'web/studio-focus-ui.js').read_bytes() +
+            (ROOT / 'web' / COMPOSER_MODULE).read_bytes())
+
+
 def render_public_shell(source: str, device_panel: str) -> bytes:
     """Assemble the public shell; refuse missing or duplicated integration slots."""
     # The standalone remains self-contained. Public Studio loads the same pinned
@@ -137,9 +145,12 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     integrity=base64.b64encode(digest).decode('ascii')
     source=replace_exact(source, '<script>'+astronomy.decode('utf-8')+'</script>',
                          f'<script src="./{ASTRONOMY_MODULE}" integrity="sha256-{integrity}"></script>')
-    composer = (ROOT / 'web' / COMPOSER_MODULE).read_bytes()
+    composer = composer_bundle()
     composer_integrity = base64.b64encode(hashlib.sha256(composer).digest()).decode('ascii')
-    source = replace_exact(source, '<script>' + composer.decode('utf-8') + '</script>',
+    adjacent_ui = '</script><script>'.join(
+        (ROOT / 'web' / name).read_text(encoding='utf-8')
+        for name in ('studio-focus-ui.js', COMPOSER_MODULE))
+    source = replace_exact(source, '<script>' + adjacent_ui + '</script>',
                            f'<script src="./{COMPOSER_MODULE}" integrity="sha256-{composer_integrity}"></script>')
     source=replace_exact(source, "script-src 'unsafe-inline'", "script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval'")
     # Enable the public device worker in the page policy. The lab's srcdoc
@@ -174,7 +185,7 @@ def artifacts():
         code.append({'path':name,'bytes':len(content),'sha256':hashlib.sha256(content).hexdigest(),'kind':'javascript'})
     astronomy=(ROOT/'web'/ASTRONOMY_MODULE).read_bytes()
     code.append({'path':ASTRONOMY_MODULE,'bytes':len(astronomy),'sha256':hashlib.sha256(astronomy).hexdigest(),'kind':'javascript'})
-    composer = (ROOT / 'web' / COMPOSER_MODULE).read_bytes()
+    composer = composer_bundle()
     code.append({'path':COMPOSER_MODULE,'bytes':len(composer),'sha256':hashlib.sha256(composer).hexdigest(),'kind':'javascript'})
     worker=replace_exact(WORKER, '__DIGEST__', hashlib.sha256(html).hexdigest())
     worker=replace_exact(worker, '__INDEX_BYTES__', str(len(html)))

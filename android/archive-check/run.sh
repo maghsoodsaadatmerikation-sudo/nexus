@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-live_commit=ee735bd3dda51e9c7a825bf2d2d5d7a90434340f
-previous_commit=cdb7ccd91d6f89ca38f86ad95bc344856ade628f
+live_commit=0a19fc2a2e4f184d908cbbaa6c329b21fc56ebb2
+previous_commit=d9509fb3a2d4f9b7095197eea420661f2525f957
 root=$(mktemp -d)
 server=
 cleanup() {

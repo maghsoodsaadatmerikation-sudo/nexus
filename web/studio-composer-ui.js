@@ -186,7 +186,9 @@ privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
 row.append(actions,select,send);
 mode.append(heading,modelStrip,config,privacy);
-actionPanel.append(attach,toolsButton,study,directRevoke,save,storage,mode);
+const compareLocal=document.createElement('button');compareLocal.type='button';compareLocal.className='secondary';
+compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('merikation-compare'))};
+actionPanel.append(attach,toolsButton,compareLocal,study,directRevoke,save,storage,mode);
 box.append(row);
 $('branch-notice').after(box);
 
@@ -663,6 +665,7 @@ function refresh(){
  $('message').placeholder=words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
+ compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');
  attach.disabled=state.busy||state.attachmentLoading||state.archived;

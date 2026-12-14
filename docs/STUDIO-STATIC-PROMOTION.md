@@ -2,14 +2,14 @@
 
 ## Release review · 14 December 2026
 
-Render reported Studio `dep-dcfsknugekts73e8ic6g` and gateway `dep-dcfp4ltg1s2s73bd46e0` live. The pre-deployment recovery snapshot at `d9509fb3a2d4f9b7095197eea420661f2525f957` is independent of the gateway revision `104ca1937888f985215b6a17e75c4aa91c43ae5d`.
+Render reported Studio `dep-dcft6bgm7kps73fhjvr0` and gateway `dep-dcftbjd6e07s73e03q80` live. The pre-deployment recovery snapshot at `0a19fc2a2e4f184d908cbbaa6c329b21fc56ebb2` is independent of the gateway revision `66cf0eff9506713a1489807e47f4ecaeafc7cdf3`.
 
 Before announcing general availability, record the following evidence in [issue 707](https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/707).
 
 - Confirm all 19 live files against the candidate and verify the restored source in Chromium. Retain the ZIP and checksum outside the expiring Actions run.
 - Verify provider rollback availability for each service before changing it. Keep the public source drill separate from recovery of private data.
 - On physical Android hardware, test offline reopening and migration of a synthetic encrypted archive. Verify independent offsite recovery for stored production data.
-- Confirm sustainable service capacity and multilingual quality. The shared five-hour pilot quota cannot support unrestricted traffic.
+- Confirm sustainable service capacity and multilingual quality. The shared rolling pilot quota cannot support unrestricted traffic.
 - Record service-specific launch approval against the reviewed versions. Repeat affected checks when versions change.
 
 
@@ -84,3 +84,11 @@ Do not claim a public rollout if any of the following is unresolved: mismatched 
 - Source SHA equality does not prove encrypted archives survive a particular owner phone/browser update. The previous no-upload phone self-check remains a separate manual boundary.
 - Even nineteen fixed public HTTPS asset observations are not the full runtime proof. They precede, rather than replace, the real public-origin browser tests.
 - The older offline Pilot 12 Issue #260 is independent from this Studio deployment, and the original Railway `/data` is still protected. `A_out <= A_in`.
+
+## Limited pilot evidence
+
+Offer volunteers a choice of a synthetic writing task or a comparison between two hypothetical options. Ask them to change a priority offline and describe what changed. Reopen on physical Android, test saving and checking an encrypted synthetic backup, then verify a clean restore on a separate device before relying on recovery.
+
+After a chat answer, More → Rate this task offers a local JSON export. Participants decide whether to share it. Obtain consent before collecting files and specify a contact, purpose and deletion date. Exclude real personal data. Summarize received exports locally with `python3 scripts/pilot-feedback.py feedback/*.json`. Count valid submissions and report missing responses separately. A returning visit is self-reported. These files cannot establish unique users or retention.
+
+Before broader promotion, review actual processing locations, downstream model-provider retention, controller contact, applicable rights and service terms for each launch market. Verify real capacity and data recovery separately. Record the observed results without substituting emulator runs or synthetic feedback for participants.

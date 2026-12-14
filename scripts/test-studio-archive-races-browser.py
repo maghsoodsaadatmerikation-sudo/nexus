@@ -30,6 +30,22 @@ window.addEventListener('load',async()=>{
   window.confirm=()=>true;window.fetch=()=>{throw Error('unexpected-network')};
   project('ORIGINAL SYNTHETIC PROJECT');$('new-thread').click();fill('message','Original question');$('guide').click();await create();
   const original=await store.read();assert(!!original&&!original.includes('Original question'),'initial-session-is-encrypted');
+  const beforeCheck=snapshot();
+  async function checkFile(raw,key,expected){
+   fill('passphrase',key);
+   const transfer=new DataTransfer();
+   transfer.items.add(new File([raw],'test.json',{type:'application/json'}));
+   const picker=$('verify-backup-file');picker.files=transfer.files;
+   picker.dispatchEvent(new Event('change'));
+   await wait(()=>!$('verify-backup').disabled);
+   assert($('verify-backup-report').textContent.includes(expected),'readback-'+expected);
+   assert(!picker.value&&!$('passphrase').value&&snapshot()===beforeCheck&&await store.read()===original,'readback-keeps-session-and-storage');
+  }
+  await checkFile(original,pass,'Matches exportable');
+  await checkFile(original,pass+'wrong','Could not verify');
+  await checkFile(original.slice(0,-5),pass,'Could not verify');
+  const other=await new S.Vault(store).export(S.empty(),pass);
+  await checkFile(other,pass,'Contents differ');
   let entered=false,settled=false,release;const gate=new Promise(r=>release=r);
   S.IndexedStore.prototype.commit=async function(...args){if(args[1]===null){entered=true;await gate}try{return await commit.apply(this,args)}finally{if(args[1]===null)settled=true}};
   $('erase').click();await wait(()=>entered);assert(!$('stop').disabled,'pending-erase-can-be-stopped');$('stop').click();

@@ -192,6 +192,10 @@ function setFocus(on,explicit=false){
  document.dispatchEvent(new Event('nexus-studio-chat-layout'));
  if(focused)moveTo(toolsOpen?toolsTray:$(selected));
 }
+const compare=document.createElement('button');
+compare.id='pilot-compare';compare.type='button';compare.className='secondary';
+compare.onclick=()=>document.dispatchEvent(new Event('merikation-compare'));
+onboarding.after(compare);
 function refreshOnboarding(){
  let state=null;try{state=window.NexusStudioUI?.snapshot()}catch{}
  const projects=state?.projects||[];
@@ -199,6 +203,8 @@ function refreshOnboarding(){
  const hasThread=selectedProject?.threads?.some(t=>!t.archived);
  const visible=!projects.length||!hasThread;
  onboarding.hidden=!visible;
+ compare.hidden=!visible;
+ compare.textContent=words('Compare two choices offline','مقایسهٔ دو انتخاب بدون اینترنت');
  if(!visible)return;
  hint.textContent=words('How can I help?','چطور کمک کنم؟');
 }

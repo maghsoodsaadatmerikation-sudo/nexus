@@ -1584,3 +1584,87 @@ def test_paced_does_not_override_explicit_broken_durable_budget(monkeypatch):
     budget = model.create_public_free_budget()
     assert not budget.reserve()
     assert budget.admission_closed()
+
+
+def test_public_queue_serializes_two_waiters_without_spending_or_leaking():
+    import anyio
+
+    async def run():
+        limiter = anyio.CapacityLimiter(1)
+        order = []
+
+        async def waiter(index):
+            assert await model.acquire_chat_slot(limiter, True)
+            try:
+                assert limiter.borrowed_tokens == 1
+                order.append(index)
+            finally:
+                limiter.release()
+
+        async def blocked(public, error):
+            with pytest.raises(error):
+                await model.acquire_chat_slot(limiter, public, 0.02)
+
+        assert not await model.acquire_chat_slot(limiter, True)
+        async with anyio.create_task_group() as group:
+            group.start_soon(blocked, True, TimeoutError)
+            group.start_soon(blocked, False, anyio.WouldBlock)
+        assert not limiter.statistics().tasks_waiting
+        async with anyio.create_task_group() as group:
+            for index in range(2):
+                group.start_soon(waiter, index)
+                with anyio.fail_after(2):
+                    while limiter.statistics().tasks_waiting < index + 1:
+                        await anyio.sleep(0)
+            group.start_soon(blocked, True, anyio.WouldBlock)
+            await anyio.sleep(0)
+            limiter.release()
+        assert order == [0, 1]
+        assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
+
+    anyio.run(run)
+
+
+def test_public_waiter_rechecks_receipt_suspension_before_dispatch(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    import time
+    import anyio
+
+    enable_public_free(monkeypatch)
+    entered, finish = Event(), Event()
+    calls = []
+
+    async def provider(req):
+        calls.append(1)
+        entered.set()
+        with anyio.fail_after(5):
+            while not finish.is_set():
+                await anyio.sleep(0.01)
+        return httpx.Response(200, json={"model": "wrong", "usage": {"cost": 0}})
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        limiter = client.app.state.public_free_limiter
+
+        def send():
+            return client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN}).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(send)
+            assert entered.wait(2)
+            second = pool.submit(send)
+            try:
+                for _ in range(100):
+                    if client.portal.call(lambda: limiter.statistics().tasks_waiting) == 1:
+                        break
+                    time.sleep(0.01)
+                else:
+                    pytest.fail("No waiting request")
+            finally:
+                finish.set()
+            assert first.result() == 502
+            assert second.result() == 503
+        assert calls == [1]
+        assert limiter.borrowed_tokens == 0
