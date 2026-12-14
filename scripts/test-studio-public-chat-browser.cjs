@@ -69,7 +69,16 @@ async function main() {
     await id('pilot-compare').tap();
     const modal=page.locator('dialog.pilot-dialog');
     assert.ok(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth));
+    await id('pilot-example').tap();
+    assert.match(await id('pilot-comparison-result').textContent(),/16.*15.*رتبه‌بندی/);
+    await modal.locator('select').last().selectOption('-1');
+    assert.match(await id('pilot-comparison-result').textContent(),/11.*12/);
+    await modal.getByRole('button',{name:'بستن'}).tap();
+    await modal.waitFor({state:'detached'});
+    await id('pilot-compare').tap();
+    assert.equal(await modal.locator('input').first().inputValue(),'');
     await modal.locator('input').first().fill('آزمایش خصوصی');
+    assert.ok(await id('pilot-example').isHidden());
     const scores=modal.locator('select');
     await scores.nth(0).selectOption('5');
     await scores.nth(3).selectOption('5');

@@ -12,7 +12,7 @@ from studio_public_assets import ASTRONOMY_MODULE, COMPOSER_MODULE, PDF_MODULES,
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_ORIGIN = "https://nexus-studio-merikation.onrender.com"
-PUBLIC_DESCRIPTION = "MERIKATION AI: a human-directed workspace for thinking, writing and reviewing decisions. Local guide and optional generative models, with explicit saving."
+PUBLIC_DESCRIPTION = "Compare two options on your device and see which priority changes the result. Try MERIKATION AI for writing and review when shared pilot chat is available."
 PUBLIC_METADATA = (
     f'<link rel="canonical" href="{PUBLIC_ORIGIN}/">'
     f'<meta name="description" content="{PUBLIC_DESCRIPTION}">'
