@@ -143,21 +143,23 @@ async function main() {
     await id('studio-compose-mode').selectOption('model');
     const first = 'سلام، می‌توانی کمک کنی؟';
     await draft.fill(first);
+    assert.equal(await send.textContent(),'ارسال');
+    assert.match(await id('studio-compose-mode').locator('option:checked').textContent(),/OpenRouter/);
     await send.tap();
-    await review.waitFor({state:'visible'});
-    assert.equal(sent().length, 0);
-    assert.match(await id('studio-public-chat-review-note').textContent(), /OpenRouter/);
-    await id('send-model').tap();
+    assert.equal(await review.isVisible(),false);
     await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 4);
-    assert.deepEqual(sent()[0].messages, [{role:'user', content:first}]);
+    assert.equal(sent()[0].messages.length,1);
+    assert.ok(sent()[0].messages[0].content.endsWith(first));
+    assert.match(sent()[0].messages[0].content,/به فارسی روان/);
     assert.match(await id('messages').textContent(), /پاسخ آزمایشی در گفتگو/);
     assert.equal(await draft.inputValue(), '');
+    assert.equal(await page.locator('#messages .assistant .body p').last().getAttribute('dir'),'auto');
 
     const followup = 'ادامهٔ همان گفتگو';
     await draft.fill(followup);
     await send.tap();
     await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 6);
-    assert.deepEqual(sent()[1].messages.map(turn => turn.content),
+    assert.deepEqual(sent()[1].messages.map(turn => turn.content.split('\n\n').at(-1)),
       [first, 'پاسخ آزمایشی در گفتگو', followup]);
 
     await draft.fill('github_pat_'+'A'.repeat(40));
@@ -213,6 +215,9 @@ async function main() {
       el.value = 'nl';
       el.dispatchEvent(new Event('change'));
     });
+    await id('studio-compose-actions').locator(':scope > summary').tap();
+    await page.getByText('بازبینی پیش از ارسال',{exact:true}).tap();
+    await id('studio-compose-actions').locator(':scope > summary').tap();
     await draft.fill('Explain tides');
     await send.tap();
     await review.waitFor({state:'visible'});
@@ -224,7 +229,7 @@ async function main() {
     assert.deepEqual(sent()[4].messages, preview.messages);
     assert.equal(authLeaked, false);
     assert.ok(sent().every(body => body.consent === true && body.max_output_tokens === 512));
-    console.log('PASS: offline/default route, mobile first review, direct follow-up, credential review, local material isolation, draft recovery and replenished quota');
+    console.log('PASS: offline/default route, mobile one-tap and optional review, direct follow-up, credential review, local material isolation, draft recovery and replenished quota');
   } finally {
     await browser.close();
   }

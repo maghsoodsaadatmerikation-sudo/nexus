@@ -10,13 +10,13 @@ Created by **Maryam Najafi** · [maryamnajafi4991@gmail.com](mailto:maryamnajafi
 
 Start with one conversation. MERIKATION AI helps you clarify a question, work with supplied material, draft and revise writing, and examine evidence, uncertainty and consequences. You remain responsible for the decision.
 
-**Be clear about the answer source:** the local reflection guide is deterministic and non-generative. Generative answers are available only when an operator has configured a real model provider and the user reviews and approves the exact request. A configured route is not, by itself, proof of live availability or answer quality. MERIKATION AI does not silently substitute a scripted answer for a model response.
+**Be clear about the answer source:** the local reflection guide is deterministic and non-generative. Generative answers are available only when an operator has configured a real model provider and the user chooses to send. A configured route is not, by itself, proof of live availability or answer quality. MERIKATION AI does not silently substitute a scripted answer for a model response.
 
 The Rust core records human judgment through a separate, explicit human action. **MERIKATION AI may assist judgment; it must not own judgment.** [Current capabilities, model availability and limits](docs/STUDIO-CAPABILITIES.md) · [Product focus and readiness plan](docs/PRODUCT-FOCUS-AND-READINESS.md).
 
 ## Public release status
 
-**Public pilot · 14 December 2026** — [Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/). Start with a non-sensitive text question. Review what will go to OpenRouter before sending. Chats are temporary unless you explicitly save them. Export an encrypted archive before clearing browser storage or switching devices.
+**Public pilot · 14 December 2026** — [Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/). Start with a non-sensitive text question. Send shares text and recent online turns with OpenRouter. Enable optional review in the + menu. Chats are temporary unless you explicitly save them. Export an encrypted archive before clearing browser storage or switching devices.
 
 The pilot shares eight attempts per rolling five hours on the current worker, with one active online request at a time. Failed provider calls can count. Provider limits and restarts affect availability. [Check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status). The local guide does not generate AI answers.
 
