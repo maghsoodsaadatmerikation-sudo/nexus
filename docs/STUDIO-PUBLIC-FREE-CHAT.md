@@ -21,8 +21,11 @@ a substitute for provider-side hard limits.
 GET /studio-api/public/status returns configuration identity, local remaining
 attempts and a retry delay when the worker budget is exhausted. POST /studio-api/public/respond accepts the existing explicitly
 consented text-only completion schema, with at most 8192 request bytes,
-9 alternating messages, 512 output tokens, and a separate one-concurrent-request
-limiter. By default each worker allows eight attempts per rolling 24 hours.
+9 alternating messages, 512 output tokens, and a separate concurrency
+limiter. Only the paced in-memory profile runs two public requests at once.
+Other profiles run one. Up to two additional requests may wait for three
+seconds. Overflow returns 429 without consuming an attempt. A receipt fault
+blocks queued requests but cannot recall an already dispatched request. By default each worker allows eight attempts per rolling 24 hours.
 For a dedicated zero-spend pilot with provider-side limits, setting
 `NEXUS_PUBLIC_FREE_WINDOW=8h` at startup allows eight attempts per rolling
 eight hours (at most 24 attempts per uninterrupted worker over 24 hours).
@@ -32,8 +35,9 @@ process-local route reports `local_window_seconds` on GET status. This value
 does not measure upstream availability or remaining provider credits.
 Each attempt, including a failure, counts before dispatch and expires separately.
 The optional `paced` profile starts with eight shared attempts and replenishes
-one every 1,800 seconds, up to eight. A separate rolling 86,400-second limit
-allows at most 48 attempts per uninterrupted worker. Status reports both limits
+one every 1,728 seconds, up to eight. A separate rolling 86,400-second limit
+allows at most 50 attempts per uninterrupted worker. Status reports the concurrency
+limit in `local_parallel_limit`, both budget limits
 and the refill period. When both limits apply, the retry delay covers both.
 Restarting a worker resets local counters. Provider limits remain independent.
 Set the previous profile and restart to revert. Unrecognized settings retain the

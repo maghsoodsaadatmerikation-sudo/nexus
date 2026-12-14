@@ -127,7 +127,7 @@ class ModelRequestBudget:
 
 
 async def acquire_chat_slot(limiter, public_free: bool, wait_seconds: float = 3.0) -> bool:
-    """Serialize provider calls. Allow two public waiters within the UI deadline."""
+    """Bound concurrent provider calls. Allow two public waiters within the UI deadline."""
     try:
         limiter.acquire_nowait()
         return False
@@ -196,8 +196,8 @@ class PublicFreeRequestBudget:
 class PacedPublicBudget(PublicFreeRequestBudget):
     """Eight shared tokens, plus an independent rolling daily ceiling."""
 
-    refill_seconds = 1800
-    daily_limit = 48
+    daily_limit = 50
+    refill_seconds = 86400 // daily_limit
 
     def __init__(self, clock: Callable[[], float] | None = None) -> None:
         super().__init__(clock)
@@ -897,7 +897,8 @@ def register(app):
             if isinstance(budget, PublicFreeRequestBudget):
                 summary["local_window_seconds"] = budget.window_seconds
                 if isinstance(budget, PacedPublicBudget):
-                    summary.update(local_refill_seconds=budget.refill_seconds,
+                    summary.update(local_parallel_limit=request.app.state.public_free_limiter.total_tokens,
+                                   local_refill_seconds=budget.refill_seconds,
                                    local_window_limit=budget.daily_limit,
                                    local_burst_limit=PUBLIC_FREE_MAX_ATTEMPTS)
         return JSONResponse(summary, headers={"Cache-Control": "no-store"})
