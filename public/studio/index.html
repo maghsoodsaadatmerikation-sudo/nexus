@@ -2920,11 +2920,14 @@ outgoingBody.className='body';outgoingBody.dir='auto';outgoingTurn.append(outgoi
 $('model-stream-preview').before(outgoingTurn);
 const inlineNotice=el('p','');inlineNotice.id='studio-answer-notice';inlineNotice.className='help';
 inlineNotice.hidden=true;inlineNotice.setAttribute('role','status');
+const suspectReply=el('details',''),suspectTitle=el('summary',''),suspectBody=el('div','');
+suspectReply.id='studio-original-reply';suspectReply.hidden=true;
+suspectBody.dir='auto';suspectBody.className='body';suspectReply.append(suspectTitle,suspectBody);
 const recoverAnswer=el('button','');
 recoverAnswer.id='studio-answer-recover';recoverAnswer.type='button';recoverAnswer.className='secondary';
 recoverAnswer.hidden=true;
 const transcript=$('studio-transcript');
-transcript.after(inlineNotice,recoverAnswer);
+transcript.after(inlineNotice,suspectReply,recoverAnswer);
 const reconnectReasons=['gatewayUnauthorized','gatewayConfigurationChanged','routeMismatch'];
 const retryReasons=['cancelled','gatewayOffline','gatewayNetwork','gatewayTimeout','gatewayUnavailable','streamFailed',
  'gatewayUpstreamFailure','gatewayMalformedReply','publicChatRecovered'];
@@ -2964,8 +2967,14 @@ function refreshAnswerNotice(){
  outgoingLabel.textContent=t('human');
  outgoingBody.textContent=active?activeAnswer.text:'';
  const reason=answerNotice?.reason;
+ suspectReply.hidden=!answerNotice?.original;
+ if(suspectReply.hidden)suspectReply.open=false;
+ suspectBody.textContent=answerNotice?.original||'';
+ suspectTitle.textContent=NexusLocales.label(language,'Show original reply','نمایش پاسخ اصلی');
  inlineNotice.hidden=!reason;
- inlineNotice.textContent=!reason?'':reason==='cancelled'?
+ inlineNotice.textContent=!reason?'':reason==='mixedScriptReply'?
+  NexusLocales.label(language,'Unexpected script in the reply. Your draft is intact. Send again to try another answer.',
+   'در پاسخ حروف نامتناسب دیده شد. پیامت حفظ شده. برای پاسخ تازه دوباره ارسال کن.'):reason==='cancelled'?
   NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
  const reconnect=reconnectReasons.includes(reason);
  const omit=answerNotice?.canOmitHistory&&selectedModelEngine()==='device';
@@ -3005,17 +3014,21 @@ function publicChatReady(){
  return publicChatObservation==='configured'&&Boolean(publicChatInfo?.remaining_process_attempts)&&
   (publicChatInfo.provider_cooldown_seconds??0)===0;
 }
-let publicRefreshTimer=null;
+let publicRefreshTimer=null,cancelDeferredRefresh=null;
 function schedulePublicRefresh(info){
  // One status-only recheck per manual observation. Never replay a message.
  const delay=info.remaining_process_attempts===0?info.retryAt-Date.now():
   (info.provider_cooldown_seconds??0)*1000;
  if(delay<=0)return;
  const recheck=()=>{
+  if(publicChatInfo!==info)return;
   publicRefreshTimer=null;
-  if(publicChatInfo!==info||!usePublicChat()||busy||pending||navigator.onLine===false)return;
-  if(document.hidden){
-   document.addEventListener('visibilitychange',recheck,{once:true});
+  cancelDeferredRefresh=null;
+  if(!usePublicChat()||busy||pending)return;
+  if(navigator.onLine===false||document.hidden){
+   const [target,event]=navigator.onLine===false?[window,'online']:[document,'visibilitychange'];
+   target.addEventListener(event,recheck,{once:true});
+   cancelDeferredRefresh=()=>target.removeEventListener(event,recheck);
    return;
   }
   void checkPublicChat(false);
@@ -3025,6 +3038,7 @@ function schedulePublicRefresh(info){
 async function checkPublicChat(schedule=true){
  if(location.origin!==PUBLIC_CHAT_SITE||publicChatChecking)return;
  clearTimeout(publicRefreshTimer);publicRefreshTimer=null;
+ cancelDeferredRefresh?.();cancelDeferredRefresh=null;
  publicChatChecking=true;
  refreshPublicChatFirstRun();
  try{
@@ -3554,6 +3568,15 @@ function publicChatBlocked(regenerate){
  answerNotice={reason:'publicChatUnavailable',regenerate,canOmitHistory:false};
  clearModelReview();controls();status('publicChatUnavailable');
 }
+// Keep a suspect reply readable without silently rewriting the provider's words
+// or feeding corrupted text back into the next turn.
+function unexpectedScript(question,reply){
+ const foreign=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Thai}\p{Script=Armenian}\p{Script=Georgian}]/u;
+ if(!foreign.test(reply)||foreign.test(question)||
+    /ترجمه|زبان|چینی|ژاپنی|کره‌ای|روسی|هندی|تایلندی|ارمنی|گرجی|الفبا|آوانویسی|translate|transliterate|script|multilingual/i.test(question))return false;
+ const prose=reply.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|https?:\/\/\S+/gu,'');
+ return /\p{Script=Arabic}/u.test(prose)&&foreign.test(prose);
+}
 function preparePublicChat(regenerate,oneTap=false){
  if(!publicChatReady())return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
@@ -3571,7 +3594,7 @@ function preparePublicChat(regenerate,oneTap=false){
  const persian=answerLanguage==='auto'&&/[پچژگکی]/u.test(latest.text)&&
   (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
   /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
- const content=(persian?'به فارسی روان و با خط فارسی پاسخ بده، مگر اینکه زبان دیگری خواسته شود. مستقیم و به‌اندازهٔ نیاز توضیح بده. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance)+latest.text;
+ const content=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance)+latest.text;
  const messages=[{role:'user',content}];
  const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
  const bytes=()=>new TextEncoder().encode(JSON.stringify(body)).length;
@@ -3585,7 +3608,7 @@ function preparePublicChat(regenerate,oneTap=false){
   if(bytes()>info.max_input_bytes){messages.splice(0,2);break}
  }
  stop({refresh:false});
- pending={destination:'public',regenerate,directKey:!regenerate?directChatKey():null,thread,body,
+ pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate?directChatKey():null,thread,body,
   model:info.model,revision,projectId,threadId};
  showPrivacy(S.inspectSecrets(messages));
  // The composer already showed the public route. Avoid formatting and laying
@@ -3866,6 +3889,14 @@ async function dispatchModel(){
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
   // Validate before committing.
   const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
+  if(publicReply&&request.checkPersian&&!request.regenerate&&
+     unexpectedScript(S.path(request.thread).at(-1).text,out.text)){
+   finishAnswerProgress('mixedScriptReply');
+   answerNotice.original=out.text;
+   refreshAnswerNotice();
+   if(publicChatInfo.remaining_process_attempts===0)void checkPublicChat();
+   return;
+  }
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
   const installed=installThread(next,transcriptTop);

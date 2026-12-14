@@ -1,8 +1,8 @@
 # MERIKATION AI public source recovery
 
-## Live target observed on 14 December 2026
+## Pre-deployment recovery target observed on 14 December 2026
 
-Render reported static service `srv-dbrjurc9v7es73cqe0v0` live on `ee735bd3dda51e9c7a825bf2d2d5d7a90434340f` with deploy `dep-dcfp15avcj2c73dvvfq0`. The fallback workflow checks all 19 assets against this revision. Preserve older source and deployment pairs for historical archive verification. The ZIP covers public client code only. Provider rollback, private data recovery and the gateway require separate verification.
+Render reported static service `srv-dbrjurc9v7es73cqe0v0` live on `d9509fb3a2d4f9b7095197eea420661f2525f957` with deploy `dep-dcfsknugekts73e8ic6g`. The fallback workflow checks all 19 assets against this revision. Preserve older source and deployment pairs for historical archive verification. The ZIP covers public client code only. Provider rollback, private data recovery and the gateway require separate verification.
 
 ## Historical pin — 9 December 2026
 
