@@ -507,7 +507,100 @@ const transferNotice=Object.freeze({
  nl:'Bij verzenden ontvangt OpenRouter je tekst en recente online berichten.',
  ar:'عند الإرسال، يصل نصك ورسائلك الأخيرة عبر الإنترنت إلى OpenRouter.'
 });
-box.append(row,disclosure);
+// Look only at the selected branch. Never treat a past answer as fresh inference.
+function recoveryReader(){
+ async function readBackup(raw,pass){
+  const e=JSON.parse(raw),enc=new TextEncoder();
+  const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+  if(e.schema!=='nexus.studio.v1'||e.iterations!==310000||decode(e.iv).length!==12||
+     decode(e.salt).length!==16||!pass||pass.length>512)throw Error();
+  const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(e.salt),iterations:e.iterations},
+   material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const additionalData=enc.encode([e.schema,e.iterations,e.revision,e.salt].join('|'));
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(e.iv),additionalData},key,decode(e.ciphertext));
+  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+  if(data.schema!==e.schema||!Array.isArray(data.projects))throw Error();
+  return data;
+ }
+ const get=id=>document.getElementById(id);
+ let epoch=0;
+ function clear(){epoch++;get('pass').value='';get('file').value='';get('result').textContent=''}
+ get('clear').onclick=clear;
+ window.addEventListener('pagehide',clear);
+ get('read').onclick=async()=>{
+  const id=++epoch,file=get('file').files[0],pass=get('pass').value;
+  get('pass').value='';get('result').textContent='…';
+  try{
+   if(!file||file.size>6291456)throw Error();
+   const data=await readBackup(await file.text(),pass);
+   if(id===epoch)get('result').textContent=JSON.stringify(data,null,2);
+  }catch{if(id===epoch)get('result').textContent='Check the file, passphrase and browser support. فایل، رمز و پشتیبانی مرورگر را بررسی کن.'}
+ };
+}
+function readerPage(){
+ return `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MERIKATION AI · Offline reader</title>
+<style>body{color:#eee;background:#13121c;font:17px/1.6 system-ui;max-width:48rem;margin:auto;padding:20px}button,input{box-sizing:border-box;font:inherit;padding:10px;max-width:100%;margin:6px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{color:#9fe2c9;font-size:1.45rem}</style>
+<h1>MERIKATION AI · Offline reader</h1>
+<p>Open a trusted encrypted Studio v1 export offline. This viewer shows private data as readable JSON. It never writes to Studio. Clear when finished.</p>
+<p lang="fa" dir="rtl">فقط فایل پشتیبان رمزگذاری‌شدهٔ خودت را باز کن. اطلاعات خصوصی به شکل متن خوانا نمایش داده می‌شود. در پایان پاک کن. این ابزار چیزی در برنامه تغییر نمی‌دهد.</p>
+<label>Backup · پشتیبان<br><input type="file" id="file"></label><br><label>Passphrase · رمز<br><input type="password" autocomplete="off" id="pass"></label><br>
+<button id="read">Read · خواندن</button> <button id="clear">Clear · پاک کردن</button>
+<pre dir="auto" id="result"></pre><script>(${recoveryReader.toString()})();<\/script></html>`;
+}
+const readerDownload=document.createElement('button');
+readerDownload.type='button';readerDownload.className='secondary';readerDownload.id='offline-reader';
+readerDownload.onclick=()=>{
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([readerPage()],{type:'text/html'}));
+ link.href=url;link.download='MERIKATION-Offline-Reader.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+$('backup').after(readerDownload);
+function priorAnswer(path,input){
+ const prompt=input.trim();
+ if(!prompt)return null;
+ for(let i=path.length-1;i>0;i--){
+  const q=path[i-1],a=path[i];
+  if(q.role==='user'&&q.text.trim()===prompt&&!q.attached_files?.length&&
+     a.role==='assistant'&&a.origin==='model')return a.text;
+ }
+ return null;
+}
+const previousAnswer=document.createElement('button');
+previousAnswer.id='previous-local-answer';previousAnswer.type='button';
+previousAnswer.hidden=true;previousAnswer.className='secondary';
+function findEarlier(){
+ const ui=window.NexusStudioUI,state=ui.uiStatus(),selection=ui.selection();
+ if(state.busy||state.hasChatAttachments||state.attachmentLoading||state.archived||
+    selection.branchBase!==undefined||!selection.threadId||!$('message').value.trim())return null;
+ return priorAnswer(ui.activePath(),$('message').value);
+}
+let lookup;
+function hideEarlier(){clearTimeout(lookup);previousAnswer.hidden=true}
+$('message').addEventListener('input',()=>{
+ hideEarlier();
+ if($('message').value.trim())lookup=setTimeout(()=>{previousAnswer.hidden=!findEarlier()},300);
+});
+document.addEventListener('nexus-studio-private-clear',hideEarlier);
+document.addEventListener('nexus-studio-state',()=>{if(!$('message').value.trim()||!previousAnswer.hidden)hideEarlier()});
+previousAnswer.onclick=()=>{
+ const answer=findEarlier();if(!answer){hideEarlier();return}
+ const modal=document.createElement('dialog');modal.className='pilot-dialog';
+ const note=document.createElement('p'),body=document.createElement('p'),close=document.createElement('button');
+ note.textContent=words('Earlier answer in this conversation. Context may have changed. No message was sent.',
+ 'پاسخ قبلی همین گفتگو است. ممکن است شرایط تغییر کرده باشد. پیامی ارسال نشد.');
+ body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';body.textContent=answer;
+ close.type='button';close.textContent=words('Close','بستن');close.onclick=()=>modal.close();
+ const clear=()=>{modal.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
+ modal.addEventListener('close',clear,{once:true});document.addEventListener('nexus-studio-private-clear',clear);
+ modal.append(note,body,close);document.body.append(modal);modal.showModal();
+};
+const privacyInfo=document.createElement('details'),privacyHeading=document.createElement('summary');
+const dataNote=document.createElement('p'),contact=document.createElement('p');
+contact.textContent='Maryam Najafi · maryamnajafi4991@gmail.com';
+contact.style.overflowWrap='anywhere';
+privacyInfo.append(privacyHeading,dataNote,contact);
+actionPanel.append(privacyInfo);
+box.append(row,previousAnswer,disclosure);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
@@ -974,7 +1067,13 @@ function refresh(){
  if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&availability.kind==='public';
+ readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
  disclosure.hidden=!online;
+ previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
+ privacyHeading.textContent=words('Privacy and feedback','حریم خصوصی و بازخورد');
+ dataNote.textContent=words(
+  'Render hosts this pilot. Online chat goes through OpenRouter to a model provider. Processing may occur abroad. Provider retention varies. Avoid sensitive data. Use review before sending in +. Clear local archives and downloaded copies separately. For access or deletion requests, contact the creator. To share optional ratings, email only the feedback JSON. Email reveals your address.',
+  'میزبان این نسخه Render است. چت آنلاین از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. پردازش ممکن است در کشورهای دیگر انجام شود و زمان نگهداری متفاوت است. اطلاعات حساس نفرست. بازبینی پیش از ارسال را از + فعال کن. آرشیو محلی و فایل‌های دانلودی را جداگانه پاک کن. برای درخواست دسترسی یا حذف با سازنده تماس بگیر. برای بازخورد اختیاری فقط فایل ارزیابی را ایمیل کن. نشانی ایمیلت دیده می‌شود.');
  const locale=document.documentElement.lang;
  const notice=Object.hasOwn(transferNotice,locale)?transferNotice[locale]:transferNotice.en;
  if(disclosure.textContent!==notice)disclosure.textContent=notice;
