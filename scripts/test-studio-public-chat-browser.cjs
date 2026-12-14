@@ -16,7 +16,7 @@ async function main() {
   try {
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});
     const calls = [];
-    let warming = true;
+    let warming = true, reply = 'پاسخ آزمایشی در گفتگو';
     let configured = false, reject = false, authLeaked = false, remaining = 8, cooldown = 0;
     await context.route('**/*', async route => {
       const request = route.request(), url = new URL(request.url());
@@ -46,7 +46,7 @@ async function main() {
         calls.push({type:'send', body:request.postDataJSON()});
         return route.fulfill({headers, status:reject ? 503 : 200, json:reject ? {} : {
           origin:'model', authority:'none', model, model_slot:'primary', configuration_id:configuration,
-          text:'پاسخ آزمایشی در گفتگو'
+          text:reply
         }});
       }
       return route.abort();
@@ -150,7 +150,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 4);
     assert.equal(sent()[0].messages.length,1);
     assert.ok(sent()[0].messages[0].content.endsWith(first));
-    assert.match(sent()[0].messages[0].content,/به فارسی روان/);
+    assert.match(sent()[0].messages[0].content,/یکدستی خط فارسی/);
     assert.match(await id('messages').textContent(), /پاسخ آزمایشی در گفتگو/);
     assert.equal(await draft.inputValue(), '');
     assert.equal(await page.locator('#messages .assistant .body p').last().getAttribute('dir'),'auto');
@@ -229,6 +229,33 @@ async function main() {
     assert.deepEqual(sent()[4].messages, preview.messages);
     assert.equal(authLeaked, false);
     assert.ok(sent().every(body => body.consent === true && body.max_output_tokens === 512));
+    remaining=8;
+    await page.evaluate(()=>localStorage.removeItem('nexus-studio-answer-language'));
+    await open();
+    await page.waitForFunction(()=>NexusStudioUI.modelAvailability().kind==='public');
+    const question='چرا بعد از باران بوی خاک می‌آید؟';
+    reply='بوی خاک به دلیل ジオسمین است.';
+    await draft.fill(question);
+    await send.tap();
+    const original=id('studio-original-reply');
+    await original.waitFor({state:'visible'});
+    assert.equal(await draft.inputValue(),question);
+    assert.equal(sent().length,6);
+    assert.equal(await page.locator('#messages .message').count(),0);
+    await original.locator('summary').tap();
+    assert.ok((await original.innerText()).includes(reply));
+    reply='بوی خاک پس از باران از ماده‌ای به نام ژئوسمین است. نمونهٔ کد: `const x = "月"`';
+    await send.tap();
+    await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===2);
+    assert.equal(sent().length,7);
+    assert.equal(sent()[6].messages.length,1);
+    assert.equal(await original.isVisible(),false);
+    assert.equal(await original.locator('div').textContent(),'');
+    await draft.fill('لطفاً سلام را به ژاپنی ترجمه کن');
+    reply='به ژاپنی می‌شود こんにちは';
+    await send.tap();
+    await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===4);
+    assert.ok((await id('messages').textContent()).includes('こんにちは'));
     console.log('PASS: offline/default route, mobile one-tap and optional review, direct follow-up, credential review, local material isolation, draft recovery and replenished quota');
   } finally {
     await browser.close();

@@ -3,12 +3,14 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('../web/studio-app.js',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('let publicRefreshTimer='),source.indexOf('// A first-run status'));
-for(const scenario of ['cooldown','quota','busy','pending','offline','hidden','ready','repeat','manual']){
+for(const scenario of ['cooldown','quota','busy','pending','offline','offlineManual','hidden','ready','repeat','manual']){
  const calls=[],timers=new Map();
- let visible,sequence=0;
+ let visible,online,sequence=0;
  const env={location:{origin:'site'},PUBLIC_CHAT_SITE:'site',PUBLIC_CHAT_GATEWAY:'gateway',
   publicChatChecking:false,publicChatInfo:null,publicChatObservation:'unknown',
   busy:false,pending:null,usePublicChat:()=>true,controls(){},refreshPublicChatFirstRun(){},
+  window:{addEventListener:(name,fn,opt)=>{assert.equal(name,'online');assert.ok(opt.once);online=fn},
+   removeEventListener:(name,fn)=>{assert.equal(fn,online);online=null}},
   navigator:{onLine:true},document:{hidden:false,addEventListener:(name,fn)=>{visible=fn}},
   AbortSignal,Date:{now:()=>1000},setTimeout:(fn,delay)=>{timers.set(++sequence,{fn,delay});return sequence},
   clearTimeout:id=>timers.delete(id),fetch:async(url,options)=>{calls.push({url,options});return {ok:true,headers:new Map()}},
@@ -22,11 +24,22 @@ for(const scenario of ['cooldown','quota','busy','pending','offline','hidden','r
  if(['ready','manual'].includes(scenario)){assert.equal(timers.size,0);continue}
  const [id,{fn,delay}]=[...timers][0];timers.delete(id);
  assert.equal(delay,scenario==='quota'?120250:5250);
- env.busy=scenario==='busy';env.pending=scenario==='pending';env.navigator.onLine=scenario!=='offline';
+ env.busy=scenario==='busy';env.pending=scenario==='pending';env.navigator.onLine=!scenario.startsWith('offline');
  env.document.hidden=scenario==='hidden';fn();
  if(env.document.hidden){assert.equal(calls.length,1);env.document.hidden=false;visible()}
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(calls.length,['offline','busy','pending'].includes(scenario)?1:2);
+ if(scenario.startsWith('offline')){
+  assert.equal(calls.length,1);
+  env.navigator.onLine=true;
+  if(scenario==='offlineManual'){
+   await env.checkPublicChat();
+   assert.equal(online,null);
+  }else{
+   online();
+   await new Promise(resolve=>setImmediate(resolve));
+  }
+ }
+ assert.equal(calls.length,['busy','pending'].includes(scenario)?1:2);
  for(const {url,options} of calls){
   assert.equal(url,'gateway/studio-api/public/status');assert.equal(options.body,undefined);
   assert.equal(options.credentials,'omit');assert.equal(options.method??'GET','GET');
@@ -67,4 +80,4 @@ for(const [responses,expected] of [
  assert.equal(calls.length,navigator.onLine?responses.length:1);
  assert.deepEqual(waits,[2500,5000,10000,15000,20000].slice(0,responses.length-1));
 }
-console.log('Public refresh: 14 scenarios passed');
+console.log('Public refresh: 15 scenarios passed');

@@ -2,7 +2,7 @@
 
 ## Release review · 14 December 2026
 
-Render reported Studio `dep-dcfp15avcj2c73dvvfq0` and gateway `dep-dcfp4ltg1s2s73bd46e0` live. The Studio public directory at `ee735bd3dda51e9c7a825bf2d2d5d7a90434340f` matches the Git tree for that directory at gateway revision `104ca1937888f985215b6a17e75c4aa91c43ae5d`.
+Render reported Studio `dep-dcfsknugekts73e8ic6g` and gateway `dep-dcfp4ltg1s2s73bd46e0` live. The pre-deployment recovery snapshot at `d9509fb3a2d4f9b7095197eea420661f2525f957` is independent of the gateway revision `104ca1937888f985215b6a17e75c4aa91c43ae5d`.
 
 Before announcing general availability, record the following evidence in [issue 707](https://github.com/maghsoodsaadatmerikation-sudo/nexus/issues/707).
 
