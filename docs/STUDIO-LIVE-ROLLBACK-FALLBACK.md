@@ -1,6 +1,10 @@
-# Current-live NEXUS Studio public-source recovery candidate
+# MERIKATION AI public source recovery
 
-## Current pin refresh — 9 December 2026 (Europe/Amsterdam)
+## Live target observed on 14 December 2026
+
+Render reported static service `srv-dbrjurc9v7es73cqe0v0` live on `ee735bd3dda51e9c7a825bf2d2d5d7a90434340f` with deploy `dep-dcfp15avcj2c73dvvfq0`. The fallback workflow checks all 19 assets against this revision. Preserve older source and deployment pairs for historical archive verification. The ZIP covers public client code only. Provider rollback, private data recovery and the gateway require separate verification.
+
+## Historical pin — 9 December 2026
 
 Read-only Render inspection confirms the same workspace `tea-dabhioe10ojc73acbs8g`, static service `srv-dbrjurc9v7es73cqe0v0`, repo and `main` branch, AutoDeploy off, build `python3 scripts/build-studio-static.py --check` and publish directory `public/studio`. The current live deploy is `dep-dc9s1pp7lnhs739jq91g` at source `669fea000732e2e33e94776b085d08c462eefaa1`, completed 5 December at 07:44:58 UTC. The workflow now pins that revision and deploy ID with the same 19-file inventory; the 3 December snapshot remains accepted for historical verification only. The new HTTPS parity and restore drill must succeed before claiming a fresh recovery archive. Provider rollback eligibility and owner authorization remain unverified. No deployment was performed. The dated section below is retained as historical evidence, not the current pin.
 
