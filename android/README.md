@@ -22,6 +22,10 @@ gradle --no-daemon --project-dir android :app:lintRelease :app:assembleDebug :ap
 
 The debug APK is `android/app/build/outputs/apk/debug/app-debug.apk`. The unsigned release bundle is `android/app/build/outputs/bundle/release/app-release.aab`. The Android CI workflow checks the debug APK's signature with `apksigner verify --print-certs` and publishes both files with SHA-256 checksums. The test APK opens the public website in Android’s selected browser. It displays the Studio address and a retry button when Android cannot open a browser. Android CI launches the test APK on an Android 16 emulator and rejects process crashes. Google Play Protect can still block a sideloaded test APK, and the installable web app remains available in Chrome. On a physical phone test first launch, Persian text, audio previews and file import/export, first offline setup and airplane-mode restart, encrypted save/reopen, and an external link returning to Studio.
 
+### Archive compatibility check
+
+The Android 16 test WebView uses a synthetic vault on localhost. Five separate launches create a Persian conversation on the pinned live revision, add a second message on the candidate, reopen it, read both messages on the previous public revision, then reopen on the candidate. Only the served files change between launches. The test keeps browser storage intact and checks for plaintext leakage of both test messages. The previous revision never writes a new archive. This exercise cannot establish physical handset behavior or provider rollback eligibility.
+
 ## Publish on Google Play
 
 1. In the owner’s Play Console, reserve `com.merikation.nexus.studio` and create the application. Keep this package ID stable once published. Increment `versionCode` for future Android uploads.
