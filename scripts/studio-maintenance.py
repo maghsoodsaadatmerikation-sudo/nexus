@@ -104,6 +104,22 @@ def inspect_reproducibly(base):
     return first
 
 
+def verify_repair(base, changed):
+    """Check the applied files in place, including missing assets restored by git apply."""
+    require_generated_paths(ROOT.resolve())
+    run(ROOT, sys.executable, "scripts/build-studio-static.py", "--check")
+    if git(ROOT, "rev-parse", "HEAD").decode().strip() != base:
+        raise RuntimeError("checkout moved during repair")
+    entries = current_changes(ROOT).decode().split("\0")
+    paths = []
+    for entry in filter(None, entries):
+        if entry[:3] not in {" M ", "?? "}:
+            raise RuntimeError("unexpected file state after repair")
+        paths.append(entry[3:])
+    if sorted(paths) != sorted(changed):
+        raise RuntimeError("changed paths differ from reviewed repair")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repair", action="store_true", help="apply the verified generated diff")
@@ -121,6 +137,10 @@ def main():
             require_base(base)
             git(ROOT, "apply", "--check", "-", patch=patch)
             git(ROOT, "apply", "-", patch=patch)
+            try:
+                verify_repair(base, changed)
+            except (RuntimeError, OSError, subprocess.TimeoutExpired, UnicodeError) as error:
+                raise RuntimeError(f"patch applied but verification failed; inspect local changes: {error}") from error
             status = "repaired"
         print(json.dumps({"status": status, "base_commit": base, "changed_files": changed,
                           "reproducibility": "matched" if double_build else "not_checked",
