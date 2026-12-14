@@ -3005,8 +3005,26 @@ function publicChatReady(){
  return publicChatObservation==='configured'&&Boolean(publicChatInfo?.remaining_process_attempts)&&
   (publicChatInfo.provider_cooldown_seconds??0)===0;
 }
-async function checkPublicChat(){
+let publicRefreshTimer=null;
+function schedulePublicRefresh(info){
+ // One status-only recheck per manual observation. Never replay a message.
+ const delay=info.remaining_process_attempts===0?info.retryAt-Date.now():
+  (info.provider_cooldown_seconds??0)*1000;
+ if(delay<=0)return;
+ const recheck=()=>{
+  publicRefreshTimer=null;
+  if(publicChatInfo!==info||!usePublicChat()||busy||pending||navigator.onLine===false)return;
+  if(document.hidden){
+   document.addEventListener('visibilitychange',recheck,{once:true});
+   return;
+  }
+  void checkPublicChat(false);
+ };
+ publicRefreshTimer=setTimeout(recheck,delay+250);
+}
+async function checkPublicChat(schedule=true){
  if(location.origin!==PUBLIC_CHAT_SITE||publicChatChecking)return;
+ clearTimeout(publicRefreshTimer);publicRefreshTimer=null;
  publicChatChecking=true;
  refreshPublicChatFirstRun();
  try{
@@ -3023,6 +3041,7 @@ async function checkPublicChat(){
    if(signal.aborted||navigator.onLine===false)throw error;
    out=await readStatus();
   }
+  if(schedule===false&&(busy||pending||!usePublicChat()))return;
   const config=out.configured===true&&out.authority==='none'&&out.reply_receipt_version===1&&
    out.provider_host==='openrouter.ai'&&out.slot==='primary'&&
    typeof out.model==='string'&&out.model.length<=150&&/^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i.test(out.model)&&
@@ -3037,6 +3056,7 @@ async function checkPublicChat(){
    const delay=out.retry_after_seconds;
    publicChatInfo={...out,retryAt:out.remaining_process_attempts===0&&
     Number.isInteger(delay)&&delay>0&&delay<=86400?Date.now()+delay*1000:0};
+   if(schedule)schedulePublicRefresh(publicChatInfo);
   }else if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }catch{
   publicChatObservation='unreachable';
@@ -3819,7 +3839,10 @@ $('send-model').onclick=async()=>{
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
   const installed=installThread(next,transcriptTop);
-  if(installed&&publicReply)publicReplies.set(next.head,request.body.configuration_id);
+  if(installed&&publicReply){
+   publicReplies.set(next.head,request.body.configuration_id);
+   if(publicChatInfo.remaining_process_attempts===0)void checkPublicChat();
+  }
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
  }catch(error){if(rev===revision){

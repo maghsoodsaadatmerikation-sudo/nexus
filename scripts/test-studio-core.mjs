@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import '../web/studio-core.js';
 import '../web/studio-calendar.js';
+import './test-studio-public-refresh.mjs';
 const S=globalThis.NexusStudio;let checks=0;
 const ok=(f)=>{f();checks++},reject=async(f)=>{await assert.rejects(f);checks++};
 const p=S.project('Project'),initial=S.thread('Thread');p.threads=[initial];let c=S.append(initial,'user','original question','human');c=S.append(c,'assistant','original draft','model');const original=S.copy(c);const edited=S.append(c,'user','edited question','human',null);const branch=S.append(edited,'assistant','alternative answer','model');
