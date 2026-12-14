@@ -269,7 +269,9 @@ window.addEventListener('load',async()=>{
    'public-status-recovery-never-sends-or-prepares-draft');
   recover.click();
   assert(!$('request-review').hidden&&publicPosts===0&&
-   JSON.parse($('request-context').textContent).messages.at(-1).content===publicDraft&&
+   JSON.parse($('request-context').textContent).messages.at(-1).content===
+    'Use the language and script of the latest user request. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly, briefly unless detail is needed.\n\n'+publicDraft&&
+   $('message').value===publicDraft&&
    snapshot()===publicBefore,'public-retry-requires-a-fresh-review-without-sending');
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
