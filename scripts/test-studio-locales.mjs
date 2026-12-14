@@ -27,4 +27,19 @@ const legacy=value('es','Legacy Spanish');
 legacy.messages.retired='An earlier control';
 const withoutRetired=registry.install(JSON.stringify(legacy),defaults,{retiredKeys:['retired']});
 assert.deepEqual(withoutRetired.messages,{conversation:'Legacy Spanish',save:'Save es'});checks++;
+const {browserLanguage,label,savedPreference,isBuiltin}=globalThis.NexusLocales;
+for(const tag of ['fa-IR','es-MX','fr-CA','ar-EG','nl-BE','de-AT','en-GB']){
+ const code=tag.slice(0,2);
+ assert.equal(browserLanguage(['xx',tag]),code);
+ for(const key of ['Check online chat','Compare two choices offline','Shared limit. Check again around {time} (local time).']){
+  const value=label(code,key,'فارسی');
+  if(code!=='en')assert.notEqual(value,key);
+  if(key.includes('{time}')&&code!=='fa')assert.ok(value.includes('{time}'));
+ }
+ checks++;
+}
+assert.equal(browserLanguage(['ja-JP']),'en');
+globalThis.localStorage={getItem:()=> 'fr'};
+assert.equal(savedPreference('interface-language',isBuiltin,browserLanguage(['fa-IR'])),'fr');
+delete globalThis.localStorage;
 console.log(JSON.stringify({status:'PASS',checks,scope:'bounded-tab-local-label-packs',real_browser_tested:false}));
