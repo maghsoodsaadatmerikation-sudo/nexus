@@ -106,3 +106,30 @@ assert.equal(engine.state,'idle');engine.unload();
  assert.equal(deleted,4);assert.equal(stored,4);
 
 console.log(JSON.stringify({status:'PASS',scope:'readiness-report-privacy-and-recovery',real_model_tested:false}));
+
+// Exercise the actual composer action with no network or storage APIs in scope.
+{
+ const {readFile}=await import('node:fs/promises');
+ const {runInNewContext}=await import('node:vm');
+ const js=await readFile(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8');
+ const block=js.slice(js.indexOf('function localHighlights('),js.indexOf('actionPanel.append(attach'));
+ const draft={value:'باران آرام گرفت. باران در باغ نشست. باغ پر از گل بود. آسمان آبی شد.'};
+ let modal,clear;
+ const document={
+  createElement:()=>({children:[],style:{},append(child){this.children.push(child)},
+   setAttribute(){},addEventListener(){},showModal(){},remove(){modal=null}}),
+  body:{append(el){modal=el}},addEventListener(name,fn){assert.equal(name,'nexus-studio-private-clear');clear=fn},
+  removeEventListener(){clear=null}
+ };
+ const {extract,open}=runInNewContext(block+'\n;({extract:localHighlights,open:highlights.onclick})',
+  {document,actions:{},$:()=>draft,words:(_,fa)=>fa});
+ const before=draft.value;
+ open();
+ assert.equal(draft.value,before);
+ assert.equal(modal.children[1].textContent,'باران در باغ نشست.');
+ clear();assert.equal(modal,null);assert.equal(clear,null);
+ assert.equal(extract('one. one. two.').length,0);
+ assert.equal(extract('a'.repeat(60001)).length,0);
+ assert.equal(extract('Blue sky. Green sky over water. Clear water.')[0],'Green sky over water.');
+ assert.equal(extract('one\ntwo\nthree\nfour\nfive\nsix\nseven').length,3);
+}
