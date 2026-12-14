@@ -393,16 +393,30 @@ async function checkPublicChat(schedule=true){
  try{
   // Retry only the read-only status request, within the original time limit.
   const signal=AbortSignal.timeout(75000);
-  const readStatus=async()=>boundedJson(await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
-   mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal
-  }),8000);
+  // The host may serve an HTML waking page before the JSON endpoint is ready.
+  const delays=[2500,5000,10000,15000,20000];
   let out;
-  try{out=await readStatus()}catch(error){
-   if(signal.aborted||navigator.onLine===false||
-      !(error instanceof TypeError||/^gateway-status-50[234]$/.test(error.message)))throw error;
-   await new Promise(resolve=>setTimeout(resolve,2500));
-   if(signal.aborted||navigator.onLine===false)throw error;
-   out=await readStatus();
+  for(let attempt=0;;attempt++){
+   try{
+    const response=await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
+     mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal
+    });
+    if(response.ok&&/^text\/html\b/i.test(response.headers.get('content-type')||'')){
+     await response.body?.cancel().catch(()=>{});
+     throw Error('gateway-waking');
+    }
+    out=await boundedJson(response,8000);
+    break;
+   }catch(error){
+    if(attempt>=delays.length||signal.aborted||navigator.onLine===false||
+       !(error instanceof TypeError||error.message==='gateway-waking'||/^gateway-status-50[234]$/.test(error.message)))throw error;
+    await new Promise(resolve=>{
+     const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',done);resolve()};
+     const timer=setTimeout(done,delays[attempt]);
+     signal.addEventListener('abort',done,{once:true});
+    });
+    if(signal.aborted||navigator.onLine===false)throw error;
+   }
   }
   if(schedule===false&&(busy||pending||!usePublicChat()))return;
   const config=out.configured===true&&out.authority==='none'&&out.reply_receipt_version===1&&
