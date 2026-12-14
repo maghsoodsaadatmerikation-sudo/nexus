@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-live_commit=669fea000732e2e33e94776b085d08c462eefaa1
+live_commit=ee735bd3dda51e9c7a825bf2d2d5d7a90434340f
+previous_commit=cdb7ccd91d6f89ca38f86ad95bc344856ade628f
 root=$(mktemp -d)
 server=
 cleanup() {
@@ -9,18 +10,27 @@ cleanup() {
   rm -rf "$root"
 }
 trap cleanup EXIT
-git fetch --depth=1 origin "$live_commit"
-git archive "$live_commit" public/studio | tar -x -C "$root"
+for revision in "$live_commit" "$previous_commit"; do
+  git fetch --depth=1 origin "$revision"
+  mkdir "$root/$revision"
+  git archive "$revision" public/studio | tar -x -C "$root/$revision"
+done
 mkdir "$root/site"
 python3 -m http.server 18765 --directory "$root/site" --bind 127.0.0.1 >"$root/http.log" 2>&1 &
 server=$!
 adb reverse tcp:18765 tcp:18765
 package=com.merikation.nexus.studio.debug.test
 adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-for phase in live candidate reopen; do
+for phase in live candidate reopen rollback restored; do
   adb shell am force-stop "$package"
   source_dir=public/studio
-  if [[ "$phase" == live ]]; then source_dir="$root/public/studio"; fi
+  case "$phase" in
+    live) source_dir="$root/$live_commit/public/studio" ;;
+    rollback) source_dir="$root/$previous_commit/public/studio" ;;
+  esac
+  # Remove assets from the prior phase but retain the WebView profile.
+  find "$root/site" -mindepth 1 -delete
+  echo "Archive phase $phase, HTML $(sha256sum "$source_dir/index.html" | cut -d' ' -f1)"
   cp -R "$source_dir/." "$root/site/"
   sed "s/<meta charset/<html data-phase=\"$phase\"><meta charset/" android/archive-check/test.html > "$root/site/test.html"
   adb logcat -c

@@ -71,7 +71,11 @@ frame.onload = async () => {
         await save();
       }
     }
-    if (phase === 'reopen') await checkMobileTranscript();
+    if (phase === 'reopen' || phase === 'restored') await checkMobileTranscript();
+    if (phase === 'rollback' || phase === 'restored') {
+      const raw = await new w.NexusStudio.IndexedStore().read();
+      if (!raw || raw.includes(first) || raw.includes(second)) throw Error('recovery-ciphertext');
+    }
     document.title = 'ARCHIVE_PASS_' + phase;
   } catch (error) {
     document.title = 'ARCHIVE_FAIL_' + phase + '_' + error.message;
