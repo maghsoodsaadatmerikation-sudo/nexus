@@ -7,6 +7,11 @@
 <meta name="description" content="Try a private decision exercise in seven languages. Change the scores, test your priorities and download a copy for offline use.">
 <meta property="og:title" content="MERIKATION AI · What would change your mind?">
 <meta property="og:description" content="Compare two options in your browser. Try a shift in priorities and see the result.">
+<meta property="og:url" content="https://merikation-ai.onrender.com/start/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://merikation-ai.onrender.com/brand.png">
+<meta property="og:image:alt" content="MERIKATION AI">
+<meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://merikation-ai.onrender.com/start/">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -35,7 +40,8 @@
 <details><summary id="tools"></summary><p id="info"></p><a href="./MERIKATION-Offline.zip" download>↓ ZIP · 2 HTML</a><a id="offline" href="./offline.html" target="_blank" rel="noopener"></a><a id="reader" href="./reader.html" target="_blank" rel="noopener"></a></details>
 <details><summary id="feedback"></summary><p id="policy"></p>
 <label><input id="remember" type="checkbox" style="width:auto;min-height:20px"> <span id="opt"></span></label>
-<div class="line"><button id="yes"></button><button id="no"></button></div><p id="report" role="status"></p><a id="mail" hidden></a><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<p><label><span id="taskLabel"></span> <select id="task"></select></label></p>
+<p id="usefulLabel"></p><div class="line" role="group" aria-labelledby="usefulLabel"><button id="yes"></button><button id="no"></button></div><p id="report" role="status"></p><button id="copyRating" hidden></button> <span role="status" id="ratingState"></span> <a id="mail" hidden></a><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <p><a id="review" href="../review/">Review the pilot</a></p></main><script>
 'use strict';
 const copy={
@@ -83,7 +89,18 @@ function scan(){
 }
 $('draft').oninput=scan;
 $('clear').onclick=()=>{$('draft').value='';scan()};
-function clearReport(){$('report').textContent='';$('mail').hidden=true;$('mail').removeAttribute('href')}
+const survey={
+ en:'Did you complete a comparison?|Prefer to skip|Yes, my first|Yes, another one|I got stuck|Copy code|Copied|Select the code to copy it.|The code includes the interface language and your answers.',
+ fa:'مقایسه را انجام دادی؟|ترجیح می‌دهم نگویم|بله، اولین بار بود|بله، قبلاً هم انجام داده‌ام|نتوانستم تمامش کنم|کپی کد|کپی شد|کد را انتخاب و کپی کن.|کد شامل زبان صفحه و پاسخ‌هایت است.',
+ ar:'هل أكملت المقارنة؟|أفضل عدم الإجابة|نعم، للمرة الأولى|نعم، وسبق أن فعلت ذلك|تعثّرت|نسخ الرمز|تم النسخ|حدّد الرمز لنسخه.|يتضمن الرمز لغة الواجهة وإجاباتك.',
+ de:'Hast du einen Vergleich abgeschlossen?|Keine Angabe|Ja, zum ersten Mal|Ja, zum wiederholten Mal|Ich kam nicht weiter|Code kopieren|Kopiert|Markiere den Code zum Kopieren.|Der Code enthält die Sprache der Seite und deine Antworten.',
+ fr:'Avez-vous terminé la comparaison ?|Sans réponse|Oui, une première fois|Oui, à nouveau|Je suis resté(e) bloqué(e)|Copier le code|Copié|Sélectionnez le code pour le copier.|Le code contient la langue de la page et vos réponses.',
+ es:'¿Completaste la comparación?|Prefiero no responder|Sí, por primera vez|Sí, otra vez|No pude terminar|Copiar código|Copiado|Selecciona el código para copiarlo.|El código incluye el idioma de la página y tus respuestas.',
+ nl:'Heb je de vergelijking afgerond?|Geen antwoord|Ja, voor het eerst|Ja, opnieuw|Ik liep vast|Code kopiëren|Gekopieerd|Selecteer de code om te kopiëren.|De code bevat de taal van de pagina en je antwoorden.'
+};
+const task=$('task'),copyRating=$('copyRating');
+let ratingVersion=0;
+function clearReport(){ratingVersion++;copyRating.hidden=true;$('ratingState').textContent='';$('report').textContent='';$('mail').hidden=true;$('mail').removeAttribute('href')}
 
 const briefCopy={
 en:'What would reverse the result?|Smallest change to one score|No single score can reverse this result.|The scores are tied. One possible way to break the tie|This is a hypothetical change. What evidence would justify it?|Copy comparison|Copied|Select and copy the text below|Includes option names and scores. Copying puts them on your clipboard.',
@@ -224,6 +241,12 @@ function translate(){
  labels=texts[lang.value];document.title='MERIKATION AI · '+labels[1];document.documentElement.lang=lang.value;
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
+ const parts=survey[lang.value].split('|');
+ $('taskLabel').textContent=parts[0];
+ task.replaceChildren(...['skip','first','repeat','stuck'].map((v,i)=>new Option(parts[i+1],v)));
+ $('policy').textContent+=' '+parts[8];
+ $('usefulLabel').textContent=labels[21];
+ copyRating.textContent=parts[5];
  heading.textContent=labels[3];
  refreshNames();syncScores();
  const before=priority.value||'-1';priority.replaceChildren(new Option(labels[10],'-1'));
@@ -248,12 +271,20 @@ remember.onchange=()=>{
  try{if(remember.checked)localStorage.setItem(key,String(day()));else localStorage.removeItem(key)}
  catch{remember.checked=false;report.textContent=labels[26]}
 };
+task.onchange=clearReport;
+copyRating.onclick=async()=>{
+ const v=ratingVersion,parts=survey[lang.value].split('|');
+ let index=6;
+ try{await navigator.clipboard.writeText(report.textContent)}catch{index=7}
+ if(v===ratingVersion)$('ratingState').textContent=parts[index];
+};
 function rate(value){
+ clearReport();
  let interval='skip';
  try{const n=age();remember.checked=n!==null;if(n!==null)interval=n===0?'day0':n<7?'day1-6':n===7?'day7':'day8-29'}catch{}
- report.textContent=['MERIKATION','start-v1',value,interval].join(' / ');report.dir='ltr';
+ report.textContent=['MERIKATION','start-v2',lang.value,task.value,value,interval].join(' / ');report.dir='ltr';
  $('mail').href='mailto:maryamnajafi4991@gmail.com?subject=MERIKATION%20pilot&body='+encodeURIComponent(report.textContent);
- $('mail').hidden=false;
+ copyRating.hidden=false;$('mail').hidden=false;
 }
 $('yes').onclick=()=>rate('useful');$('no').onclick=()=>rate('unhelpful');
 grid.oninput=render;priority.onchange=render;$('reset').onclick=reset;
