@@ -1,7 +1,6 @@
 """Authenticated, disabled-by-default Cloudflare pilot chat; no public routing."""
 from __future__ import annotations
 
-import hashlib
 import hmac
 import json
 import os
@@ -35,7 +34,7 @@ class Preview(BaseModel):
 
 
 class Submit(Preview):
-    consent: Literal[True]
+    consent: bool
     review_id: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
@@ -114,6 +113,8 @@ def register(app):
         operator_auth(request)
         gate, env, directory = configuration()
         data = await parse_request(request, Submit, max_bytes=24576)
+        if data.consent is not True:
+            raise HTTPException(422, "Explicit consent required", headers=NO_STORE)
         validate_prompt(data.prompt)
         # One in-flight request per process; no queue, no silent replay.
         if not active.acquire(blocking=False):
