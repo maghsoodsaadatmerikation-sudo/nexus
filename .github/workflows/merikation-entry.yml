@@ -1,0 +1,20 @@
+name: MERIKATION public entry checks
+on:
+  pull_request:
+    branches: [brand/merikation-ai-entry]
+  push:
+    branches: [brand/merikation-ai-entry]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install playwright==1.51.0
+      - name: Test seven languages and local data handling
+        working-directory: public/merikation-entry
+        run: CHROME="$(command -v google-chrome)" python3 ../../scripts/test-merikation-entry.py

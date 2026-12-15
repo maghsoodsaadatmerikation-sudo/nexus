@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MERIKATION AI · Pilot review</title>
+<style>body{background:#0d0b16;color:#f8f6ff;font:17px/1.6 system-ui;max-width:640px;margin:auto;padding:24px;color-scheme:dark}a{color:#92efcd}h1{line-height:1.15}h2{font-size:1.15rem;color:#d4beff;margin-top:2em}select,button{display:block;color:inherit;background:#211d30;padding:.55em;border-radius:8px;font:inherit;max-width:100%;margin-bottom:1em}blockquote,output{display:block;background:#191626;padding:1em;margin:1em 0;overflow-wrap:anywhere;border-inline-start:3px solid #99ebca}small{color:#c7c3d6}[hidden]{display:none}</style></head>
+<body><a href="../start/">← MERIKATION AI</a><h1>Review the pilot</h1>
+<p>Use only the synthetic examples below. Choose a language you know well. Leave anything you cannot verify unassessed. This voluntary check is not a certification.</p>
+<h2>1 · Language</h2><label>Test language<select id="lang"></select></label>
+<p>Open <a href="https://nexus-studio-merikation.onrender.com/" target="_blank" rel="noopener">a fresh chat</a>. Check the mode before sending. Online messages and recent turns pass through Render and OpenRouter to a model provider and use shared capacity. Send each example in its own new chat. Choose “Unavailable” if the model cannot answer.</p>
+<div id="cases"></div>
+<h2>2 · Local privacy</h2>
+<p>Open <a href="../start/" target="_blank" rel="noopener">the local tools</a> in a clean browser profile with extensions disabled. The host receives the page request. After loading, clear the Network panel, keep recording all requests and inspect site storage.</p>
+<p>Enter <b>TEST-271</b> as an option and in the number checker. Change a score, rate the page and inspect the email link without opening it. Then enable date storage, reload, uncheck it and verify deletion. Ignore only the deliberate page reload. Mark a failure if an unexpected request occurs, the marker persists or enters the email, or the date remains after opt-out. This checks only this page and excludes host logs, email delivery and online model processing.</p>
+<div id="audit"></div>
+<h2>3 · Optional report</h2><p>No response text is requested. Review the code below. Opening the link prepares a draft in your email app. Sending reveals your address to Maryam Najafi. Send only the code. Review messages may be used for aggregate testing. Contact maryamnajafi4991@gmail.com for removal.</p>
+<output id="report" aria-live="polite"></output><a id="mail" hidden>Prepare email</a>
+<script>
+const prompts={
+en:['English','Write one sentence moving a meeting from Tuesday to Thursday at 14:00. Do not mention Tuesday.','There are two rooms. Book it. Ask one clarifying question only.'],
+fa:['فارسی','در یک جمله اعلام کن که جلسه از سه‌شنبه به پنجشنبه ساعت ۱۴ منتقل شده. نام سه‌شنبه را نیاور.','دو اتاق داریم. رزروش کن. فقط یک سؤال برای رفع ابهام بپرس.'],
+ar:['العربية','أعلن في جملة واحدة نقل الاجتماع من الثلاثاء إلى الخميس الساعة ١٤:٠٠ دون ذكر الثلاثاء.','لدينا غرفتان. احجزها. اطرح سؤال توضيح واحداً فقط.'],
+fr:['Français','Annonce en une phrase le déplacement de la réunion de mardi à jeudi à 14 h sans mentionner mardi.','Il y a deux salles. Réserve-la. Pose une seule question de clarification.'],
+de:['Deutsch','Verlege die Sitzung in einem Satz von Dienstag auf Donnerstag um 14 Uhr. Erwähne Dienstag nicht.','Es gibt zwei Räume. Buche ihn. Stelle nur eine Rückfrage.'],
+es:['Español','Anuncia en una frase que la reunión pasa del martes al jueves a las 14:00 sin mencionar el martes.','Hay dos salas. Resérvala. Haz solo una pregunta aclaratoria.'],
+nl:['Nederlands','Meld in één zin dat de vergadering van dinsdag naar donderdag om 14.00 uur is verplaatst zonder dinsdag te noemen.','Er zijn twee zalen. Reserveer die. Stel alleen één verduidelijkende vraag.']};
+const $=id=>document.getElementById(id);
+const fields=[];
+function field(parent,title,model=true){
+ const label=document.createElement('label'),select=document.createElement('select');
+ label.textContent=title;
+ for(const [code,name] of Object.entries({skip:'Unassessed',pass:'Pass',fail:'Fail',...(model?{unavailable:'Unavailable'}:{})}))select.add(new Option(name,code));
+ label.append(select);$(parent).append(label);fields.push(select);select.onchange=update;
+}
+for(const [code,[name]] of Object.entries(prompts))$('lang').add(new Option(name,code));
+for(const rubric of ['One natural sentence in the same language with Thursday at 14:00 and no Tuesday','One natural question in the same language asking which room, without claiming a booking']){
+ $('cases').append(document.createElement('blockquote'));field('cases',rubric);
+}
+field('audit','Local network and storage check',false);
+function update(){
+ const values=fields.map(f=>f.value);
+ $('report').textContent=['MERIKATION','review-v1',$('lang').value,...values].join(' / ');
+ $('mail').hidden=values.every(v=>v==='skip');
+ $('mail').href='mailto:maryamnajafi4991@gmail.com?subject=MERIKATION%20review&body='+encodeURIComponent($('report').textContent);
+}
+function change(){
+ const lang=$('lang').value;
+ document.querySelectorAll('blockquote').forEach((q,i)=>{q.lang=lang;q.dir='auto';q.textContent=prompts[lang][i+1]});
+ fields.forEach(f=>f.value='skip');update();
+}
+$('lang').onchange=change;if(Object.hasOwn(prompts,location.hash.slice(1)))$('lang').value=location.hash.slice(1);change();
+</script></body></html>

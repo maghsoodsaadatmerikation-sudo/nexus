@@ -10,19 +10,22 @@
 <link rel="canonical" href="https://merikation-ai.onrender.com/start/">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-</style></head>
+[hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}</style></head>
 <body><main><header><b dir="ltr">MERIKATION AI</b><select id="lang" aria-label="Language"></select></header>
-<h1 id="title">What would change your mind?</h1><p id="intro"></p>
+<h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
 <noscript>Enable JavaScript for the local calculator. <a href="https://nexus-studio-merikation.onrender.com/">Open chat</a></noscript>
 <section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
-<output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p></section>
+<output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing"></p></section>
 <footer><button id="reset"></button><a class="primary" id="chat" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
 <p id="notice"></p>
+<details id="extract"><summary id="extractTitle">Find figures in a draft on this device</summary>
+<label for="draft" id="hint"></label><textarea rows="4" dir="auto" id="draft" autocomplete="off" spellcheck="false" maxlength="30000"></textarea>
+<button id="clear"></button><output id="found" dir="auto" aria-live="polite"></output></details>
 <details><summary id="tools"></summary><p id="info"></p><a href="./MERIKATION-Offline.zip" download>↓ ZIP · 2 HTML</a><a id="offline" href="./offline.html" target="_blank" rel="noopener"></a><a id="reader" href="./reader.html" target="_blank" rel="noopener"></a></details>
 <details><summary id="feedback"></summary><p id="policy"></p>
 <label><input id="remember" type="checkbox" style="width:auto;min-height:20px"> <span id="opt"></span></label>
-<div class="line"><button id="yes"></button><button id="no"></button></div><p id="report" role="status"></p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
-</main><script>
+<div class="line"><button id="yes"></button><button id="no"></button></div><p id="report" role="status"></p><a id="mail" hidden></a><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<p><a id="review" href="../review/">Review the pilot</a></p></main><script>
 'use strict';
 const copy={
 en:'English|What would change your mind?|Live or recorded? Rename both options to try your own decision. Score each from 1 to 5. Higher is better.|Priority|Live|Recorded|Benefit|Feasibility|Reversibility|Count twice|Equal weights|The ranking changed.|The ranking stayed the same.|Tied|Reset example|Open chat|This calculation stays here. Chat opens separately with a shared quota. Online messages go through OpenRouter.|Offline tools|Save both files before an outage. Studio needs a compatible browser. The reader needs your separate encrypted backup and passphrase. Keep them apart.|Open Studio|Open reader|Was this helpful?|Optional. Nothing is sent automatically. Email only the code if you want to share it. Email reveals your address.|Measure return visits using today’s date in this browser. Deleted on the next visit after 30 days or when unchecked.|Yes|No|Storage unavailable',
@@ -52,11 +55,35 @@ for(let i=0;i<3;i++){
   const choice=add('select');for(let n=1;n<=5;n++)choice.add(new Option(String(n),String(n)));scores.push(choice);
  }
 }
-let labels;
+const extra={
+en:'A new leader if doubled|No single doubled priority gives a new leader.|Check numbers offline|Paste a draft. See up to 20 lines containing digits, including dates and amounts. Check the original. No AI or upload.|Clear|No lines with digits|Prepare feedback email|Review language and privacy',
+fa:'با دو برابر کردن این معیار، گزینهٔ دیگری جلو می‌افتد|دو برابر کردن هیچ‌یک از معیارها به‌تنهایی برندهٔ جدیدی ایجاد نمی‌کند.|بررسی آفلاین اعداد|متن را وارد کن تا حداکثر ۲۰ سطر دارای رقم، از جمله تاریخ و مبلغ، نمایش داده شود. اصل متن را بررسی کن. بدون ارسال و بدون هوش مصنوعی.|پاک کردن|سطری با رقم پیدا نشد|آماده‌سازی ایمیل بازخورد|ارزیابی زبان و حریم خصوصی',
+ar:'يتغير المتصدر عند مضاعفة|لا يتغير المتصدر بمضاعفة معيار واحد.|مراجعة الأرقام دون اتصال|ألصق نصاً لعرض أول ٢٠ سطراً تتضمن أرقاماً مثل التواريخ والمبالغ. راجع الأصل. دون رفع أو ذكاء اصطناعي.|مسح|لا توجد أسطر بأرقام|إعداد رسالة التقييم|مراجعة اللغة والخصوصية',
+de:'Neue Führung bei doppelter Gewichtung|Kein einzeln verdoppeltes Kriterium bringt eine neue Führung.|Zahlen offline prüfen|Text einfügen. Bis zu 20 Zeilen mit Ziffern, etwa Daten und Beträgen. Original prüfen. Ohne KI oder Upload.|Löschen|Keine Zeilen mit Ziffern|Feedback-Mail vorbereiten|Sprache und Datenschutz prüfen',
+es:'Cambia el ganador al duplicar|Duplicar un solo criterio no da un nuevo ganador.|Revisar números sin conexión|Pega un texto para ver hasta 20 líneas con cifras, como fechas e importes. Revisa el original. Sin IA ni envíos.|Borrar|No hay líneas con cifras|Preparar correo de opinión|Evaluar idioma y privacidad',
+fr:'Le choix en tête change en doublant|Doubler un seul critère ne donne pas de nouveau gagnant.|Vérifier les chiffres hors ligne|Collez le texte pour voir jusqu’à 20 lignes avec des chiffres, dates ou montants. Vérifiez l’original. Sans IA ni envoi.|Effacer|Aucune ligne avec des chiffres|Préparer le courriel d’avis|Évaluer la langue et la confidentialité',
+nl:'Andere winnaar bij dubbel gewicht voor|Geen enkel dubbel gewogen criterium levert een nieuwe winnaar op.|Getallen offline nakijken|Plak tekst om maximaal 20 regels met cijfers te zien, zoals datums en bedragen. Controleer het origineel. Zonder AI of upload.|Wissen|Geen regels met cijfers|Feedbackmail opstellen|Taal en privacy beoordelen'
+};
+let labels,more;
+function scan(){
+ const raw=$('draft').value;
+ const lines=raw.split(/\r?\n/).filter(line=>/\p{Nd}/u.test(line)).slice(0,20);
+ $('found').textContent=lines.join('\n')||(raw?more[5]:'');
+}
+$('draft').oninput=scan;
+$('clear').onclick=()=>{$('draft').value='';scan()};
+function clearReport(){$('report').textContent='';$('mail').hidden=true;$('mail').removeAttribute('href')}
+
 function render(){
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=names.map(n=>n.value.trim()||n.placeholder);
  scores.forEach((s,i)=>s.setAttribute('aria-label',namesNow[i%2]+' · '+labels[6+Math.floor(i/2)]));
+ const swings=[];
+ for(let i=0;i<3;i++){
+  const [a,b]=calculate(scores.map(s=>Number(s.value)),i).total;
+  if(a!==b&&Math.sign(a-b)!==Math.sign(total[0]-total[1]))swings.push(labels[6+i]+' → '+namesNow[a>b?0:1]);
+ }
+ $('swing').textContent=swings.length?more[0]+' · '+swings.join(' / '):more[1];
  const result=$('result');result.replaceChildren();
  total.forEach((n,i)=>{
   if(i)result.append('   /   ');
@@ -66,6 +93,9 @@ function render(){
  $('change').textContent=(total[0]===total[1]?labels[13]+' · ':'')+labels[changed?11:12];
 }
 function translate(){
+ more=extra[lang.value].split('|');
+ ['extractTitle','hint','clear','mail','review'].forEach((id,i)=>$(id).textContent=more[[2,3,4,6,7][i]]);
+ clearReport();scan();$('review').href='../review/#'+lang.value;
  labels=texts[lang.value];document.documentElement.lang=lang.value;
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
@@ -88,7 +118,7 @@ function age(){
  return n;
 }
 remember.onchange=()=>{
- report.textContent='';
+ clearReport();
  try{if(remember.checked)localStorage.setItem(key,String(day()));else localStorage.removeItem(key)}
  catch{remember.checked=false;report.textContent=labels[26]}
 };
@@ -96,10 +126,13 @@ function rate(value){
  let interval='skip';
  try{const n=age();remember.checked=n!==null;if(n!==null)interval=n===0?'day0':n<7?'day1-6':n===7?'day7':'day8-29'}catch{}
  report.textContent=['MERIKATION','start-v1',value,interval].join(' / ');report.dir='ltr';
+ $('mail').href='mailto:maryamnajafi4991@gmail.com?subject=MERIKATION%20pilot&body='+encodeURIComponent(report.textContent);
+ $('mail').hidden=false;
 }
 $('yes').onclick=()=>rate('useful');$('no').onclick=()=>rate('unhelpful');
 grid.oninput=render;priority.onchange=render;$('reset').onclick=reset;lang.onchange=translate;
 lang.value=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>Object.hasOwn(copy,s))||'en';
-translate();reset();
+if(Object.hasOwn(copy,location.hash.slice(1)))lang.value=location.hash.slice(1);translate();reset();
 try{remember.checked=age()!==null}catch{remember.disabled=true;report.textContent=labels[26]}
 </script></body></html>
+
