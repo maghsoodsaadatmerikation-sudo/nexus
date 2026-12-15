@@ -52,7 +52,7 @@ with sync_playwright() as pw:
    if path=='/start/':
     p.locator('details summary').last.click()
     p.locator('#extractTitle').click()
-    p.click('#briefTitle')
+    p.click('#briefTitle');p.click('#keepTitle')
    for code in 'en fa ar de fr es nl'.split():
     p.select_option('#lang',code)
     if path=='/start/':
@@ -79,6 +79,16 @@ with sync_playwright() as pw:
      p.locator('#grid input').first.fill('TEST-271')
      p.fill('#draft','TEST-271\nplain\n۱۴\n٣\n<script>4</script>')
      assert p.text_content('#found')=='TEST-271\n۱۴\n٣\n<script>4</script>'
+     p.select_option('#priority','2')
+     p.click('#saveScores')
+     assert p.evaluate("localStorage.getItem('merikation.compare.scores.v1')")=='5335343'
+     p.click('#reset');p.click('#restoreScores')
+     assert p.input_value('#priority')=='2'
+     assert p.locator('#grid input').first.input_value()==''
+     assert p.locator('#grid input').first.get_attribute('placeholder')=='A'
+     assert p.input_value('#draft').startswith('TEST-271')
+     p.click('#deleteScores')
+     assert p.is_hidden('#restoreScores')
      p.click('#yes')
      assert unquote(p.get_attribute('#mail','href')).endswith('MERIKATION / start-v1 / useful / skip')
      assert p.evaluate('localStorage.length')==0
@@ -100,4 +110,25 @@ with sync_playwright() as pw:
   p.evaluate("localStorage.setItem('merikation.start.optin.day.v1',String(Math.floor(Date.now()/86400000)-7))")
   p.reload();p.locator('details summary').last.click();p.click('#yes');assert p.inner_text('#report').endswith('day7')
   p.uncheck('#remember');p.reload();assert p.evaluate('localStorage.length')==0
+  p.click('#keepTitle')
+  p.select_option('#priority','1')
+  p.locator('#grid select').first.select_option('2')
+  p.click('#saveScores')
+  p.reload();p.click('#keepTitle')
+  assert p.input_value('#priority')=='-1'
+  p.click('#restoreScores')
+  assert p.input_value('#priority')=='1' and p.locator('#grid select').first.input_value()=='2'
+  p.evaluate("localStorage.setItem('merikation.compare.scores.v1','9999999')")
+  p.reload();p.click('#keepTitle')
+  assert p.is_hidden('#restoreScores')
+  p.click('#deleteScores')
+  assert p.evaluate('localStorage.length')==0
+  blocked=b.new_page()
+  blocked.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
+  blocked.goto(url+'/start/')
+  blocked.click('#keepTitle')
+  assert blocked.is_disabled('#saveScores')
+  blocked.select_option('#priority','0')
+  assert '16' in blocked.inner_text('#result')
+  blocked.close()
  b.close()
