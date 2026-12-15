@@ -42,6 +42,9 @@ with sync_playwright() as pw:
   assert fa.locator('html').get_attribute('dir')=='rtl'
   assert fa.locator('nav a').last.get_attribute('href')=='/start/#fa'
   assert fa.locator('footer a').first.get_attribute('href')=='/review/#fa'
+  fa.select_option('select','en')
+  fa.wait_for_function("document.documentElement.lang==='en'")
+  assert fa.locator('nav a').last.get_attribute('href')=='/start/#en'
   fa.close()
   p.on('request',lambda r:requests.append(r.url))
   for path in ['/start/','/review/']:

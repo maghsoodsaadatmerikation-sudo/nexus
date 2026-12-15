@@ -55,6 +55,9 @@ button.onclick=async()=>{
  try{await navigator.clipboard.writeText(link);statusLine.textContent=confirmation}
  catch{statusLine.textContent=link}
 };
+window.addEventListener('hashchange',event=>{
+ if([new URL(event.oldURL).hash,location.hash].includes('#en'))location.reload();
+});
 if(!location.hash&&location.pathname==='/'&&!location.search){
  const language=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>["en","fa","ar","de","fr","es","nl"].includes(s));
  if(language&&language!=='en'){
