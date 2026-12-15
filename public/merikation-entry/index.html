@@ -1,14 +1,34 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'">
-<title>MERIKATION AI</title>
-<meta name="description" content="Compare decisions offline or write and review drafts with the shared online assistant.">
-<link rel="canonical" href="https://nexus-studio-merikation.onrender.com/">
-<meta http-equiv="refresh" content="0;url=https://nexus-studio-merikation.onrender.com/">
-<style>body{background:#12101b;color:#eee;font:18px/1.6 system-ui;text-align:center;padding:20vh 1rem}a{color:#86eac3}</style>
-</head><body><main><h1>MERIKATION AI</h1>
-<a href="https://nexus-studio-merikation.onrender.com/">Open chat · <span lang="fa" dir="rtl">ورود به گفتگو</span></a>
-</main></body></html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>MERIKATION AI · Compare choices and challenge assumptions</title>
+<meta name="description" content="Compare two options in your browser, see what changes the result, or open MERIKATION AI chat for writing and review.">
+<link rel="canonical" href="https://merikation-ai.onrender.com/">
+<meta property="og:title" content="MERIKATION AI · Which priority changes your decision?">
+<meta property="og:description" content="Test a decision locally or ask the online assistant to challenge an assumption.">
+<meta property="og:url" content="https://merikation-ai.onrender.com/">
+<meta property="og:type" content="website">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f8f6ff;background:radial-gradient(ellipse at 75% 4%,#302048,transparent 58%),#0a0a11;font:17px/1.6 system-ui;min-height:100svh;color-scheme:dark}main{max-width:790px;padding:5vh 6vw;margin:auto}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}b{font-size:.85rem;letter-spacing:.14em}b:before{content:'◍';color:#88efc9;margin-right:8px}select,a{font:inherit;color:inherit;border:1px solid #625476;background:#171421;border-radius:12px;padding:10px}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.13;text-wrap:balance;letter-spacing:-.04em;margin:12vh 0 24px}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#d6d2e7}nav{justify-content:start;margin:32px 0 20px}a{text-decoration:none;padding:12px 20px}nav a:first-child{color:#10181a;background:#94f3cf;font-weight:650}small{display:block;color:#b8b2c9}footer a{display:inline-block;margin-top:8vh;padding:8px 0;background:none;color:#cdb4ff;border:0;text-decoration:underline}a:focus-visible,select:focus-visible{outline:3px solid white}
+</style></head>
+<body><main><header><b dir="ltr">MERIKATION AI</b><select aria-label="Language"><option value="en">English</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="nl">Nederlands</option></select></header>
+<h1>What would change your decision?</h1>
+<p>Live workshop or recorded lesson? Try both, double the weight of one priority and see when the answer changes.</p>
+<nav><a href="https://nexus-studio-merikation.onrender.com/">Open chat</a><a href="./start/">Compare locally</a></nav>
+<small>Local tools work without a chat quota. Online chat has shared limits and sends messages through OpenRouter.</small>
+<footer><a href="./review/">Review language and privacy</a></footer>
+</main><script>
+const nodes=[...document.querySelectorAll('h1,p,nav a,small,footer a')];
+const data={
+en:nodes.map(n=>n.textContent),
+fa:['چه چیزی تصمیمت را عوض می‌کند؟','کارگاه زنده یا درس ضبط‌شده؟ اهمیت یکی از معیارها را دو برابر کن و ببین چه وقت نتیجه عوض می‌شود.','ورود به گفت‌وگو','مقایسه روی دستگاه','ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.','ارزیابی زبان و حریم خصوصی'],
+ar:['ما الذي قد يغيّر قرارك؟','ورشة مباشرة أم درس مسجّل؟ ضاعف وزن معيار واحد وانظر متى تتغير النتيجة.','افتح المحادثة','قارن على جهازك','الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.','مراجعة اللغة والخصوصية'],
+de:['Was würde deine Entscheidung ändern?','Live-Workshop oder Aufzeichnung? Gewichte ein Kriterium doppelt und prüfe, wann das Ergebnis kippt.','Chat öffnen','Lokal vergleichen','Lokale Werkzeuge brauchen kein Chatkontingent. Der Onlinechat hat ein geteiltes Limit und sendet Nachrichten über OpenRouter.','Sprache und Datenschutz prüfen'],
+fr:['Qu’est-ce qui changerait votre décision ?','Atelier en direct ou cours enregistré ? Doublez le poids d’un critère et observez le résultat.','Ouvrir le chat','Comparer sur cet appareil','Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.','Évaluer la langue et la confidentialité'],
+es:['¿Qué te haría cambiar de decisión?','¿Taller en directo o clase grabada? Duplica el peso de un criterio y observa cuándo cambia el resultado.','Abrir chat','Comparar localmente','Las herramientas locales no tienen cuota. El chat comparte una cuota y envía mensajes a través de OpenRouter.','Evaluar idioma y privacidad'],
+nl:['Wat zou je keuze veranderen?','Live workshop of opname? Laat één criterium dubbel tellen en bekijk wanneer de uitkomst verandert.','Chat openen','Lokaal vergelijken','Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.','Taal en privacy beoordelen']};
+const select=document.querySelector('select');
+select.onchange=()=>{const l=select.value;document.documentElement.lang=l;document.documentElement.dir=['fa','ar'].includes(l)?'rtl':'ltr';nodes.forEach((n,i)=>n.textContent=data[l][i]);nodes[3].href='./start/#'+l;nodes[5].href='./review/#'+l};
+select.value=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>Object.hasOwn(data,s))||'en';select.onchange();
+</script></body></html>
