@@ -221,7 +221,7 @@ function translate(){
  more=extra[lang.value].split('|');
  ['extractTitle','hint','clear','mail','review'].forEach((id,i)=>$(id).textContent=more[[2,3,4,6,7][i]]);
  clearReport();scan();$('review').href='../review/#'+lang.value;
- labels=texts[lang.value];document.documentElement.lang=lang.value;
+ labels=texts[lang.value];document.title='MERIKATION AI · '+labels[1];document.documentElement.lang=lang.value;
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
  heading.textContent=labels[3];
@@ -256,9 +256,20 @@ function rate(value){
  $('mail').hidden=false;
 }
 $('yes').onclick=()=>rate('useful');$('no').onclick=()=>rate('unhelpful');
-grid.oninput=render;priority.onchange=render;$('reset').onclick=reset;lang.onchange=translate;
-lang.value=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>Object.hasOwn(copy,s))||'en';
-if(Object.hasOwn(copy,location.hash.slice(1)))lang.value=location.hash.slice(1);translate();reset();
+grid.oninput=render;priority.onchange=render;$('reset').onclick=reset;
+const preferred=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0].toLowerCase()).find(s=>Object.hasOwn(copy,s))||'en';
+function chooseLanguage(){
+ const code=location.hash.slice(1);
+ lang.value=Object.hasOwn(copy,code)?code:preferred;
+ translate();
+}
+lang.onchange=()=>{
+ translate();
+ try{history.replaceState(null,'',location.pathname+'#'+lang.value)}
+ catch{location.hash=lang.value}
+};
+window.addEventListener('hashchange',chooseLanguage);
+chooseLanguage();reset();
 try{remember.checked=age()!==null}catch{remember.disabled=true;report.textContent=labels[26]}
 </script></body></html>
 
