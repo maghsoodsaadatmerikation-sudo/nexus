@@ -22,7 +22,7 @@ GET /studio-api/public/status returns configuration identity, local remaining
 attempts and a retry delay when the worker budget is exhausted. POST /studio-api/public/respond accepts the existing explicitly
 consented text-only completion schema, with at most 8192 request bytes,
 9 alternating messages, 512 output tokens, and a separate concurrency
-limiter. Only the paced in-memory profile runs two public requests at once.
+limiter. Only the paced in-memory profile permits four public requests at once in this candidate. This is a local concurrency ceiling, not a measured provider throughput improvement. The daily attempt cap, burst cap, timeout, receipt checks, and zero-price rules remain unchanged.
 Other profiles run one. Up to two additional requests may wait for three
 seconds. Overflow returns 429 without consuming an attempt. A receipt fault
 blocks queued requests but cannot recall an already dispatched request. By default each worker allows eight attempts per rolling 24 hours.
