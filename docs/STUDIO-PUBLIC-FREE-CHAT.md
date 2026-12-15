@@ -50,6 +50,7 @@ they send again. The operator model budget is separate. No per-user identity,
 persistent global quota, or anti-bot service is provided; Origin can be spoofed
 outside browsers. Restarts and multiple workers reset/multiply the process limit.
 A separate provider-side hard quota is required before public activation.
+A valid upstream Retry-After delta of 1–3600 seconds on HTTP 429, 503 or 529 pauses new public admissions across the same worker even when optional heuristic cooldown is disabled. The status route reports the remaining pause. Requests blocked before admission do not consume the local attempt budget; already dispatched attempts still count. Late valid signals may extend, never shorten, the pause. Expiry does not trigger a retry. This is process-local and cannot guarantee provider availability or additional daily quota.
 No auto-retry, fallback to paid models, or credential exposure is permitted.
 
 The official Studio page checks public route configuration without sending chat

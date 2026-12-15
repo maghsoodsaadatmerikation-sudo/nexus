@@ -1136,6 +1136,14 @@ def register(app):
                             # arbitrary provider strings, dates or duplicates.
                             if re.fullmatch(r"[0-9]{1,4}", delay) and int(delay) <= 3600:
                                 response_headers["Retry-After"] = str(int(delay))
+                                if public_free:
+                                    homeostasis.observe_public_retry_after(int(delay))
+                        if public_free:
+                            # Share the provider's explicit delay across users.
+                            # No new admission consumes an attempt during it.
+                            shared_delay = homeostasis.retry_after("public")
+                            if shared_delay:
+                                response_headers["Retry-After"] = str(shared_delay)
                         raise HTTPException(
                             503, "Selected model provider is temporarily unavailable or rate limited",
                             headers=response_headers,
