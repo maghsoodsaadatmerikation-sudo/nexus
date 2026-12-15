@@ -1,0 +1,58 @@
+name: MERIKATION Private Cloudflare Free Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      language:
+        description: "Language of one fixed fictional sample"
+        required: true
+        type: choice
+        default: fa
+        options:
+          - fa
+          - en
+      confirm_free_plan:
+        description: "I confirm Workers Free, available quota, no paid gateway and authorize one synthetic request"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merikation-private-cloudflare-free-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_free_plan == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: nexus-cloudflare-free-probe
+    defaults:
+      run:
+        working-directory: nexus-cloud
+    steps:
+      - name: Check out exact selected main revision
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up pinned uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d
+        with:
+          version: "0.12.4"
+          enable-cache: "false"
+          working-directory: nexus-cloud
+
+      - name: Install locked dependencies before providing secrets
+        run: uv sync --frozen --no-dev --python 3.13
+
+      - name: Submit one fixed fictional sample (no billing attestation)
+        env:
+          NEXUS_CF_ACCOUNT_ID: ${{ secrets.NEXUS_CF_ACCOUNT_ID }}
+          NEXUS_CF_AI_TOKEN: ${{ secrets.NEXUS_CF_AI_TOKEN }}
+          SAMPLE_LANGUAGE: ${{ inputs.language }}
+        run: uv run --offline --frozen --no-sync python cloudflare_free_probe.py --language "$SAMPLE_LANGUAGE" --approval CONFIRMED_WORKERS_FREE_NO_PAID_GATEWAY
