@@ -29,9 +29,9 @@ def ancillary_png_chunk(raw):
     index = raw.rfind(b"\x00\x00\x00\x00IEND")
     if index < 0:
         raise ValueError("source PNG has no final IEND")
-    assert observer.pixel_digest(raw, 192, 192)
+    assert observer.pixel_digest(raw, 212, 212)
     result = raw[:index] + chunk + raw[index:]
-    assert observer.pixel_digest(result, 192, 192) == observer.pixel_digest(raw, 192, 192)
+    assert observer.pixel_digest(result, 212, 212) == observer.pixel_digest(raw, 212, 212)
     return result
 
 
@@ -39,7 +39,7 @@ class CompleteObservationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.assets = observer.gate.source_assets()
-        assert len(cls.assets) == len(observer.FILES) == 19
+        assert len(cls.assets) == len(observer.FILES) == 21
 
     def inspect(self, fetch=None):
         return observer.inspect_assets(
@@ -51,8 +51,8 @@ class CompleteObservationTests(unittest.TestCase):
         result = self.inspect()
         self.assertEqual(result["schema"], observer.SCHEMA)
         self.assertEqual(result["status"], "SOURCE_MATCH_ONLY")
-        self.assertEqual(result["reviewed_public_files"], 19)
-        self.assertEqual(result["observed_public_files"], 19)
+        self.assertEqual(result["reviewed_public_files"], 21)
+        self.assertEqual(result["observed_public_files"], 21)
         self.assertEqual({x["path"] for x in result["assets"]}, set(observer.FILES))
         self.assertTrue(all(x["status"] == "MATCH" for x in result["assets"]))
         self.assertIn("pdf/pdf.worker.min.mjs", {x["path"] for x in result["assets"]})
@@ -76,7 +76,7 @@ class CompleteObservationTests(unittest.TestCase):
         self.assertEqual(result["status"], "PUBLIC_SOURCE_DRIFT")
         self.assertEqual([x for x in result["assets"] if x["status"] == "DRIFT"],
                          [{"path": "pdf/pdf.worker.min.mjs", "status": "DRIFT"}])
-        self.assertEqual(result["observed_public_files"], 19)
+        self.assertEqual(result["observed_public_files"], 21)
 
     def test_new_astronomy_asset_drift_blocks_complete_source_claim(self):
         name = "vendor/astronomy-2.1.19.min.js"
@@ -130,6 +130,8 @@ class CompleteObservationTests(unittest.TestCase):
         self.assertEqual(observer.mime_types("pdf/pdf.worker.min.mjs"),
                          {"text/javascript", "application/javascript"})
         self.assertEqual(observer.mime_types("pdf/LICENSE-pdfjs.txt"), {"text/plain"})
+        self.assertEqual(observer.mime_types("robots.txt"), {"text/plain"})
+        self.assertEqual(observer.mime_types("sitemap.xml"), {"application/xml", "text/xml"})
         self.assertEqual(observer.mime_types("manifest.json"),
                          {"application/json", "application/manifest+json"})
         self.assertEqual(observer.gate.ORIGIN,
@@ -166,13 +168,13 @@ class CompleteObservationTests(unittest.TestCase):
             self.assertEqual(calls, list(observer.FILES))
             with self.assertRaises(ValueError):
                 observer.observe_verified(archive, manifest, "b" * 40, fetch=synthetic)
-            self.assertEqual(len(calls), 19)
+            self.assertEqual(len(calls), 21)
             tampered = json.loads(manifest.read_text())
             tampered["assets"]["pdf/pdf.worker.min.mjs"]["sha256"] = "b" * 64
             manifest.write_text(json.dumps(tampered))
             with self.assertRaises(ValueError):
                 observer.observe_verified(archive, manifest, COMMIT, fetch=synthetic)
-            self.assertEqual(len(calls), 19)
+            self.assertEqual(len(calls), 21)
 
     def test_complete_observer_workflow_is_readonly_and_reports_drift_not_go(self):
         workflow = (HERE.parent / ".github/workflows/studio-static-source-release.yml").read_text()
