@@ -18,7 +18,7 @@ import sys
 import tempfile
 import zipfile
 from png_pixels import pixel_digest
-from studio_public_assets import FILES, PRE_COMPOSER_FILES
+from studio_public_assets import PRE_DISCOVERY_FILES as FILES, PRE_COMPOSER_FILES
 from studio_public_assets import HISTORICAL_LIVE_FILES, asset_limit, check_snapshot_tree
 
 HERE = Path(__file__).resolve().parent
