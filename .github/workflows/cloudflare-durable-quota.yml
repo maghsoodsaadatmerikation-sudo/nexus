@@ -25,7 +25,7 @@ jobs:
       - name: Install pinned local simulator without lifecycle scripts
         run: |
           node --version
-          npm install --prefix "$RUNNER_TEMP/merikation-quota-test" --no-audit --no-fund --ignore-scripts --no-package-lock --save-exact miniflare@5.20261208.1
+          npm install --prefix "$RUNNER_TEMP/merikation-quota-test" --no-audit --no-fund --ignore-scripts --no-package-lock --save-exact miniflare@4.20260730.0
       - name: Verify local Worker runtime without Cloudflare credentials
         env:
           MERIKATION_TEST_DEPS: ${{ runner.temp }}/merikation-quota-test
