@@ -3262,8 +3262,8 @@ function publicChatReady(){
 let publicRefreshTimer=null,cancelDeferredRefresh=null;
 function schedulePublicRefresh(info){
  // One status-only recheck per manual observation. Never replay a message.
- const delay=info.remaining_process_attempts===0?info.retryAt-Date.now():
-  (info.provider_cooldown_seconds??0)*1000;
+ const delay=Math.max(info.remaining_process_attempts===0?info.retryAt-Date.now():0,
+  (info.provider_cooldown_seconds??0)*1000);
  if(delay<=0)return;
  const recheck=()=>{
   if(publicChatInfo!==info)return;
@@ -3321,7 +3321,7 @@ async function checkPublicChat(schedule=true){
    typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
    Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
    (out.provider_cooldown_seconds===undefined||(Number.isInteger(out.provider_cooldown_seconds)&&
-    out.provider_cooldown_seconds>=0&&out.provider_cooldown_seconds<=30))&&
+    out.provider_cooldown_seconds>=0&&out.provider_cooldown_seconds<=3600))&&
    out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
   publicChatObservation=config?'configured':out.configured===false&&out.authority==='none'&&out.remaining_process_attempts===0?'disabled':'invalid';
   if(config){
