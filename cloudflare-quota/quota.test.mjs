@@ -7,7 +7,7 @@ import {join} from "node:path";
 import {Quota} from "./quota.mjs";
 
 function adapter(db) {
-  return {exec: (sql) => ({toArray: () => db.prepare(sql).all()})};
+  return {exec: (sql) => {const rows = db.prepare(sql).all(); return {toArray: () => rows};}};
 }
 test("no auto initialization or reservation on missing state", () => {
   const db = new DatabaseSync(":memory:");
