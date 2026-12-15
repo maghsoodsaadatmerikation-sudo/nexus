@@ -52,14 +52,30 @@ with sync_playwright() as pw:
    if path=='/start/':
     p.locator('details summary').last.click()
     p.locator('#extractTitle').click()
+    p.click('#briefTitle')
    for code in 'en fa ar de fr es nl'.split():
     p.select_option('#lang',code)
     if path=='/start/':
      p.click('#reset')
      assert '12' in p.inner_text('#result') and '11' in p.inner_text('#result')
      assert '→' in p.inner_text('#swing')
+     assert '5 → 3' in p.inner_text('#scenario') or '3 → 1' in p.inner_text('#scenario') or '3 → 5' in p.inner_text('#scenario')
      p.select_option('#priority','0')
      assert '16' in p.inner_text('#result')
+     p.locator('#grid input').first.fill('TEST-271')
+     assert '5 → 4' in p.inner_text('#scenario')
+     p.click('#copyBrief')
+     p.wait_for_function("document.querySelector('#copyState').textContent.length>0")
+     copied=p.evaluate('navigator.clipboard.readText()')
+     assert 'TEST-271' in copied and '5 → 4' in copied and '16' in copied
+     for i in range(6):
+      p.locator('#grid select').nth(i).select_option('3')
+     assert '3 → 2' in p.inner_text('#scenario')
+     for i in range(6):
+      p.locator('#grid select').nth(i).select_option('1' if i%2 else '5')
+     assert '→' not in p.inner_text('#scenario')
+     p.click('#reset')
+     assert 'TEST-271' not in p.input_value('#manual')
      p.locator('#grid input').first.fill('TEST-271')
      p.fill('#draft','TEST-271\nplain\n۱۴\n٣\n<script>4</script>')
      assert p.text_content('#found')=='TEST-271\n۱۴\n٣\n<script>4</script>'
