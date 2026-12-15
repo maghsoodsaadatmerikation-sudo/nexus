@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 import httpx
+import anyio
 
 from cloudflare_free_probe import MODEL, MAX_COMPLETION_TOKENS
 from durable_model_budget import DurablePublicFreeBudget
@@ -71,7 +72,7 @@ async def complete_candidate(client, *, gate: PilotGate, selected_provider: str,
     if not re.fullmatch(r"[a-fA-F0-9]{32}", account) or not re.fullmatch(r"[A-Za-z0-9_-]{20,256}", token):
         return CandidateResult("PRIVATE_CONFIGURATION_REQUIRED")
     # Require the dedicated durable implementation, not a fresh RAM budget.
-    if not isinstance(budget, CloudflarePilotBudget) or not budget.reserve():
+    if not isinstance(budget, CloudflarePilotBudget) or not await anyio.to_thread.run_sync(budget.reserve):
         return CandidateResult("PILOT_BUDGET_CLOSED")
     # Never refund, including timeouts and cancelled calls.
     try:
@@ -86,7 +87,7 @@ async def complete_candidate(client, *, gate: PilotGate, selected_provider: str,
                      "stream": False, "store": False})
         if reply.status_code in {401, 402, 403, 429}:
             # Persistent circuit break, separate from OpenRouter. No automatic reset.
-            budget.suspend_for_receipt_fault()
+            await anyio.to_thread.run_sync(budget.suspend_for_receipt_fault)
             return CandidateResult("PILOT_SUSPENDED")
         if reply.status_code != 200:
             return CandidateResult("PROVIDER_UNAVAILABLE")
