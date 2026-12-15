@@ -55,3 +55,29 @@ ID must still be verified in Render independently.
 - Running both browser tests against the exact public origin prevents a single lucky cache activation from being promoted into a broad claim, but two passing runs still do not prove every Android device and software version.
 - Preserve independently verified rollback deploy details before release. If any public check fails, halt promotion claims and restore the **verified previous deployment** through authorized Render controls; compare the restored origin's public assets and browser behavior. The historical initial November deploy is **not** automatically an accessible rollback snapshot.
 - Both PR and workflow keep `permissions: contents: read`, no provider token, no action that triggers deployment and no claim of user authorization. The earlier Pilot 12 Issue #260 is separate. `A_out <= A_in`.
+
+
+## 2026-12-02 — post-merge public witness for PR #584
+
+Render reported both existing services live at the exact source commit
+`18e701771a0769fa90cb32f601c54190f25fe8ee`:
+- Studio static: `dep-dc7jlde1egvs73d0ncu0`
+- Studio connections gateway: `dep-dc7jlbt9fdbs73admdug`
+
+The previously reported live deployment IDs were respectively
+`dep-dc7c3ds9v7es73b20e6g` and `dep-dc7c3d8m7kps73dtmrt0`; these are
+historical provider records, not independently tested rollback artifacts.
+Eight pre-merge workflow suites passed at the reviewed source tree
+`15940236c41a8af5797b703e359cb11a11b3e58b`, identical to the merged tree.
+
+This documentation-only witness request does not change public asset bytes,
+service settings, plan, credentials, or deployment. The explicit PR title
+marker invokes the existing read-only public witness workflow: fixed HTTPS
+asset identity, two fresh Chromium profiles with offline reload, and the
+pinned on-device model on synthetic input. The public job outcome is
+**not yet established**. Direct HTTPS inspection from the assistant's web
+environment was unavailable; that does not establish a public outage.
+
+Do not infer physical Android installation, hosted model quality, local
+assistant feature parity, or a successful production backup restore from
+Render's live state. No additional promotion or paid resource is requested.
