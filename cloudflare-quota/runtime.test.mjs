@@ -15,9 +15,12 @@ const NAME = "merikation-pilot-quota-v1";
 function start(persist) {
   return new Miniflare({
     name: "merikation-quota-local",
-    modules: true,
-    scriptPath: join(root, "worker.mjs"),
-    compatibilityDate: "2026-12-01",
+    modules: [
+      {type:"ESModule", path:join(root,"worker.mjs")},
+      {type:"ESModule", path:join(root,"quota.mjs")}
+    ],
+    modulesRoot: root,
+    compatibilityDate: "2026-07-30",
     durableObjects: {PILOT_QUOTA: {className:"PilotQuota", useSQLite:true}},
     durableObjectsPersist: persist,
     cf: false
