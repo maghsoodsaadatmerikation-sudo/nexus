@@ -29,9 +29,9 @@ def ancillary_png_chunk(raw):
     index = raw.rfind(b"\x00\x00\x00\x00IEND")
     if index < 0:
         raise ValueError("source PNG has no final IEND")
-    assert observer.pixel_digest(raw, 212, 212)
+    assert observer.pixel_digest(raw, 192, 192)
     result = raw[:index] + chunk + raw[index:]
-    assert observer.pixel_digest(result, 212, 212) == observer.pixel_digest(raw, 212, 212)
+    assert observer.pixel_digest(result, 192, 192) == observer.pixel_digest(raw, 192, 192)
     return result
 
 
@@ -40,6 +40,19 @@ class CompleteObservationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.assets = observer.gate.source_assets()
         assert len(cls.assets) == len(observer.FILES) == 21
+
+    def test_discovery_points_only_to_the_public_homepage(self):
+        from xml.etree import ElementTree
+        origin = "https://nexus-studio-merikation.onrender.com/"
+        self.assertEqual(self.assets["robots.txt"].decode().splitlines(),
+                         ["User-agent: *", "Allow: /", "Sitemap: " + origin + "sitemap.xml"])
+        root = ElementTree.fromstring(self.assets["sitemap.xml"])
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        self.assertEqual(root.tag, ns + "urlset")
+        self.assertEqual([node.text for node in root.findall(ns + "url/" + ns + "loc")],
+                         [origin])
+        self.assertIn(('<link rel="canonical" href="' + origin + '">').encode(),
+                      self.assets["index.html"])
 
     def inspect(self, fetch=None):
         return observer.inspect_assets(

@@ -215,8 +215,8 @@ class SourceFallbackTests(unittest.TestCase):
         self.assertEqual(fallback.SERVICE, "srv-dbrjurc9v7es73cqe0v0")
         self.assertEqual(fallback.SNAPSHOTS[("ee735bd3dda51e9c7a825bf2d2d5d7a90434340f", "dep-dcfp15avcj2c73dvvfq0")], fallback.FILES)
         self.assertEqual(fallback.SNAPSHOTS[("d9509fb3a2d4f9b7095197eea420661f2525f957", "dep-dcfsknugekts73e8ic6g")], fallback.FILES)
-        self.assertEqual(fallback.LIVE_COMMIT, "0a19fc2a2e4f184d908cbbaa6c329b21fc56ebb2")
-        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dcft6bgm7kps73fhjvr0")
+        self.assertEqual(fallback.LIVE_COMMIT, "0e68edbfe1b5d262ef3e02d06839b45764bd8177")
+        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dcg4eieq1p3s73eo8sf0")
 
 
 if __name__ == "__main__":

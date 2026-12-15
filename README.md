@@ -8,15 +8,11 @@ Compare two options on your device, then ask the online assistant to challenge a
 
 ### Try it in a minute
 
-Choose **Compare two choices offline**. Imagine you teach a course and have to pick one format. Enter these illustrative scores, where 5 is best.
+1. Select **Compare two choices offline** → **Try an example**. A live workshop leads a recorded lesson **16–15** because benefit counts twice.
+2. Switch **Count one priority twice** to **Equal weights**. The recording now leads **12–11**. Which assumption about learning would you test before choosing?
+3. Replace the example with your own options and scores (1–5, higher is better). Closing the comparison clears your entries.
 
-| Priority | Live workshop | Recorded lesson |
-| --- | ---: | ---: |
-| Benefit | 5 | 3 |
-| Feasibility | 3 | 5 |
-| Reversibility | 3 | 4 |
-
-With equal weights, the recording leads 12 to 11. Count **Benefit** twice and the workshop leads 16 to 15. What evidence would justify giving the workshop two extra points for benefit? Change a score and check again. Closing the comparison clears its entries.
+**فارسی** — برای شروع، «مقایسهٔ آفلاین» را باز کن و نمونه را امتحان کن. وقتی فایده دو برابر حساب می‌شود، کارگاه زنده جلو می‌افتد. وزن‌ها را برابر کن تا ببینی چرا درس ضبط‌شده انتخاب اول می‌شود.
 
 ### Ask a follow-up in your language
 
