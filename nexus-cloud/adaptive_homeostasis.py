@@ -30,11 +30,25 @@ class AdaptiveHomeostasis:
         return cls(enabled=os.getenv(ENV) == "1")
 
     def retry_after(self, slot):
-        if not self.enabled:
+        # Explicit public Retry-After protection is always active; the
+        # heuristic two-signal cooldown remains operator-configurable.
+        if not self.enabled and slot != "public":
             return 0
         with self._lock:
             now = self._clock()
             return max(0, ceil(self._slots[slot]["paused_until"] - now))
+
+    def observe_public_retry_after(self, seconds):
+        """Honor a bounded upstream delta without replaying or charging a request."""
+        if type(seconds) is not int or not 1 <= seconds <= 3600:
+            return
+        with self._lock:
+            now = self._clock()
+            state = self._slots["public"]
+            if now >= state["paused_until"]:
+                state["pauses"] += 1
+            state["first_signal"] = None
+            state["paused_until"] = max(state["paused_until"], now + seconds)
 
     def observe_capacity(self, slot):
         if not self.enabled:
