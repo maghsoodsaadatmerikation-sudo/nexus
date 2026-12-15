@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://merikation-ai.onrender.com/start/">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-[hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}</style></head>
+[hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}</style></head>
 <body><main><header><b dir="ltr">MERIKATION AI</b><select id="lang" aria-label="Language"></select></header>
 <h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
 <noscript>Enable JavaScript for the local calculator. <a href="https://nexus-studio-merikation.onrender.com/">Open chat</a></noscript>
@@ -21,6 +21,11 @@
 <small id="copyInfo"></small>
 <div class="line"><button type="button" id="copyBrief"></button><span id="copyState" role="status"></span></div>
 <textarea id="manual" hidden readonly rows="9" aria-labelledby="briefTitle" autocomplete="off" spellcheck="false"></textarea>
+</details>
+<details id="keep"><summary id="keepTitle"></summary>
+<p id="keepNote"></p><p id="savedTotals"></p>
+<div class="line"><button type="button" id="saveScores"></button><button type="button" hidden id="restoreScores"></button><button type="button" hidden id="deleteScores"></button></div>
+<span id="keepState" role="status"></span>
 </details></section>
 <footer><button id="reset"></button><a class="primary" id="chat" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
 <p id="notice"></p>
@@ -133,7 +138,67 @@ $('copyBrief').onclick=async()=>{
   $('copyState').textContent=strings[7];$('manual').hidden=false;$('manual').select();
  }
 };
+let restoredColumns=false;
+function refreshNames(){
+ names.forEach((n,i)=>{n.placeholder=restoredColumns?['A','B'][i]:labels[4+i];n.setAttribute('aria-label',n.placeholder)});
+}
+const scoreKey='merikation.compare.scores.v1';
+const saveText={
+ en:'Keep scores for later|Only scores and weighting are saved in this browser until deleted or cleared. Anyone with access can read them. Restore replaces scores in column order. Keep the same option order.|Save scores|Replace saved scores|Restore scores|Delete saved scores|Saved|Restored|Deleted|Saved totals',
+ fa:'نگه‌داشتن امتیازها برای بعد|فقط امتیازها و وزن معیارها تا زمان حذف یا پاک شدن داده‌های مرورگر روی همین مرورگر می‌مانند. هرکس به این مرورگر دسترسی دارد می‌تواند آن‌ها را ببیند. بازیابی امتیازها را به ترتیب ستون‌ها جایگزین می‌کند. ترتیب گزینه‌ها را حفظ کن.|ذخیرهٔ امتیازها|جایگزینی امتیازهای ذخیره‌شده|بازیابی امتیازها|حذف امتیازهای ذخیره‌شده|ذخیره شد|بازیابی شد|حذف شد|مجموع‌های ذخیره‌شده',
+ ar:'حفظ الدرجات لوقت لاحق|تُحفظ الدرجات والأوزان فقط في هذا المتصفح حتى حذفها أو مسح بياناته. يمكن لأي شخص يستخدمه قراءتها. تستبدل الاستعادة الدرجات حسب الأعمدة، فحافظ على ترتيب الخيارات.|حفظ الدرجات|استبدال الدرجات المحفوظة|استعادة الدرجات|حذف الدرجات المحفوظة|تم الحفظ|تمت الاستعادة|تم الحذف|المجاميع المحفوظة',
+ de:'Bewertungen aufbewahren|Nur Werte und Gewichtung bleiben bis zum Löschen in diesem Browser für alle Nutzer lesbar. Die Wiederherstellung ersetzt die Werte nach Spalten. Behalte die Reihenfolge der Optionen bei.|Werte speichern|Gespeicherte Werte ersetzen|Werte laden|Gespeicherte Werte löschen|Gespeichert|Geladen|Gelöscht|Gespeicherte Summen',
+ fr:'Conserver les notes|Seules les notes et la pondération sont conservées dans ce navigateur jusqu’à leur suppression. Toute personne y ayant accès peut les lire. La restauration remplace les notes par colonne. Gardez le même ordre.|Enregistrer|Remplacer les notes enregistrées|Restaurer|Supprimer les notes enregistrées|Enregistré|Restauré|Supprimé|Totaux enregistrés',
+ es:'Guardar puntuaciones|Solo se guardan las puntuaciones y los pesos en este navegador hasta borrarlos. Cualquiera con acceso puede leerlos. Restaurar sustituye los valores por columna. Mantén el orden de las opciones.|Guardar|Reemplazar puntuaciones guardadas|Restaurar|Borrar puntuaciones guardadas|Guardado|Restaurado|Borrado|Totales guardados',
+ nl:'Scores bewaren|Alleen scores en weging blijven tot verwijdering in deze browser leesbaar voor iedereen met toegang. Herstellen vervangt scores per kolom. Houd de opties in dezelfde volgorde.|Opslaan|Opgeslagen scores vervangen|Herstellen|Opgeslagen scores wissen|Opgeslagen|Hersteld|Gewist|Opgeslagen totalen'
+};
+function readScores(){
+ const value=localStorage.getItem(scoreKey);
+ if(value===null)return null;
+ if(!/^[1-5]{6}[0-3]$/.test(value))throw Error('invalid scores');
+ return {values:Array.from(value.slice(0,6),Number),weight:Number(value[6])-1};
+}
+function syncScores(message=''){
+ const words=saveText[lang.value].split('|');
+ $('keepTitle').textContent=words[0];$('keepNote').textContent=words[1];
+ $('restoreScores').textContent=words[4];$('deleteScores').textContent=words[5];
+ $('saveScores').textContent=words[2];$('savedTotals').textContent='';
+ $('restoreScores').hidden=$('deleteScores').hidden=true;
+ $('saveScores').disabled=false;
+ try{
+  const saved=readScores();
+  if(saved){
+   $('saveScores').textContent=words[3];
+   $('restoreScores').hidden=$('deleteScores').hidden=false;
+   $('savedTotals').textContent=words[9]+' · '+calculate(saved.values,saved.weight).total.join(' / ')+' · '+(saved.weight<0?labels[10]:labels[6+saved.weight]+' ×2');
+  }
+ }catch{
+  $('saveScores').disabled=true;$('deleteScores').hidden=false;message=labels[26];
+ }
+ $('keepState').textContent=message;
+}
+function applyScores(action){
+ const words=saveText[lang.value].split('|');
+ try{
+  if(action===6){
+   localStorage.setItem(scoreKey,scores.map(s=>s.value).join('')+String(Number(priority.value)+1));
+  }else if(action===7){
+   const saved=readScores();
+   if(!saved)return syncScores();
+   scores.forEach((s,i)=>s.value=String(saved.values[i]));
+   priority.value=String(saved.weight);restoredColumns=true;refreshNames();render();
+  }else localStorage.removeItem(scoreKey);
+  syncScores(words[action]);
+ }catch{syncScores(labels[26])}
+}
+$('saveScores').onclick=()=>applyScores(6);
+$('restoreScores').onclick=()=>applyScores(7);
+$('deleteScores').onclick=()=>applyScores(8);
+window.addEventListener('storage',e=>{if(e.key===scoreKey||e.key===null)syncScores()});
+window.addEventListener('pageshow',()=>syncScores());
+
 function render(){
+ $('keepState').textContent='';
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=names.map(n=>n.value.trim()||n.placeholder);
  showBrief(namesNow,total);
@@ -160,12 +225,13 @@ function translate(){
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
  heading.textContent=labels[3];
- names.forEach((n,i)=>{n.placeholder=labels[4+i];n.setAttribute('aria-label',labels[4+i])});
+ refreshNames();syncScores();
  const before=priority.value||'-1';priority.replaceChildren(new Option(labels[10],'-1'));
  criteria.forEach((c,i)=>{c.textContent=labels[6+i];priority.add(new Option(c.textContent,String(i)))});
  priority.value=before;render();
 }
 function reset(){
+ restoredColumns=false;refreshNames();
  names.forEach(n=>n.value='');scores.forEach((s,i)=>s.value=String([5,3,3,5,3,4][i]));
  priority.value='-1';render();
 }
