@@ -850,6 +850,10 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
 
 
 def register(app):
+    # Lazy import avoids the existing provider adapter dependency cycle.
+    from cloudflare_pilot_chat import register as register_cloudflare_pilot
+    register_cloudflare_pilot(app)
+
     @app.get("/studio", include_in_schema=False)
     async def studio_page():
         path = Path(__file__).resolve().parent.parent / "web/studio.html"
