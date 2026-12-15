@@ -120,9 +120,32 @@ with sync_playwright() as pw:
      p.locator('#cases select').first.select_option('pass')
      p.locator('#audit select').select_option('fail')
      assert unquote(p.get_attribute('#mail','href')).endswith(code+' / pass / skip / fail')
+     assert p.locator('#cases a').count()==2
+     for link in p.locator('#cases a').all():
+      assert link.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/'
+      assert link.get_attribute('rel')=='noopener'
+     p.click('#copyReport')
+     assert p.evaluate('navigator.clipboard.readText()')==p.text_content('#report')
+     assert p.evaluate('sessionStorage.length')==0
+     assert '2 / 3' in p.inner_text('#progress')
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(path,code,width)
     assert not errors and not requests,(errors,requests)
    print(width,path,'PASS')
+  p.select_option('#lang','fa')
+  assert p.text_content('#report').endswith('fa / pass / skip / fail')
+  p.click('#clear');assert p.is_hidden('#mail')
+  p.select_option('#lang','en')
+  assert p.text_content('#report').endswith('en / pass / skip / fail')
+  p.check('#keep')
+  assert 'TEST-271' not in p.evaluate('JSON.stringify(sessionStorage)')
+  p.reload()
+  assert p.text_content('#report').endswith('en / pass / skip / fail')
+  p.select_option('#lang','fa');assert p.is_hidden('#mail')
+  p.select_option('#lang','de');assert p.is_visible('#mail')
+  p.uncheck('#keep');assert p.evaluate('sessionStorage.length')==0
+  p.reload();assert p.is_hidden('#mail')
+  p.evaluate("sessionStorage.setItem('merikation.review.tab.v1','bad')")
+  p.reload();assert p.is_hidden('#mail') and p.evaluate('sessionStorage.length')==0
   p.goto(url+'/start/');p.locator('details summary').last.click();p.check('#remember')
   p.evaluate("localStorage.setItem('merikation.start.optin.day.v1',String(Math.floor(Date.now()/86400000)-7))")
   p.reload();p.locator('details summary').last.click();p.click('#yes');assert p.inner_text('#report').endswith('day7')
@@ -147,5 +170,10 @@ with sync_playwright() as pw:
   assert blocked.is_disabled('#saveScores')
   blocked.select_option('#priority','0')
   assert '16' in blocked.inner_text('#result')
+  blocked.add_init_script("Object.defineProperty(window,'sessionStorage',{get(){throw new Error('blocked')}})")
+  blocked.goto(url+'/review/#fa')
+  assert blocked.is_disabled('#keep')
+  blocked.locator('#cases select').first.select_option('pass')
+  assert blocked.is_visible('#mail')
   blocked.close()
  b.close()
