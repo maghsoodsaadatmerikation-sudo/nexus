@@ -59,7 +59,7 @@ jobs:
           import json, os, hashlib
           from pathlib import Path
           paths = sorted(p for p in Path("public/studio").rglob("*") if p.is_file())
-          assert len(paths) == 19
+          assert len(paths) == 21
           report = {
               "source_commit": os.environ["GITHUB_SHA"],
               "source_checks": "PASS",

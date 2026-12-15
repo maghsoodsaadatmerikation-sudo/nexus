@@ -45,6 +45,8 @@ def mime_types(name):
         return {"application/json"}
     if name.endswith((".js", ".mjs")):
         return {"text/javascript", "application/javascript"}
+    if name == "sitemap.xml":
+        return {"application/xml", "text/xml"}
     if name.endswith(".txt"):
         return {"text/plain"}
     raise ValueError("asset type is not in the reviewed public inventory")
