@@ -106,11 +106,20 @@ with sync_playwright() as pw:
      assert p.input_value('#draft').startswith('TEST-271')
      p.click('#deleteScores')
      assert p.is_hidden('#restoreScores')
+     assert p.input_value('#task')=='skip'
+     assert p.locator('#task option').count()==4
      p.click('#yes')
-     assert unquote(p.get_attribute('#mail','href')).endswith('MERIKATION / start-v1 / useful / skip')
+     assert unquote(p.get_attribute('#mail','href')).endswith('MERIKATION / start-v2 / '+code+' / skip / useful / skip')
+     p.select_option('#task','repeat')
+     assert p.is_hidden('#mail') and p.is_hidden('#copyRating')
+     p.click('#yes')
+     p.click('#copyRating')
+     assert p.evaluate('navigator.clipboard.readText()')=='MERIKATION / start-v2 / '+code+' / repeat / useful / skip'
+     assert 'TEST-271' not in p.get_attribute('#mail','href')
+     p.select_option('#task','stuck')
      assert p.evaluate('localStorage.length')==0
      p.check('#remember');p.click('#no')
-     assert unquote(p.get_attribute('#mail','href')).endswith('unhelpful / day0')
+     assert unquote(p.get_attribute('#mail','href')).endswith('stuck / unhelpful / day0')
      assert p.evaluate('localStorage.length')==1
      p.uncheck('#remember')
      assert p.evaluate('localStorage.length')==0 and p.is_hidden('#mail')
