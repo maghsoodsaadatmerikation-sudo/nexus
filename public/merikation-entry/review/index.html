@@ -3,18 +3,19 @@
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>MERIKATION AI · Pilot review</title>
-<style>body{background:#0d0b16;color:#f8f6ff;font:17px/1.6 system-ui;max-width:640px;margin:auto;padding:24px;color-scheme:dark}a{color:#92efcd}h1{line-height:1.15}h2{font-size:1.15rem;color:#d4beff;margin-top:2em}select,button{display:block;color:inherit;background:#211d30;padding:.55em;border-radius:8px;font:inherit;max-width:100%;margin-bottom:1em}blockquote,output{display:block;background:#191626;padding:1em;margin:1em 0;overflow-wrap:anywhere;border-inline-start:3px solid #99ebca}small{color:#c7c3d6}[hidden]{display:none}body{overflow-wrap:anywhere}button,select{min-height:44px}button{color:#92efcd;cursor:pointer}summary{cursor:pointer;color:#d4beff}h1{line-height:1.4}label{display:block}#cases label{margin-bottom:2em}#cases select{margin-top:.6em}</style></head>
-<body><a id="home" dir="ltr" href="../start/">← MERIKATION AI</a>
+<style>body{background:#0d0b16;color:#f8f6ff;font:17px/1.6 system-ui;max-width:640px;margin:auto;padding:24px;color-scheme:dark}a{color:#92efcd}h1{line-height:1.15}h2{font-size:1.15rem;color:#d4beff;margin-top:2em}select,button{display:block;color:inherit;background:#211d30;padding:.55em;border-radius:8px;font:inherit;max-width:100%;margin-bottom:1em}blockquote,output{display:block;background:#191626;padding:1em;margin:1em 0;overflow-wrap:anywhere;border-inline-start:3px solid #99ebca}small{color:#c7c3d6}[hidden]{display:none}body{overflow-wrap:anywhere}button,select{min-height:44px}button{color:#92efcd;cursor:pointer}summary{cursor:pointer;color:#d4beff}h1{line-height:1.4}label{display:block}#cases label{margin-bottom:2em}#cases select{margin-top:.6em}#keep{width:20px;height:20px;vertical-align:middle}#storageState{color:#ffcca3}.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}.actions button{margin:0;max-width:100%}#progress{color:#94efce}#cases blockquote{margin-top:1.75em}</style></head>
+<body><a id="home" dir="ltr" href="../start/" target="_blank" rel="noopener">← MERIKATION AI</a>
 <h1 data-i="0"></h1><p data-i="1"></p>
 <label><span data-i="2"></span><select id="lang"></select></label>
-<a data-i="3" href="https://nexus-studio-merikation.onrender.com/" target="_blank" rel="noopener"></a>
+<label><input id="keep" type="checkbox" autocomplete="off"> <small id="keepText"></small></label>
+<small id="storageState" role="status"></small><p id="progress" role="status"></p>
 <p data-i="4"></p><div id="cases"></div>
 <details><summary data-i="7"></summary>
 <a data-i="8" id="tools" href="../start/" target="_blank" rel="noopener"></a>
 <p data-i="9"></p><p data-i="10"></p><p data-i="11"></p>
 </details><div id="audit"></div>
 <h2 data-i="13"></h2><p><span data-i="14"></span> <bdi>maryamnajafi4991@gmail.com</bdi></p>
-<output id="report" dir="ltr" aria-live="polite"></output><a data-i="15" id="mail" hidden></a>
+<output id="report" dir="ltr" aria-live="polite"></output><div class="actions"><a data-i="15" id="mail" hidden></a><button type="button" id="copyReport" hidden></button><button type="button" id="clear" hidden></button></div>
 <noscript>Enable JavaScript to review the pilot.</noscript>
 <script>
 const prompts={
@@ -36,6 +37,55 @@ const copy={
  "es": "Evaluar la versión piloto|Prueba voluntaria sin certificación. Usa solo estos ejemplos y deja sin evaluar lo que no puedas comprobar.|Idioma|Abrir chat|Usa un chat nuevo en modo IA para cada ejemplo. El envío usa la cuota compartida y transmite mensajes y turnos recientes al proveedor del modelo a través de Render y OpenRouter. Si no responde, elige No disponible.|Una frase natural en español con el jueves a las 14:00 sin mencionar el martes.|Una única pregunta natural en español para saber qué sala elegir sin afirmar que se ha reservado.|Privacidad local|Abrir herramientas locales|Usa un perfil nuevo sin extensiones. El alojamiento recibe la carga de página. Borra luego el registro de red y observa las solicitudes y el almacenamiento del sitio. Sin estas herramientas, omite la prueba.|Introduce TEST-271 como nombre de opción y en el verificador de números. Valora la página e inspecciona el enlace de correo sin abrirlo. Guarda las puntuaciones y activa la fecha de visita. Recarga, restaura las puntuaciones, bórralas y desactiva la fecha.|Marca Fallo si hay solicitudes inesperadas, el marcador aparece en el correo o almacenamiento, la restauración falla o quedan datos tras borrarlos. Se excluyen registros del alojamiento, chat y entrega de correo.|Red y almacenamiento local|Informe opcional|Envía solo el código. El enlace abre un borrador. El envío revela tu dirección a Maryam Najafi para la evaluación conjunta. Para solicitar la eliminación escribe a|Preparar correo|Sin evaluar|Correcto|Fallo|No disponible|Copiar ejemplo|Copiado|Selecciona y copia el texto manualmente",
  "nl": "Proefversie beoordelen|Vrijwillige test zonder certificering. Gebruik alleen deze voorbeelden en laat wat je niet kunt controleren onbeoordeeld.|Taal|Chat openen|Open per voorbeeld een nieuwe AI-chat. Verzenden gebruikt het gedeelde quotum en stuurt berichten en recente uitwisselingen via Render en OpenRouter naar de modelaanbieder. Kies Niet beschikbaar als er geen antwoord komt.|Eén natuurlijke Nederlandse zin met donderdag om 14.00 uur zonder dinsdag te noemen.|Eén natuurlijke Nederlandse vraag over welke zaal je wilt, zonder te beweren dat er is geboekt.|Lokale privacy|Lokale hulpmiddelen openen|Gebruik een nieuw browserprofiel zonder extensies. De host ziet het laden van de pagina. Wis daarna het netwerklogboek en controleer verzoeken en siteopslag. Sla dit zonder die hulpmiddelen over.|Voer TEST-271 in als optienaam en bij de getallencontrole. Beoordeel de pagina en inspecteer de e-maillink zonder hem te openen. Bewaar scores en schakel datumopslag in. Herlaad, herstel de scores, wis ze en schakel datumopslag uit.|Kies Mislukt bij onverwachte verzoeken, een testcode in opslag of e-mail, mislukt herstel of achtergebleven gegevens na verwijdering. Hostinglogs, chat en e-mailbezorging vallen buiten deze test.|Netwerk en lokale opslag|Vrijwillig verslag|Stuur alleen de code. De link opent een concept. Bij verzending ziet Maryam Najafi je adres voor de gezamenlijke evaluatie. Voor verwijdering mail naar|E-mail opstellen|Onbeoordeeld|Geslaagd|Mislukt|Niet beschikbaar|Voorbeeld kopiëren|Gekopieerd|Selecteer en kopieer de tekst handmatig"
 };
+const actions={
+ en:'Keep only ratings by language in this tab across reloads. Uncheck to remove the saved copy.|Clear this language|Copy report code|Tab storage unavailable|Rated',
+ fa:'فقط نتیجه‌های هر زبان را در همین برگه نگه دار تا بعد از بارگذاری دوباره باقی بمانند. با برداشتن تیک، نسخهٔ ذخیره‌شده حذف می‌شود.|پاک کردن نتایج این زبان|کپی کد گزارش|حافظهٔ برگه در دسترس نیست|ارزیابی‌شده',
+ ar:'احفظ التقييمات فقط لكل لغة في علامة التبويب هذه عند إعادة التحميل. أزل التحديد لحذف النسخة المحفوظة.|مسح تقييم هذه اللغة|نسخ رمز التقرير|تخزين علامة التبويب غير متاح|تم تقييمه',
+ de:'Nur Bewertungen je Sprache in diesem Tab beim Neuladen behalten. Zum Löschen der gespeicherten Kopie Häkchen entfernen.|Diese Sprache zurücksetzen|Berichtscode kopieren|Tabspeicher nicht verfügbar|Bewertet',
+ fr:'Conserver uniquement les notes par langue dans cet onglet après rechargement. Décochez pour supprimer la copie enregistrée.|Effacer les notes de cette langue|Copier le code du rapport|Stockage indisponible|Évalués',
+ es:'Conservar solo las valoraciones por idioma en esta pestaña al recargar. Desmarca para borrar la copia guardada.|Borrar valoraciones de este idioma|Copiar código del informe|Almacenamiento no disponible|Evaluados',
+ nl:'Bewaar alleen beoordelingen per taal in dit tabblad bij herladen. Vink uit om de opgeslagen kopie te verwijderen.|Deze taal wissen|Rapportcode kopiëren|Tabbladopslag niet beschikbaar|Beoordeeld'
+};
+const drafts=new Map(),storageKey='merikation.review.tab.v1',keep=$('keep');
+const allowed=['skip','pass','fail','unavailable'];
+let unavailable=false;
+try{
+ const raw=sessionStorage.getItem(storageKey);
+ if(raw!==null){
+  const stored=JSON.parse(raw);
+  if(!Array.isArray(stored)||stored.length>7||!stored.every(pair=>Array.isArray(pair)&&pair.length===2&&
+    typeof pair[0]==='string'&&Object.hasOwn(prompts,pair[0])&&Array.isArray(pair[1])&&pair[1].length===3&&
+    pair[1].every((v,i)=>allowed.includes(v)&&(i!==2||v!=='unavailable')))){
+    throw Error('invalid');
+  }
+  for(const [code,row] of stored)drafts.set(code,row);
+  keep.checked=true;
+ }
+}catch{
+ try{sessionStorage.removeItem(storageKey)}catch{unavailable=true;keep.disabled=true}
+}
+function persist(){
+ try{
+  if(keep.checked)sessionStorage.setItem(storageKey,JSON.stringify([...drafts]));
+  else sessionStorage.removeItem(storageKey);
+  unavailable=false;
+ }catch{
+  unavailable=true;
+  try{sessionStorage.removeItem(storageKey);keep.checked=false}catch{}
+ }
+ $('storageState').textContent=unavailable?ui[3]:'';
+}
+keep.onchange=persist;
+$('clear').onclick=()=>{fields.forEach(f=>f.value='skip');update()};
+$('copyReport').onclick=async()=>{
+ const snapshot=$('report').textContent;
+ try{
+  await navigator.clipboard.writeText(snapshot);
+  if(snapshot===$('report').textContent)$('copyReport').textContent=words[21];
+ }catch{if(snapshot===$('report').textContent)$('copyReport').textContent=words[22]}
+};
+let ui;
+
 const fields=[];
 function field(parent,title,model=true){
  const label=document.createElement('label'),select=document.createElement('select');
@@ -46,10 +96,15 @@ function field(parent,title,model=true){
  label.append(select);$(parent).append(label);fields.push(select);select.onchange=update;
 }
 for(const [code,[name]] of Object.entries(prompts))$('lang').add(new Option(name,code));
-function update(){
+function update(event){
  const values=fields.map(f=>f.value);
  $('report').textContent=['MERIKATION','review-v1',$('lang').value,...values].join(' / ');
- $('mail').hidden=values.every(v=>v==='skip');
+ const count=values.filter(v=>v!=='skip').length;
+ if(count)drafts.set($('lang').value,values);else drafts.delete($('lang').value);
+ if(keep.checked&&event!==false)persist();
+ $('progress').textContent=ui[4]+' · '+count+' / 3';
+ $('copyReport').textContent=ui[2];
+ $('clear').hidden=$('copyReport').hidden=$('mail').hidden=!count;
  $('mail').href='mailto:maryamnajafi4991@gmail.com?subject=MERIKATION%20review&body='+encodeURIComponent($('report').textContent);
 }
 
@@ -57,6 +112,9 @@ let words;
 function change(){
  const lang=$('lang').value;
  words=copy[lang].split('|');
+ ui=actions[lang].split('|');
+ $('keepText').textContent=ui[0];$('clear').textContent=ui[1];
+ $('storageState').textContent=unavailable?ui[3]:'';
  document.documentElement.lang=lang;
  document.documentElement.dir=['fa','ar'].includes(lang)?'rtl':'ltr';
  document.title='MERIKATION AI · '+words[0];
@@ -71,10 +129,16 @@ function change(){
    try{await navigator.clipboard.writeText(q.textContent);button.textContent=words[21]}
    catch{button.textContent=words[22]}
   };
-  $('cases').append(q,button);
+  const group=document.createElement('div'),chat=document.createElement('a');
+  group.className='actions';chat.textContent=words[3];
+  chat.href='https://nexus-studio-merikation.onrender.com/';chat.target='_blank';chat.rel='noopener';
+  group.append(button,chat);$('cases').append(q,group);
   field('cases',words[5+i]);
  }
- field('audit',words[12],false);update();
+ field('audit',words[12],false);
+ const saved=drafts.get(lang);
+ if(saved)fields.forEach((f,i)=>f.value=saved[i]);
+ update(false);
 }
 function chooseLanguage(){
  const requested=location.hash.slice(1);
