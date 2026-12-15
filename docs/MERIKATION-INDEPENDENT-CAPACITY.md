@@ -1,0 +1,18 @@
+# Independent capacity: Cloudflare Workers AI preflight
+
+Private candidate only. No account, token, deployment, actual inference or additional quota has been established. Keep OpenRouter and its zero-cost receipt rules unchanged.
+
+Official pricing (2026-12-14): https://developers.cloudflare.com/workers-ai/platform/pricing/ — Workers Free includes 10,000 Neurons/day. Workers Paid incurs overage charges. Gemma 4 26B A4B has published rates of 9,091 neurons per million input tokens and 27,273 per million output tokens. A hypothetical 1,000 input + 500 output token call uses about 22.73 neurons, or roughly 439 calls/day on an otherwise unused free allocation, ignoring rounding, extra usage, failures, availability and rate limits. This is a calculation, not an entitlement or measured throughput.
+
+Model reference: https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
+
+## Owner setup, before any probe
+- Use a confirmed Workers Free account; no paid plan, paid AI Gateway or prepaid credits.
+- Confirm model access and current dashboard usage independently; this CLI cannot verify billing.
+- Create a dedicated least-privilege Workers AI credential, scoped to the intended account. Never paste secrets into chat or public issues.
+- In a private shell set NEXUS_CF_ACCOUNT_ID and NEXUS_CF_AI_TOKEN. Then manually run one fixed synthetic probe:
+  `uv run --project nexus-cloud --frozen python nexus-cloud/cloudflare_free_probe.py --language fa --approval CONFIRMED_WORKERS_FREE_NO_PAID_GATEWAY`
+- Repeat for en only after reviewing first result and usage. Output is a fixed status, never the secret or sample answer. No automatic retry or fallback.
+
+## Public integration gates
+Verify account billing, actual per-request usage, provider access, native-language response quality and privacy terms before enabling. The probe does not establish zero cost and cannot authorize public routing. Add explicit provider selection, destination disclosure, isolated budget and cooldown per provider, bounded context, abuse protection and live rollback before any public integration. Never forward a user prompt to a second provider without new consent. No automated provisioning or paid infrastructure.
