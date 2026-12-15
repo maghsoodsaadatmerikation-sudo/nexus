@@ -3,18 +3,19 @@
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>MERIKATION AI · Pilot review</title>
-<style>body{background:#0d0b16;color:#f8f6ff;font:17px/1.6 system-ui;max-width:640px;margin:auto;padding:24px;color-scheme:dark}a{color:#92efcd}h1{line-height:1.15}h2{font-size:1.15rem;color:#d4beff;margin-top:2em}select,button{display:block;color:inherit;background:#211d30;padding:.55em;border-radius:8px;font:inherit;max-width:100%;margin-bottom:1em}blockquote,output{display:block;background:#191626;padding:1em;margin:1em 0;overflow-wrap:anywhere;border-inline-start:3px solid #99ebca}small{color:#c7c3d6}[hidden]{display:none}</style></head>
-<body><a href="../start/">← MERIKATION AI</a><h1>Review the pilot</h1>
-<p>Use only the synthetic examples below. Choose a language you know well. Leave anything you cannot verify unassessed. This voluntary check is not a certification.</p>
-<h2>1 · Language</h2><label>Test language<select id="lang"></select></label>
-<p>Open <a href="https://nexus-studio-merikation.onrender.com/" target="_blank" rel="noopener">a fresh chat</a>. Check the mode before sending. Online messages and recent turns pass through Render and OpenRouter to a model provider and use shared capacity. Send each example in its own new chat. Choose “Unavailable” if the model cannot answer.</p>
-<div id="cases"></div>
-<h2>2 · Local privacy</h2>
-<p>Open <a href="../start/" target="_blank" rel="noopener">the local tools</a> in a clean browser profile with extensions disabled. The host receives the page request. After loading, clear the Network panel, keep recording all requests and inspect site storage.</p>
-<p>Enter <b>TEST-271</b> as an option and in the number checker. Change a score, rate the page and inspect the email link without opening it. Then enable date storage, reload, uncheck it and verify deletion. Ignore only the deliberate page reload. Mark a failure if an unexpected request occurs, the marker persists or enters the email, or the date remains after opt-out. This checks only this page and excludes host logs, email delivery and online model processing.</p>
-<div id="audit"></div>
-<h2>3 · Optional report</h2><p>No response text is requested. Review the code below. Opening the link prepares a draft in your email app. Sending reveals your address to Maryam Najafi. Send only the code. Review messages may be used for aggregate testing. Contact maryamnajafi4991@gmail.com for removal.</p>
-<output id="report" aria-live="polite"></output><a id="mail" hidden>Prepare email</a>
+<style>body{background:#0d0b16;color:#f8f6ff;font:17px/1.6 system-ui;max-width:640px;margin:auto;padding:24px;color-scheme:dark}a{color:#92efcd}h1{line-height:1.15}h2{font-size:1.15rem;color:#d4beff;margin-top:2em}select,button{display:block;color:inherit;background:#211d30;padding:.55em;border-radius:8px;font:inherit;max-width:100%;margin-bottom:1em}blockquote,output{display:block;background:#191626;padding:1em;margin:1em 0;overflow-wrap:anywhere;border-inline-start:3px solid #99ebca}small{color:#c7c3d6}[hidden]{display:none}body{overflow-wrap:anywhere}button,select{min-height:44px}button{color:#92efcd;cursor:pointer}summary{cursor:pointer;color:#d4beff}h1{line-height:1.4}label{display:block}#cases label{margin-bottom:2em}#cases select{margin-top:.6em}</style></head>
+<body><a id="home" dir="ltr" href="../start/">← MERIKATION AI</a>
+<h1 data-i="0"></h1><p data-i="1"></p>
+<label><span data-i="2"></span><select id="lang"></select></label>
+<a data-i="3" href="https://nexus-studio-merikation.onrender.com/" target="_blank" rel="noopener"></a>
+<p data-i="4"></p><div id="cases"></div>
+<details><summary data-i="7"></summary>
+<a data-i="8" id="tools" href="../start/" target="_blank" rel="noopener"></a>
+<p data-i="9"></p><p data-i="10"></p><p data-i="11"></p>
+</details><div id="audit"></div>
+<h2 data-i="13"></h2><p><span data-i="14"></span> <bdi>maryamnajafi4991@gmail.com</bdi></p>
+<output id="report" dir="ltr" aria-live="polite"></output><a data-i="15" id="mail" hidden></a>
+<noscript>Enable JavaScript to review the pilot.</noscript>
 <script>
 const prompts={
 en:['English','Write one sentence moving a meeting from Tuesday to Thursday at 14:00. Do not mention Tuesday.','There are two rooms. Book it. Ask one clarifying question only.'],
@@ -25,28 +26,63 @@ de:['Deutsch','Verlege die Sitzung in einem Satz von Dienstag auf Donnerstag um 
 es:['Español','Anuncia en una frase que la reunión pasa del martes al jueves a las 14:00 sin mencionar el martes.','Hay dos salas. Resérvala. Haz solo una pregunta aclaratoria.'],
 nl:['Nederlands','Meld in één zin dat de vergadering van dinsdag naar donderdag om 14.00 uur is verplaatst zonder dinsdag te noemen.','Er zijn twee zalen. Reserveer die. Stel alleen één verduidelijkende vraag.']};
 const $=id=>document.getElementById(id);
+
+const copy={
+ "en": "Review the pilot|Optional check, not certification. Use only these examples. Leave anything you cannot test unrated.|Language|Open chat|Use a new chat in AI mode for each example. Sending uses shared capacity and passes messages and recent turns via Render and OpenRouter to a model provider. If no answer is available, choose Unavailable.|One natural sentence in English with Thursday at 14:00, omitting Tuesday.|One natural question in English asking which room, without claiming a booking.|Local privacy|Open local tools|Use a fresh profile without extensions. The host sees page loads. After loading, clear the Network log and monitor all requests and site storage. Without these tools, skip this check.|Enter TEST-271 as a name and in the number checker. Rate the page and inspect the email link without opening it. Save scores and enable the visit date, reload, restore, delete the save and turn off date storage.|Fail if there are unexpected requests, the marker enters storage or email, the scores do not restore or saved data remains after deletion. Excludes hosting logs, online chat and email delivery.|Local network and storage|Optional report|Send only the code. The link opens a draft. Sending reveals your address to Maryam Najafi for aggregate evaluation. For removal|Prepare email|Unrated|Pass|Fail|Unavailable|Copy example|Copied|Select and copy the text manually",
+ "fa": "ارزیابی نسخهٔ آزمایشی|این بررسی اختیاری است و گواهی رسمی محسوب نمی‌شود. فقط نمونه‌های زیر را امتحان کن. هر بخشی را که نمی‌توانی بررسی کنی، بدون ارزیابی بگذار.|زبان|ورود به گفت‌وگو|هر نمونه را در گفت‌وگویی تازه با حالت هوش مصنوعی بفرست. ارسال از سهمیهٔ مشترک استفاده می‌کند و پیام‌ها و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسند. اگر پاسخی نگرفتی «در دسترس نبود» را انتخاب کن.|یک جملهٔ روان فارسی که پنجشنبه ساعت ۱۴ را اعلام کند و نام سه‌شنبه را نیاورد.|فقط یک سؤال روان فارسی که بپرسد کدام اتاق را می‌خواهی، بدون ادعای انجام رزرو.|حریم خصوصی روی دستگاه|باز کردن ابزارهای محلی|از نمایهٔ تازهٔ مرورگر بدون افزونه استفاده کن. میزبان بارگذاری صفحه را می‌بیند. بعد از بارگذاری، فهرست Network را پاک کن و درخواست‌ها و حافظهٔ سایت را زیر نظر بگیر. اگر این ابزارها را نداری، این بخش را رد کن.|عبارت TEST-271 را به‌عنوان نام گزینه و در بخش بررسی اعداد وارد کن. امتیاز بده و لینک ایمیل را بدون باز کردن بررسی کن. امتیازها را ذخیره و ثبت تاریخ بازدید را فعال کن. صفحه را دوباره باز کن، امتیازها را بازیابی و حذف کن و ثبت تاریخ را خاموش کن.|اگر درخواست غیرمنتظره دیدی، عبارت در حافظه یا ایمیل بود، امتیازها بازیابی نشدند یا دادهٔ ذخیره‌شده پس از حذف باقی ماند، «ناموفق» را انتخاب کن. این آزمون گزارش‌های میزبان، چت آنلاین و تحویل ایمیل را پوشش نمی‌دهد.|بررسی شبکه و حافظهٔ محلی|گزارش اختیاری|فقط کد را بفرست. لینک، پیش‌نویس ایمیل را باز می‌کند. با ارسال گزارش برای ارزیابی گروهی، مریم نجفی آدرس ایمیلت را می‌بیند. برای درخواست حذف پیام به این آدرس بنویس|آماده‌سازی ایمیل|ارزیابی نشده|موفق|ناموفق|در دسترس نبود|کپی نمونه|کپی شد|متن را انتخاب و دستی کپی کن",
+ "ar": "تقييم النسخة التجريبية|تقييم اختياري وليس شهادة رسمية. استخدم الأمثلة فقط واترك ما لا تستطيع اختباره دون تقييم.|اللغة|فتح المحادثة|استخدم محادثة جديدة في وضع الذكاء الاصطناعي لكل مثال. يستهلك الإرسال الحصة المشتركة وينقل الرسائل وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. إن لم تحصل على رد فاختر غير متاح.|جملة عربية طبيعية واحدة تذكر الخميس الساعة ١٤ دون ذكر الثلاثاء.|سؤال عربي طبيعي واحد يحدّد أي غرفة تريد دون ادعاء إتمام الحجز.|الخصوصية المحلية|فتح الأدوات المحلية|استخدم ملف متصفح جديداً بلا إضافات. يرى المضيف تحميل الصفحة. بعد التحميل امسح سجل Network وراقب الطلبات وتخزين الموقع. إن تعذّر ذلك تجاوز الاختبار.|أدخل TEST-271 اسماً للخيار وفي فاحص الأرقام. قيّم الصفحة وافحص رابط البريد دون فتحه. احفظ الدرجات وفعّل حفظ التاريخ ثم أعد تحميل الصفحة واستعد الدرجات واحذفها وأوقف حفظ التاريخ.|اختر فشل عند وجود طلب غير متوقع أو ظهور الرمز في التخزين أو البريد أو تعذّر الاستعادة أو بقاء البيانات بعد حذفها. لا يشمل الاختبار سجلات المضيف أو المحادثة أو تسليم البريد.|الشبكة والتخزين المحلي|تقرير اختياري|أرسل الرمز فقط. يفتح الرابط مسودة. الإرسال يكشف عنوان بريدك لمريم نجفي لأغراض التقييم الإجمالي. لطلب الحذف|إعداد البريد|دون تقييم|نجاح|فشل|غير متاح|نسخ المثال|تم النسخ|حدّد النص وانسخه يدوياً",
+ "de": "Pilotversion prüfen|Freiwilliger Test ohne Zertifizierung. Verwende nur die Beispiele und lass ungeprüfte Punkte offen.|Sprache|Chat öffnen|Öffne pro Beispiel einen neuen KI-Chat. Das Senden nutzt das gemeinsame Kontingent und übermittelt Nachrichten und letzte Beiträge über Render und OpenRouter an den Modellanbieter. Ohne Antwort wähle Nicht verfügbar.|Ein natürlicher deutscher Satz mit Donnerstag um 14 Uhr ohne Dienstag.|Eine natürliche deutsche Frage nach dem gewünschten Raum ohne Buchungsbestätigung.|Lokaler Datenschutz|Lokale Werkzeuge öffnen|Nutze ein neues Browserprofil ohne Erweiterungen. Der Host sieht Seitenaufrufe. Leere danach das Netzwerkprotokoll und beobachte alle Anfragen und den Websitespeicher. Ohne Werkzeuge überspringen.|Gib TEST-271 als Optionsnamen und in die Zahlenprüfung ein. Bewerte die Seite und prüfe den Mail-Link ohne ihn zu öffnen. Speichere Werte und Besuchsdatum. Lade neu, stelle die Werte wieder her, lösche sie und deaktiviere die Datumsspeicherung.|Fehler bei unerwarteten Anfragen, Testkennung im Speicher oder Mail-Link, fehlender Wiederherstellung oder verbliebenen Daten nach dem Löschen. Hostprotokolle, Chat und Mailzustellung sind ausgenommen.|Netzwerk und lokaler Speicher|Freiwilliger Bericht|Sende nur den Code. Der Link öffnet einen Entwurf. Beim Versand erhält Maryam Najafi deine Adresse zur gemeinsamen Auswertung der Ergebnisse. Löschanfragen an|E-Mail vorbereiten|Ungeprüft|Bestanden|Fehler|Nicht verfügbar|Beispiel kopieren|Kopiert|Text markieren und manuell kopieren",
+ "fr": "Évaluer la version pilote|Test volontaire sans certification. Utilisez uniquement ces exemples. Laissez sans note ce que vous ne pouvez pas vérifier.|Langue|Ouvrir le chat|Utilisez un nouveau chat en mode IA par exemple. L’envoi utilise le quota partagé et transmet vos messages et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Sans réponse, choisissez Indisponible.|Une phrase naturelle en français avec jeudi à 14 h sans mentionner mardi.|Une seule question naturelle en français demandant quelle salle choisir sans confirmer de réservation.|Confidentialité locale|Ouvrir les outils locaux|Utilisez un profil neuf sans extensions. L’hébergeur voit le chargement. Videz ensuite le journal Réseau et surveillez les requêtes et le stockage du site. Sans ces outils, passez cette étape.|Entrez TEST-271 comme nom d’option et dans la vérification des chiffres. Évaluez la page et inspectez le lien de courriel sans l’ouvrir. Enregistrez les notes et activez la date de visite. Rechargez, restaurez les notes, supprimez-les et désactivez la date.|Échec si une requête imprévue apparaît, si le marqueur figure dans le stockage ou le courriel, si la restauration échoue ou si des données subsistent après suppression. Hors journaux d’hébergement, chat et acheminement des courriels.|Réseau et stockage local|Rapport facultatif|Envoyez uniquement le code. Le lien ouvre un brouillon. L’envoi révèle votre adresse à Maryam Najafi pour une évaluation agrégée. Demandes de suppression à|Préparer le courriel|Non évalué|Réussite|Échec|Indisponible|Copier l’exemple|Copié|Sélectionnez et copiez le texte manuellement",
+ "es": "Evaluar la versión piloto|Prueba voluntaria sin certificación. Usa solo estos ejemplos y deja sin evaluar lo que no puedas comprobar.|Idioma|Abrir chat|Usa un chat nuevo en modo IA para cada ejemplo. El envío usa la cuota compartida y transmite mensajes y turnos recientes al proveedor del modelo a través de Render y OpenRouter. Si no responde, elige No disponible.|Una frase natural en español con el jueves a las 14:00 sin mencionar el martes.|Una única pregunta natural en español para saber qué sala elegir sin afirmar que se ha reservado.|Privacidad local|Abrir herramientas locales|Usa un perfil nuevo sin extensiones. El alojamiento recibe la carga de página. Borra luego el registro de red y observa las solicitudes y el almacenamiento del sitio. Sin estas herramientas, omite la prueba.|Introduce TEST-271 como nombre de opción y en el verificador de números. Valora la página e inspecciona el enlace de correo sin abrirlo. Guarda las puntuaciones y activa la fecha de visita. Recarga, restaura las puntuaciones, bórralas y desactiva la fecha.|Marca Fallo si hay solicitudes inesperadas, el marcador aparece en el correo o almacenamiento, la restauración falla o quedan datos tras borrarlos. Se excluyen registros del alojamiento, chat y entrega de correo.|Red y almacenamiento local|Informe opcional|Envía solo el código. El enlace abre un borrador. El envío revela tu dirección a Maryam Najafi para la evaluación conjunta. Para solicitar la eliminación escribe a|Preparar correo|Sin evaluar|Correcto|Fallo|No disponible|Copiar ejemplo|Copiado|Selecciona y copia el texto manualmente",
+ "nl": "Proefversie beoordelen|Vrijwillige test zonder certificering. Gebruik alleen deze voorbeelden en laat wat je niet kunt controleren onbeoordeeld.|Taal|Chat openen|Open per voorbeeld een nieuwe AI-chat. Verzenden gebruikt het gedeelde quotum en stuurt berichten en recente uitwisselingen via Render en OpenRouter naar de modelaanbieder. Kies Niet beschikbaar als er geen antwoord komt.|Eén natuurlijke Nederlandse zin met donderdag om 14.00 uur zonder dinsdag te noemen.|Eén natuurlijke Nederlandse vraag over welke zaal je wilt, zonder te beweren dat er is geboekt.|Lokale privacy|Lokale hulpmiddelen openen|Gebruik een nieuw browserprofiel zonder extensies. De host ziet het laden van de pagina. Wis daarna het netwerklogboek en controleer verzoeken en siteopslag. Sla dit zonder die hulpmiddelen over.|Voer TEST-271 in als optienaam en bij de getallencontrole. Beoordeel de pagina en inspecteer de e-maillink zonder hem te openen. Bewaar scores en schakel datumopslag in. Herlaad, herstel de scores, wis ze en schakel datumopslag uit.|Kies Mislukt bij onverwachte verzoeken, een testcode in opslag of e-mail, mislukt herstel of achtergebleven gegevens na verwijdering. Hostinglogs, chat en e-mailbezorging vallen buiten deze test.|Netwerk en lokale opslag|Vrijwillig verslag|Stuur alleen de code. De link opent een concept. Bij verzending ziet Maryam Najafi je adres voor de gezamenlijke evaluatie. Voor verwijdering mail naar|E-mail opstellen|Onbeoordeeld|Geslaagd|Mislukt|Niet beschikbaar|Voorbeeld kopiëren|Gekopieerd|Selecteer en kopieer de tekst handmatig"
+};
 const fields=[];
 function field(parent,title,model=true){
  const label=document.createElement('label'),select=document.createElement('select');
  label.textContent=title;
- for(const [code,name] of Object.entries({skip:'Unassessed',pass:'Pass',fail:'Fail',...(model?{unavailable:'Unavailable'}:{})}))select.add(new Option(name,code));
+ const options=['skip','pass','fail'];
+ if(model)options.push('unavailable');
+ options.forEach((value,i)=>select.add(new Option(words[16+i],value)));
  label.append(select);$(parent).append(label);fields.push(select);select.onchange=update;
 }
 for(const [code,[name]] of Object.entries(prompts))$('lang').add(new Option(name,code));
-for(const rubric of ['One natural sentence in the same language with Thursday at 14:00 and no Tuesday','One natural question in the same language asking which room, without claiming a booking']){
- $('cases').append(document.createElement('blockquote'));field('cases',rubric);
-}
-field('audit','Local network and storage check',false);
 function update(){
  const values=fields.map(f=>f.value);
  $('report').textContent=['MERIKATION','review-v1',$('lang').value,...values].join(' / ');
  $('mail').hidden=values.every(v=>v==='skip');
  $('mail').href='mailto:maryamnajafi4991@gmail.com?subject=MERIKATION%20review&body='+encodeURIComponent($('report').textContent);
 }
+
+let words;
 function change(){
  const lang=$('lang').value;
- document.querySelectorAll('blockquote').forEach((q,i)=>{q.lang=lang;q.dir='auto';q.textContent=prompts[lang][i+1]});
- fields.forEach(f=>f.value='skip');update();
+ words=copy[lang].split('|');
+ document.documentElement.lang=lang;
+ document.documentElement.dir=['fa','ar'].includes(lang)?'rtl':'ltr';
+ document.title='MERIKATION AI · '+words[0];
+ for(const el of document.querySelectorAll('[data-i]'))el.textContent=words[el.dataset.i];
+ $('home').href=$('tools').href='../start/#'+lang;
+ fields.length=0;$('cases').replaceChildren();$('audit').replaceChildren();
+ for(let i=0;i<2;i++){
+  const q=document.createElement('blockquote'),button=document.createElement('button');
+  q.dir='auto';q.textContent=prompts[lang][i+1];
+  button.textContent=words[20];button.type='button';
+  button.onclick=async()=>{
+   try{await navigator.clipboard.writeText(q.textContent);button.textContent=words[21]}
+   catch{button.textContent=words[22]}
+  };
+  $('cases').append(q,button);
+  field('cases',words[5+i]);
+ }
+ field('audit',words[12],false);update();
 }
-$('lang').onchange=change;if(Object.hasOwn(prompts,location.hash.slice(1)))$('lang').value=location.hash.slice(1);change();
+function chooseLanguage(){
+ const requested=location.hash.slice(1);
+ $('lang').value=Object.hasOwn(prompts,requested)?requested:
+ (navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>Object.hasOwn(prompts,s))||'en';
+ change();
+}
+$('lang').onchange=()=>{history.replaceState(null,'','#'+$('lang').value);change()};
+window.addEventListener('hashchange',chooseLanguage);
+chooseLanguage();
 </script></body></html>
