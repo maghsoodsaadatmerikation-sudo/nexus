@@ -32,6 +32,12 @@ async function stub(mf) {
   return ns.getByName(NAME);
 }
 
+// Miniflare exposes RPC objects as proxies, not plain Node objects.
+async function assertStatus(result, remaining, closed) {
+  assert.equal(await result.remaining, remaining);
+  assert.equal(await result.closed, closed);
+}
+
 test("actual local Worker runtime: public HTTP denied, atomic cap survives runtime restart", async () => {
   const dir = await mkdtemp(join(tmpdir(),"merikation-do-"));
   let mf;
@@ -43,18 +49,18 @@ test("actual local Worker runtime: public HTTP denied, atomic cap survives runti
       assert.equal(response.headers.get("cache-control"),"no-store");
     }
     const a = await stub(mf);
-    assert.deepEqual(await a.status(),{remaining:0,closed:true});
+    await assertStatus(await a.status(), 0, true);
     assert.equal(await a.reserve(),false);
-    assert.deepEqual(await a.initialize(),{remaining:8,closed:false});
+    await assertStatus(await a.initialize(), 8, false);
     // Requests compete for the same object; at most eight can be admitted.
     const results = await Promise.all(Array.from({length:12}, () => a.reserve()));
     assert.equal(results.filter(x=>x===true).length,8);
-    assert.deepEqual(await a.status(),{remaining:0,closed:true});
+    await assertStatus(await a.status(), 0, true);
     await mf.dispose(); mf = undefined;
     mf = start(dir);
     const reopened = await stub(mf);
-    assert.deepEqual(await reopened.status(),{remaining:0,closed:true});
-    assert.deepEqual(await reopened.initialize(),{remaining:0,closed:true});
+    await assertStatus(await reopened.status(), 0, true);
+    await assertStatus(await reopened.initialize(), 0, true);
     assert.equal(await reopened.reserve(),false);
   } finally {
     await mf?.dispose();
@@ -70,11 +76,11 @@ test("persistent suspension across runtime restart",async()=>{
     const a = await stub(mf);
     await a.initialize();
     assert.equal(await a.reserve(),true);
-    assert.deepEqual(await a.suspend(),{remaining:0,closed:true});
+    await assertStatus(await a.suspend(), 0, true);
     await mf.dispose(); mf=undefined;
     mf=start(dir);
     const reopened=await stub(mf);
-    assert.deepEqual(await reopened.status(),{remaining:0,closed:true});
+    await assertStatus(await reopened.status(), 0, true);
     assert.equal(await reopened.reserve(),false);
   } finally {
     await mf?.dispose();
