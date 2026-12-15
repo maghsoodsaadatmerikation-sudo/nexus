@@ -2,7 +2,11 @@
 
 **Which priority would change your decision?**
 
-[Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/) · Public pilot
+[Start with MERIKATION AI](https://merikation-ai.onrender.com/#en) · [Open chat directly](https://nexus-studio-merikation.onrender.com/) · Public pilot
+
+Choose your language: [فارسی](https://merikation-ai.onrender.com/fa/) · [العربية](https://merikation-ai.onrender.com/ar/) · [Deutsch](https://merikation-ai.onrender.com/de/) · [Français](https://merikation-ai.onrender.com/fr/) · [Español](https://merikation-ai.onrender.com/es/) · [Nederlands](https://merikation-ai.onrender.com/nl/).
+
+[Try the quota-independent comparison](https://merikation-ai.onrender.com/start/#en) · [Volunteer for a language and privacy review](https://merikation-ai.onrender.com/review/#en) · [Pilot outreach and evidence protocol](docs/MERIKATION-PILOT-OUTREACH.md).
 
 Compare two options on your device, then ask the online assistant to challenge an assumption or help draft your next step. The comparison works without a model or a chat quota.
 
