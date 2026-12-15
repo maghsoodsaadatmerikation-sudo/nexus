@@ -46,6 +46,20 @@ with sync_playwright() as pw:
   fa.wait_for_function("document.documentElement.lang==='en'")
   assert fa.locator('nav a').last.get_attribute('href')=='/start/#en'
   fa.close()
+  p.goto(url+'/start/#fa')
+  p.select_option('#priority','0')
+  p.locator('#grid input').first.fill('Private decision')
+  p.select_option('#lang','de')
+  assert p.url==url+'/start/#de'
+  p.evaluate("location.hash='ar'")
+  p.wait_for_function("document.documentElement.lang==='ar'")
+  assert p.input_value('#priority')=='0'
+  assert p.locator('#grid input').first.input_value()=='Private decision'
+  assert p.locator('html').get_attribute('dir')=='rtl'
+  p.reload()
+  assert p.input_value('#lang')=='ar'
+  assert p.locator('#grid input').first.input_value()==''
+  p.goto(url+'/')
   p.on('request',lambda r:requests.append(r.url))
   for path in ['/start/','/review/']:
    p.goto(url+path);requests.clear()
@@ -56,6 +70,9 @@ with sync_playwright() as pw:
    for code in 'en fa ar de fr es nl'.split():
     p.select_option('#lang',code)
     if path=='/start/':
+     assert p.url==url+'/start/#'+code
+     assert p.title()=='MERIKATION AI · '+p.inner_text('#title')
+     assert p.get_attribute('#review','href')=='../review/#'+code
      p.click('#reset')
      assert '12' in p.inner_text('#result') and '11' in p.inner_text('#result')
      assert '→' in p.inner_text('#swing')
