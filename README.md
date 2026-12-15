@@ -2,17 +2,21 @@
 
 **Which priority would change your decision?**
 
-[Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/) · Public pilot
+[Start with MERIKATION AI](https://merikation-ai.onrender.com/#en) · [Open chat directly](https://nexus-studio-merikation.onrender.com/) · Public pilot
+
+Choose your language: [فارسی](https://merikation-ai.onrender.com/fa/) · [العربية](https://merikation-ai.onrender.com/ar/) · [Deutsch](https://merikation-ai.onrender.com/de/) · [Français](https://merikation-ai.onrender.com/fr/) · [Español](https://merikation-ai.onrender.com/es/) · [Nederlands](https://merikation-ai.onrender.com/nl/).
+
+[Try the quota-independent comparison](https://merikation-ai.onrender.com/start/#en) · [Volunteer for a language and privacy review](https://merikation-ai.onrender.com/review/#en) · [Pilot outreach and evidence protocol](docs/MERIKATION-PILOT-OUTREACH.md).
 
 Compare two options on your device, then ask the online assistant to challenge an assumption or help draft your next step. The comparison works without a model or a chat quota.
 
 ### Try it in a minute
 
-1. Select **Compare two choices offline** → **Try an example**. A live workshop leads a recorded lesson **16–15** because benefit counts twice.
-2. Switch **Count one priority twice** to **Equal weights**. The recording now leads **12–11**. Which assumption about learning would you test before choosing?
-3. Replace the example with your own options and scores (1–5, higher is better). Closing the comparison clears your entries.
+1. [Open the example](https://merikation-ai.onrender.com/start/#en). With equal weights, the recorded lesson leads **12–11**.
+2. Under **Count twice**, choose **Benefit**. The live workshop now leads **16–15**. How much more would you learn live?
+3. Try your own choices. Score each from 1 to 5, with higher scores for better outcomes. Keep scores for later only if you choose.
 
-**فارسی** — برای شروع، «مقایسهٔ آفلاین» را باز کن و نمونه را امتحان کن. وقتی فایده دو برابر حساب می‌شود، کارگاه زنده جلو می‌افتد. وزن‌ها را برابر کن تا ببینی چرا درس ضبط‌شده انتخاب اول می‌شود.
+**فارسی** — [نمونه را باز کن](https://merikation-ai.onrender.com/start/#fa). با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلوست. در بخش «وزن دوبرابر»، «فایده» را انتخاب کن. حالا کلاس زنده ۱۶ به ۱۵ جلو می‌افتد. فکر می‌کنی در کلاس زنده چقدر بیشتر یاد می‌گیری؟
 
 ### Ask a follow-up in your language
 
