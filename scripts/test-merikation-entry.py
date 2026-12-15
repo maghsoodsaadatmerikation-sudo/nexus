@@ -8,20 +8,41 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
-assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/start/','https://merikation-ai.onrender.com/'}
+assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ('','start/','fa/','ar/','de/','fr/','es/','nl/')}
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
  for width in [360,1280]:
   p=b.new_page(viewport={'width':width,'height':800})
   errors=[];requests=[]
   p.set_default_timeout(4000)
-  p.goto(url+'/')
-  for code in 'en fa ar de fr es nl'.split():
-   p.select_option('select',code)
-   assert p.locator('nav a').last.get_attribute('href')=='./start/#'+code
-   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-   assert not errors,errors
   p.on('pageerror',lambda e:errors.append(str(e)))
+  p.context.grant_permissions(['clipboard-read','clipboard-write'])
+  p.goto(url+'/')
+  assert p.locator('head meta[name="google-site-verification"]').count()==1
+  assert p.locator('header img').evaluate('e=>e.naturalWidth')==512
+  for code in 'en fa ar de fr es nl'.split():
+   route='/' if code=='en' else '/'+code+'/'
+   p.select_option('select',code)
+   p.wait_for_function('lang=>document.documentElement.lang===lang',arg=code)
+   assert p.locator('nav a').last.get_attribute('href')=='/start/#'+code
+   assert p.locator('link[rel="canonical"]').get_attribute('href')=='https://merikation-ai.onrender.com'+route
+   assert p.locator('link[hreflang]').count()==8
+   assert p.locator('meta[property="og:image"]').get_attribute('content')=='https://merikation-ai.onrender.com/brand.png'
+   p.locator('summary').first.click()
+   p.locator('summary').last.click()
+   p.click('#copy')
+   p.wait_for_function("document.querySelector('#state').textContent.length>0")
+   assert p.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com'+route+('#en' if code=='en' else '')
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
+   assert not errors,errors
+  p.select_option('select','en')
+  p.wait_for_url(url+'/#en')
+  fa=b.new_page(locale='fa-IR')
+  fa.goto(url+'/')
+  assert fa.locator('html').get_attribute('dir')=='rtl'
+  assert fa.locator('nav a').last.get_attribute('href')=='/start/#fa'
+  assert fa.locator('footer a').first.get_attribute('href')=='/review/#fa'
+  fa.close()
   p.on('request',lambda r:requests.append(r.url))
   for path in ['/start/','/review/']:
    p.goto(url+path);requests.clear()

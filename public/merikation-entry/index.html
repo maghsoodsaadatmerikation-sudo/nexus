@@ -1,35 +1,73 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <meta name="google-site-verification" content="TAXs7qS46oGsHUdMl_DR7e7pmQY07ETpA-bRehxRSfo" />
-<title>MERIKATION AI · Compare choices and challenge assumptions</title>
-<meta name="description" content="Compare two options in your browser, see what changes the result, or open MERIKATION AI chat for writing and review.">
+<title>MERIKATION AI · Compare two options privately</title>
+<meta name="description" content="Compare two choices in your browser. See how a single priority can reverse the result, then use AI chat to question your assumptions.">
 <link rel="canonical" href="https://merikation-ai.onrender.com/">
-<meta property="og:title" content="MERIKATION AI · Which priority changes your decision?">
-<meta property="og:description" content="Test a decision locally or ask the online assistant to challenge an assumption.">
+<link rel="alternate" hreflang="en" href="https://merikation-ai.onrender.com/">
+<link rel="alternate" hreflang="fa" href="https://merikation-ai.onrender.com/fa/">
+<link rel="alternate" hreflang="ar" href="https://merikation-ai.onrender.com/ar/">
+<link rel="alternate" hreflang="de" href="https://merikation-ai.onrender.com/de/">
+<link rel="alternate" hreflang="fr" href="https://merikation-ai.onrender.com/fr/">
+<link rel="alternate" hreflang="es" href="https://merikation-ai.onrender.com/es/">
+<link rel="alternate" hreflang="nl" href="https://merikation-ai.onrender.com/nl/">
+<link rel="alternate" hreflang="x-default" href="https://merikation-ai.onrender.com/">
+<link rel="icon" type="image/png" href="/brand.png">
 <meta property="og:url" content="https://merikation-ai.onrender.com/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="MERIKATION AI">
+<meta property="og:title" content="MERIKATION AI · What would change your decision?">
+<meta property="og:description" content="Compare two choices in your browser. See how a single priority can reverse the result, then use AI chat to question your assumptions.">
+<meta property="og:image" content="https://merikation-ai.onrender.com/brand.png">
+<meta property="og:image:alt" content="MERIKATION AI">
+<meta name="twitter:card" content="summary">
 <style>
-*{box-sizing:border-box}body{margin:0;color:#f8f6ff;background:radial-gradient(ellipse at 75% 4%,#302048,transparent 58%),#0a0a11;font:17px/1.6 system-ui;min-height:100svh;color-scheme:dark}main{max-width:790px;padding:5vh 6vw;margin:auto}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}b{font-size:.85rem;letter-spacing:.14em}b:before{content:'◍';color:#88efc9;margin-right:8px}select,a{font:inherit;color:inherit;border:1px solid #625476;background:#171421;border-radius:12px;padding:10px}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.13;text-wrap:balance;letter-spacing:-.04em;margin:12vh 0 24px}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#d6d2e7}nav{justify-content:start;margin:32px 0 20px}a{text-decoration:none;padding:12px 20px}nav a:first-child{color:#10181a;background:#94f3cf;font-weight:650}small{display:block;color:#b8b2c9}footer a{display:inline-block;margin-top:8vh;padding:8px 0;background:none;color:#cdb4ff;border:0;text-decoration:underline}a:focus-visible,select:focus-visible{outline:3px solid white}
+*{box-sizing:border-box}body{margin:0;color:#f8f6ff;background:radial-gradient(ellipse at 75% 4%,#302048,transparent 58%),#0a0a11;font:17px/1.6 system-ui;min-height:100svh;color-scheme:dark}main{max-width:790px;padding:5vh 6vw;margin:auto}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}b{font-size:.85rem;letter-spacing:.14em}select,a{font:inherit;color:inherit;border:1px solid #625476;background:#171421;border-radius:12px;padding:10px}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.13;text-wrap:balance;letter-spacing:-.04em;margin:7vh 0 24px}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#d6d2e7}nav{justify-content:start;margin:32px 0 20px}a{text-decoration:none;padding:12px 20px}nav a:first-child{color:#10181a;background:#94f3cf;font-weight:650}small{display:block;color:#b8b2c9}footer a{display:inline-block;margin-top:0;padding:8px 0;background:none;color:#cdb4ff;border:0;text-decoration:underline}a:focus-visible,select:focus-visible{outline:3px solid white}
+
+header b{display:flex;align-items:center;gap:8px}header img{border-radius:50%}header{gap:6px}header select{font-size:.9rem;max-width:100%}
+main{padding:4vh clamp(15px,4vw,36px)}nav{margin:22px 0 14px}nav a{padding:10px 15px}
+details{border-bottom:1px solid #ffffff25;padding:12px 0}summary{cursor:pointer;color:#cdb4ff;line-height:2}details a{display:inline-block}details p{font-size:1rem}
+footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:24px;font-size:.9rem}button{background:none;border:1px solid #625476;color:#94f3cf;font:inherit;border-radius:12px;min-height:44px;padding:8px 12px;cursor:pointer}
+#state{overflow-wrap:anywhere}#badge{margin-top:24px;color:#94f3cf}h1{margin-top:12px}summary:focus-visible,button:focus-visible{outline:2px solid #94f3cf}
 </style></head>
-<body><main><header><b dir="ltr">MERIKATION AI</b><select aria-label="Language"><option value="en">English</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="nl">Nederlands</option></select></header>
-<h1>What would change your decision?</h1>
-<p>Live workshop or recorded lesson? Try both, double the weight of one priority and see when the answer changes.</p>
-<nav><a href="https://nexus-studio-merikation.onrender.com/">Open chat</a><a href="./start/">Compare locally</a></nav>
+<body><main><header><b dir="ltr"><img width="34" height="34" src="/brand.png" alt="">MERIKATION AI</b>
+<select aria-label="Language"><option value="en" selected>English</option><option value="fa" >فارسی</option><option value="ar" >العربية</option><option value="de" >Deutsch</option><option value="fr" >Français</option><option value="es" >Español</option><option value="nl" >Nederlands</option></select></header>
+<noscript><a href="/">English</a> <a href="/fa/">فارسی</a> <a href="/ar/">العربية</a> <a href="/de/">Deutsch</a> <a href="/fr/">Français</a> <a href="/es/">Español</a> <a href="/nl/">Nederlands</a></noscript>
+<small id="badge">Pilot</small>
+<h1>What would change your decision?</h1><p>Live workshop or recorded lesson? Try both, double the weight of one priority and see when the answer changes.</p>
+<nav><a href="https://nexus-studio-merikation.onrender.com/">Open chat</a><a href="/start/#en">Compare locally</a></nav>
 <small>Local tools work without a chat quota. Online chat has shared limits and sends messages through OpenRouter.</small>
-<footer><a href="./review/">Review language and privacy</a></footer>
+<details><summary>Try the example</summary><p>With equal weights, the recording wins 12–11. Give benefit twice the weight and the live workshop wins 16–15. Replace the sample scores with your own.</p><a href="/start/#en">Compare locally</a></details>
+<details><summary>What stays on my device?</summary><p>The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<footer><button hidden id="copy">Copy link</button><a href="/review/#en">Review language and privacy</a><a href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
+<output dir="auto" id="state" aria-live="polite"></output>
 </main><script>
-const nodes=[...document.querySelectorAll('h1,p,nav a,small,footer a')];
-const data={
-en:nodes.map(n=>n.textContent),
-fa:['چه چیزی تصمیمت را عوض می‌کند؟','کارگاه زنده یا درس ضبط‌شده؟ اهمیت یکی از معیارها را دو برابر کن و ببین چه وقت نتیجه عوض می‌شود.','ورود به گفت‌وگو','مقایسه روی دستگاه','ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.','ارزیابی زبان و حریم خصوصی'],
-ar:['ما الذي قد يغيّر قرارك؟','ورشة مباشرة أم درس مسجّل؟ ضاعف وزن معيار واحد وانظر متى تتغير النتيجة.','افتح المحادثة','قارن على جهازك','الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.','مراجعة اللغة والخصوصية'],
-de:['Was würde deine Entscheidung ändern?','Live-Workshop oder Aufzeichnung? Gewichte ein Kriterium doppelt und prüfe, wann das Ergebnis kippt.','Chat öffnen','Lokal vergleichen','Lokale Werkzeuge brauchen kein Chatkontingent. Der Onlinechat hat ein geteiltes Limit und sendet Nachrichten über OpenRouter.','Sprache und Datenschutz prüfen'],
-fr:['Qu’est-ce qui changerait votre décision ?','Atelier en direct ou cours enregistré ? Doublez le poids d’un critère et observez le résultat.','Ouvrir le chat','Comparer sur cet appareil','Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.','Évaluer la langue et la confidentialité'],
-es:['¿Qué te haría cambiar de decisión?','¿Taller en directo o clase grabada? Duplica el peso de un criterio y observa cuándo cambia el resultado.','Abrir chat','Comparar localmente','Las herramientas locales no tienen cuota. El chat comparte una cuota y envía mensajes a través de OpenRouter.','Evaluar idioma y privacidad'],
-nl:['Wat zou je keuze veranderen?','Live workshop of opname? Laat één criterium dubbel tellen en bekijk wanneer de uitkomst verandert.','Chat openen','Lokaal vergelijken','Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.','Taal en privacy beoordelen']};
 const select=document.querySelector('select');
-select.onchange=()=>{const l=select.value;document.documentElement.lang=l;document.documentElement.dir=['fa','ar'].includes(l)?'rtl':'ltr';nodes.forEach((n,i)=>n.textContent=data[l][i]);nodes[3].href='./start/#'+l;nodes[5].href='./review/#'+l};
-select.value=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>Object.hasOwn(data,s))||'en';select.onchange();
+select.onchange=()=>{location.href=select.value==='en'?'/#en':'/'+select.value+'/'};
+const button=document.getElementById('copy'),statusLine=document.getElementById('state');
+button.hidden=false;
+let shareLink='https://merikation-ai.onrender.com/#en';
+ let confirmation='Link copied';
+button.onclick=async()=>{
+ const link=shareLink;
+ try{await navigator.clipboard.writeText(link);statusLine.textContent=confirmation}
+ catch{statusLine.textContent=link}
+};
+if(!location.hash&&location.pathname==='/'&&!location.search){
+ const language=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0]).find(s=>["en","fa","ar","de","fr","es","nl"].includes(s));
+ if(language&&language!=='en'){
+ const [h,intro,chat,local,notice,review]={"en":["What would change your decision?","Live workshop or recorded lesson? Try both, double the weight of one priority and see when the answer changes.","Open chat","Compare locally","Local tools work without a chat quota. Online chat has shared limits and sends messages through OpenRouter.","Review language and privacy"],"fa":["چه چیزی تصمیمت را عوض می‌کند؟","کارگاه زنده یا درس ضبط‌شده؟ اهمیت یکی از معیارها را دو برابر کن و ببین چه وقت نتیجه عوض می‌شود.","ورود به گفت‌وگو","مقایسه روی دستگاه","ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.","ارزیابی زبان و حریم خصوصی"],"ar":["ما الذي قد يغيّر قرارك؟","ورشة مباشرة أم درس مسجّل؟ ضاعف وزن معيار واحد وانظر متى تتغير النتيجة.","افتح المحادثة","قارن على جهازك","الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.","مراجعة اللغة والخصوصية"],"de":["Was würde deine Entscheidung ändern?","Live-Workshop oder Aufzeichnung? Gewichte ein Kriterium doppelt und prüfe, wann das Ergebnis kippt.","Chat öffnen","Lokal vergleichen","Lokale Werkzeuge brauchen kein Chatkontingent. Der Onlinechat hat ein geteiltes Limit und sendet Nachrichten über OpenRouter.","Sprache und Datenschutz prüfen"],"fr":["Qu’est-ce qui changerait votre décision ?","Atelier en direct ou cours enregistré ? Doublez le poids d’un critère et observez le résultat.","Ouvrir le chat","Comparer sur cet appareil","Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.","Évaluer la langue et la confidentialité"],"es":["¿Qué te haría cambiar de decisión?","¿Taller en directo o clase grabada? Duplica el peso de un criterio y observa cuándo cambia el resultado.","Abrir chat","Comparar localmente","Las herramientas locales no tienen cuota. El chat comparte una cuota y envía mensajes a través de OpenRouter.","Evaluar idioma y privacidad"],"nl":["Wat zou je keuze veranderen?","Live workshop of opname? Laat één criterium dubbel tellen en bekijk wanneer de uitkomst verandert.","Chat openen","Lokaal vergelijken","Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.","Taal en privacy beoordelen"]}[language];
+ const [,,prompt,example,privacy,note,copy,done,contact,pilot]={"en":["Compare two options privately","Compare two choices in your browser. See how a single priority can reverse the result, then use AI chat to question your assumptions.","Try the example","With equal weights, the recording wins 12–11. Give benefit twice the weight and the live workshop wins 16–15. Replace the sample scores with your own.","What stays on my device?","The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.","Copy link","Link copied","Contact","Pilot"],"fa":["مقایسهٔ دو انتخاب روی دستگاه","دو انتخاب را در مرورگرت مقایسه کن. ببین کدام اولویت نتیجه را تغییر می‌دهد و با کمک هوش مصنوعی فرض‌هایت را بررسی کن.","نمونه را امتحان کن","با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلو می‌افتد. اگر اهمیت «فایده» را دو برابر کنی، کارگاه زنده ۱۶ به ۱۵ برنده می‌شود. حالا امتیازهای خودت را وارد کن.","چه چیزی روی دستگاه من می‌ماند؟","مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.","کپی لینک","لینک کپی شد","تماس","نسخهٔ آزمایشی"],"ar":["قارن بين خيارين على جهازك","قارن خيارين في متصفحك واكتشف أي أولوية تغيّر النتيجة، ثم راجع افتراضاتك مع مساعد الذكاء الاصطناعي.","جرّب المثال","عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","ما الذي يبقى على جهازي؟","تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","نسخ الرابط","تم نسخ الرابط","تواصل","نسخة تجريبية"],"fr":["Comparer deux options sur votre appareil","Comparez deux options dans votre navigateur. Identifiez la priorité qui change le résultat et interrogez vos hypothèses avec l’assistant IA.","Essayer l’exemple","À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","Que garde mon appareil ?","La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","Copier le lien","Lien copié","Contact","Version pilote"],"es":["Compara dos opciones en tu dispositivo","Compara opciones en el navegador, descubre qué prioridad cambia el resultado y revisa tus supuestos con el asistente de IA.","Probar el ejemplo","Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","¿Qué queda en mi dispositivo?","La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","Copiar enlace","Enlace copiado","Contacto","Versión piloto"],"de":["Zwei Optionen auf dem Gerät vergleichen","Vergleiche zwei Optionen im Browser. Finde heraus, welches Kriterium das Ergebnis ändert, und prüfe deine Annahmen im KI-Chat.","Beispiel ausprobieren","Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.","Was bleibt auf meinem Gerät?","Der Vergleich läuft im Browser. Der Chat sendet deine Nachricht und die letzten Beiträge über Render und OpenRouter an den Modellanbieter. Vermeide sensible Daten.","Link kopieren","Link kopiert","Kontakt","Pilotversion"],"nl":["Vergelijk twee opties op je apparaat","Vergelijk twee opties in je browser. Kijk welke prioriteit de uitkomst verandert en toets je aannames in de AI-chat.","Probeer het voorbeeld","Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","Wat blijft er op mijn apparaat?","De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","Link kopiëren","Link gekopieerd","Contact","Proefversie"]}[language];
+ document.documentElement.lang=language;
+ document.documentElement.dir=['fa','ar'].includes(language)?'rtl':'ltr';
+ select.value=language;
+ const values=[pilot,h,intro,chat,local,notice,prompt,example,local,privacy,note,copy,review,contact];
+ document.querySelectorAll('#badge,h1,main>p,nav a,nav+small,details summary,details p,details a,footer button,footer a').forEach((el,i)=>el.textContent=values[i]);
+ document.querySelectorAll('nav a:last-child,details a').forEach(el=>el.href='/start/#'+language);
+ document.querySelector('footer a').href='/review/#'+language;
+ shareLink='https://merikation-ai.onrender.com/'+language+'/'; confirmation=done;
+}
+}
 </script></body></html>
