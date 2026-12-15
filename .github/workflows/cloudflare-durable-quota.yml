@@ -1,0 +1,17 @@
+name: MERIKATION Cloudflare Durable Quota Verification
+on:
+  pull_request:
+    paths:
+      - 'cloudflare-quota/**'
+      - '.github/workflows/cloudflare-durable-quota.yml'
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - run: node --version && node --experimental-sqlite --test cloudflare-quota/quota.test.mjs
