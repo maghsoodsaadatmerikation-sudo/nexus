@@ -15,7 +15,13 @@
 <h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
 <noscript>Enable JavaScript for the local calculator. <a href="https://nexus-studio-merikation.onrender.com/">Open chat</a></noscript>
 <section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
-<output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing"></p></section>
+<output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing" style="overflow-wrap:anywhere"></p>
+<details id="brief"><summary id="briefTitle"></summary>
+<p id="scenario" style="white-space:pre-line;overflow-wrap:anywhere"></p>
+<small id="copyInfo"></small>
+<div class="line"><button type="button" id="copyBrief"></button><span id="copyState" role="status"></span></div>
+<textarea id="manual" hidden readonly rows="9" aria-labelledby="briefTitle" autocomplete="off" spellcheck="false"></textarea>
+</details></section>
 <footer><button id="reset"></button><a class="primary" id="chat" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
 <p id="notice"></p>
 <details id="extract"><summary id="extractTitle">Find figures in a draft on this device</summary>
@@ -74,9 +80,63 @@ $('draft').oninput=scan;
 $('clear').onclick=()=>{$('draft').value='';scan()};
 function clearReport(){$('report').textContent='';$('mail').hidden=true;$('mail').removeAttribute('href')}
 
+const briefCopy={
+en:'What would reverse the result?|Smallest change to one score|No single score can reverse this result.|The scores are tied. One possible way to break the tie|This is a hypothetical change. What evidence would justify it?|Copy comparison|Copied|Select and copy the text below|Includes option names and scores. Copying puts them on your clipboard.',
+fa:'چه تغییری نتیجه را برعکس می‌کند؟|کمترین تغییر لازم در یک امتیاز|تغییر یک امتیاز به‌تنهایی نتیجه را برعکس نمی‌کند.|نتیجه مساوی است. یک راه برای شکستن تساوی|این تغییر فرضی است. چه شواهدی آن را توجیه می‌کند؟|کپی مقایسه|کپی شد|متن زیر را انتخاب و کپی کن|نام گزینه‌ها و امتیازها در حافظهٔ کپی دستگاه قرار می‌گیرند.',
+ar:'ما الذي يقلب النتيجة؟|أقل تغيير في درجة واحدة|لا يمكن قلب النتيجة بتغيير درجة واحدة.|تعادل. أحد التغييرات التي تحسمه|التغيير افتراضي. ما الدليل الذي يبرّره؟|نسخ المقارنة|تم النسخ|حدّد النص أدناه وانسخه|ستُنسخ أسماء الخيارات والدرجات إلى الحافظة.',
+de:'Was würde das Ergebnis umkehren?|Kleinste Änderung einer einzelnen Bewertung|Keine einzelne Bewertung kann das Ergebnis umkehren.|Gleichstand. Eine mögliche Änderung zur Entscheidung|Diese Änderung ist hypothetisch. Welche Belege würden sie rechtfertigen?|Vergleich kopieren|Kopiert|Text unten markieren und kopieren|Namen und Bewertungen werden in die Zwischenablage kopiert.',
+fr:'Quel changement inverserait le résultat ?|Variation minimale d’une seule note|Modifier une seule note ne suffit pas à inverser le résultat.|Égalité. Une façon de départager les options|Ce changement est hypothétique. Quels faits le justifieraient ?|Copier la comparaison|Copié|Sélectionnez et copiez le texte ci-dessous|Les noms et les notes seront copiés dans le presse-papiers.',
+es:'¿Qué invertiría el resultado?|Cambio mínimo en una sola puntuación|Ninguna puntuación por sí sola puede invertir el resultado.|Empate. Una forma de desempatar|Este cambio es hipotético. ¿Qué evidencia lo justificaría?|Copiar comparación|Copiado|Selecciona y copia el texto de abajo|Los nombres y las puntuaciones se copiarán al portapapeles.',
+nl:'Wat zou de uitslag omkeren?|Kleinste wijziging van één score|Geen enkele score kan op zichzelf de uitslag omkeren.|Gelijkspel. Eén manier om het te doorbreken|Deze wijziging is hypothetisch. Welk bewijs zou haar rechtvaardigen?|Vergelijking kopiëren|Gekopieerd|Selecteer en kopieer de tekst hieronder|De namen en scores worden naar het klembord gekopieerd.'
+};
+// Strict reversal skips ties. Keep the current weights fixed.
+function reversal(values,weight){
+ const [a,b]=calculate(values,weight).total;
+ for(let step=1;step<=4;step++){
+  for(let i=0;i<values.length;i++){
+   for(const to of [values[i]-step,values[i]+step]){
+    if(to<1||to>5)continue;
+    const trial=values.slice();trial[i]=to;
+    const total=calculate(trial,weight).total;
+    if(total[0]!==total[1]&&Math.sign(a-b)!==Math.sign(total[0]-total[1]))return {i,to,total};
+   }
+  }
+ }
+ return null;
+}
+let briefVersion=0;
+function showBrief(options,total){
+ briefVersion++;
+ const strings=briefCopy[lang.value].split('|');
+ const v=scores.map(el=>Number(el.value)),w=Number(priority.value);
+ const trial=reversal(v,w);
+ const pair=nums=>options.map((name,i)=>'\u2068'+name+'\u2069 · '+nums[i]).join(' / ');
+ const rows=[pair(total),priority.selectedOptions[0].textContent+(w<0?'':' ×2')];
+ for(let i=0;i<3;i++)rows.push(labels[6+i]+' · '+pair(v.slice(2*i,2*i+2)));
+ let change=strings[2];
+ if(trial){
+  const {i,to,total:next}=trial;
+  change=[strings[total[0]===total[1]?3:1],labels[6+Math.floor(i/2)]+' · \u2068'+options[i%2]+'\u2069 · \u2066'+v[i]+' → '+to+'\u2069',pair(next),strings[4]].join('\n');
+ }
+ $('briefTitle').textContent=strings[0];$('scenario').textContent=change;
+ $('copyBrief').textContent=strings[5];$('copyInfo').textContent=strings[8];
+ $('copyState').textContent='';$('manual').hidden=true;
+ $('manual').value=[...rows,'',strings[0],change].join('\n');
+}
+$('copyBrief').onclick=async()=>{
+ const version=briefVersion,strings=briefCopy[lang.value].split('|');
+ try{
+  await navigator.clipboard.writeText($('manual').value);
+  if(version===briefVersion)$('copyState').textContent=strings[6];
+ }catch{
+  if(version!==briefVersion)return;
+  $('copyState').textContent=strings[7];$('manual').hidden=false;$('manual').select();
+ }
+};
 function render(){
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=names.map(n=>n.value.trim()||n.placeholder);
+ showBrief(namesNow,total);
  scores.forEach((s,i)=>s.setAttribute('aria-label',namesNow[i%2]+' · '+labels[6+Math.floor(i/2)]));
  const swings=[];
  for(let i=0;i<3;i++){
