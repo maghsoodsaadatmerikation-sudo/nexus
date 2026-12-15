@@ -32,7 +32,8 @@ def test_one_fixed_synthetic_call(language, answer):
         assert str(req.url) == f"https://api.cloudflare.com/client/v4/accounts/{'a'*32}/ai/run/{MODEL}"
         assert req.headers["authorization"] == "Bearer " + ENV["NEXUS_CF_AI_TOKEN"]
         body = json.loads(req.content)
-        assert body["max_completion_tokens"] == 128 and body["stream"] is False and body["store"] is False
+        assert body["max_completion_tokens"] == 512 and body["stream"] is False and body["store"] is False
+        assert body["chat_template_kwargs"] == {"enable_thinking": False}
         assert len(body["messages"]) == 1
         return httpx.Response(200, json={"success": True, "result": {"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": answer}}]}})
     assert call(ENV, language, ACK, responder) == "SYNTHETIC_ANSWER_ACCEPTED_COST_UNVERIFIED"
@@ -53,7 +54,10 @@ def test_invalid_and_wrong_language():
 
 
 @pytest.mark.parametrize("reason,extra,expected", [
-    ("length", {}, "SAMPLE_INCOMPLETE"),
+    ("length", {}, "SAMPLE_TOKEN_LIMIT"),
+    ("content_filter", {}, "SAMPLE_NON_STOP_FINISH"),
+    (None, {}, "SAMPLE_NON_STOP_FINISH"),
+    ("stop", {"content": " "}, "SAMPLE_EMPTY_TEXT"),
     ("stop", {"tool_calls": [{"id": "synthetic"}]}, "INVALID_RESPONSE"),
     ("stop", {"role": "user"}, "INVALID_RESPONSE"),
 ])
@@ -61,3 +65,18 @@ def test_incomplete_or_non_text_reply_is_not_a_pass(reason, extra, expected):
     message = {"role": "assistant", "content": "Daily planning helps manage time.", **extra}
     reply = {"success": True, "result": {"choices": [{"finish_reason": reason, "message": message}]}}
     assert call(ENV, "en", ACK, lambda r: httpx.Response(200, json=reply)) == expected
+
+
+@pytest.mark.parametrize("status,expected", [("SYNTHETIC_ANSWER_ACCEPTED_COST_UNVERIFIED", 0), ("SAMPLE_TOKEN_LIMIT", 1)])
+def test_cli_exit_status_and_no_billing_claim(monkeypatch, capsys, status, expected):
+    import cloudflare_free_probe as module
+    async def fake_probe(*args):
+        return status
+    monkeypatch.setattr(module, "probe", fake_probe)
+    assert anyio.run(module.run, "fa", ACK) == expected
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == status
+    assert report["billing_verified"] is False
+    assert report["public_route_enabled"] is False
+    assert report["max_completion_tokens"] == 512
+    assert report["thinking_requested"] is False
