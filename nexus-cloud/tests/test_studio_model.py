@@ -1563,7 +1563,7 @@ def test_paced_public_status_and_policy_receipt(monkeypatch):
         status = client.get("/studio-api/public/status").json()
         assert status["local_window_seconds"] == 86400
         assert status["local_window_limit"] == 50
-        assert status["local_parallel_limit"] == 2
+        assert status["local_parallel_limit"] == 4
         assert status["local_refill_seconds"] == 1728
         assert status["local_burst_limit"] == status["remaining_process_attempts"] == 8
         body = public_body(client)
@@ -1672,20 +1672,20 @@ def test_public_waiter_rechecks_receipt_suspension_before_dispatch(monkeypatch):
 
 
 @pytest.mark.parametrize("bad_receipt", [False, True])
-def test_paced_two_active_two_waiting_and_overflow(monkeypatch, bad_receipt):
+def test_paced_four_active_two_waiting_and_overflow(monkeypatch, bad_receipt):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
     import time
 
     enable_public_free(monkeypatch)
     monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "paced")
-    both, release = Event(), Event()
+    all_active, release = Event(), Event()
     calls = []
 
     async def provider(req):
         calls.append(json.loads(req.content)["messages"][-1]["content"])
-        if len(calls) == 2:
-            both.set()
+        if len(calls) == 4:
+            all_active.set()
         with anyio.fail_after(8):
             while not release.is_set():
                 await anyio.sleep(0.01)
@@ -1705,25 +1705,25 @@ def test_paced_two_active_two_waiting_and_overflow(monkeypatch, bad_receipt):
             return client.post("/studio-api/public/respond", json=data,
                                headers={"Origin": model.PUBLIC_STUDIO_ORIGIN}).status_code
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=6) as pool:
             try:
-                active = [pool.submit(send, i) for i in range(2)]
-                assert both.wait(2)
-                waiting = [pool.submit(send, i) for i in range(2, 4)]
+                active = [pool.submit(send, i) for i in range(4)]
+                assert all_active.wait(2)
+                waiting = [pool.submit(send, i) for i in range(4, 6)]
                 for _ in range(200):
                     if client.portal.call(lambda: limiter.statistics().tasks_waiting) == 2:
                         break
                     time.sleep(0.005)
                 else:
                     pytest.fail("Two requests did not queue")
-                assert send(4) == 429
-                assert budget.snapshot() == (6, 0)
+                assert send(6) == 429
+                assert budget.snapshot() == (4, 0)
             finally:
                 release.set()
-            assert [f.result() for f in active] == ([502, 502] if bad_receipt else [200, 200])
+            assert [f.result() for f in active] == ([502] * 4 if bad_receipt else [200] * 4)
             assert [f.result() for f in waiting] == ([503, 503] if bad_receipt else [200, 200])
-        assert sorted(calls) == (["0", "1"] if bad_receipt else ["0", "1", "2", "3"])
+        assert sorted(calls) == (["0", "1", "2", "3"] if bad_receipt else ["0", "1", "2", "3", "4", "5"])
         assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
         assert budget.admission_closed() == bad_receipt
         if not bad_receipt:
-            assert budget.snapshot() == (4, 0)
+            assert budget.snapshot() == (2, 0)
