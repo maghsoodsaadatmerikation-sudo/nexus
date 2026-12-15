@@ -1001,6 +1001,53 @@ def test_public_status_reports_cooldown_without_spending_or_retry(monkeypatch):
         assert len(calls) == 2
 
 
+@pytest.mark.parametrize("upstream_status", [429, 503, 529])
+@pytest.mark.parametrize("heuristic_enabled", [False, True])
+def test_public_retry_after_saves_shared_attempts(monkeypatch, upstream_status, heuristic_enabled):
+    from adaptive_homeostasis import AdaptiveHomeostasis
+    enable_public_free(monkeypatch)
+    now = [100.0]
+    calls = []
+
+    def provider(req):
+        calls.append(req)
+        return httpx.Response(upstream_status, headers={"Retry-After": "120"})
+
+    with configured(monkeypatch, provider) as client:
+        client.app.state.adaptive_homeostasis = AdaptiveHomeostasis(
+            enabled=heuristic_enabled, clock=lambda: now[0])
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        body = public_body(client)
+        path = "/studio-api/public/respond"
+        first = client.post(path, json=body, headers=origin)
+        assert first.status_code == 503 and first.headers["retry-after"] == "120"
+        assert client.get("/studio-api/public/status").json()["provider_cooldown_seconds"] == 120
+        remaining = client.app.state.public_free_budget.snapshot()[0]
+        assert remaining == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        for elapsed in (0, 60, 119):
+            now[0] = 100.0 + elapsed
+            blocked = client.post(path, json=body, headers=origin)
+            assert blocked.status_code == 503
+            assert blocked.headers["retry-after"] == str(120 - elapsed)
+            assert client.app.state.public_free_budget.snapshot()[0] == remaining
+        assert len(calls) == 1
+        now[0] = 220.0
+        assert client.get("/studio-api/public/status").json()["provider_cooldown_seconds"] == 0
+        assert len(calls) == 1  # No automatic retry.
+        assert client.post(path, json=body, headers=origin).status_code == 503
+        assert len(calls) == 2
+        assert client.app.state.public_free_budget.snapshot()[0] == remaining - 1
+        assert client.app.state.adaptive_homeostasis.retry_after("primary") == 0
+
+
+@pytest.mark.parametrize("value", [0, -1, 3601, True, "120", None])
+def test_invalid_public_retry_after_never_creates_pause(value):
+    from adaptive_homeostasis import AdaptiveHomeostasis
+    h = AdaptiveHomeostasis(enabled=False, clock=lambda: 100.0)
+    h.observe_public_retry_after(value)
+    assert h.retry_after("public") == 0
+
+
 def test_public_free_route_disabled_by_default(monkeypatch):
     monkeypatch.delenv("NEXUS_PUBLIC_FREE_CHAT", raising=False)
     with configured(monkeypatch, lambda _: pytest.fail("disabled public forward")) as c:
