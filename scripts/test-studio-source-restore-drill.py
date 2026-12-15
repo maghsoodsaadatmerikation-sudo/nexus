@@ -29,7 +29,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         # Synthetic fixture based on the pinned live inventory.
         current = drill.fallback.gate.source_assets()
         self.assets = {name: current[name] for name in drill.fallback.FILES}
-        self.assertEqual(len(self.assets), 19)
+        self.assertEqual(len(self.assets), 21)
         drill.fallback.archive(self.assets, self.zip)
         statuses = {name: "MATCH" for name in drill.fallback.FILES}
         doc = drill.fallback.make_report(
@@ -45,7 +45,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         output = self.build()
         self.assertEqual(output["schema"], drill.SCHEMA)
         self.assertEqual(output["source_commit"], drill.fallback.LIVE_COMMIT)
-        self.assertEqual(output["restored_public_files"], 19)
+        self.assertEqual(output["restored_public_files"], 21)
         self.assertTrue(output["source_exact_bytes_reconstituted"])
         self.assertFalse(output["real_browser_tested_by_this_step"])
         self.assertFalse(output["actual_render_rollback_executed"])
