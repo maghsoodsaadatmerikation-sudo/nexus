@@ -32,7 +32,7 @@ async def probe(client, env, language, approval):
             {"Authorization": f"Bearer {token}", "Accept-Encoding": "identity"},
             timeout=45, max_bytes=32768,
             payload={"messages": [{"role": "user", "content": SAMPLES[language]}],
-                     "max_tokens": 128, "stream": False},
+                     "max_completion_tokens": 128, "stream": False, "store": False},
         )
         if reply.status_code != 200:
             return {401: "KEY_REJECTED", 403: "ACCESS_REJECTED",
@@ -43,7 +43,18 @@ async def probe(client, env, language, approval):
         if not isinstance(envelope, dict) or envelope.get("success") is not True:
             return "INVALID_RESPONSE"
         result = envelope.get("result")
-        answer = result.get("response") if isinstance(result, dict) else None
+        # Gemma 4 documents a chat-completions result, not the legacy
+        # Workers AI response string. Refuse ambiguous, incomplete or tool replies.
+        choices = result.get("choices") if isinstance(result, dict) else None
+        if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+            return "INVALID_RESPONSE"
+        choice = choices[0]
+        message = choice.get("message")
+        if choice.get("finish_reason") != "stop" or not isinstance(message, dict):
+            return "SAMPLE_INCOMPLETE"
+        if message.get("role") != "assistant" or message.get("tool_calls") or message.get("function_call"):
+            return "INVALID_RESPONSE"
+        answer = message.get("content")
         if not isinstance(answer, str) or not answer.strip() or len(answer) > 4000:
             return "INVALID_RESPONSE"
         valid = matches_persian_sample(answer) if language == "fa" else matches_english_sample(answer)
