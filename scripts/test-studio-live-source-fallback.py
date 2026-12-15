@@ -94,9 +94,9 @@ class SourceFallbackTests(unittest.TestCase):
                            fallback.gate.MAX_FILE)
         self.build()
         report = fallback.verify(self.zip_path, self.report_path)
-        self.assertEqual(report["reviewed_file_count"], 19)
-        self.assertEqual(len(report["observed_paths"]), 19)
-        self.assertEqual(len(report["source_assets"]), 19)
+        self.assertEqual(report["reviewed_file_count"], 21)
+        self.assertEqual(len(report["observed_paths"]), 21)
+        self.assertEqual(len(report["source_assets"]), 21)
         self.assertIn("pdf/pdf.worker.min.mjs", report["source_assets"])
         self.assertIs(report["provider_metadata_rechecked_during_workflow"], False)
 
@@ -201,7 +201,7 @@ class SourceFallbackTests(unittest.TestCase):
         self.assertNotIn('studio-composer-ui.js', fallback.PRE_COMPOSER_FILES)
         historical = fallback.snapshot_files({'source_commit': '9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f', 'current_live_deploy_at_snapshot': 'dep-dc80vh3m8hqs73dsc3h0'})
         self.assertEqual(historical, fallback.PRE_COMPOSER_FILES)
-        self.assertEqual(fallback.snapshot_files({"source_commit": "8a9780d2727b095da3c3662ccb284badd5d2c6d3", "current_live_deploy_at_snapshot": "dep-dc8kj26q1p3s738ddmcg"}), fallback.FILES)
+        self.assertEqual(fallback.snapshot_files({"source_commit": "8a9780d2727b095da3c3662ccb284badd5d2c6d3", "current_live_deploy_at_snapshot": "dep-dc8kj26q1p3s738ddmcg"}), fallback.PRE_DISCOVERY_FILES)
         with self.assertRaises(ValueError):
             fallback.make_report(self.assets, {name: 'MATCH' for name in fallback.FILES if name != 'studio-composer-ui.js'}, 'a'*64)
         with self.assertRaises(ValueError):
@@ -209,14 +209,18 @@ class SourceFallbackTests(unittest.TestCase):
         self.assertFalse(self.zip_path.exists())
 
     def test_public_only_allowlist(self):
-        self.assertEqual(len(fallback.FILES), 19)
-        self.assertEqual(len(set(fallback.FILES)), 19)
+        self.assertEqual(fallback.SNAPSHOTS[("0e68edbfe1b5d262ef3e02d06839b45764bd8177", "dep-dcg4eieq1p3s73eo8sf0")], fallback.PRE_DISCOVERY_FILES)
+        self.assertEqual(len(fallback.PRE_DISCOVERY_FILES), 19)
+        self.assertEqual(set(fallback.FILES) - set(fallback.PRE_DISCOVERY_FILES),
+                         {"robots.txt", "sitemap.xml"})
+        self.assertEqual(len(fallback.FILES), 21)
+        self.assertEqual(len(set(fallback.FILES)), 21)
         self.assertIn('vendor/astronomy-2.1.19.min.js', fallback.FILES)
         self.assertEqual(fallback.SERVICE, "srv-dbrjurc9v7es73cqe0v0")
-        self.assertEqual(fallback.SNAPSHOTS[("ee735bd3dda51e9c7a825bf2d2d5d7a90434340f", "dep-dcfp15avcj2c73dvvfq0")], fallback.FILES)
-        self.assertEqual(fallback.SNAPSHOTS[("d9509fb3a2d4f9b7095197eea420661f2525f957", "dep-dcfsknugekts73e8ic6g")], fallback.FILES)
-        self.assertEqual(fallback.LIVE_COMMIT, "0e68edbfe1b5d262ef3e02d06839b45764bd8177")
-        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dcg4eieq1p3s73eo8sf0")
+        self.assertEqual(fallback.SNAPSHOTS[("ee735bd3dda51e9c7a825bf2d2d5d7a90434340f", "dep-dcfp15avcj2c73dvvfq0")], fallback.PRE_DISCOVERY_FILES)
+        self.assertEqual(fallback.SNAPSHOTS[("d9509fb3a2d4f9b7095197eea420661f2525f957", "dep-dcfsknugekts73e8ic6g")], fallback.PRE_DISCOVERY_FILES)
+        self.assertEqual(fallback.LIVE_COMMIT, "9fbc04c5d9c2e228944f510c0fd5ddf4e46788f5")
+        self.assertEqual(fallback.LIVE_DEPLOY, "dep-dcgd5suc6qcc73ei0h6g")
 
 
 if __name__ == "__main__":
