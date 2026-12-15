@@ -100,6 +100,23 @@ with sync_playwright() as pw:
      p.click('#clear');assert not p.text_content('#found')
     else:
      assert p.is_hidden('#mail')
+     assert p.locator('html').get_attribute('lang')==code
+     assert p.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
+     assert p.locator('#tools').get_attribute('href').endswith('/start/#'+code)
+     assert p.locator('#cases select').first.input_value()=='skip'
+     assert p.locator('#audit select').count()==1
+     assert p.locator('#audit option').count()==3
+     assert p.locator('#cases option').count()==8
+     assert p.evaluate("Array.from(document.querySelectorAll('[data-i],option')).every(n=>n.textContent.trim().length>0)")
+     p.locator('summary').click()
+     assert 'TEST-271' in p.inner_text('details')
+     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+     p.locator('summary').click()
+     p.locator('#cases button').first.click()
+     assert p.evaluate('navigator.clipboard.readText()')==p.locator('blockquote').first.text_content()
+     p.locator('#cases select').first.select_option('unavailable')
+     assert unquote(p.get_attribute('#mail','href')).endswith(code+' / unavailable / skip / skip')
+     assert 'TEST-271' not in p.get_attribute('#mail','href')
      p.locator('#cases select').first.select_option('pass')
      p.locator('#audit select').select_option('fail')
      assert unquote(p.get_attribute('#mail','href')).endswith(code+' / pass / skip / fail')
