@@ -48,7 +48,8 @@ with sync_playwright() as pw:
  assert not requests and page.evaluate('localStorage.length+sessionStorage.length')==0
  ctx.close()
  for width in [360,1280]:
-  p=b.new_page(viewport={'width':width,'height':800})
+  context=b.new_context(viewport={'width':width,'height':800})
+  p=context.new_page()
   errors=[];requests=[]
   p.set_default_timeout(4000)
   p.on('pageerror',lambda e:errors.append(str(e)))
@@ -238,6 +239,7 @@ with sync_playwright() as pw:
   assert p.is_hidden('#restoreScores')
   p.click('#deleteScores')
   assert p.evaluate('localStorage.length')==0
+  context.close()
   blocked=b.new_page()
   blocked.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
   blocked.goto(url+'/start/')
