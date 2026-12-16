@@ -131,7 +131,7 @@ function change(){
   };
   const group=document.createElement('div'),chat=document.createElement('a');
   group.className='actions';chat.textContent=words[3];
-  chat.href='https://nexus-studio-merikation.onrender.com/';chat.target='_blank';chat.rel='noopener';
+  chat.href='https://nexus-studio-merikation.onrender.com/#lang='+lang;chat.target='_blank';chat.rel='noopener';
   group.append(button,chat);$('cases').append(q,group);
   field('cases',words[5+i]);
  }

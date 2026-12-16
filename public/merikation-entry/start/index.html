@@ -237,6 +237,7 @@ function render(){
 function translate(){
  more=extra[lang.value].split('|');
  ['extractTitle','hint','clear','mail','review'].forEach((id,i)=>$(id).textContent=more[[2,3,4,6,7][i]]);
+ $('chat').hash='lang='+lang.value;
  clearReport();scan();$('review').href='../review/#'+lang.value;
  labels=texts[lang.value];document.title='MERIKATION AI · '+labels[1];document.documentElement.lang=lang.value;
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';

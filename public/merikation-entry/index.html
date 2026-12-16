@@ -37,7 +37,7 @@ footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:24px;f
 <noscript><a href="/">English</a> <a href="/fa/">فارسی</a> <a href="/ar/">العربية</a> <a href="/de/">Deutsch</a> <a href="/fr/">Français</a> <a href="/es/">Español</a> <a href="/nl/">Nederlands</a></noscript>
 <small id="badge">Pilot</small>
 <h1>What would change your decision?</h1><p>Live workshop or recorded lesson? Try both, double the weight of one priority and see when the answer changes.</p>
-<nav><a href="https://nexus-studio-merikation.onrender.com/">Open chat</a><a href="/start/#en">Compare locally</a></nav>
+<nav><a href="https://nexus-studio-merikation.onrender.com/#lang=en">Open chat</a><a href="/start/#en">Compare locally</a></nav>
 <small>Local tools work without a chat quota. Online chat has shared limits and sends messages through OpenRouter.</small>
 <details><summary>Try the example</summary><p>With equal weights, the recording wins 12–11. Give benefit twice the weight and the live workshop wins 16–15. Replace the sample scores with your own.</p><a href="/start/#en">Compare locally</a></details>
 <details><summary>What stays on my device?</summary><p>The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
@@ -66,6 +66,7 @@ if(!location.hash&&location.pathname==='/'&&!location.search){
  document.documentElement.lang=language;
  document.documentElement.dir=['fa','ar'].includes(language)?'rtl':'ltr';
  select.value=language;
+ document.querySelector('nav a').hash='lang='+language;
  const values=[pilot,h,intro,chat,local,notice,prompt,example,local,privacy,note,copy,review,contact];
  document.querySelectorAll('#badge,h1,main>p,nav a,nav+small,details summary,details p,details a,footer button,footer a').forEach((el,i)=>el.textContent=values[i]);
  document.querySelectorAll('nav a:last-child,details a').forEach(el=>el.href='/start/#'+language);
