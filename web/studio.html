@@ -454,6 +454,8 @@ html.studio-focus-mode{
 #model-stream-preview:not([hidden]){padding-block:8px;margin-block:6px;min-height:0}
 #model-stream-title{display:block;font-size:.78rem;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
 #model-stream-text:empty{display:none}
+.chat-model-details{font-size:.75rem;margin-block:3px;overflow-wrap:anywhere}
+.chat-model-details summary{cursor:pointer;width:fit-content}
 #model-stream-text:not(:empty){margin-block-start:6px}
 #studio-transcript:focus-visible{outline:2px solid #a68fe0;outline-offset:2px}
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
@@ -3658,7 +3660,7 @@ function rateAnswer(origin){
 function renderMessage(n){
  const item=el('article','');
  item.className='message '+n.role;
- const heading=el('strong',messageOriginLabel(n));
+ const heading=el('strong',n.origin==='model'?'MERIKATION AI':messageOriginLabel(n));
  if(n.origin==='model'){
   heading.append(document.createTextNode(language==='fa'?' · بدون تأیید مستقل':' · Not independently verified'));
   heading.title=language==='fa'?
@@ -3666,6 +3668,11 @@ function renderMessage(n){
    'Model draft; content is not independently verified. A route receipt is not content verification.';
  }
  item.append(heading);
+ if(n.origin==='model'&&n.model_receipt){
+  const details=el('details','');details.className='chat-model-details';
+  details.append(el('summary',language==='fa'?'جزئیات مدل':'Model details'),el('small',messageOriginLabel(n)));
+  item.append(details);
+ }
  const body=el('div',n.origin==='model'?'':n.text);
  body.className='body';body.dir='auto';
  if(n.origin==='model'){
