@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>MERIKATION AI | بستهٔ معرفی هفت‌زبانه</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#9bf0cf;--purple:#d5b8ff}
+body{margin:0;background:radial-gradient(ellipse at 82% 0%,#36225388,transparent 58%),#0a0a11;color:#faf8ff;font:16px/1.94 Tahoma,Arial,sans-serif}
+main{width:min(100%,800px);margin:auto;padding:28px 17px 72px}
+header{display:flex;align-items:center;justify-content:space-between;color:var(--purple);font-size:.86rem}
+b[dir=ltr]{letter-spacing:.15em;font:700 .88rem system-ui;letter-spacing:.13em;color:var(--green)}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.55;margin-bottom:6px}
+h2{font-size:1.26rem;margin:0}p{margin:8px 0;color:#e4def4}small,.note{color:#c3bdd5;font-size:.92rem}
+.card,details{margin-top:22px;border:1px solid #504461;border-radius:20px;padding:clamp(16px,4vw,25px);background:#181622cc}
+label{color:var(--green);font-size:.94rem;display:block}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+select,button,a,textarea{font:inherit;border:1px solid #655b7a;background:#201e2e;border-radius:12px;padding:7px 12px;color:inherit;min-height:48px}
+select,textarea{width:100%;margin-top:6px}
+textarea{background:#0d0e17;line-height:1.55;font:14px/1.7 monospace;resize:vertical}
+a{display:inline-flex;align-items:center;justify-content:center;text-underline-offset:5px;color:var(--purple)}
+button,select{cursor:pointer}
+#copy{background:var(--green);color:#0a1a14;font-weight:bold}
+#post{margin:18px 0;border-inline-start:3px solid var(--green);padding:4px 16px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;line-height:1.85}
+#post bdi{display:block;color:var(--green);font:14px/1.6 system-ui,sans-serif;margin-top:12px;overflow-wrap:anywhere}#post[dir=ltr]{font:17px/1.6 system-ui,sans-serif}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.actions>*{flex-grow:1}
+output{color:var(--green);display:block}
+summary{cursor:pointer;color:var(--purple);font-weight:bold;font-size:1.08rem}
+li{margin:8px 0}ol{padding-inline-start:23px}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+#counts p{border-top:1px solid #443853;padding-top:12px}
+#counts b{color:var(--green)}
+@media(max-width:440px){.cols{grid-template-columns:1fr}header{font-size:.77rem}b[dir=ltr]{font-size:.77rem}select{margin-top:3px}}
+</style></head>
+<body>
+<main>
+<header><b dir="ltr">MERIKATION AI</b><span>نسخهٔ آزمایشی · ۲۵ آذر ۱۴۰۵</span></header>
+<h1>یک پیام برای هر مخاطب</h1>
+<p>زبان و مخاطب را انتخاب کن. متن همراه با لینک همان تمرین کپی می‌شود. هیچ‌یک از سه تمرین به سهمیهٔ چت نیاز ندارد.</p>
+<noscript>فایل را در مرورگری باز کن که جاوااسکریپت آن فعال باشد.</noscript>
+<section class="card">
+<div class="cols">
+<label>زبان متن<select id="lang"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="nl">Nederlands</option></select></label>
+<label>مخاطب و کاربرد<select id="audience"><option value="0">دانشجو · انتخاب دوره</option><option value="1">فریلنسر · رد پیشنهاد</option><option value="2">زبان‌آموز · تمرین مکالمه</option></select></label>
+</div>
+<blockquote id="post"></blockquote>
+<div class="actions"><button id="copy">کپی متن و لینک</button><a id="open" target="_blank" rel="noopener noreferrer">دیدن صفحه</a><a id="art" target="_blank" rel="noopener noreferrer">تصویر معرفی</a></div>
+<output id="status" role="status"></output>
+<p class="note" id="channel"></p>
+</section>
+<details open><summary>برنامهٔ یک هفتهٔ آزمایشی</summary>
+<ol>
+<li><strong>روز اول</strong> یک زبان و یک گروه را انتخاب کن. پیشنهاد آغاز، مثال انتخاب کلاس برای دانشجوهاست. فقط در کانالی که معرفی پروژه در آن مجاز است، یک متن را با لینک اصلی استفاده کن.</li>
+<li><strong>روز دوم و سوم</strong> اگر آمار خود کانال در دسترس است، تعداد نمایش و کلیک را جدا ثبت کن. با کلیک کم، جملهٔ اول را عوض کن و مقصد را ثابت نگه دار. مقایسهٔ دو نوبت انتشار فقط یک سرنخ است.</li>
+<li><strong>روز چهارم</strong> اگر کاربران می‌گویند در مقایسه گیر کرده‌اند، محل توقف را بدون گرفتن متن تصمیمشان مشخص کن. پیش از گسترش معرفی، همان مرحله را دوباره بررسی کن.</li>
+<li><strong>روز هفتم</strong> گزارش‌های استفادهٔ دوباره و مفید بودن را بررسی کن. اگر بازخوردی نیامده، نتیجه نامعلوم است. برای ارزیابی زبان و حریم خصوصی از بازبین مستقل و مثال‌های ساختگی استفاده کن.</li>
+</ol>
+<a id="review" target="_blank" rel="noopener noreferrer">صفحهٔ ارزیابی به زبان انتخابی</a>
+<p class="note">چت آنلاین ظرفیت مشترک دارد. در متن تبلیغ وعدهٔ چت نامحدود، محرمانگی کامل یا تضمین نتیجه نده. این فایل چیزی منتشر نمی‌کند.</p>
+</details>
+<details id="metrics"><summary>شمارش بازخوردهای داوطلبانه</summary>
+<p>از هر پاسخ فقط یک خط کد را وارد کن. کدها با <bdi dir="ltr">MERIKATION / start-v2</bdi> یا <bdi dir="ltr">MERIKATION / review-v1</bdi> شروع می‌شوند. نام، نشانی ایمیل و متن پیام را وارد نکن.</p>
+<label>کدها، هرکدام در یک سطر<textarea autocomplete="off" spellcheck="false" autocorrect="off" dir="ltr" id="input" rows="5"></textarea></label>
+<div class="actions"><button id="clear">پاک کردن کدها</button></div>
+<div role="status" id="counts"></div>
+<p class="note">محاسبه روی همین دستگاه انجام می‌شود. فایل کدها را ذخیره یا ارسال نمی‌کند. پاسخ تکراری قابل شناسایی نیست. شمار گزارش‌ها نشان‌دهندهٔ تعداد کاربران یکتا، نرخ بازگشت یا تأیید مستقل نیست. بازخوردهای مقایسه را به نمونه‌های دیگر یا کانال خاصی نسبت نده.</p>
+</details>
+</main><script>
+const data={"fa": ["کلاس زنده یا ضبط‌شده؟ در مثال مریکیشن، کلاس ضبط‌شده با یک امتیاز جلوست. فقط وزن «فایده» را دو برابر کن و ببین چه اتفاقی می‌افتد. بعد دو انتخاب خودت را بسنج. رایگان و بدون ثبت‌نام.", "پیشنهاد خوبی است، اما این ماه وقتش را نداری. چطور در دو جمله محترمانه نه می‌گویی، بدون اینکه برای آینده قولی بدهی؟ این متن را کپی کن و با لحن خودت بنویس.", "امشب یک دقیقه به انگلیسی از صبحت بگو. چند بار بیشتر از سه ثانیه مکث کردی؟ شب هفتم دوباره امتحان کن. این برنامهٔ ۱۵ دقیقه‌ای را می‌توانی بدون استفاده از چت کپی کنی."], "en": ["Live workshop or recording? The recording wins by one point in this example. Double the weight of benefit and see what changes. Then compare two options of your own, free and without an account.", "Good project, full calendar. How do you say no in two sentences without promising a future date? Copy this reply and make it sound like you.", "Tonight, talk about your morning in English for one minute. Count pauses longer than three seconds. Try again on day seven. Copy the full 15-minute daily plan without using chat."], "ar": ["ورشة مباشرة أم درس مسجّل؟ في هذا المثال يتقدّم الدرس المسجّل بنقطة واحدة. ضاعف وزن الفائدة وشاهد ما يتغيّر، ثم قارن بين خيارين يخصّانك مجانًا ودون تسجيل.", "المشروع مناسب لكن جدولك ممتلئ. كيف ترفض بلطف في جملتين دون وعد بموعد لاحق؟ انسخ هذا الرد وعدّله بأسلوبك.", "تحدّث الليلة عن صباحك بالإنجليزية لدقيقة واحدة. كم مرة توقفت لأكثر من ثلاث ثوانٍ؟ كرّر التمرين في اليوم السابع. انسخ خطة الـ١٥ دقيقة اليومية دون استخدام المحادثة الآلية."], "de": ["Live-Workshop oder Aufzeichnung? Im Beispiel liegt die Aufzeichnung einen Punkt vorn. Lass den Nutzen doppelt zählen. Was ändert sich? Vergleiche danach deine eigenen Optionen kostenlos und ohne Anmeldung.", "Ein gutes Projekt, aber der Kalender ist voll. Wie sagst du in zwei Sätzen freundlich ab, ohne einen späteren Termin zu versprechen? Kopiere die Vorlage und finde deinen eigenen Ton.", "Erzähle heute Abend eine Minute auf Englisch von deinem Morgen. Zähle die Pausen über drei Sekunden. Wiederhole die Übung am siebten Tag. Den Plan für täglich 15 Minuten kannst du ohne Chat kopieren."], "es": ["¿Taller en directo o clase grabada? En este ejemplo, la grabación gana por un punto. Duplica el peso del beneficio y observa qué cambia. Después compara tus propias opciones gratis y sin registrarte.", "Un buen proyecto, pero la agenda está llena. ¿Cómo decir que no en dos frases sin prometer otra fecha? Copia este mensaje y dale tu propio tono.", "Esta noche habla un minuto en inglés sobre tu mañana. Cuenta las pausas de más de tres segundos. Repite el ejercicio el séptimo día. Copia el plan de 15 minutos diarios sin usar el chat."], "fr": ["Atelier en direct ou cours enregistré ? Dans cet exemple, le cours enregistré a un point d’avance. Doublez le poids du bénéfice. Qu’est-ce qui change ? Comparez ensuite vos propres options gratuitement et sans inscription.", "Le projet vous plaît, mais votre agenda est plein. Comment refuser en deux phrases sans promettre de date ultérieure ? Copiez cette réponse et adaptez-la à votre ton.", "Ce soir, racontez votre matinée en anglais pendant une minute. Comptez les pauses de plus de trois secondes. Recommencez le septième jour. Copiez le programme de 15 minutes par jour sans passer par le chat."], "nl": ["Een live workshop of een opname? In dit voorbeeld staat de opname één punt voor. Laat het voordeel dubbel tellen. Wat verandert er? Vergelijk daarna gratis je eigen opties, zonder account.", "Een mooi project, maar je agenda zit vol. Hoe zeg je in twee zinnen vriendelijk nee zonder een latere datum te beloven? Kopieer dit antwoord en schrijf het in je eigen woorden.", "Vertel vanavond één minuut in het Engels over je ochtend. Tel de pauzes langer dan drie seconden. Herhaal de oefening op dag zeven. Kopieer het plan van 15 minuten per dag zonder de chat te gebruiken."]};
+const $=id=>document.getElementById(id);
+const base="https://merikation-ai.onrender.com/";
+const tips=[
+ "برای معرفی در یک جمع دانشجویی، از مخاطب بخواه اول نتیجه را حدس بزند و بعد وزن فایده را تغییر دهد.",
+ "برای شبکه‌های حرفه‌ای، سؤال دو جمله‌ای را اول بیاور و از مخاطب نخواه متن مکاتبهٔ واقعی را منتشر کند.",
+ "برای استوری یا گروه زبان، روی تمرین یک‌دقیقه‌ای امشب تمرکز کن. لینک مستقیم به برنامهٔ هفت‌شب می‌رود."
+];
+function render(){
+ const lang=$('lang').value,i=Number($('audience').value);
+ const root=base+(lang==='en'?'':lang+'/');
+ const target=root+(i?'examples/#'+(i===1?'reply':'week'):(lang==='en'?'#en':''));
+ const post=$('post');
+ post.lang=lang;post.dir=['ar','fa'].includes(lang)?'rtl':'ltr';
+ const direct=document.createElement('bdi');
+ direct.dir='ltr';direct.textContent=target;
+ post.replaceChildren(data[lang][i]+'\n',direct);
+ $('channel').textContent=tips[i];
+ $('open').href=target;
+ $('review').href=base+'review/#'+lang;
+ $('art').href=base+'cards/'+(i?'examples':'compare')+'-'+lang+'.jpg';
+ $('status').textContent='';
+}
+$('lang').onchange=$('audience').onchange=render;
+$('copy').onclick=async()=>{
+ const value=$('post').textContent;
+ try{await navigator.clipboard.writeText(value);if($('post').textContent===value)$('status').textContent='متن و لینک کپی شد.'}
+ catch{window.getSelection().selectAllChildren($('post'));$('status').textContent='متن را لمس کن و گزینهٔ کپی را بزن.'}
+};
+const digit=n=>n.toLocaleString('fa');
+function count(){
+ const reports={},checks=['skip','pass','fail','unavailable'];
+ const formats={
+ 'start-v2':[['skip','first','repeat','stuck'],['useful','unhelpful'],['skip','day0','day1-6','day7','day8-29']],
+ 'review-v1':[checks,checks,['skip','pass','fail']]
+ };
+ let invalid=0,valid=0;
+ for(const raw of $('input').value.split(/\r?\n/)){
+  if(!raw.trim())continue;
+  const [id,form,lang,...fields]=raw.trim().split(' / ');
+  if(id!=='MERIKATION'||!Object.hasOwn(data,lang)||!Object.hasOwn(formats,form)||fields.length!==3||
+     fields.every(x=>x==='skip')||fields.some((x,i)=>!formats[form][i].includes(x))){invalid++;continue}
+  valid++;
+  const r=reports[lang]??={total:0,useful:0,done:0,stuck:0,repeat:0,day7:0,reviews:0,failed:0,missing:0};
+  if(form==='start-v2'){
+   r.total++;r.useful+=fields[1]==='useful';r.done+=['first','repeat'].includes(fields[0]);
+   r.stuck+=fields[0]==='stuck';r.repeat+=fields[0]==='repeat';r.day7+=fields[2]==='day7';
+  }else{
+   r.reviews++;r.failed+=fields.includes('fail');r.missing+=fields.includes('unavailable');
+  }
+ }
+ const out=$('counts');
+ out.textContent=valid||invalid?digit(valid)+' گزارش معتبر · '+digit(invalid)+' سطر نامعتبر':'هنوز گزارشی وارد نشده است.';
+ for(const [code,r] of Object.entries(reports)){
+  const box=document.createElement('p'),label=document.createElement('b');
+  label.textContent=new Intl.DisplayNames('fa',{type:'language'}).of(code);
+  box.append(label);
+  if(r.total)box.append(document.createElement('br'),'از '+digit(r.total)+' گزارش مقایسه، '+digit(r.useful)+' مورد مفید، '+digit(r.done)+' تکمیل، '+digit(r.stuck)+' توقف، '+digit(r.repeat)+' استفادهٔ دوباره و '+digit(r.day7)+' گزارش در روز هفتم ثبت شده است.');
+  if(r.reviews)box.append(document.createElement('br'),'از '+digit(r.reviews)+' گزارش ارزیابی، '+digit(r.failed)+' مورد دست‌کم یک ایراد و '+digit(r.missing)+' مورد دست‌کم یک آزمون خارج از دسترس داشته‌اند.');
+  out.append(box);
+ }
+}
+$('input').oninput=count;
+$('clear').onclick=()=>{$('input').value='';count()};
+render();count();
+</script></body></html>
