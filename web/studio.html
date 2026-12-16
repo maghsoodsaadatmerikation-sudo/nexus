@@ -450,6 +450,11 @@ html.studio-focus-mode{
 /* Live chat */
 #conversation-card[data-answering="true"] #request-review{display:none}
 #conversation-card[data-answering="true"] #message{opacity:.7}
+/* Compact streaming status; keep the answer and stop controls accessible. */
+#model-stream-preview:not([hidden]){padding-block:8px;margin-block:6px;min-height:0}
+#model-stream-title{display:block;font-size:.78rem;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+#model-stream-text:empty{display:none}
+#model-stream-text:not(:empty){margin-block-start:6px}
 #studio-transcript:focus-visible{outline:2px solid #a68fe0;outline-offset:2px}
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
@@ -2981,8 +2986,8 @@ Object.assign(FA,{
 function status(k){$('status').textContent=t(k)}
 Object.assign(EN,{draftCheckpointSaved:'Draft and session encrypted. The last saved draft can be reopened until you save again.',draftCheckpointRestored:'Saved draft restored. Nothing was sent; review before sending.'});
 Object.assign(FA,{draftCheckpointSaved:'پیش‌نویس و نشست رمزگذاری شدند. آخرین نسخهٔ ذخیره‌شده تا ذخیرهٔ بعدی قابل بازیابی است.',draftCheckpointRestored:'پیش‌نویس ذخیره‌شده بازیابی شد. چیزی ارسال نشده است؛ پیش از ارسال بازبینی کن.'});
-Object.assign(EN,{streamPreview:'Answer in progress',streamFailed:'The answer did not finish. Your draft is still available.'});
-Object.assign(FA,{streamPreview:'پاسخ در حال تولید',streamFailed:'پاسخ کامل نشد. پیش‌نویس هنوز در دسترس است.'});
+Object.assign(EN,{streamPreview:'Responding…',streamFailed:'The answer did not finish. Your draft is still available.'});
+Object.assign(FA,{streamPreview:'در حال پاسخ…',streamFailed:'پاسخ کامل نشد. پیش‌نویس هنوز در دسترس است.'});
 Object.assign(EN,{
  chatCopy:'Copy answer',chatCopyDone:'Answer copied to the clipboard.',
  chatCopyFailed:'Clipboard access is unavailable. Select the answer text to copy it.',
