@@ -99,8 +99,8 @@ Object.assign(FA,{
 function status(k){$('status').textContent=t(k)}
 Object.assign(EN,{draftCheckpointSaved:'Draft and session encrypted. The last saved draft can be reopened until you save again.',draftCheckpointRestored:'Saved draft restored. Nothing was sent; review before sending.'});
 Object.assign(FA,{draftCheckpointSaved:'پیش‌نویس و نشست رمزگذاری شدند. آخرین نسخهٔ ذخیره‌شده تا ذخیرهٔ بعدی قابل بازیابی است.',draftCheckpointRestored:'پیش‌نویس ذخیره‌شده بازیابی شد. چیزی ارسال نشده است؛ پیش از ارسال بازبینی کن.'});
-Object.assign(EN,{streamPreview:'Answer in progress',streamFailed:'The answer did not finish. Your draft is still available.'});
-Object.assign(FA,{streamPreview:'پاسخ در حال تولید',streamFailed:'پاسخ کامل نشد. پیش‌نویس هنوز در دسترس است.'});
+Object.assign(EN,{streamPreview:'Responding…',streamFailed:'The answer did not finish. Your draft is still available.'});
+Object.assign(FA,{streamPreview:'در حال پاسخ…',streamFailed:'پاسخ کامل نشد. پیش‌نویس هنوز در دسترس است.'});
 Object.assign(EN,{
  chatCopy:'Copy answer',chatCopyDone:'Answer copied to the clipboard.',
  chatCopyFailed:'Clipboard access is unavailable. Select the answer text to copy it.',
@@ -351,9 +351,11 @@ function refreshAnswerNotice(){
 }
 function showAnswerProgress(request){
  const last=S.path(request.thread).at(-1);
+ if(request.destination==='public')$('status').textContent='';
  activeAnswer={newMessage:!request.regenerate,text:last?.role==='user'?last.text:''};
  answerNotice=null;
- $('model-stream-text').textContent=NexusLocales.label(language,'Waiting for the answer…','در انتظار پاسخ…');
+ $('model-stream-text').textContent='';
+ $('model-stream-title').setAttribute('role','status');
  $('model-stream-preview').hidden=false;
  refreshAnswerNotice();
  scrollTranscriptToEnd();
@@ -473,7 +475,7 @@ function refreshPublicChatFirstRun(){
  const official=location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
   !$('gateway-token').value.trim()&&$('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
  const configured=publicChatObservation==='configured';
- publicFirstRun.hidden=!official||publicChatReady();
+ publicFirstRun.hidden=!official||publicChatReady()||Boolean(activeAnswer);
  publicFirstRunCheck.disabled=busy||publicChatChecking;
  publicLocalOption.hidden=!official||publicChatReady()||publicChatChecking||busy||
   !$('device-model-card');
@@ -771,14 +773,22 @@ function rateAnswer(origin){
 function renderMessage(n){
  const item=el('article','');
  item.className='message '+n.role;
- const heading=el('strong',messageOriginLabel(n));
+ const heading=el('strong',n.origin==='model'?'MERIKATION AI':messageOriginLabel(n));
  if(n.origin==='model'){
-  heading.append(document.createTextNode(language==='fa'?' · بدون تأیید مستقل':' · Not independently verified'));
+  heading.className='chat-model-heading';
+  heading.append(document.createTextNode(' · '+NexusLocales.label(language,'Not independently verified','بدون تأیید مستقل')));
   heading.title=language==='fa'?
    'پاسخ پیشنهادی مدل؛ صحت محتوا مستقلاً تأیید نشده است. رسید مسیر، تأیید محتوا نیست.':
    'Model draft; content is not independently verified. A route receipt is not content verification.';
  }
  item.append(heading);
+ if(n.origin==='model'&&n.model_receipt){
+  const details=el('details','');details.className='chat-model-details';
+  const receipt=el('small',messageOriginLabel(n));
+  receipt.dir='auto';
+  details.append(el('summary',NexusLocales.label(language,'Model details','جزئیات مدل')),receipt);
+  item.append(details);
+ }
  const body=el('div',n.origin==='model'?'':n.text);
  body.className='body';body.dir='auto';
  if(n.origin==='model'){
@@ -1055,6 +1065,7 @@ function preparePublicChat(regenerate,oneTap=false){
  if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
   return status('publicChatTextOnly');
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
+ if(!S.hasChatText(latest.text))return status('gatewayInvalidRequest');
  const info=publicChatInfo;
  // Keep language guidance out of stored turns and historical messages.
  const style=answerLanguage==='auto'?
@@ -1073,6 +1084,7 @@ function preparePublicChat(regenerate,oneTap=false){
  for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
   const [user,assistant]=turns.slice(i,i+2);
   if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
+     !S.hasChatText(user.text)||!S.hasChatText(assistant.text)||
      publicReplies.get(assistant.id)!==info.configuration_id)break;
   messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
   if(bytes()>info.max_input_bytes){messages.splice(0,2);break}
@@ -1302,6 +1314,7 @@ async function dispatchModel(){
  languageImport++;
  const request=pending,rev=revision,abort=new AbortController();
  const publicReply=request.destination==='public';
+ const admission=publicReply?publicChatInfo:null;
  if(publicReply){
   if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
      !publicChatReady())return publicChatBlocked(request.regenerate);
@@ -1339,7 +1352,7 @@ async function dispatchModel(){
   }
   if(timedOut)throw Error('gateway-timeout');
   if(!current())return;
-  if(out.origin!=='model'||out.authority!=='none'||typeof out.text!=='string'||!out.text.trim()||out.model!==(publicReply?request.model:modelInfo?.model))throw Error('model-response');
+  if(out.origin!=='model'||out.authority!=='none'||!S.hasChatText(out.text)||out.model!==(publicReply?request.model:modelInfo?.model))throw Error('model-response');
   const gatewayReply=request.destination==='gateway';
   const expectedSlot=request.body.model_slot||'primary';
   const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
@@ -1364,15 +1377,14 @@ async function dispatchModel(){
    finishAnswerProgress('mixedScriptReply');
    answerNotice.original=out.text;
    refreshAnswerNotice();
-   if(publicChatInfo.remaining_process_attempts===0)void checkPublicChat();
    return;
   }
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
   const installed=installThread(next,transcriptTop);
   if(installed&&publicReply){
+   if($('status').textContent===t('apply'))$('status').textContent='';
    publicReplies.set(next.head,request.body.configuration_id);
-   if(publicChatInfo.remaining_process_attempts===0)void checkPublicChat();
   }
   if(!installed)finishAnswerProgress('failed');
   if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
@@ -1382,8 +1394,18 @@ async function dispatchModel(){
    reason='publicChatUnavailable';
    void checkPublicChat();
   }
-  directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);status(reason)}}
- finally{clearTimeout(timer);if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}}
+  directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);
+  if(publicReply)$('status').textContent='';
+  else status(reason);
+ }}
+ finally{
+  clearTimeout(timer);
+  if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}
+  // The local decrement is provisional. Even a failed or stopped last turn
+  // needs a status read to recover the server's refill time. Never replay it.
+  if(admission&&admission===publicChatInfo&&admission.remaining_process_attempts===0&&
+     usePublicChat()&&!busy&&!pending&&navigator.onLine!==false)void checkPublicChat();
+ }
 };
 function validatedModelChoices(out){
  if(out.configured!==true)return [];

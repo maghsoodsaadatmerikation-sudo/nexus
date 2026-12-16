@@ -851,7 +851,7 @@ function refresh(){
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(state.answering)send.textContent=words('Stop','توقف');
- send.disabled=state.answering?false:!ready||!$('message').value.trim();
+ send.disabled=state.answering?false:!ready||!window.NexusStudio.hasChatText($('message').value);
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
@@ -931,7 +931,7 @@ function run({routeTools=true}={}){
  // Authoritative UI state and the draft, not a stale disabled flag, gate work.
  const state=window.NexusStudioUI.uiStatus();
  if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
-    !$('message').value.trim())return;
+    !window.NexusStudio.hasChatText($('message').value))return;
  const message=$('message').value;
  const note=memoryCommand(message);
  if(note!==null){
