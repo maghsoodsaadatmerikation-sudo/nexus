@@ -128,11 +128,14 @@ self.addEventListener('fetch',event=>{
 '''
 
 
+# These adjacent scripts share one integrity-checked request in public Studio.
+# Keep their original position and evaluation order from the standalone shell.
+COMPOSER_SOURCES = ('studio-quality-ui.js', 'studio-focus-ui.js', COMPOSER_MODULE)
+
+
 def composer_bundle():
-    # Keep adjacent UI modules in execution order in one integrity-checked request.
-    return ((ROOT / 'web/studio-focus-ui.js').read_bytes() +
-            (ROOT / 'web' / COMPOSER_MODULE).read_bytes() +
-            (ROOT / 'web/studio-entry-examples.js').read_bytes())
+    return b''.join((ROOT / 'web' / name).read_bytes()
+                    for name in (*COMPOSER_SOURCES, 'studio-entry-examples.js'))
 
 
 def render_public_shell(source: str, device_panel: str) -> bytes:
@@ -150,7 +153,7 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     composer_integrity = base64.b64encode(hashlib.sha256(composer).digest()).decode('ascii')
     adjacent_ui = '</script><script>'.join(
         (ROOT / 'web' / name).read_text(encoding='utf-8')
-        for name in ('studio-focus-ui.js', COMPOSER_MODULE))
+        for name in COMPOSER_SOURCES)
     source = replace_exact(source, '<script>' + adjacent_ui + '</script>',
                            f'<script src="./{COMPOSER_MODULE}" integrity="sha256-{composer_integrity}"></script>')
     source=replace_exact(source, "script-src 'unsafe-inline'", "script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval'")
