@@ -3,8 +3,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 
-<title>MERIKATION AI · Zwei Optionen auf dem Gerät vergleichen</title>
-<meta name="description" content="Vergleiche zwei Optionen im Browser. Finde heraus, welches Kriterium das Ergebnis ändert, und prüfe deine Annahmen im KI-Chat.">
+<title>MERIKATION AI · KI-Chat und Entscheidungshilfe</title>
+<meta name="description" content="Vergleiche zwei Optionen, formuliere eine schwierige Nachricht oder plane deine Zeit. Jedes Beispiel lässt sich vor dem Senden bearbeiten.">
 <link rel="canonical" href="https://merikation-ai.onrender.com/de/">
 <link rel="alternate" hreflang="en" href="https://merikation-ai.onrender.com/">
 <link rel="alternate" hreflang="fa" href="https://merikation-ai.onrender.com/fa/">
@@ -18,11 +18,13 @@
 <meta property="og:url" content="https://merikation-ai.onrender.com/de/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MERIKATION AI">
-<meta property="og:title" content="MERIKATION AI · Was würde deine Entscheidung ändern?">
-<meta property="og:description" content="Vergleiche zwei Optionen im Browser. Finde heraus, welches Kriterium das Ergebnis ändert, und prüfe deine Annahmen im KI-Chat.">
+<meta property="og:title" content="MERIKATION AI · KI-Chat und Entscheidungshilfe">
+<meta property="og:description" content="Vergleiche zwei Optionen, formuliere eine schwierige Nachricht oder plane deine Zeit. Jedes Beispiel lässt sich vor dem Senden bearbeiten.">
 <meta property="og:image" content="https://merikation-ai.onrender.com/brand.png">
 <meta property="og:image:alt" content="MERIKATION AI">
 <meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"MERIKATION AI","url":"https://merikation-ai.onrender.com/","inLanguage":["en","fa","ar","de","fr","es","nl"]}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f8f6ff;background:radial-gradient(ellipse at 75% 4%,#302048,transparent 58%),#0a0a11;font:17px/1.6 system-ui;min-height:100svh;color-scheme:dark}main{max-width:790px;padding:5vh 6vw;margin:auto}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}b{font-size:.85rem;letter-spacing:.14em}select,a{font:inherit;color:inherit;border:1px solid #625476;background:#171421;border-radius:12px;padding:10px}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.13;text-wrap:balance;letter-spacing:-.04em;margin:7vh 0 24px}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#d6d2e7}nav{justify-content:start;margin:32px 0 20px}a{text-decoration:none;padding:12px 20px}nav a:first-child{color:#10181a;background:#94f3cf;font-weight:650}small{display:block;color:#b8b2c9}footer a{display:inline-block;margin-top:0;padding:8px 0;background:none;color:#cdb4ff;border:0;text-decoration:underline}a:focus-visible,select:focus-visible{outline:3px solid white}
 
@@ -31,15 +33,24 @@ main{padding:4vh clamp(15px,4vw,36px)}nav{margin:22px 0 14px}nav a{padding:10px 
 details{border-bottom:1px solid #ffffff25;padding:12px 0}summary{cursor:pointer;color:#cdb4ff;line-height:2}details a{display:inline-block}details p{font-size:1rem}
 footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:24px;font-size:.9rem}button{background:none;border:1px solid #625476;color:#94f3cf;font:inherit;border-radius:12px;min-height:44px;padding:8px 12px;cursor:pointer}
 #state{overflow-wrap:anywhere}#badge{margin-top:24px;color:#94f3cf}h1{margin-top:12px}summary:focus-visible,button:focus-visible{outline:2px solid #94f3cf}
+#examples{margin:24px 0 16px;padding:17px 0;border-block:1px solid #ffffff24}
+#examples h2{font-size:1rem;font-weight:550;margin:0 0 12px;color:#dfcfff}
+#examples div{display:flex;gap:8px;flex-wrap:wrap}
+#examples a{font-size:.92rem;padding:10px 13px;border-radius:22px;display:inline-flex;align-items:center;gap:7px;min-height:44px}
+#examples a:before{content:'+';color:#93f4ce;font-weight:600}
+#examples a:hover,#examples a:focus-visible{border-color:#94f3cf;background:#242033}
+main{overflow-wrap:anywhere}nav a{min-height:44px}
+@media(max-width:480px){main{padding-top:18px}h1{font-size:2rem;margin-bottom:12px}main>p{margin-top:0}nav{margin-top:16px;gap:8px}nav a{font-size:.94rem;padding:10px 12px}#examples{margin-top:17px}}
 </style></head>
 <body><main><header><b dir="ltr"><img width="34" height="34" src="/brand.png" alt="">MERIKATION AI</b>
 <select aria-label="Language"><option value="en" >English</option><option value="fa" >فارسی</option><option value="ar" >العربية</option><option value="de" selected>Deutsch</option><option value="fr" >Français</option><option value="es" >Español</option><option value="nl" >Nederlands</option></select></header>
 <noscript><a href="/">English</a> <a href="/fa/">فارسی</a> <a href="/ar/">العربية</a> <a href="/de/">Deutsch</a> <a href="/fr/">Français</a> <a href="/es/">Español</a> <a href="/nl/">Nederlands</a></noscript>
 <small id="badge">Pilotversion</small>
-<h1>Was würde deine Entscheidung ändern?</h1><p>Live-Workshop oder Aufzeichnung? Gewichte ein Kriterium doppelt und prüfe, wann das Ergebnis kippt.</p>
+<h1>Wobei brauchst du Hilfe?</h1><p>Vergleiche zwei Optionen, formuliere eine schwierige Nachricht oder plane deine Zeit. Jedes Beispiel lässt sich vor dem Senden bearbeiten.</p>
 <nav><a href="https://nexus-studio-merikation.onrender.com/#lang=de">Chat öffnen</a><a href="/start/#de">Lokal vergleichen</a></nav>
 <small>Lokale Werkzeuge brauchen kein Chatkontingent. Der Onlinechat hat ein geteiltes Limit und sendet Nachrichten über OpenRouter.</small>
-<details><summary>Beispiel ausprobieren</summary><p>Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.</p><a href="/start/#de">Lokal vergleichen</a></details>
+<section id="examples" aria-labelledby="sampleLabel"><h2 id="sampleLabel">Mit einem Beispiel starten</h2><div><a href="https://nexus-studio-merikation.onrender.com/#lang=de&amp;example=course">Kurs wählen</a><a href="https://nexus-studio-merikation.onrender.com/#lang=de&amp;example=reply">Höflich absagen</a><a href="https://nexus-studio-merikation.onrender.com/#lang=de&amp;example=week">Woche planen</a></div></section>
+<details><summary>So funktioniert der Kursvergleich</summary><p>Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.</p><a href="/start/#de">Lokal vergleichen</a></details>
 <details><summary>Was bleibt auf meinem Gerät?</summary><p>Der Vergleich läuft im Browser. Der Chat sendet deine Nachricht und die letzten Beiträge über Render und OpenRouter an den Modellanbieter. Vermeide sensible Daten.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button hidden id="copy">Link kopieren</button><a href="/review/#de">Sprache und Datenschutz prüfen</a><a href="mailto:maryamnajafi4991@gmail.com">Kontakt</a></footer>
 <output dir="auto" id="state" aria-live="polite"></output>

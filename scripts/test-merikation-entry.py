@@ -66,6 +66,15 @@ with sync_playwright() as pw:
    assert p.locator('link[rel="canonical"]').get_attribute('href')=='https://merikation-ai.onrender.com'+route
    assert p.locator('link[hreflang]').count()==8
    assert p.locator('meta[property="og:image"]').get_attribute('content')=='https://merikation-ai.onrender.com/brand.png'
+   assert 'MERIKATION AI' in p.title()
+   assert p.locator('meta[property="og:title"]').get_attribute('content')==p.title()
+   assert p.locator('meta[name="description"]').get_attribute('content')==p.inner_text('main>p')
+   assert json.loads(p.locator('script[type="application/ld+json"]').text_content())['name']=='MERIKATION AI'
+   assert p.locator('#examples a').count()==3
+   for idx,kind in enumerate(('course','reply','week')):
+    link=p.locator('#examples a').nth(idx)
+    assert link.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind
+    assert link.bounding_box()['height']>=44
    p.locator('summary').first.click()
    p.locator('summary').last.click()
    p.click('#copy')
@@ -81,6 +90,8 @@ with sync_playwright() as pw:
   assert fa.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang=fa'
   assert fa.locator('nav a').last.get_attribute('href')=='/start/#fa'
   assert fa.locator('footer a').first.get_attribute('href')=='/review/#fa'
+  assert fa.locator('#examples a').first.get_attribute('href').endswith('#lang=fa&example=course')
+  assert fa.inner_text('#sampleLabel')=='با یک نمونه شروع کن'
   fa.select_option('select','en')
   fa.wait_for_function("document.documentElement.lang==='en'")
   assert fa.locator('nav a').last.get_attribute('href')=='/start/#en'
