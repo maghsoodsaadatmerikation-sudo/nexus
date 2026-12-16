@@ -91,7 +91,7 @@ li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
 noscript a{display:inline-block;padding:8px}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
  #demo{grid-area:2/2/7/3;margin:0;align-self:start}
@@ -116,6 +116,28 @@ noscript a{display:inline-block;padding:8px}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
+#challenge{scroll-margin-top:min(28svh,240px)}
+@media(min-width:860px){#challenge{scroll-margin-top:470px}}
+[lang=de] #challenge button{font-size:.84rem;padding-inline:3px}
+:lang(fa) #week ol{list-style-type:persian}
+:lang(ar) #week ol{list-style-type:arabic-indic}
+#challenge table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
+#challenge thead th:first-child{width:44%}
+#challenge :is(td,th){border-bottom:1px solid var(--line);padding:5px 3px;text-align:center}
+#challenge th{font-weight:550;line-height:1.55}
+#challenge td:nth-child(2){color:var(--lilac)}
+#challenge td:nth-child(3){color:var(--mint)}
+#challenge button{font-size:.92rem;line-height:1.4;padding:7px;overflow-wrap:anywhere}
+#challenge th button{width:100%}
+#challenge button[aria-pressed=true]{color:#102218;background:var(--mint)}
+#answer:not(:empty),#copyChallenge{margin-top:12px}
+#week label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;padding:5px 0}
+#week input{flex-shrink:0;accent-color:var(--mint);width:21px;height:21px;margin:3px 0 0}
+#week li:has(:checked) span{color:var(--mint)}
+#progress{padding:10px 0 14px;border-block:1px solid var(--line)}
+#progress .top{margin-top:10px;font-size:.95rem}
+#meter{accent-color:var(--mint);width:min(140px,100%);height:10px}
+#week ol{padding-inline-start:1.4rem}
 </style>
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="book">
@@ -126,16 +148,22 @@ noscript a{display:inline-block;padding:8px}
 <div class="pills"><a href="#reply">چطور پیشنهاد یک پروژه را رد کنم؟</a><a href="#week">هفت شب تمرین مکالمهٔ انگلیسی</a></div>
 <small data-text="draft">متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.</small><small data-text="notice">ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.</small>
 <article id="reply"><h2 data-text="replyTitle">چطور پیشنهاد یک پروژه را رد کنم؟</h2><p data-text="replyText">ممنون که برای این پروژه به من فکر کردید. این ماه برنامه‌ام پر است و نمی‌توانم پروژهٔ دیگری بپذیرم.</p><div class="actions"><button hidden id="copy-reply">کپی متن</button>
-<a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=reply">شخصی‌سازی در چت</a></div><output role="status" id="state-reply"></output></article>
-<article id="week"><h2 data-text="weekTitle">هفت شب تمرین مکالمهٔ انگلیسی</h2><p data-text="lead">هر شب ۳ دقیقه آماده شو، ۱۰ دقیقه حرف بزن و ۲ دقیقه مرور کن. در دقیقهٔ آخر صحبت، مکث‌های طولانی‌تر از سه ثانیه را بشمار.</p><ol><li>یک دقیقه از کارهای صبحت بگو. تعداد مکث‌ها را یادداشت کن.</li><li>وسایل اتاقت را بدون نام بردن توصیف کن. بعد با اسمشان تکرار کن.</li><li>غذا سفارش بده. هم نقش مشتری را بازی کن و هم نقش پیشخدمت را.</li><li>با سه عبارت زمانی اتفاق‌های دیروز را تعریف کن.</li><li>مسیری را از حافظه توضیح بده. بار دوم کوتاه‌تر بگو.</li><li>دو کلاس را مقایسه کن و بگو کدام را انتخاب می‌کنی و چرا.</li><li>تمرین شب اول را بدون یادداشت تکرار کن. تعداد مکث‌ها را مقایسه و یک عبارت برای تمرین بعدی انتخاب کن.</li></ol><div class="actions"><button hidden id="copy-week">کپی متن</button>
-<a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=week">شخصی‌سازی در چت</a></div><output role="status" id="state-week"></output></article>
+<a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=reply">شخصی‌سازی در چت</a><button hidden id="link-reply">کپی لینک این نمونه</button></div>
+<output role="status" id="state-reply"></output></article>
+<article id="week"><h2 data-text="weekTitle">هفت شب تمرین مکالمهٔ انگلیسی</h2><p data-text="lead">هر شب ۳ دقیقه آماده شو، ۱۰ دقیقه حرف بزن و ۲ دقیقه مرور کن. در دقیقهٔ آخر صحبت، مکث‌های طولانی‌تر از سه ثانیه را بشمار.</p>
+<div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote"><span data-text="keep">تیک‌ها را روی همین دستگاه نگه دار</span></label>
+<small data-text="info" id="storageNote">فقط وضعیت هفت تیک در این مرورگر ذخیره می‌شود. برای حذف، تیک ذخیره را بردار. پیشرفتت در لینک ارسالی نیست.</small><output role="status" id="storageStatus"></output>
+<div class="top"><output role="status" id="total"></output><progress id="meter" aria-labelledby="total" max="7" value="0"></progress></div></div>
+<ol><li><label><input hidden type="checkbox" autocomplete="off"><span>یک دقیقه از کارهای صبحت بگو. تعداد مکث‌ها را یادداشت کن.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>وسایل اتاقت را بدون نام بردن توصیف کن. بعد با اسمشان تکرار کن.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>غذا سفارش بده. هم نقش مشتری را بازی کن و هم نقش پیشخدمت را.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>با سه عبارت زمانی اتفاق‌های دیروز را تعریف کن.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>مسیری را از حافظه توضیح بده. بار دوم کوتاه‌تر بگو.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>دو کلاس را مقایسه کن و بگو کدام را انتخاب می‌کنی و چرا.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>تمرین شب اول را بدون یادداشت تکرار کن. تعداد مکث‌ها را مقایسه و یک عبارت برای تمرین بعدی انتخاب کن.</span></label></li></ol><div class="actions"><button hidden id="copy-week">کپی متن</button>
+<a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=week">شخصی‌سازی در چت</a><button hidden id="link-week">کپی لینک این نمونه</button></div>
+<output role="status" id="state-week"></output></article>
 <div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#fa">مقایسهٔ گزینه‌های من</a><a href="/fa/">کلاس زنده یا ضبط‌شده؟</a></div>
 <details><summary data-text="privacy">چه چیزی روی دستگاه من می‌ماند؟</summary><p data-text="disclosure">مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">اشتراک‌گذاری</button><button data-text="copy" hidden id="copy">کپی لینک</button>
 <a data-text="review" id="review" href="/review/#fa">ارزیابی زبان و حریم خصوصی</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">تماس</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام معیار برایت مهم‌تر است؟","live":"کارگاه زنده","recorded":"کلاس ضبط‌شده","equal":"وزن برابر","benefit":"فایده","feasible":"امکان اجرا","reverse":"برگشت‌پذیری","copy":"کپی لینک","review":"ارزیابی زبان و حریم خصوصی","contact":"تماس","samples":"با یک نمونه شروع کن","course":"انتخاب کلاس","reply":"نه گفتن محترمانه","week":"برنامهٔ هفتگی","how":"نمونهٔ مقایسهٔ دو کلاس","explain":"با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلو می‌افتد. اگر اهمیت «فایده» را دو برابر کنی، کارگاه زنده ۱۶ به ۱۵ برنده می‌شود. حالا امتیازهای خودت را وارد کن.","privacy":"چه چیزی روی دستگاه من می‌ماند؟","disclosure":"مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.","chat":"ورود به گفت‌وگو","local":"مقایسه روی دستگاه","badge":"نسخهٔ آزمایشی","notice":"ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.","copied":"لینک کپی شد","seo":"مقایسهٔ رایگان دو گزینه با جدول تصمیم‌گیری","headline":"بین دو انتخاب مانده‌ای؟","intro":"کارگاه زنده را با کلاس ضبط‌شده بسنج. ببین با تغییر کدام اولویت نتیجه عوض می‌شود. بعد گزینه‌های خودت را رایگان در مرورگر مقایسه کن.","action":"مقایسهٔ گزینه‌های من","demo":"کلاس زنده یا ضبط‌شده؟","hint":"«فایده» را دو برابر کن.","library":"نمونه‌های رایگان و قابل کپی","libraryTitle":"متن رد محترمانهٔ پیشنهاد و برنامهٔ ۷ روزهٔ مکالمهٔ انگلیسی","sub":"یک پیام آماده برای رد پیشنهاد و یک هفته تمرین مکالمهٔ انگلیسی، روزی ۱۵ دقیقه. هر دو را بدون ثبت‌نام و بدون استفاده از چت کپی کن.","replyTitle":"چطور پیشنهاد یک پروژه را رد کنم؟","replyText":"ممنون که برای این پروژه به من فکر کردید. این ماه برنامه‌ام پر است و نمی‌توانم پروژهٔ دیگری بپذیرم.","weekTitle":"هفت شب تمرین مکالمهٔ انگلیسی","lead":"هر شب ۳ دقیقه آماده شو، ۱۰ دقیقه حرف بزن و ۲ دقیقه مرور کن. در دقیقهٔ آخر صحبت، مکث‌های طولانی‌تر از سه ثانیه را بشمار.","days":["یک دقیقه از کارهای صبحت بگو. تعداد مکث‌ها را یادداشت کن.","وسایل اتاقت را بدون نام بردن توصیف کن. بعد با اسمشان تکرار کن.","غذا سفارش بده. هم نقش مشتری را بازی کن و هم نقش پیشخدمت را.","با سه عبارت زمانی اتفاق‌های دیروز را تعریف کن.","مسیری را از حافظه توضیح بده. بار دوم کوتاه‌تر بگو.","دو کلاس را مقایسه کن و بگو کدام را انتخاب می‌کنی و چرا.","تمرین شب اول را بدون یادداشت تکرار کن. تعداد مکث‌ها را مقایسه و یک عبارت برای تمرین بعدی انتخاب کن."],"copyText":"کپی متن","done":"کپی شد","adapt":"شخصی‌سازی در چت","draft":"متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.","free":"بدون ثبت‌نام","language":"زبان","flipped":"حالا کارگاه زنده با ۱۶ امتیاز از کلاس ضبط‌شده با ۱۵ امتیاز جلو افتاد."}};
+const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام معیار برایت مهم‌تر است؟","live":"کارگاه زنده","recorded":"کلاس ضبط‌شده","equal":"وزن برابر","benefit":"فایده","feasible":"امکان اجرا","reverse":"برگشت‌پذیری","copy":"کپی لینک","review":"ارزیابی زبان و حریم خصوصی","contact":"تماس","samples":"با یک نمونه شروع کن","course":"انتخاب کلاس","reply":"نه گفتن محترمانه","week":"برنامهٔ هفتگی","how":"نمونهٔ مقایسهٔ دو کلاس","explain":"با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلو می‌افتد. اگر اهمیت «فایده» را دو برابر کنی، کارگاه زنده ۱۶ به ۱۵ برنده می‌شود. حالا امتیازهای خودت را وارد کن.","privacy":"چه چیزی روی دستگاه من می‌ماند؟","disclosure":"مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.","chat":"ورود به گفت‌وگو","local":"مقایسه روی دستگاه","badge":"نسخهٔ آزمایشی","notice":"ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.","copied":"لینک کپی شد","seo":"مقایسهٔ رایگان دو گزینه با جدول تصمیم‌گیری","headline":"بین دو انتخاب مانده‌ای؟","intro":"کارگاه زنده را با کلاس ضبط‌شده بسنج. ببین با تغییر کدام اولویت نتیجه عوض می‌شود. بعد گزینه‌های خودت را رایگان در مرورگر مقایسه کن.","action":"مقایسهٔ گزینه‌های من","demo":"کلاس زنده یا ضبط‌شده؟","hint":"کدام معیار نتیجه را عوض می‌کند؟","library":"نمونه‌های رایگان و قابل کپی","libraryTitle":"متن رد محترمانهٔ پیشنهاد و برنامهٔ ۷ روزهٔ مکالمهٔ انگلیسی","sub":"یک پیام آماده برای رد پیشنهاد و یک هفته تمرین مکالمهٔ انگلیسی، روزی ۱۵ دقیقه. هر دو را بدون ثبت‌نام و بدون استفاده از چت کپی کن.","replyTitle":"چطور پیشنهاد یک پروژه را رد کنم؟","replyText":"ممنون که برای این پروژه به من فکر کردید. این ماه برنامه‌ام پر است و نمی‌توانم پروژهٔ دیگری بپذیرم.","weekTitle":"هفت شب تمرین مکالمهٔ انگلیسی","lead":"هر شب ۳ دقیقه آماده شو، ۱۰ دقیقه حرف بزن و ۲ دقیقه مرور کن. در دقیقهٔ آخر صحبت، مکث‌های طولانی‌تر از سه ثانیه را بشمار.","days":["یک دقیقه از کارهای صبحت بگو. تعداد مکث‌ها را یادداشت کن.","وسایل اتاقت را بدون نام بردن توصیف کن. بعد با اسمشان تکرار کن.","غذا سفارش بده. هم نقش مشتری را بازی کن و هم نقش پیشخدمت را.","با سه عبارت زمانی اتفاق‌های دیروز را تعریف کن.","مسیری را از حافظه توضیح بده. بار دوم کوتاه‌تر بگو.","دو کلاس را مقایسه کن و بگو کدام را انتخاب می‌کنی و چرا.","تمرین شب اول را بدون یادداشت تکرار کن. تعداد مکث‌ها را مقایسه و یک عبارت برای تمرین بعدی انتخاب کن."],"copyText":"کپی متن","done":"کپی شد","adapt":"شخصی‌سازی در چت","draft":"متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.","free":"بدون ثبت‌نام","language":"زبان","flipped":"حالا کارگاه زنده با ۱۶ امتیاز از کلاس ضبط‌شده با ۱۵ امتیاز جلو افتاد.","quiz":"کدام معیار نتیجه را عوض می‌کند؟","prompt":"کلاس ضبط‌شده ۱۲ به ۱۱ جلوست. وزن کدام ردیف را دو برابر کنی، کارگاه زنده جلو می‌افتد؟","correct":"درست است. دو برابر کردن فایده، پنج امتیاز به کارگاه زنده و سه امتیاز به کلاس ضبط‌شده اضافه می‌کند.","retry":"هنوز کلاس ضبط‌شده جلوست. ردیفی را پیدا کن که کارگاه زنده در آن امتیاز بیشتری دارد.","quizLink":"کپی لینک چالش","direct":"کپی لینک این نمونه","keep":"تیک‌ها را روی همین دستگاه نگه دار","info":"فقط وضعیت هفت تیک در این مرورگر ذخیره می‌شود. برای حذف، تیک ذخیره را بردار. پیشرفتت در لینک ارسالی نیست.","completed":"انجام‌شده","unavailable":"ذخیره ممکن نیست. هنوز می‌توانی تمرین‌ها را در همین صفحه علامت بزنی.","deletion":"حذف انجام نشد. برای پاک کردن تیک‌های ذخیره‌شده، داده‌های سایت را پاک کن.","tablelive":"کارگاه زنده","tablerecorded":"کلاس ضبط‌شده","tablefeasible":"امکان اجرا","tablereverse":"برگشت‌پذیری"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -170,7 +198,7 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -194,6 +222,53 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
+    for (const id of ['week','reply']) {
+      copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
+    }
+    // The seven activities are translations of the same exercise. No account or timestamp.
+    const key = 'merikation.speaking.checks.v1';
+    const keep = $('rememberDays');
+    const days = [...document.querySelectorAll('#week li input')];
+    function showCount() {
+      const n = days.filter(el => el.checked).length;
+      $('meter').value = n;
+      const count = document.createElement('bdi');
+      count.dir = 'ltr';
+      count.textContent = n.toLocaleString(code) + ' / ' + days.length.toLocaleString(code);
+      $('total').replaceChildren(t.completed + ' · ', count);
+    }
+    function restore(bits) {
+      keep.checked = typeof bits === 'string' && /^[01]{7}$/.test(bits);
+      days.forEach((el,i) => { el.checked = keep.checked && bits[i] === '1' });
+      showCount();
+    }
+    function save() {
+      const removing = !keep.checked;
+      try {
+        if (removing) localStorage.removeItem(key);
+        else localStorage.setItem(key, days.map(el => el.checked ? '1' : '0').join(''));
+        $('storageStatus').textContent = '';
+      } catch {
+        $('storageStatus').textContent = removing ? t.deletion : t.unavailable;
+        if (removing) keep.checked = true;
+        else if (!hadSaved) keep.checked = false;
+        return;
+      }
+      hadSaved = !removing;
+    }
+    $('progress').hidden = false;
+    try { restore(localStorage.getItem(key)) } catch { restore(null) }
+    let hadSaved = keep.checked;
+    keep.onchange = save;
+    days.forEach(el => {
+      el.hidden = false;
+      el.onchange = () => { showCount(); if (keep.checked) save() };
+    });
+    window.addEventListener('storage', e => {
+      if (e.key !== key && e.key !== null) return;
+      if (e.newValue || keep.checked) restore(e.newValue);
+      hadSaved = keep.checked;
+    });
     return;
   }
   const priority = $('demoPriority');
@@ -225,12 +300,32 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
       return row;
     });
     $('demoResult').replaceChildren(...rows);
-    $('hint').textContent = weight === 0 ? t.flipped : t.hint;
+    $('hint').hidden = weight !== 0 || $('challenge').open;
+    $('hint').textContent = t.flipped;
+    $('answer').textContent = weight < 0 ? '' : weight === 0 ? t.correct : t.retry;
+    document.querySelectorAll('[data-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.choice) === weight));
+    });
     document.querySelectorAll('[data-local]').forEach(a => {
       a.href = '/start/#' + code + (weight < 0 ? '' : '&priority=' + weight);
     });
   }
   priority.onchange = preview;
+  const challenge = $('challenge');
+  for (const cell of challenge.querySelectorAll('td')) {
+    cell.textContent = Number(cell.textContent).toLocaleString(code);
+  }
+  challenge.hidden = false;
+  challenge.ontoggle = preview;
+  // Share the fixed puzzle without the visitor's choice, scores, referrer or query string.
+  copier($('copyChallenge'), $('quizState'), 'https://merikation-ai.onrender.com' + route + '#challenge', t.copied);
+  challenge.querySelectorAll('[data-choice]').forEach(button => {
+    button.onclick = () => { priority.value = button.dataset.choice; preview() };
+  });
+  if (location.hash === '#challenge') {
+    challenge.open = true;
+    challenge.scrollIntoView({block:'start'});
+  }
   preview();
 })();
 </script></body></html>

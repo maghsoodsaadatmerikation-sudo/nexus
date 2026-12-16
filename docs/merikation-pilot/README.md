@@ -1,9 +1,10 @@
 # MERIKATION AI pilot materials
 
-Open [MERIKATION-Global-Kit.html](MERIKATION-Global-Kit.html) locally in a modern browser. This file is outside the static publish directory. The controls are in Persian. Select one of seven languages and one of three audiences to get the corresponding draft and clean destination. The poster link opens the matching public preview. Copying a draft does not publish it.
+Open [MERIKATION-Global-Kit.html](MERIKATION-Global-Kit.html) locally in a modern browser. This file is outside the static publish directory. The controls are in Persian. Select one of seven languages and one of four prompts to get the corresponding draft and clean destination. The poster link opens the matching public preview. Copying a draft does not publish it.
 
 | Audience | Task | Primary outcome to check |
 | --- | --- | --- |
+| Friends comparing priorities | Predict which criterion flips a 12–11 result | Can a visitor test a guess and explain why it works? |
 | Students choosing a course | Compare a live workshop and a recording, then double the weight of benefit | Can the visitor explain the change and compare their own choices? |
 | Freelancers | Copy an example refusal | Can the visitor decline without implying future availability? |
 | Language learners | Copy the seven-evening speaking exercise | Can the visitor start tonight and repeat the same task on day seven? |

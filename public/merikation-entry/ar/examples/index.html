@@ -91,7 +91,7 @@ li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
 noscript a{display:inline-block;padding:8px}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
  #demo{grid-area:2/2/7/3;margin:0;align-self:start}
@@ -116,6 +116,28 @@ noscript a{display:inline-block;padding:8px}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
+#challenge{scroll-margin-top:min(28svh,240px)}
+@media(min-width:860px){#challenge{scroll-margin-top:470px}}
+[lang=de] #challenge button{font-size:.84rem;padding-inline:3px}
+:lang(fa) #week ol{list-style-type:persian}
+:lang(ar) #week ol{list-style-type:arabic-indic}
+#challenge table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
+#challenge thead th:first-child{width:44%}
+#challenge :is(td,th){border-bottom:1px solid var(--line);padding:5px 3px;text-align:center}
+#challenge th{font-weight:550;line-height:1.55}
+#challenge td:nth-child(2){color:var(--lilac)}
+#challenge td:nth-child(3){color:var(--mint)}
+#challenge button{font-size:.92rem;line-height:1.4;padding:7px;overflow-wrap:anywhere}
+#challenge th button{width:100%}
+#challenge button[aria-pressed=true]{color:#102218;background:var(--mint)}
+#answer:not(:empty),#copyChallenge{margin-top:12px}
+#week label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;padding:5px 0}
+#week input{flex-shrink:0;accent-color:var(--mint);width:21px;height:21px;margin:3px 0 0}
+#week li:has(:checked) span{color:var(--mint)}
+#progress{padding:10px 0 14px;border-block:1px solid var(--line)}
+#progress .top{margin-top:10px;font-size:.95rem}
+#meter{accent-color:var(--mint);width:min(140px,100%);height:10px}
+#week ol{padding-inline-start:1.4rem}
 </style>
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="book">
@@ -126,16 +148,22 @@ noscript a{display:inline-block;padding:8px}
 <div class="pills"><a href="#reply">كيف ترفض عرض مشروع بلطف؟</a><a href="#week">سبع أمسيات لممارسة الإنجليزية</a></div>
 <small data-text="draft">يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.</small><small data-text="notice">الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">كيف ترفض عرض مشروع بلطف؟</h2><p data-text="replyText">أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.</p><div class="actions"><button hidden id="copy-reply">نسخ النص</button>
-<a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=ar&amp;example=reply">خصّص في المحادثة</a></div><output role="status" id="state-reply"></output></article>
-<article id="week"><h2 data-text="weekTitle">سبع أمسيات لممارسة الإنجليزية</h2><p data-text="lead">خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.</p><ol><li>تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.</li><li>صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.</li><li>اطلب وجبة ومثّل دور الزبون ودور النادل.</li><li>احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.</li><li>اشرح طريقًا من الذاكرة ثم اختصر الشرح.</li><li>قارن بين دورتين واذكر أيهما تختار ولماذا.</li><li>كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا.</li></ol><div class="actions"><button hidden id="copy-week">نسخ النص</button>
-<a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=ar&amp;example=week">خصّص في المحادثة</a></div><output role="status" id="state-week"></output></article>
+<a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=ar&amp;example=reply">خصّص في المحادثة</a><button hidden id="link-reply">انسخ رابط هذا المثال</button></div>
+<output role="status" id="state-reply"></output></article>
+<article id="week"><h2 data-text="weekTitle">سبع أمسيات لممارسة الإنجليزية</h2><p data-text="lead">خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.</p>
+<div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote"><span data-text="keep">احفظ علامات الإنجاز على هذا الجهاز</span></label>
+<small data-text="info" id="storageNote">يُحفظ فقط وضع العلامات السبع في هذا المتصفح. أزل علامة الحفظ لحذفها. لن يظهر تقدّمك في الروابط المشتركة.</small><output role="status" id="storageStatus"></output>
+<div class="top"><output role="status" id="total"></output><progress id="meter" aria-labelledby="total" max="7" value="0"></progress></div></div>
+<ol><li><label><input hidden type="checkbox" autocomplete="off"><span>تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>اطلب وجبة ومثّل دور الزبون ودور النادل.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>اشرح طريقًا من الذاكرة ثم اختصر الشرح.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>قارن بين دورتين واذكر أيهما تختار ولماذا.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا.</span></label></li></ol><div class="actions"><button hidden id="copy-week">نسخ النص</button>
+<a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=ar&amp;example=week">خصّص في المحادثة</a><button hidden id="link-week">انسخ رابط هذا المثال</button></div>
+<output role="status" id="state-week"></output></article>
 <div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#ar">قارن بين خياريك</a><a href="/ar/">مباشر أم مسجّل؟</a></div>
 <details><summary data-text="privacy">ما الذي يبقى على جهازي؟</summary><p data-text="disclosure">تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">مشاركة</button><button data-text="copy" hidden id="copy">نسخ الرابط</button>
 <a data-text="review" id="review" href="/review/#ar">مراجعة اللغة والخصوصية</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">تواصل</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"افتح المحادثة","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.","copied":"تم نسخ الرابط","seo":"قارن بين خيارين بمصفوفة قرار مجانية","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل. غيّر أولوية واحدة لترى متى تتبدل النتيجة، ثم جرّب خياراتك مجانًا في متصفحك.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"جرّب مضاعفة وزن الفائدة.","library":"نماذج مجانية للنسخ","libraryTitle":"ردّ مهذّب لرفض مشروع وخطة محادثة إنجليزية لسبعة أيام","sub":"ردّ جاهز للاستخدام وأسبوع من تمارين المحادثة الإنجليزية في ١٥ دقيقة يوميًا. انسخ أيًّا منهما دون تسجيل أو استخدام المحادثة الآلية.","replyTitle":"كيف ترفض عرض مشروع بلطف؟","replyText":"أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.","weekTitle":"سبع أمسيات لممارسة الإنجليزية","lead":"خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.","days":["تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.","صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.","اطلب وجبة ومثّل دور الزبون ودور النادل.","احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.","اشرح طريقًا من الذاكرة ثم اختصر الشرح.","قارن بين دورتين واذكر أيهما تختار ولماذا.","كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا."],"copyText":"نسخ النص","done":"تم النسخ","adapt":"خصّص في المحادثة","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥."}};
+const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"افتح المحادثة","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.","copied":"تم نسخ الرابط","seo":"قارن بين خيارين بمصفوفة قرار مجانية","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل. غيّر أولوية واحدة لترى متى تتبدل النتيجة، ثم جرّب خياراتك مجانًا في متصفحك.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"أيّ معيار يغيّر النتيجة؟","library":"نماذج مجانية للنسخ","libraryTitle":"ردّ مهذّب لرفض مشروع وخطة محادثة إنجليزية لسبعة أيام","sub":"ردّ جاهز للاستخدام وأسبوع من تمارين المحادثة الإنجليزية في ١٥ دقيقة يوميًا. انسخ أيًّا منهما دون تسجيل أو استخدام المحادثة الآلية.","replyTitle":"كيف ترفض عرض مشروع بلطف؟","replyText":"أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.","weekTitle":"سبع أمسيات لممارسة الإنجليزية","lead":"خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.","days":["تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.","صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.","اطلب وجبة ومثّل دور الزبون ودور النادل.","احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.","اشرح طريقًا من الذاكرة ثم اختصر الشرح.","قارن بين دورتين واذكر أيهما تختار ولماذا.","كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا."],"copyText":"نسخ النص","done":"تم النسخ","adapt":"خصّص في المحادثة","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥.","quiz":"أيّ معيار يغيّر النتيجة؟","prompt":"الدرس المسجّل متقدّم ١٢ مقابل ١١. أيّ صفّ تضاعف وزنه لتتقدّم الورشة المباشرة؟","correct":"صحيح. مضاعفة وزن الفائدة تضيف خمس نقاط للورشة المباشرة وثلاثًا للدرس المسجّل.","retry":"لا يزال الدرس المسجّل متقدّمًا. ابحث عن الصف الذي تتفوّق فيه الورشة المباشرة.","quizLink":"انسخ رابط التحدّي","direct":"انسخ رابط هذا المثال","keep":"احفظ علامات الإنجاز على هذا الجهاز","info":"يُحفظ فقط وضع العلامات السبع في هذا المتصفح. أزل علامة الحفظ لحذفها. لن يظهر تقدّمك في الروابط المشتركة.","completed":"المُنجز","unavailable":"تعذّر الحفظ. ما زال بإمكانك وضع العلامات في الصفحة.","deletion":"تعذّر الحذف. امسح بيانات الموقع لإزالة العلامات المحفوظة.","tablelive":"ورشة مباشرة","tablerecorded":"درس مسجّل","tablefeasible":"إمكانية التنفيذ","tablereverse":"سهولة التراجع"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -170,7 +198,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -194,6 +222,53 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
+    for (const id of ['week','reply']) {
+      copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
+    }
+    // The seven activities are translations of the same exercise. No account or timestamp.
+    const key = 'merikation.speaking.checks.v1';
+    const keep = $('rememberDays');
+    const days = [...document.querySelectorAll('#week li input')];
+    function showCount() {
+      const n = days.filter(el => el.checked).length;
+      $('meter').value = n;
+      const count = document.createElement('bdi');
+      count.dir = 'ltr';
+      count.textContent = n.toLocaleString(code) + ' / ' + days.length.toLocaleString(code);
+      $('total').replaceChildren(t.completed + ' · ', count);
+    }
+    function restore(bits) {
+      keep.checked = typeof bits === 'string' && /^[01]{7}$/.test(bits);
+      days.forEach((el,i) => { el.checked = keep.checked && bits[i] === '1' });
+      showCount();
+    }
+    function save() {
+      const removing = !keep.checked;
+      try {
+        if (removing) localStorage.removeItem(key);
+        else localStorage.setItem(key, days.map(el => el.checked ? '1' : '0').join(''));
+        $('storageStatus').textContent = '';
+      } catch {
+        $('storageStatus').textContent = removing ? t.deletion : t.unavailable;
+        if (removing) keep.checked = true;
+        else if (!hadSaved) keep.checked = false;
+        return;
+      }
+      hadSaved = !removing;
+    }
+    $('progress').hidden = false;
+    try { restore(localStorage.getItem(key)) } catch { restore(null) }
+    let hadSaved = keep.checked;
+    keep.onchange = save;
+    days.forEach(el => {
+      el.hidden = false;
+      el.onchange = () => { showCount(); if (keep.checked) save() };
+    });
+    window.addEventListener('storage', e => {
+      if (e.key !== key && e.key !== null) return;
+      if (e.newValue || keep.checked) restore(e.newValue);
+      hadSaved = keep.checked;
+    });
     return;
   }
   const priority = $('demoPriority');
@@ -225,12 +300,32 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
       return row;
     });
     $('demoResult').replaceChildren(...rows);
-    $('hint').textContent = weight === 0 ? t.flipped : t.hint;
+    $('hint').hidden = weight !== 0 || $('challenge').open;
+    $('hint').textContent = t.flipped;
+    $('answer').textContent = weight < 0 ? '' : weight === 0 ? t.correct : t.retry;
+    document.querySelectorAll('[data-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.choice) === weight));
+    });
     document.querySelectorAll('[data-local]').forEach(a => {
       a.href = '/start/#' + code + (weight < 0 ? '' : '&priority=' + weight);
     });
   }
   priority.onchange = preview;
+  const challenge = $('challenge');
+  for (const cell of challenge.querySelectorAll('td')) {
+    cell.textContent = Number(cell.textContent).toLocaleString(code);
+  }
+  challenge.hidden = false;
+  challenge.ontoggle = preview;
+  // Share the fixed puzzle without the visitor's choice, scores, referrer or query string.
+  copier($('copyChallenge'), $('quizState'), 'https://merikation-ai.onrender.com' + route + '#challenge', t.copied);
+  challenge.querySelectorAll('[data-choice]').forEach(button => {
+    button.onclick = () => { priority.value = button.dataset.choice; preview() };
+  });
+  if (location.hash === '#challenge') {
+    challenge.open = true;
+    challenge.scrollIntoView({block:'start'});
+  }
   preview();
 })();
 </script></body></html>

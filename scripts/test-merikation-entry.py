@@ -125,6 +125,63 @@ with sync_playwright() as pw:
  expect(static.locator('#reply p')).to_be_visible()
  static.close()
  print('PASS: 14 localized pages, image sizes, calculator handoff, examples, no external traffic')
+ # A challenge URL never contains the answer. Save only after a deliberate opt-in.
+ for code,route in roots.items():
+  page=b.new_page(locale='en',viewport={'width':320,'height':700})
+  page.context.grant_permissions(['clipboard-read','clipboard-write'])
+  sent=[]
+  page.on('request',lambda r:sent.append(r.url))
+  page.goto(url+route+'?utm_source=private#challenge')
+  expect(page.locator('#challenge table')).to_be_visible()
+  assert not page.inner_text('#answer')
+  for i in [1,2,0]:
+   page.click('[data-choice="'+str(i)+'"]')
+   expect(page.locator('#demoPriority')).to_have_value(str(i))
+   expect(page.locator('#answer')).not_to_have_text('')
+   assert page.get_attribute('nav a[data-local]','href')=='/start/#'+code+'&priority='+str(i)
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  page.click('#copyChallenge')
+  expect(page.locator('#quizState')).not_to_have_text('')
+  assert page.evaluate('navigator.clipboard.readText()')==origin+route+'#challenge'
+  assert page.evaluate('localStorage.length+sessionStorage.length')==0
+  page.goto(url+route+'examples/?utm_source=private#week')
+  tasks=page.locator('#week li input')
+  tasks.first.check()
+  assert page.get_attribute('#meter','value')=='1'
+  assert page.evaluate('localStorage.length+sessionStorage.length')==0
+  page.reload()
+  expect(tasks.first).not_to_be_checked()
+  page.check('#rememberDays')
+  tasks.nth(1).check()
+  tasks.last.check()
+  assert page.evaluate('Object.values(localStorage)')==['0100001']
+  page.reload()
+  expect(tasks.nth(1)).to_be_checked()
+  assert page.get_attribute('#meter','value')=='2'
+  for section in ['week','reply']:
+   page.click('#link-'+section)
+   expect(page.locator('#state-'+section)).not_to_have_text('')
+   assert page.evaluate('navigator.clipboard.readText()')==origin+route+'examples/#'+section
+  lang2='ar' if code=='en' else 'en'
+  page.select_option('#language',lang2)
+  page.wait_for_url(url+roots[lang2]+'examples/#week')
+  expect(tasks.last).to_be_checked()
+  page.uncheck('#rememberDays')
+  assert page.evaluate('localStorage.length+sessionStorage.length')==0
+  page.reload()
+  assert page.get_attribute('#meter','value')=='0'
+  assert all(s.startswith(url+'/') for s in sent)
+  page.context.close()
+ blocked=b.new_page()
+ blocked.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('disabled')}})")
+ blocked.goto(url+'/examples/#week')
+ blocked.click('#rememberDays')
+ expect(blocked.locator('#rememberDays')).not_to_be_checked()
+ expect(blocked.locator('#storageStatus')).not_to_have_text('')
+ blocked.locator('#week li input').first.check()
+ assert blocked.get_attribute('#meter','value')=='1'
+ blocked.context.close()
+ print('PASS: 7 clean challenges, section links, optional weekly progress, deletion and unavailable storage')
  # Campaign tags must not override language or travel to the chat or clipboard.
  for code in 'fa ar de es fr nl en'.split():
   visitor=b.new_page(locale=code,viewport={'width':320,'height':720})
@@ -163,12 +220,12 @@ with sync_playwright() as pw:
    assert p.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
    assert p.locator('nav a').last.get_attribute('href')=='/start/#'+code
    assert p.locator('link[rel="canonical"]').get_attribute('href')=='https://merikation-ai.onrender.com'+route
-   p.locator('details summary').first.click()
+   p.locator('#demo details:not(#challenge) summary').click()
    for value,totals in [('-1',[12,11]),('0',[16,15]),('1',[17,14]),('2',[16,14])]:
     p.select_option('#demoPriority',value)
     import re
     assert list(map(int,re.findall(r'\d+',p.inner_text('#demoResult'))))==totals
-   p.locator('details summary').first.click()
+   p.locator('#demo details:not(#challenge) summary').click()
    assert p.locator('link[hreflang]').count()==8
    assert p.locator('meta[property="og:image"]').get_attribute('content')=='https://merikation-ai.onrender.com/cards/compare-'+code+'.jpg'
    assert 'MERIKATION AI' in p.title()
