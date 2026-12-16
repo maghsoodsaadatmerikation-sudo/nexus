@@ -1045,8 +1045,6 @@ def register(app):
             if queued:
                 # The previous request may have suspended this route. Never
                 # spend a waiting user's slot after cancellation or rotation.
-                if await request.is_disconnected():
-                    raise HTTPException(408, "Request disconnected")
                 fresh = None if budget.admission_closed() else public_free_settings()
                 if fresh is None:
                     raise HTTPException(503, "Public free chat is disabled")
@@ -1090,6 +1088,10 @@ def register(app):
             # Never refund a charged attempt: an interrupted call can still
             # reach and be billed by the upstream provider.
             economy = request.app.state.cognitive_economy
+            # Check immediate and queued clients after reading the body, as
+            # close to reservation as possible. Never refund a dispatched call.
+            if public_free and await request.is_disconnected():
+                raise HTTPException(408, "Request disconnected")
             if public_free or not economy.enabled:
                 admitted = await anyio.to_thread.run_sync(budget.reserve)
             else:

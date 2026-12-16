@@ -1774,3 +1774,70 @@ def test_paced_four_active_two_waiting_and_overflow(monkeypatch, bad_receipt):
         assert budget.admission_closed() == bad_receipt
         if not bad_receipt:
             assert budget.snapshot() == (2, 0)
+
+
+def test_public_immediate_disconnect_preserves_capacity(monkeypatch):
+    enable_public_free(monkeypatch)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "paced")
+    calls = []
+
+    async def disconnected(self):
+        return True
+
+    async def provider(req):
+        calls.append(True)
+        raise AssertionError("disconnected request dispatched")
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        state = client.app.state
+        initial = state.public_free_budget.snapshot()
+        monkeypatch.setattr(model.Request, "is_disconnected", disconnected)
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 408
+        assert state.public_free_budget.snapshot() == initial
+        assert state.public_free_limiter.borrowed_tokens == 0
+        assert not calls
+
+
+def test_paced_burst_and_recovery_without_provider():
+    async def run():
+        now = [0.0]
+        budget = model.PacedPublicBudget(clock=lambda: now[0])
+        limiter = anyio.CapacityLimiter(4)
+        counts = []
+
+        async def submit():
+            try:
+                queued = await model.acquire_chat_slot(limiter, True)
+            except anyio.WouldBlock:
+                counts.append("busy")
+                return
+            try:
+                assert budget.reserve()
+                counts.append("queued" if queued else "direct")
+                await release.wait()
+            finally:
+                limiter.release()
+
+        for wave in range(10):
+            release = anyio.Event()
+            counts.clear()
+            with anyio.fail_after(10):
+                async with anyio.create_task_group() as group:
+                    for _ in range(100):
+                        group.start_soon(submit)
+                    while len(counts) < 98:
+                        await anyio.sleep(0)
+                    assert limiter.statistics().tasks_waiting == 2
+                    assert limiter.borrowed_tokens == 4
+                    assert budget.snapshot() == (4, 0)
+                    release.set()
+            assert (counts.count("direct"), counts.count("queued"), counts.count("busy")) == (4, 2, 94)
+            assert budget.snapshot() == (2, 0)
+            assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
+            now[0] += 86400
+            assert budget.snapshot() == (8, 0)
+
+    anyio.run(run)
