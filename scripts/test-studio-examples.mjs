@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const html=fs.readFileSync(new URL('../public/studio/index.html',import.meta.url),'utf8');
-const code=html.slice(html.indexOf('// Accept only fixed examples.'),html.indexOf("const install=$('studio-install'),"));
+const code=fs.readFileSync(new URL('../web/studio-entry-examples.js',import.meta.url),'utf8');
 function run(hash,value=''){
  let changed=0,clean='';
  const box={value,dispatchEvent:e=>{assert.equal(e.type,'input');changed++}};
- vm.runInNewContext(code,{$:id=>id==='message'?box:null,Event,location:{hash,pathname:'/',search:''},history:{replaceState:(a,b,url)=>clean=url}});
+ vm.runInNewContext(code,{document:{getElementById:id=>id==='message'?box:null},Event,location:{hash,pathname:'/',search:''},history:{replaceState:(a,b,url)=>clean=url}});
  return [box.value,changed,clean];
 }
 const seen=new Set();
