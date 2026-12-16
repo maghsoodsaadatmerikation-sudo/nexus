@@ -41,6 +41,9 @@ footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:24px;f
 #examples a:hover,#examples a:focus-visible{border-color:#94f3cf;background:#242033}
 main{overflow-wrap:anywhere}nav a{min-height:44px}
 @media(max-width:480px){main{padding-top:18px}h1{font-size:2rem;margin-bottom:12px}main>p{margin-top:0}nav{margin-top:16px;gap:8px}nav a{font-size:.94rem;padding:10px 12px}#examples{margin-top:17px}}
+#demo{margin:12px 0;padding:14px;border:1px solid #625476;border-radius:14px}
+#demoPriority{display:block;margin:10px 0;max-width:100%;min-height:44px}
+#demoResult{display:block;color:#94f3cf;font-weight:600}
 </style></head>
 <body><main><header><b dir="ltr"><img width="34" height="34" src="/brand.png" alt="">MERIKATION AI</b>
 <select aria-label="Language"><option value="en" >English</option><option value="fa" >فارسی</option><option value="ar" >العربية</option><option value="de" >Deutsch</option><option value="fr" >Français</option><option value="es" >Español</option><option value="nl" selected>Nederlands</option></select></header>
@@ -50,9 +53,9 @@ main{overflow-wrap:anywhere}nav a{min-height:44px}
 <nav><a href="https://nexus-studio-merikation.onrender.com/#lang=nl">Chat openen</a><a href="/start/#nl">Lokaal vergelijken</a></nav>
 <small>Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.</small>
 <section id="examples" aria-labelledby="sampleLabel"><h2 id="sampleLabel">Probeer een voorbeeld</h2><div><a href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=course">Een cursus kiezen</a><a href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=reply">Vriendelijk afwijzen</a><a href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=week">Een week plannen</a></div></section>
-<details><summary>Zo vergelijk je twee cursussen</summary><p>Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.</p><a href="/start/#nl">Lokaal vergelijken</a></details>
+<details><summary>Zo vergelijk je twee cursussen</summary><p>Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.</p><div hidden id="demo"><label for="demoPriority" id="demoQuestion"></label><select id="demoPriority"></select><output id="demoResult" aria-live="polite"></output></div><a href="/start/#nl">Lokaal vergelijken</a></details>
 <details><summary>Wat blijft er op mijn apparaat?</summary><p>De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
-<footer><button hidden id="copy">Link kopiëren</button><a href="/review/#nl">Taal en privacy beoordelen</a><a href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
+<footer><button hidden id="share"></button><button hidden id="copy">Link kopiëren</button><a href="/review/#nl">Taal en privacy beoordelen</a><a href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" aria-live="polite"></output>
 </main><script>
 const select=document.querySelector('select');
@@ -67,4 +70,29 @@ button.onclick=async()=>{
  catch{statusLine.textContent=link}
 };
 
+
+const demoText={"nl":["Delen","Wat weegt voor jou het zwaarst?","Live workshop","Opname","Gelijk gewicht","Voordeel","Haalbaarheid","Omkeerbaarheid"]};
+const [shareLabel,question,...terms]=demoText[document.documentElement.lang];
+const shareButton=document.getElementById('share');
+if(typeof navigator.share==='function'){
+ shareButton.textContent=shareLabel;
+ shareButton.hidden=false;
+ shareButton.onclick=async()=>{
+  statusLine.textContent='';
+  try{await navigator.share({title:document.title,url:shareLink})}
+  catch(error){if(error.name!=='AbortError')statusLine.textContent=shareLink}
+ };
+}
+const priority=document.getElementById('demoPriority');
+document.getElementById('demoQuestion').textContent=question;
+terms.slice(2).forEach((label,i)=>priority.add(new Option(label+(i?' ×2':''),String(i-1))));
+function preview(){
+ const scores=[[5,3],[3,5],[3,4]];
+ const totals=[0,1].map(side=>scores.reduce((sum,row,i)=>sum+row[side]*(i===Number(priority.value)?2:1),0));
+ const winner=Number(totals[1]>totals[0]);
+ document.getElementById('demoResult').textContent=[winner,1-winner].map(i=>terms[i]+' '+totals[i].toLocaleString(document.documentElement.lang)).join('  ·  ');
+}
+priority.onchange=preview;
+preview();
+document.getElementById('demo').hidden=false;
 </script></body></html>
