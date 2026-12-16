@@ -408,6 +408,13 @@ html.studio-focus-mode{
 /* Live chat */
 #conversation-card[data-answering="true"] #request-review{display:none}
 #conversation-card[data-answering="true"] #message{opacity:.7}
+/* Compact streaming status; keep the answer and stop controls accessible. */
+#model-stream-preview:not([hidden]){padding-block:8px;margin-block:6px;min-height:0}
+#model-stream-title{display:block;font-size:.78rem;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+#model-stream-text:empty{display:none}
+.chat-model-details{font-size:.75rem;margin-block:3px;overflow-wrap:anywhere}
+.chat-model-details summary{cursor:pointer;width:fit-content}
+#model-stream-text:not(:empty){margin-block-start:6px}
 #studio-transcript:focus-visible{outline:2px solid #a68fe0;outline-offset:2px}
 #studio-answer-notice:not([hidden]){padding:10px 12px;border:1px solid var(--studio-line);border-radius:12px;overflow-wrap:anywhere}
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
