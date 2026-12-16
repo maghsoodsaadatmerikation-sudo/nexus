@@ -8,6 +8,8 @@
 <h1 data-i="0"></h1><p data-i="1"></p>
 <label><span data-i="2"></span><select id="lang"></select></label>
 <label><input id="keep" type="checkbox" autocomplete="off"> <small id="keepText"></small></label>
+<button id="reviewLink" type="button" aria-describedby="linkNote"></button>
+<small id="linkNote"></small><p id="linkState" role="status" dir="auto"></p>
 <small id="storageState" role="status"></small><p id="progress" role="status"></p>
 <p data-i="4"></p><div id="cases"></div>
 <details><summary data-i="7"></summary>
@@ -109,9 +111,21 @@ function update(event){
 }
 
 let words;
+const reviewLabels={"en":["Copy a link for a new reviewer","Only the review page and language are shared. Your ratings stay here."],"fa":["کپی لینک برای ارزیاب دیگر","فقط نشانی صفحهٔ ارزیابی و زبان آن کپی می‌شود. امتیازهایت در لینک نیست."],"ar":["انسخ رابطًا لمراجع آخر","يحتوي الرابط على صفحة المراجعة ولغتها فقط، دون تقييماتك."],"fr":["Copier le lien pour un autre évaluateur","Le lien indique uniquement la page et la langue, sans vos notes."],"de":["Link für eine weitere Prüfung kopieren","Der Link enthält nur die Prüfseite und die Sprache. Deine Bewertungen bleiben hier."],"es":["Copiar enlace para otro evaluador","El enlace solo incluye la página y el idioma. Tus valoraciones quedan fuera."],"nl":["Kopieer een link voor een andere beoordelaar","De link bevat alleen de pagina en de taal. Je beoordelingen blijven hier."]};
+$('reviewLink').onclick=async()=>{
+ const code=$('lang').value;
+ const url='https://merikation-ai.onrender.com/review/#'+code;
+ let result;
+ try{await navigator.clipboard.writeText(url);result=words[21]}
+ catch{result=url}
+ if(code===$('lang').value)$('linkState').textContent=result;
+};
 function change(){
  const lang=$('lang').value;
  words=copy[lang].split('|');
+ $('reviewLink').textContent=reviewLabels[lang][0];
+ $('linkNote').textContent=reviewLabels[lang][1];
+ $('linkState').textContent='';
  ui=actions[lang].split('|');
  $('keepText').textContent=ui[0];$('clear').textContent=ui[1];
  $('storageState').textContent=unavailable?ui[3]:'';
