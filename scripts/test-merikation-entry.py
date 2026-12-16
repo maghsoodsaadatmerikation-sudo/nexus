@@ -51,6 +51,7 @@ with sync_playwright() as pw:
  for code in 'fa ar de es fr nl en'.split():
   visitor=b.new_page(locale=code,viewport={'width':320,'height':720})
   visitor.context.grant_permissions(['clipboard-read','clipboard-write'])
+  visitor.add_init_script("Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data}})")
   visitor.goto(url+'/?utm_source=sample&fbclid=demo&lang=xx')
   assert visitor.locator('html').get_attribute('lang')==code,code
   assert visitor.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
@@ -60,6 +61,8 @@ with sync_playwright() as pw:
   visitor.click('#copy')
   visitor.wait_for_function("document.querySelector('#state').textContent.length>0")
   assert visitor.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')
+  visitor.click('#share')
+  assert visitor.evaluate('window.shared')=={'title':visitor.title(),'url':'https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')}
   visitor.goto(url+'/index.html?utm_medium=social')
   assert visitor.locator('html').get_attribute('lang')==code
   visitor.goto(url+'/?utm_source=sample#en')
@@ -77,11 +80,17 @@ with sync_playwright() as pw:
   assert p.locator('header img').evaluate('e=>e.naturalWidth')==512
   for code in 'en fa ar de fr es nl'.split():
    route='/' if code=='en' else '/'+code+'/'
-   p.select_option('select',code)
+   p.select_option('header select',code)
    p.wait_for_function('lang=>document.documentElement.lang===lang',arg=code)
    assert p.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
    assert p.locator('nav a').last.get_attribute('href')=='/start/#'+code
    assert p.locator('link[rel="canonical"]').get_attribute('href')=='https://merikation-ai.onrender.com'+route
+   p.locator('details summary').first.click()
+   for value,totals in [('-1',[12,11]),('0',[16,15]),('1',[17,14]),('2',[16,14])]:
+    p.select_option('#demoPriority',value)
+    import re
+    assert list(map(int,re.findall(r'\d+',p.inner_text('#demoResult'))))==totals
+   p.locator('details summary').first.click()
    assert p.locator('link[hreflang]').count()==8
    assert p.locator('meta[property="og:image"]').get_attribute('content')=='https://merikation-ai.onrender.com/brand.png'
    assert 'MERIKATION AI' in p.title()
@@ -100,7 +109,7 @@ with sync_playwright() as pw:
    assert p.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com'+route+('#en' if code=='en' else '')
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
    assert not errors,errors
-  p.select_option('select','en')
+  p.select_option('header select','en')
   p.wait_for_url(url+'/#en')
   fa=b.new_page(locale='fa-IR')
   fa.goto(url+'/')
@@ -110,7 +119,7 @@ with sync_playwright() as pw:
   assert fa.locator('footer a').first.get_attribute('href')=='/review/#fa'
   assert fa.locator('#examples a').first.get_attribute('href').endswith('#lang=fa&example=course')
   assert fa.inner_text('#sampleLabel')=='با یک نمونه شروع کن'
-  fa.select_option('select','en')
+  fa.select_option('header select','en')
   fa.wait_for_function("document.documentElement.lang==='en'")
   assert fa.locator('nav a').last.get_attribute('href')=='/start/#en'
   fa.close()
@@ -140,6 +149,7 @@ with sync_playwright() as pw:
     if path=='/start/':
      assert p.url==url+'/start/#'+code
      assert p.title()=='MERIKATION AI · '+p.inner_text('#title')
+     assert p.get_attribute('#home','href')==('/#en' if code=='en' else '/'+code+'/')
      assert p.get_attribute('#chat','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
      assert p.get_attribute('#review','href')=='../review/#'+code
      p.click('#reset')
