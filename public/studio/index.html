@@ -2668,7 +2668,7 @@ root.NexusOfficeZip=Object.freeze({readDocx,readPptx,readXlsx,readXlsxAttachment
 })(globalThis);
 </script><script>'use strict';
 const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSlot=new S.UndoSlot(),localePacks=new NexusLocales.Registry();
-let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=(/^#lang=(en|fa|ar|es|de|fr|nl)$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
+let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=(/^#lang=(en|fa|ar|es|de|fr|nl)(?:&example=(?:course|reply|week))?$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let answerLanguage=NexusLocales.savedPreference('answer-language',NexusLocales.isAnswer,'auto');
 const parkedDrafts=new Map();
 const draftSaveButton=document.createElement('button');
@@ -4729,7 +4729,7 @@ $('data-export-xlsx').onclick=()=>{
 window.addEventListener('keydown',event=>{if(event.key==='Escape'){stop();return}if(!(event.ctrlKey||event.metaKey)||event.altKey)return;if(event.key==='Enter'&&event.target===$('message')){event.preventDefault();if(busy)return;(modelInfo?.configured?$('prepare'):$('guide')).click()}if(event.shiftKey&&event.key.toLowerCase()==='s'){event.preventDefault();if(!$('save').disabled)$('save').click()}});
 window.NexusQualityUI=Object.freeze({cancel,clear,render,refreshStatus:capabilities,hasTransientWork:()=>Boolean(file||analysis)});applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-9n/4+jiAext5/vanjA1aYHu280qXfgG/SwhAQznDk6g="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-DKWBCqXThfn1VUKGhecRRycjJdFCumH1AFd0trsoqbc="></script><script>/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
 (() => {'use strict';
 const $ = id => document.getElementById(id);
 if (!window.NexusStudioUI?.selection || !$('studio-compose') || !$('conversation-card')) return;
@@ -7341,25 +7341,25 @@ buttons();
 (()=>{'use strict';
 const $=id=>document.getElementById(id),base=new URL('./',location.href),prefix='nexus-studio-shell-v1-';
 const text=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
-const install=$('studio-install'),installState=$('studio-install-state');
-let installPrompt=null;
-window.addEventListener('beforeinstallprompt',event=>{
+const install=$('studio-install'),appState=$('studio-install-state');
+let pendingApp=null;
+addEventListener('beforeinstallprompt',event=>{
  event.preventDefault();
- installPrompt=event;
+ pendingApp=event;
  install.hidden=false;
 });
-window.addEventListener('appinstalled',()=>{
- installPrompt=null;
+addEventListener('appinstalled',()=>{
+ pendingApp=null;
  install.hidden=true;
- installState.textContent=text('MERIKATION AI is installed.','مریکیشن نصب شد.');
+ appState.textContent=text('MERIKATION AI is installed.','مریکیشن نصب شد.');
 });
 install.onclick=async()=>{
- const prompt=installPrompt;
+ const prompt=pendingApp;
  if(!prompt)return;
- installPrompt=null;
+ pendingApp=null;
  install.hidden=true;
  try{await prompt.prompt();await prompt.userChoice}
- catch{installState.textContent=text('Use your browser menu to install.','برای نصب از منوی مرورگر استفاده کن.')}
+ catch{appState.textContent=text('Use your browser menu to install.','برای نصب از منوی مرورگر استفاده کن.')}
 };
 if(base.origin==='https://nexus-studio-merikation.onrender.com'){
  $('gateway').value='https://nexus-studio-connections.onrender.com';

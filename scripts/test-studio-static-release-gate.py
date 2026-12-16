@@ -67,7 +67,10 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertNotIn(composer, assets["index.html"])
         ui = [(HERE.parent / "web" / name).read_bytes()
               for name in ("studio-focus-ui.js", gate.COMPOSER_MODULE)]
-        self.assertEqual(composer, b"".join(ui))
+        examples = (HERE.parent / "web/studio-entry-examples.js").read_bytes()
+        self.assertIn(b"const sample=", examples)
+        self.assertNotIn(examples, assets["index.html"])
+        self.assertEqual(composer, b"".join(ui) + examples)
         self.assertIn(b"</script><script>".join(ui), (HERE.parent / "web/studio.html").read_bytes())
         for module in ui:
             self.assertNotIn(module, assets["index.html"])
