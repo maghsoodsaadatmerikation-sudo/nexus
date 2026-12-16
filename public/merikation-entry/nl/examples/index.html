@@ -91,7 +91,7 @@ li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
 noscript a{display:inline-block;padding:8px}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
  #demo{grid-area:2/2/7/3;margin:0;align-self:start}
@@ -116,6 +116,28 @@ noscript a{display:inline-block;padding:8px}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
+#challenge{scroll-margin-top:min(28svh,240px)}
+@media(min-width:860px){#challenge{scroll-margin-top:470px}}
+[lang=de] #challenge button{font-size:.84rem;padding-inline:3px}
+:lang(fa) #week ol{list-style-type:persian}
+:lang(ar) #week ol{list-style-type:arabic-indic}
+#challenge table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
+#challenge thead th:first-child{width:44%}
+#challenge :is(td,th){border-bottom:1px solid var(--line);padding:5px 3px;text-align:center}
+#challenge th{font-weight:550;line-height:1.55}
+#challenge td:nth-child(2){color:var(--lilac)}
+#challenge td:nth-child(3){color:var(--mint)}
+#challenge button{font-size:.92rem;line-height:1.4;padding:7px;overflow-wrap:anywhere}
+#challenge th button{width:100%}
+#challenge button[aria-pressed=true]{color:#102218;background:var(--mint)}
+#answer:not(:empty),#copyChallenge{margin-top:12px}
+#week label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;padding:5px 0}
+#week input{flex-shrink:0;accent-color:var(--mint);width:21px;height:21px;margin:3px 0 0}
+#week li:has(:checked) span{color:var(--mint)}
+#progress{padding:10px 0 14px;border-block:1px solid var(--line)}
+#progress .top{margin-top:10px;font-size:.95rem}
+#meter{accent-color:var(--mint);width:min(140px,100%);height:10px}
+#week ol{padding-inline-start:1.4rem}
 </style>
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="book">
@@ -126,16 +148,22 @@ noscript a{display:inline-block;padding:8px}
 <div class="pills"><a href="#reply">Een project vriendelijk afwijzen</a><a href="#week">Zeven avonden Engels spreken</a></div>
 <small data-text="draft">Je kunt de vraag bewerken voordat je hem verstuurt.</small><small data-text="notice">Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">Een project vriendelijk afwijzen</h2><p data-text="replyText">Bedankt dat je voor dit project aan mij hebt gedacht. Mijn agenda zit deze maand vol, dus ik moet helaas afzeggen.</p><div class="actions"><button hidden id="copy-reply">Tekst kopiëren</button>
-<a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=reply">Aanpassen in de chat</a></div><output role="status" id="state-reply"></output></article>
-<article id="week"><h2 data-text="weekTitle">Zeven avonden Engels spreken</h2><p data-text="lead">Neem elke avond 3 minuten om je voor te bereiden, 10 om te spreken en 2 om terug te kijken. Tel in de laatste spreekminuut de pauzes langer dan drie seconden.</p><ol><li>Vertel een minuut lang over je ochtend. Schrijf het aantal pauzes op.</li><li>Beschrijf voorwerpen in je kamer eerst zonder en daarna met hun naam.</li><li>Bestel een maaltijd. Speel zowel de gast als de ober.</li><li>Vertel met drie tijdsaanduidingen wat je gisteren deed.</li><li>Beschrijf een route uit je hoofd. Vertel het daarna korter.</li><li>Vergelijk twee cursussen en leg je keuze uit.</li><li>Herhaal de eerste oefening zonder aantekeningen. Vergelijk het aantal pauzes en kies een uitdrukking om verder te oefenen.</li></ol><div class="actions"><button hidden id="copy-week">Tekst kopiëren</button>
-<a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=week">Aanpassen in de chat</a></div><output role="status" id="state-week"></output></article>
+<a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=reply">Aanpassen in de chat</a><button hidden id="link-reply">Link naar dit voorbeeld kopiëren</button></div>
+<output role="status" id="state-reply"></output></article>
+<article id="week"><h2 data-text="weekTitle">Zeven avonden Engels spreken</h2><p data-text="lead">Neem elke avond 3 minuten om je voor te bereiden, 10 om te spreken en 2 om terug te kijken. Tel in de laatste spreekminuut de pauzes langer dan drie seconden.</p>
+<div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote"><span data-text="keep">Vinkjes op dit apparaat bewaren</span></label>
+<small data-text="info" id="storageNote">Alleen de zeven vinkjes worden in deze browser bewaard. Zet deze optie uit om ze te wissen. Gedeelde links bevatten je voortgang niet.</small><output role="status" id="storageStatus"></output>
+<div class="top"><output role="status" id="total"></output><progress id="meter" aria-labelledby="total" max="7" value="0"></progress></div></div>
+<ol><li><label><input hidden type="checkbox" autocomplete="off"><span>Vertel een minuut lang over je ochtend. Schrijf het aantal pauzes op.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Beschrijf voorwerpen in je kamer eerst zonder en daarna met hun naam.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Bestel een maaltijd. Speel zowel de gast als de ober.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Vertel met drie tijdsaanduidingen wat je gisteren deed.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Beschrijf een route uit je hoofd. Vertel het daarna korter.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Vergelijk twee cursussen en leg je keuze uit.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Herhaal de eerste oefening zonder aantekeningen. Vergelijk het aantal pauzes en kies een uitdrukking om verder te oefenen.</span></label></li></ol><div class="actions"><button hidden id="copy-week">Tekst kopiëren</button>
+<a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=week">Aanpassen in de chat</a><button hidden id="link-week">Link naar dit voorbeeld kopiëren</button></div>
+<output role="status" id="state-week"></output></article>
 <div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#nl">Mijn opties vergelijken</a><a href="/nl/">Live of opgenomen?</a></div>
 <details><summary data-text="privacy">Wat blijft er op mijn apparaat?</summary><p data-text="disclosure">De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Delen</button><button data-text="copy" hidden id="copy">Link kopiëren</button>
 <a data-text="review" id="review" href="/review/#nl">Taal en privacy beoordelen</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Chat openen","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.","copied":"Link gekopieerd","seo":"Twee opties vergelijken met een gratis beslismatrix","headline":"Twijfel je tussen twee opties?","intro":"Een live workshop of een opname? Verander één prioriteit en kijk wanneer de uitkomst omslaat. Vergelijk daarna gratis je eigen opties in je browser.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Laat het voordeel dubbel tellen.","library":"Gratis voorbeelden om te kopiëren","libraryTitle":"Vriendelijk een project afwijzen en 7 dagen Engels oefenen","sub":"Een kant-en-klaar antwoord en een weekplan voor elke dag 15 minuten Engels spreken. Kopieer beide voorbeelden zonder account of chat.","replyTitle":"Een project vriendelijk afwijzen","replyText":"Bedankt dat je voor dit project aan mij hebt gedacht. Mijn agenda zit deze maand vol, dus ik moet helaas afzeggen.","weekTitle":"Zeven avonden Engels spreken","lead":"Neem elke avond 3 minuten om je voor te bereiden, 10 om te spreken en 2 om terug te kijken. Tel in de laatste spreekminuut de pauzes langer dan drie seconden.","days":["Vertel een minuut lang over je ochtend. Schrijf het aantal pauzes op.","Beschrijf voorwerpen in je kamer eerst zonder en daarna met hun naam.","Bestel een maaltijd. Speel zowel de gast als de ober.","Vertel met drie tijdsaanduidingen wat je gisteren deed.","Beschrijf een route uit je hoofd. Vertel het daarna korter.","Vergelijk twee cursussen en leg je keuze uit.","Herhaal de eerste oefening zonder aantekeningen. Vergelijk het aantal pauzes en kies een uitdrukking om verder te oefenen."],"copyText":"Tekst kopiëren","done":"Gekopieerd","adapt":"Aanpassen in de chat","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15."}};
+const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Chat openen","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.","copied":"Link gekopieerd","seo":"Twee opties vergelijken met een gratis beslismatrix","headline":"Twijfel je tussen twee opties?","intro":"Een live workshop of een opname? Verander één prioriteit en kijk wanneer de uitkomst omslaat. Vergelijk daarna gratis je eigen opties in je browser.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Welk criterium draait de uitslag om?","library":"Gratis voorbeelden om te kopiëren","libraryTitle":"Vriendelijk een project afwijzen en 7 dagen Engels oefenen","sub":"Een kant-en-klaar antwoord en een weekplan voor elke dag 15 minuten Engels spreken. Kopieer beide voorbeelden zonder account of chat.","replyTitle":"Een project vriendelijk afwijzen","replyText":"Bedankt dat je voor dit project aan mij hebt gedacht. Mijn agenda zit deze maand vol, dus ik moet helaas afzeggen.","weekTitle":"Zeven avonden Engels spreken","lead":"Neem elke avond 3 minuten om je voor te bereiden, 10 om te spreken en 2 om terug te kijken. Tel in de laatste spreekminuut de pauzes langer dan drie seconden.","days":["Vertel een minuut lang over je ochtend. Schrijf het aantal pauzes op.","Beschrijf voorwerpen in je kamer eerst zonder en daarna met hun naam.","Bestel een maaltijd. Speel zowel de gast als de ober.","Vertel met drie tijdsaanduidingen wat je gisteren deed.","Beschrijf een route uit je hoofd. Vertel het daarna korter.","Vergelijk twee cursussen en leg je keuze uit.","Herhaal de eerste oefening zonder aantekeningen. Vergelijk het aantal pauzes en kies een uitdrukking om verder te oefenen."],"copyText":"Tekst kopiëren","done":"Gekopieerd","adapt":"Aanpassen in de chat","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15.","quiz":"Welk criterium draait de uitslag om?","prompt":"De opname staat met 12 tegen 11 voor. Welke rij moet dubbel tellen om de live workshop te laten winnen?","correct":"Precies. Het voordeel dubbel tellen geeft de workshop vijf extra punten en de opname drie.","retry":"De opname staat nog voor. Zoek de rij waar de workshop meer punten heeft.","quizLink":"Link naar de uitdaging kopiëren","direct":"Link naar dit voorbeeld kopiëren","keep":"Vinkjes op dit apparaat bewaren","info":"Alleen de zeven vinkjes worden in deze browser bewaard. Zet deze optie uit om ze te wissen. Gedeelde links bevatten je voortgang niet.","completed":"Voltooid","unavailable":"Opslaan lukt niet. Je kunt de oefeningen hier wel afvinken.","deletion":"Wissen is mislukt. Verwijder de sitegegevens om de opgeslagen vinkjes te wissen.","tablelive":"Live workshop","tablerecorded":"Opname","tablefeasible":"Haalbaarheid","tablereverse":"Omkeerbaarheid"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -170,7 +198,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -194,6 +222,53 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
+    for (const id of ['week','reply']) {
+      copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
+    }
+    // The seven activities are translations of the same exercise. No account or timestamp.
+    const key = 'merikation.speaking.checks.v1';
+    const keep = $('rememberDays');
+    const days = [...document.querySelectorAll('#week li input')];
+    function showCount() {
+      const n = days.filter(el => el.checked).length;
+      $('meter').value = n;
+      const count = document.createElement('bdi');
+      count.dir = 'ltr';
+      count.textContent = n.toLocaleString(code) + ' / ' + days.length.toLocaleString(code);
+      $('total').replaceChildren(t.completed + ' · ', count);
+    }
+    function restore(bits) {
+      keep.checked = typeof bits === 'string' && /^[01]{7}$/.test(bits);
+      days.forEach((el,i) => { el.checked = keep.checked && bits[i] === '1' });
+      showCount();
+    }
+    function save() {
+      const removing = !keep.checked;
+      try {
+        if (removing) localStorage.removeItem(key);
+        else localStorage.setItem(key, days.map(el => el.checked ? '1' : '0').join(''));
+        $('storageStatus').textContent = '';
+      } catch {
+        $('storageStatus').textContent = removing ? t.deletion : t.unavailable;
+        if (removing) keep.checked = true;
+        else if (!hadSaved) keep.checked = false;
+        return;
+      }
+      hadSaved = !removing;
+    }
+    $('progress').hidden = false;
+    try { restore(localStorage.getItem(key)) } catch { restore(null) }
+    let hadSaved = keep.checked;
+    keep.onchange = save;
+    days.forEach(el => {
+      el.hidden = false;
+      el.onchange = () => { showCount(); if (keep.checked) save() };
+    });
+    window.addEventListener('storage', e => {
+      if (e.key !== key && e.key !== null) return;
+      if (e.newValue || keep.checked) restore(e.newValue);
+      hadSaved = keep.checked;
+    });
     return;
   }
   const priority = $('demoPriority');
@@ -225,12 +300,32 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
       return row;
     });
     $('demoResult').replaceChildren(...rows);
-    $('hint').textContent = weight === 0 ? t.flipped : t.hint;
+    $('hint').hidden = weight !== 0 || $('challenge').open;
+    $('hint').textContent = t.flipped;
+    $('answer').textContent = weight < 0 ? '' : weight === 0 ? t.correct : t.retry;
+    document.querySelectorAll('[data-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.choice) === weight));
+    });
     document.querySelectorAll('[data-local]').forEach(a => {
       a.href = '/start/#' + code + (weight < 0 ? '' : '&priority=' + weight);
     });
   }
   priority.onchange = preview;
+  const challenge = $('challenge');
+  for (const cell of challenge.querySelectorAll('td')) {
+    cell.textContent = Number(cell.textContent).toLocaleString(code);
+  }
+  challenge.hidden = false;
+  challenge.ontoggle = preview;
+  // Share the fixed puzzle without the visitor's choice, scores, referrer or query string.
+  copier($('copyChallenge'), $('quizState'), 'https://merikation-ai.onrender.com' + route + '#challenge', t.copied);
+  challenge.querySelectorAll('[data-choice]').forEach(button => {
+    button.onclick = () => { priority.value = button.dataset.choice; preview() };
+  });
+  if (location.hash === '#challenge') {
+    challenge.open = true;
+    challenge.scrollIntoView({block:'start'});
+  }
   preview();
 })();
 </script></body></html>

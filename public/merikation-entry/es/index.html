@@ -91,7 +91,7 @@ li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
 noscript a{display:inline-block;padding:8px}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
  #demo{grid-area:2/2/7/3;margin:0;align-self:start}
@@ -116,6 +116,28 @@ noscript a{display:inline-block;padding:8px}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
+#challenge{scroll-margin-top:min(28svh,240px)}
+@media(min-width:860px){#challenge{scroll-margin-top:470px}}
+[lang=de] #challenge button{font-size:.84rem;padding-inline:3px}
+:lang(fa) #week ol{list-style-type:persian}
+:lang(ar) #week ol{list-style-type:arabic-indic}
+#challenge table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
+#challenge thead th:first-child{width:44%}
+#challenge :is(td,th){border-bottom:1px solid var(--line);padding:5px 3px;text-align:center}
+#challenge th{font-weight:550;line-height:1.55}
+#challenge td:nth-child(2){color:var(--lilac)}
+#challenge td:nth-child(3){color:var(--mint)}
+#challenge button{font-size:.92rem;line-height:1.4;padding:7px;overflow-wrap:anywhere}
+#challenge th button{width:100%}
+#challenge button[aria-pressed=true]{color:#102218;background:var(--mint)}
+#answer:not(:empty),#copyChallenge{margin-top:12px}
+#week label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;padding:5px 0}
+#week input{flex-shrink:0;accent-color:var(--mint);width:21px;height:21px;margin:3px 0 0}
+#week li:has(:checked) span{color:var(--mint)}
+#progress{padding:10px 0 14px;border-block:1px solid var(--line)}
+#progress .top{margin-top:10px;font-size:.95rem}
+#meter{accent-color:var(--mint);width:min(140px,100%);height:10px}
+#week ol{padding-inline-start:1.4rem}
 </style>
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="home">
@@ -130,8 +152,14 @@ noscript a{display:inline-block;padding:8px}
 <div class="interactive">
 <label data-text="question" for="demoPriority">¿Qué criterio te importa más?</label><select id="demoPriority"><option value="-1" data-text="equal">Pesos iguales</option><option value="0" data-text="benefit">Beneficio</option><option value="1" data-text="feasible">Viabilidad</option><option value="2" data-text="reverse">Reversibilidad</option></select>
 <output id="demoResult" aria-live="polite" aria-atomic="true"></output>
-<p data-text="hint" id="hint">Prueba a duplicar el peso del beneficio.</p></div>
+<p data-text="hint" id="hint" hidden>¿Qué criterio cambia el resultado?</p></div>
 <noscript><p>Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.</p></noscript>
+<details hidden id="challenge"><summary data-text="quiz">¿Qué criterio cambia el resultado?</summary>
+<p id="prompt" data-text="prompt">La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?</p>
+<table aria-labelledby="prompt"><thead><tr><th></th><th data-text="tablelive" scope="col">Taller en directo</th><th data-text="tablerecorded" scope="col">Clase grabada</th></tr></thead>
+<tbody><tr><th scope="row"><button type="button" data-choice="0" data-text="benefit">Beneficio</button></th><td>5</td><td>3</td></tr><tr><th scope="row"><button type="button" data-choice="1" data-text="tablefeasible">Viabilidad</button></th><td>3</td><td>5</td></tr><tr><th scope="row"><button type="button" data-choice="2" data-text="tablereverse">Reversibilidad</button></th><td>3</td><td>4</td></tr></tbody></table>
+<output role="status" id="answer"></output>
+<button data-text="quizLink" id="copyChallenge" hidden>Copiar enlace del reto</button><output role="status" id="quizState"></output></details>
 <details><summary data-text="how">Cómo comparar dos cursos</summary><p data-text="explain">Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.</p><a data-text="action" class="btn primary" data-local href="/start/#es">Comparar mis opciones</a></details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
@@ -144,7 +172,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#es">Evaluar idioma y privacidad</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contacto</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Abrir chat","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no tienen cuota. El chat comparte una cuota y envía mensajes a través de OpenRouter.","copied":"Enlace copiado","seo":"Compara dos opciones con una matriz de decisión gratis","headline":"¿Dudas entre dos opciones?","intro":"¿Taller en directo o clase grabada? Cambia una prioridad y descubre cuándo se invierte el resultado. Después compara tus propias opciones gratis en el navegador.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"Prueba a duplicar el peso del beneficio.","library":"Ejemplos gratuitos para copiar","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15."}};
+const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Abrir chat","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no tienen cuota. El chat comparte una cuota y envía mensajes a través de OpenRouter.","copied":"Enlace copiado","seo":"Compara dos opciones con una matriz de decisión gratis","headline":"¿Dudas entre dos opciones?","intro":"¿Taller en directo o clase grabada? Cambia una prioridad y descubre cuándo se invierte el resultado. Después compara tus propias opciones gratis en el navegador.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"¿Qué criterio cambia el resultado?","library":"Ejemplos gratuitos para copiar","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15.","quiz":"¿Qué criterio cambia el resultado?","prompt":"La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?","correct":"Exacto. Duplicar el beneficio suma cinco puntos al taller y tres a la grabación.","retry":"La clase grabada sigue ganando. Busca la fila donde el taller tiene más puntos.","quizLink":"Copiar enlace del reto","tablelive":"Taller en directo","tablerecorded":"Clase grabada","tablefeasible":"Viabilidad","tablereverse":"Reversibilidad"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -179,7 +207,7 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -203,6 +231,53 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
+    for (const id of ['week','reply']) {
+      copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
+    }
+    // The seven activities are translations of the same exercise. No account or timestamp.
+    const key = 'merikation.speaking.checks.v1';
+    const keep = $('rememberDays');
+    const days = [...document.querySelectorAll('#week li input')];
+    function showCount() {
+      const n = days.filter(el => el.checked).length;
+      $('meter').value = n;
+      const count = document.createElement('bdi');
+      count.dir = 'ltr';
+      count.textContent = n.toLocaleString(code) + ' / ' + days.length.toLocaleString(code);
+      $('total').replaceChildren(t.completed + ' · ', count);
+    }
+    function restore(bits) {
+      keep.checked = typeof bits === 'string' && /^[01]{7}$/.test(bits);
+      days.forEach((el,i) => { el.checked = keep.checked && bits[i] === '1' });
+      showCount();
+    }
+    function save() {
+      const removing = !keep.checked;
+      try {
+        if (removing) localStorage.removeItem(key);
+        else localStorage.setItem(key, days.map(el => el.checked ? '1' : '0').join(''));
+        $('storageStatus').textContent = '';
+      } catch {
+        $('storageStatus').textContent = removing ? t.deletion : t.unavailable;
+        if (removing) keep.checked = true;
+        else if (!hadSaved) keep.checked = false;
+        return;
+      }
+      hadSaved = !removing;
+    }
+    $('progress').hidden = false;
+    try { restore(localStorage.getItem(key)) } catch { restore(null) }
+    let hadSaved = keep.checked;
+    keep.onchange = save;
+    days.forEach(el => {
+      el.hidden = false;
+      el.onchange = () => { showCount(); if (keep.checked) save() };
+    });
+    window.addEventListener('storage', e => {
+      if (e.key !== key && e.key !== null) return;
+      if (e.newValue || keep.checked) restore(e.newValue);
+      hadSaved = keep.checked;
+    });
     return;
   }
   const priority = $('demoPriority');
@@ -234,12 +309,32 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
       return row;
     });
     $('demoResult').replaceChildren(...rows);
-    $('hint').textContent = weight === 0 ? t.flipped : t.hint;
+    $('hint').hidden = weight !== 0 || $('challenge').open;
+    $('hint').textContent = t.flipped;
+    $('answer').textContent = weight < 0 ? '' : weight === 0 ? t.correct : t.retry;
+    document.querySelectorAll('[data-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.choice) === weight));
+    });
     document.querySelectorAll('[data-local]').forEach(a => {
       a.href = '/start/#' + code + (weight < 0 ? '' : '&priority=' + weight);
     });
   }
   priority.onchange = preview;
+  const challenge = $('challenge');
+  for (const cell of challenge.querySelectorAll('td')) {
+    cell.textContent = Number(cell.textContent).toLocaleString(code);
+  }
+  challenge.hidden = false;
+  challenge.ontoggle = preview;
+  // Share the fixed puzzle without the visitor's choice, scores, referrer or query string.
+  copier($('copyChallenge'), $('quizState'), 'https://merikation-ai.onrender.com' + route + '#challenge', t.copied);
+  challenge.querySelectorAll('[data-choice]').forEach(button => {
+    button.onclick = () => { priority.value = button.dataset.choice; preview() };
+  });
+  if (location.hash === '#challenge') {
+    challenge.open = true;
+    challenge.scrollIntoView({block:'start'});
+  }
   preview();
 })();
 </script></body></html>

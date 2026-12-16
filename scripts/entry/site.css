@@ -61,7 +61,7 @@ li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
 noscript a{display:inline-block;padding:8px}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
  #demo{grid-area:2/2/7/3;margin:0;align-self:start}
@@ -86,3 +86,25 @@ noscript a{display:inline-block;padding:8px}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
+#challenge{scroll-margin-top:min(28svh,240px)}
+@media(min-width:860px){#challenge{scroll-margin-top:470px}}
+[lang=de] #challenge button{font-size:.84rem;padding-inline:3px}
+:lang(fa) #week ol{list-style-type:persian}
+:lang(ar) #week ol{list-style-type:arabic-indic}
+#challenge table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
+#challenge thead th:first-child{width:44%}
+#challenge :is(td,th){border-bottom:1px solid var(--line);padding:5px 3px;text-align:center}
+#challenge th{font-weight:550;line-height:1.55}
+#challenge td:nth-child(2){color:var(--lilac)}
+#challenge td:nth-child(3){color:var(--mint)}
+#challenge button{font-size:.92rem;line-height:1.4;padding:7px;overflow-wrap:anywhere}
+#challenge th button{width:100%}
+#challenge button[aria-pressed=true]{color:#102218;background:var(--mint)}
+#answer:not(:empty),#copyChallenge{margin-top:12px}
+#week label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;padding:5px 0}
+#week input{flex-shrink:0;accent-color:var(--mint);width:21px;height:21px;margin:3px 0 0}
+#week li:has(:checked) span{color:var(--mint)}
+#progress{padding:10px 0 14px;border-block:1px solid var(--line)}
+#progress .top{margin-top:10px;font-size:.95rem}
+#meter{accent-color:var(--mint);width:min(140px,100%);height:10px}
+#week ol{padding-inline-start:1.4rem}

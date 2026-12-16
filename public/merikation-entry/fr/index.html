@@ -91,7 +91,7 @@ li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
 noscript a{display:inline-block;padding:8px}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
  #demo{grid-area:2/2/7/3;margin:0;align-self:start}
@@ -116,6 +116,28 @@ noscript a{display:inline-block;padding:8px}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
+#challenge{scroll-margin-top:min(28svh,240px)}
+@media(min-width:860px){#challenge{scroll-margin-top:470px}}
+[lang=de] #challenge button{font-size:.84rem;padding-inline:3px}
+:lang(fa) #week ol{list-style-type:persian}
+:lang(ar) #week ol{list-style-type:arabic-indic}
+#challenge table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92rem}
+#challenge thead th:first-child{width:44%}
+#challenge :is(td,th){border-bottom:1px solid var(--line);padding:5px 3px;text-align:center}
+#challenge th{font-weight:550;line-height:1.55}
+#challenge td:nth-child(2){color:var(--lilac)}
+#challenge td:nth-child(3){color:var(--mint)}
+#challenge button{font-size:.92rem;line-height:1.4;padding:7px;overflow-wrap:anywhere}
+#challenge th button{width:100%}
+#challenge button[aria-pressed=true]{color:#102218;background:var(--mint)}
+#answer:not(:empty),#copyChallenge{margin-top:12px}
+#week label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px;padding:5px 0}
+#week input{flex-shrink:0;accent-color:var(--mint);width:21px;height:21px;margin:3px 0 0}
+#week li:has(:checked) span{color:var(--mint)}
+#progress{padding:10px 0 14px;border-block:1px solid var(--line)}
+#progress .top{margin-top:10px;font-size:.95rem}
+#meter{accent-color:var(--mint);width:min(140px,100%);height:10px}
+#week ol{padding-inline-start:1.4rem}
 </style>
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="home">
@@ -130,8 +152,14 @@ noscript a{display:inline-block;padding:8px}
 <div class="interactive">
 <label data-text="question" for="demoPriority">Quel critère compte le plus pour vous ?</label><select id="demoPriority"><option value="-1" data-text="equal">Poids égaux</option><option value="0" data-text="benefit">Bénéfice</option><option value="1" data-text="feasible">Faisabilité</option><option value="2" data-text="reverse">Réversibilité</option></select>
 <output id="demoResult" aria-live="polite" aria-atomic="true"></output>
-<p data-text="hint" id="hint">Doublez le poids du bénéfice.</p></div>
+<p data-text="hint" id="hint" hidden>Quel critère inverse le résultat ?</p></div>
 <noscript><p>À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.</p></noscript>
+<details hidden id="challenge"><summary data-text="quiz">Quel critère inverse le résultat ?</summary>
+<p id="prompt" data-text="prompt">Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?</p>
+<table aria-labelledby="prompt"><thead><tr><th></th><th data-text="tablelive" scope="col">Atelier en direct</th><th data-text="tablerecorded" scope="col">Cours enregistré</th></tr></thead>
+<tbody><tr><th scope="row"><button type="button" data-choice="0" data-text="benefit">Bénéfice</button></th><td>5</td><td>3</td></tr><tr><th scope="row"><button type="button" data-choice="1" data-text="tablefeasible">Faisabilité</button></th><td>3</td><td>5</td></tr><tr><th scope="row"><button type="button" data-choice="2" data-text="tablereverse">Réversibilité</button></th><td>3</td><td>4</td></tr></tbody></table>
+<output role="status" id="answer"></output>
+<button data-text="quizLink" id="copyChallenge" hidden>Copier le lien du défi</button><output role="status" id="quizState"></output></details>
 <details><summary data-text="how">Comment comparer deux cours</summary><p data-text="explain">À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.</p><a data-text="action" class="btn primary" data-local href="/start/#fr">Comparer mes options</a></details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
@@ -144,7 +172,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#fr">Évaluer la langue et la confidentialité</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Ouvrir le chat","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.","copied":"Lien copié","seo":"Comparer deux options avec une matrice de décision gratuite","headline":"Vous hésitez entre deux options ?","intro":"Atelier en direct ou cours enregistré ? Changez une priorité pour voir quand le résultat s’inverse. Comparez ensuite vos propres options gratuitement dans votre navigateur.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Doublez le poids du bénéfice.","library":"Modèles gratuits à copier","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15."}};
+const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Ouvrir le chat","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.","copied":"Lien copié","seo":"Comparer deux options avec une matrice de décision gratuite","headline":"Vous hésitez entre deux options ?","intro":"Atelier en direct ou cours enregistré ? Changez une priorité pour voir quand le résultat s’inverse. Comparez ensuite vos propres options gratuitement dans votre navigateur.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Quel critère inverse le résultat ?","library":"Modèles gratuits à copier","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15.","quiz":"Quel critère inverse le résultat ?","prompt":"Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?","correct":"Exact. Doubler le bénéfice ajoute cinq points à l’atelier et trois au cours enregistré.","retry":"Le cours enregistré reste en tête. Cherchez la ligne où l’atelier obtient le meilleur score.","quizLink":"Copier le lien du défi","tablelive":"Atelier en direct","tablerecorded":"Cours enregistré","tablefeasible":"Faisabilité","tablereverse":"Réversibilité"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -179,7 +207,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -203,6 +231,53 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
+    for (const id of ['week','reply']) {
+      copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
+    }
+    // The seven activities are translations of the same exercise. No account or timestamp.
+    const key = 'merikation.speaking.checks.v1';
+    const keep = $('rememberDays');
+    const days = [...document.querySelectorAll('#week li input')];
+    function showCount() {
+      const n = days.filter(el => el.checked).length;
+      $('meter').value = n;
+      const count = document.createElement('bdi');
+      count.dir = 'ltr';
+      count.textContent = n.toLocaleString(code) + ' / ' + days.length.toLocaleString(code);
+      $('total').replaceChildren(t.completed + ' · ', count);
+    }
+    function restore(bits) {
+      keep.checked = typeof bits === 'string' && /^[01]{7}$/.test(bits);
+      days.forEach((el,i) => { el.checked = keep.checked && bits[i] === '1' });
+      showCount();
+    }
+    function save() {
+      const removing = !keep.checked;
+      try {
+        if (removing) localStorage.removeItem(key);
+        else localStorage.setItem(key, days.map(el => el.checked ? '1' : '0').join(''));
+        $('storageStatus').textContent = '';
+      } catch {
+        $('storageStatus').textContent = removing ? t.deletion : t.unavailable;
+        if (removing) keep.checked = true;
+        else if (!hadSaved) keep.checked = false;
+        return;
+      }
+      hadSaved = !removing;
+    }
+    $('progress').hidden = false;
+    try { restore(localStorage.getItem(key)) } catch { restore(null) }
+    let hadSaved = keep.checked;
+    keep.onchange = save;
+    days.forEach(el => {
+      el.hidden = false;
+      el.onchange = () => { showCount(); if (keep.checked) save() };
+    });
+    window.addEventListener('storage', e => {
+      if (e.key !== key && e.key !== null) return;
+      if (e.newValue || keep.checked) restore(e.newValue);
+      hadSaved = keep.checked;
+    });
     return;
   }
   const priority = $('demoPriority');
@@ -234,12 +309,32 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
       return row;
     });
     $('demoResult').replaceChildren(...rows);
-    $('hint').textContent = weight === 0 ? t.flipped : t.hint;
+    $('hint').hidden = weight !== 0 || $('challenge').open;
+    $('hint').textContent = t.flipped;
+    $('answer').textContent = weight < 0 ? '' : weight === 0 ? t.correct : t.retry;
+    document.querySelectorAll('[data-choice]').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.choice) === weight));
+    });
     document.querySelectorAll('[data-local]').forEach(a => {
       a.href = '/start/#' + code + (weight < 0 ? '' : '&priority=' + weight);
     });
   }
   priority.onchange = preview;
+  const challenge = $('challenge');
+  for (const cell of challenge.querySelectorAll('td')) {
+    cell.textContent = Number(cell.textContent).toLocaleString(code);
+  }
+  challenge.hidden = false;
+  challenge.ontoggle = preview;
+  // Share the fixed puzzle without the visitor's choice, scores, referrer or query string.
+  copier($('copyChallenge'), $('quizState'), 'https://merikation-ai.onrender.com' + route + '#challenge', t.copied);
+  challenge.querySelectorAll('[data-choice]').forEach(button => {
+    button.onclick = () => { priority.value = button.dataset.choice; preview() };
+  });
+  if (location.hash === '#challenge') {
+    challenge.open = true;
+    challenge.scrollIntoView({block:'start'});
+  }
   preview();
 })();
 </script></body></html>
