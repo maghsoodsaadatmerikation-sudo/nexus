@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import threading,os
 from urllib.parse import unquote
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
   page.set_input_files('#file',{'name':'synthetic.json','mimeType':'application/json','buffer':json.dumps(envelope).encode()})
   page.fill('#pass',password)
   page.click('#read')
-  page.wait_for_function("!['','…'].includes(document.querySelector('#result').textContent)")
+  expect(page.locator('#result')).to_contain_text('باغ 271' if ok else 'Check the file')
   out=page.text_content('#result')
   if ok:assert json.loads(out)['projects']==[{'name':'باغ 271'},{'name':'Second'}]
   else:assert 'Check the file' in out and '271' not in out
@@ -218,7 +218,8 @@ with sync_playwright() as pw:
   other.goto(url+'/start/')
   other.locator('details summary').last.click()
   other.uncheck('#remember')
-  p.wait_for_function("!document.querySelector('#remember').checked && document.querySelector('#mail').hidden")
+  expect(p.locator('#remember')).not_to_be_checked()
+  expect(p.locator('#mail')).to_be_hidden()
   assert not p.text_content('#report') and not p.get_attribute('#mail','href')
   other.close()
   p.select_option('#task','repeat');p.click('#yes');p.click('#reset')
