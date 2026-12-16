@@ -128,12 +128,17 @@ class ModelRequestBudget:
 
 
 async def acquire_chat_slot(limiter, public_free: bool, wait_seconds: float = 3.0) -> bool:
-    """Serialize provider calls. Allow two public waiters within the UI deadline."""
+    """Bound concurrent provider calls. Allow one waiting wave on the four-slot public route."""
     try:
         limiter.acquire_nowait()
         return False
     except anyio.WouldBlock:
-        if not public_free or limiter.statistics().tasks_waiting >= 2:
+        if not public_free:
+            raise
+        # The paced public route can spend at most eight burst tokens.
+        # Keep the one-slot profile's existing two-person queue.
+        waiting_limit = 4 if limiter.total_tokens == 4 else 2
+        if limiter.statistics().tasks_waiting >= waiting_limit:
             raise
     with anyio.fail_after(wait_seconds):
         await limiter.acquire()
@@ -197,8 +202,8 @@ class PublicFreeRequestBudget:
 class PacedPublicBudget(PublicFreeRequestBudget):
     """Eight shared tokens, plus an independent rolling daily ceiling."""
 
-    refill_seconds = 1800
-    daily_limit = 48
+    daily_limit = 50
+    refill_seconds = 86400 // daily_limit
 
     def __init__(self, clock: Callable[[], float] | None = None) -> None:
         super().__init__(clock)
@@ -341,7 +346,9 @@ def has_chat_text(value: str) -> bool:
     """Check for a base character without normalizing or stripping the message."""
     # Separators, controls, formatting codes and combining marks alone do
     # not form a chat turn. Keep them intact alongside text and emoji.
-    return any(unicodedata.category(char)[0] in "LNPS" for char in value)
+    # Hangul fillers and blank Braille cells are letters or symbols in Unicode.
+    return any(char not in "\u115f\u1160\u3164\uffa0\u2800"
+               and unicodedata.category(char)[0] in "LNPS" for char in value)
 
 
 class Message(BaseModel):
@@ -866,6 +873,10 @@ async def response_frames(request, endpoint, headers, payload, *, receipt=None):
 
 
 def register(app):
+    # Lazy import avoids the existing provider adapter dependency cycle.
+    from cloudflare_pilot_chat import register as register_cloudflare_pilot
+    register_cloudflare_pilot(app)
+
     @app.get("/studio", include_in_schema=False)
     async def studio_page():
         path = Path(__file__).resolve().parent.parent / "web/studio.html"
@@ -913,7 +924,8 @@ def register(app):
             if isinstance(budget, PublicFreeRequestBudget):
                 summary["local_window_seconds"] = budget.window_seconds
                 if isinstance(budget, PacedPublicBudget):
-                    summary.update(local_refill_seconds=budget.refill_seconds,
+                    summary.update(local_parallel_limit=request.app.state.public_free_limiter.total_tokens,
+                                   local_refill_seconds=budget.refill_seconds,
                                    local_window_limit=budget.daily_limit,
                                    local_burst_limit=PUBLIC_FREE_MAX_ATTEMPTS)
         return JSONResponse(summary, headers={"Cache-Control": "no-store"})
@@ -1056,8 +1068,6 @@ def register(app):
             if queued:
                 # The previous request may have suspended this route. Never
                 # spend a waiting user's slot after cancellation or rotation.
-                if await request.is_disconnected():
-                    raise HTTPException(408, "Request disconnected")
                 fresh = None if budget.admission_closed() else public_free_settings()
                 if fresh is None:
                     raise HTTPException(503, "Public free chat is disabled")
@@ -1101,6 +1111,10 @@ def register(app):
             # Never refund a charged attempt: an interrupted call can still
             # reach and be billed by the upstream provider.
             economy = request.app.state.cognitive_economy
+            # Check immediate and queued clients after reading the body, as
+            # close to reservation as possible. Never refund a dispatched call.
+            if public_free and await request.is_disconnected():
+                raise HTTPException(408, "Request disconnected")
             if public_free or not economy.enabled:
                 admitted = await anyio.to_thread.run_sync(budget.reserve)
             else:
@@ -1147,6 +1161,14 @@ def register(app):
                             # arbitrary provider strings, dates or duplicates.
                             if re.fullmatch(r"[0-9]{1,4}", delay) and int(delay) <= 3600:
                                 response_headers["Retry-After"] = str(int(delay))
+                                if public_free:
+                                    homeostasis.observe_public_retry_after(int(delay))
+                        if public_free:
+                            # Share the provider's explicit delay across users.
+                            # No new admission consumes an attempt during it.
+                            shared_delay = homeostasis.retry_after("public")
+                            if shared_delay:
+                                response_headers["Retry-After"] = str(shared_delay)
                         raise HTTPException(
                             503, "Selected model provider is temporarily unavailable or rate limited",
                             headers=response_headers,

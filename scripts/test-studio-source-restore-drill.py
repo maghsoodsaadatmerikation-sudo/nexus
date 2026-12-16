@@ -26,12 +26,12 @@ class SourceRestoreDrillTests(unittest.TestCase):
         self.witness = self.base / "witness.json"
         self.dest = self.base / "restored-source"
         self.report = self.base / "drill.json"
-        # Synthetic fixture based on the current reviewed inventory.
+        # Synthetic fixture based on the pinned live inventory.
         current = drill.fallback.gate.source_assets()
-        self.assets = {name: current[name] for name in drill.FILES}
-        self.assertEqual(len(self.assets), 19)
+        self.assets = {name: current[name] for name in drill.fallback.FILES}
+        self.assertEqual(len(self.assets), 21)
         drill.fallback.archive(self.assets, self.zip)
-        statuses = {name: "MATCH" for name in drill.FILES}
+        statuses = {name: "MATCH" for name in drill.fallback.FILES}
         doc = drill.fallback.make_report(
             self.assets, statuses, drill.digest(self.zip.read_bytes())
         )
@@ -45,7 +45,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         output = self.build()
         self.assertEqual(output["schema"], drill.SCHEMA)
         self.assertEqual(output["source_commit"], drill.fallback.LIVE_COMMIT)
-        self.assertEqual(output["restored_public_files"], 19)
+        self.assertEqual(output["restored_public_files"], 21)
         self.assertTrue(output["source_exact_bytes_reconstituted"])
         self.assertFalse(output["real_browser_tested_by_this_step"])
         self.assertFalse(output["actual_render_rollback_executed"])
@@ -54,7 +54,7 @@ class SourceRestoreDrillTests(unittest.TestCase):
         self.assertEqual(drill.verify_restored(self.dest, self.zip, self.witness)
                          ["source_assets"]["index.html"]["sha256"],
                          output["restored_html_sha256"])
-        self.assertEqual(drill.restored_tree(self.dest, drill.FILES), self.assets)
+        self.assertEqual(drill.restored_tree(self.dest, drill.fallback.FILES), self.assets)
         self.assertEqual((self.dest / "public/studio/index.html").stat().st_mode & 0o777, 0o600)
 
     def test_edit_or_missing_pdf_worker_fails_restore_verification(self):

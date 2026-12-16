@@ -38,7 +38,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(self.manifest_file.read_bytes(), second_manifest.read_bytes())
         self.assertEqual(manifest["schema"], gate.SCHEMA)
         self.assertEqual(manifest["source_commit"], COMMIT)
-        self.assertEqual(manifest["content_count"], 19)
+        self.assertEqual(manifest["content_count"], 21)
         self.assertEqual(manifest["readiness"], "REVIEW_CANDIDATE_ONLY")
         for name in ("contains_private_data", "contains_provider_secrets",
                      "production_promotion_authorized", "render_deploy_performed",
@@ -47,7 +47,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(manifest["authority"], "none")
         with zipfile.ZipFile(self.archive) as zipped:
             members = zipped.namelist()
-            self.assertEqual(len(members), 19)
+            self.assertEqual(len(members), 21)
             self.assertEqual(
                 set(members), {gate.BUNDLE + "/" + name for name in gate.FILES})
             self.assertNotIn(gate.BUNDLE + "/device-check.html", members)
@@ -67,7 +67,10 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertNotIn(composer, assets["index.html"])
         ui = [(HERE.parent / "web" / name).read_bytes()
               for name in ("studio-focus-ui.js", gate.COMPOSER_MODULE)]
-        self.assertEqual(composer, b"".join(ui))
+        examples = (HERE.parent / "web/studio-entry-examples.js").read_bytes()
+        self.assertIn(b"const sample=", examples)
+        self.assertNotIn(examples, assets["index.html"])
+        self.assertEqual(composer, b"".join(ui) + examples)
         self.assertIn(b"</script><script>".join(ui), (HERE.parent / "web/studio.html").read_bytes())
         for module in ui:
             self.assertNotIn(module, assets["index.html"])

@@ -1001,6 +1001,53 @@ def test_public_status_reports_cooldown_without_spending_or_retry(monkeypatch):
         assert len(calls) == 2
 
 
+@pytest.mark.parametrize("upstream_status", [429, 503, 529])
+@pytest.mark.parametrize("heuristic_enabled", [False, True])
+def test_public_retry_after_saves_shared_attempts(monkeypatch, upstream_status, heuristic_enabled):
+    from adaptive_homeostasis import AdaptiveHomeostasis
+    enable_public_free(monkeypatch)
+    now = [100.0]
+    calls = []
+
+    def provider(req):
+        calls.append(req)
+        return httpx.Response(upstream_status, headers={"Retry-After": "120"})
+
+    with configured(monkeypatch, provider) as client:
+        client.app.state.adaptive_homeostasis = AdaptiveHomeostasis(
+            enabled=heuristic_enabled, clock=lambda: now[0])
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        body = public_body(client)
+        path = "/studio-api/public/respond"
+        first = client.post(path, json=body, headers=origin)
+        assert first.status_code == 503 and first.headers["retry-after"] == "120"
+        assert client.get("/studio-api/public/status").json()["provider_cooldown_seconds"] == 120
+        remaining = client.app.state.public_free_budget.snapshot()[0]
+        assert remaining == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        for elapsed in (0, 60, 119):
+            now[0] = 100.0 + elapsed
+            blocked = client.post(path, json=body, headers=origin)
+            assert blocked.status_code == 503
+            assert blocked.headers["retry-after"] == str(120 - elapsed)
+            assert client.app.state.public_free_budget.snapshot()[0] == remaining
+        assert len(calls) == 1
+        now[0] = 220.0
+        assert client.get("/studio-api/public/status").json()["provider_cooldown_seconds"] == 0
+        assert len(calls) == 1  # No automatic retry.
+        assert client.post(path, json=body, headers=origin).status_code == 503
+        assert len(calls) == 2
+        assert client.app.state.public_free_budget.snapshot()[0] == remaining - 1
+        assert client.app.state.adaptive_homeostasis.retry_after("primary") == 0
+
+
+@pytest.mark.parametrize("value", [0, -1, 3601, True, "120", None])
+def test_invalid_public_retry_after_never_creates_pause(value):
+    from adaptive_homeostasis import AdaptiveHomeostasis
+    h = AdaptiveHomeostasis(enabled=False, clock=lambda: 100.0)
+    h.observe_public_retry_after(value)
+    assert h.retry_after("public") == 0
+
+
 def test_public_free_route_disabled_by_default(monkeypatch):
     monkeypatch.delenv("NEXUS_PUBLIC_FREE_CHAT", raising=False)
     with configured(monkeypatch, lambda _: pytest.fail("disabled public forward")) as c:
@@ -1504,14 +1551,14 @@ def test_paced_concurrency_partial_refill_idle_and_suspension():
     now[0] = 90000.25
     with ThreadPoolExecutor(max_workers=16) as pool:
         assert sum(pool.map(lambda _: budget.reserve(), range(100))) == 8
-    assert budget.snapshot() == (0, 1800)
-    now[0] += 1799.99
+    assert budget.snapshot() == (0, 1728)
+    now[0] += 1727.99
     assert budget.snapshot() == (0, 1)
     assert not budget.reserve()
     now[0] += 1
     assert budget.snapshot() == (1, 0)
     assert budget.reserve()
-    now[0] += 1799
+    now[0] += 1727
     assert budget.snapshot() == (0, 1)
     now[0] += 0.02
     assert budget.snapshot() == (1, 0)
@@ -1529,12 +1576,12 @@ def test_paced_daily_ceiling_and_exact_expiry():
     for day in range(3):
         assert budget.snapshot() == (8, 0)
         assert all(budget.reserve() for _ in range(8))
-        for _ in range(40):
-            now[0] += 1800
+        for _ in range(42):
+            now[0] += 1728
             assert budget.reserve()
             assert not budget.reserve()
-        assert budget.snapshot() == (0, 14400)
-        now[0] += 14399
+        assert budget.snapshot() == (0, 13824)
+        now[0] += 13823
         assert budget.snapshot() == (0, 1)
         assert not budget.reserve()
         now[0] += 1
@@ -1562,8 +1609,9 @@ def test_paced_public_status_and_policy_receipt(monkeypatch):
     with configured(monkeypatch, provider) as client:
         status = client.get("/studio-api/public/status").json()
         assert status["local_window_seconds"] == 86400
-        assert status["local_window_limit"] == 48
-        assert status["local_refill_seconds"] == 1800
+        assert status["local_window_limit"] == 50
+        assert status["local_parallel_limit"] == 4
+        assert status["local_refill_seconds"] == 1728
         assert status["local_burst_limit"] == status["remaining_process_attempts"] == 8
         body = public_body(client)
         origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
@@ -1670,14 +1718,140 @@ def test_public_waiter_rechecks_receipt_suspension_before_dispatch(monkeypatch):
         assert limiter.borrowed_tokens == 0
 
 
+@pytest.mark.parametrize("bad_receipt", [False, True])
+def test_paced_four_active_four_waiting_and_overflow(monkeypatch, bad_receipt):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    import time
+
+    enable_public_free(monkeypatch)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "paced")
+    all_active, release = Event(), Event()
+    calls = []
+
+    async def provider(req):
+        calls.append(json.loads(req.content)["messages"][-1]["content"])
+        if len(calls) == 4:
+            all_active.set()
+        with anyio.fail_after(8):
+            while not release.is_set():
+                await anyio.sleep(0.01)
+        return httpx.Response(200, json={
+            "model": "wrong" if bad_receipt else "example/test-model:free",
+            "usage": {"cost": 0},
+            "choices": [{"message": {"content": "OK"}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        limiter = client.app.state.public_free_limiter
+        budget = client.app.state.public_free_budget
+
+        def send(i):
+            data = dict(body, messages=[{"role": "user", "content": str(i)}])
+            return client.post("/studio-api/public/respond", json=data,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN}).status_code
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            try:
+                active = [pool.submit(send, i) for i in range(4)]
+                assert all_active.wait(2)
+                waiting = [pool.submit(send, i) for i in range(4, 8)]
+                for _ in range(200):
+                    if client.portal.call(lambda: limiter.statistics().tasks_waiting) == 4:
+                        break
+                    time.sleep(0.005)
+                else:
+                    pytest.fail("Four requests did not queue")
+                assert send(8) == 429
+                assert budget.snapshot() == (4, 0)
+            finally:
+                release.set()
+            assert [f.result() for f in active] == ([502] * 4 if bad_receipt else [200] * 4)
+            assert [f.result() for f in waiting] == ([503] * 4 if bad_receipt else [200] * 4)
+        assert sorted(calls) == (["0", "1", "2", "3"] if bad_receipt else ["0", "1", "2", "3", "4", "5", "6", "7"])
+        assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
+        assert budget.admission_closed() == bad_receipt
+        if not bad_receipt:
+            assert budget.snapshot()[0] == 0
+
+
+def test_public_immediate_disconnect_preserves_capacity(monkeypatch):
+    enable_public_free(monkeypatch)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_WINDOW", "paced")
+    calls = []
+
+    async def disconnected(self):
+        return True
+
+    async def provider(req):
+        calls.append(True)
+        raise AssertionError("disconnected request dispatched")
+
+    with configured(monkeypatch, provider) as client:
+        body = public_body(client)
+        state = client.app.state
+        initial = state.public_free_budget.snapshot()
+        monkeypatch.setattr(model.Request, "is_disconnected", disconnected)
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 408
+        assert state.public_free_budget.snapshot() == initial
+        assert state.public_free_limiter.borrowed_tokens == 0
+        assert not calls
+
+
+def test_paced_burst_and_recovery_without_provider():
+    async def run():
+        now = [0.0]
+        budget = model.PacedPublicBudget(clock=lambda: now[0])
+        limiter = anyio.CapacityLimiter(4)
+        counts = []
+
+        async def submit():
+            try:
+                queued = await model.acquire_chat_slot(limiter, True)
+            except anyio.WouldBlock:
+                counts.append("busy")
+                return
+            try:
+                assert budget.reserve()
+                counts.append("queued" if queued else "direct")
+                await release.wait()
+            finally:
+                limiter.release()
+
+        for wave in range(10):
+            release = anyio.Event()
+            counts.clear()
+            with anyio.fail_after(10):
+                async with anyio.create_task_group() as group:
+                    for _ in range(100):
+                        group.start_soon(submit)
+                    while len(counts) < 96:
+                        await anyio.sleep(0)
+                    assert limiter.statistics().tasks_waiting == 4
+                    assert limiter.borrowed_tokens == 4
+                    assert budget.snapshot() == (4, 0)
+                    release.set()
+            assert (counts.count("direct"), counts.count("queued"), counts.count("busy")) == (4, 4, 92)
+            assert budget.snapshot()[0] == 0
+            assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
+            now[0] += 86400
+            assert budget.snapshot() == (8, 0)
+
+    anyio.run(run)
+
+
 def test_public_invisible_turns_rejected_before_quota(monkeypatch):
     enable_public_free(monkeypatch)
     seen = []
-    with configured(monkeypatch, lambda req: seen.append(req)) as client:
+    with configured(monkeypatch, lambda req: seen.append(req) or httpx.Response(502)) as client:
         body = public_body(client)
         budget = client.app.state.public_free_budget
         before = budget.snapshot()
-        for blank in (" \n\t", "\u200c\u200b\ufeff", "\u2067\u200f\u2069", "\x00\ufe0f"):
+        for blank in (" \n\t", "\u200c\u200b\ufeff", "\u2067\u200f\u2069", "\x00\ufe0f",
+                      "\u115f\u1160\u3164\uffa0\u2800"):
             body["messages"] = [{"role": "user", "content": blank}]
             result = client.post("/studio-api/public/respond", json=body,
                                  headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
@@ -1686,7 +1860,7 @@ def test_public_invisible_turns_rejected_before_quota(monkeypatch):
         assert seen == []
 
 
-@pytest.mark.parametrize("value", ["\u200c \u200f", "\ufeff\u2060", "\ufe0f\x00"])
+@pytest.mark.parametrize("value", ["\u200c \u200f", "\ufeff\u2060", "\ufe0f\x00", "\u3164\u2800"])
 def test_invisible_answers_never_complete(value):
     with pytest.raises(ValueError):
         model.accepted_buffered_answer(json.dumps({"choices": [

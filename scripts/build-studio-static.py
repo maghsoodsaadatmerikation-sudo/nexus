@@ -12,7 +12,7 @@ from studio_public_assets import ASTRONOMY_MODULE, COMPOSER_MODULE, PDF_MODULES,
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_ORIGIN = "https://nexus-studio-merikation.onrender.com"
-PUBLIC_DESCRIPTION = "MERIKATION AI: a human-directed workspace for thinking, writing and reviewing decisions. Local guide and optional generative models, with explicit saving."
+PUBLIC_DESCRIPTION = "Compare two options on your device and see which priority changes the result. Try MERIKATION AI for writing and review when shared pilot chat is available."
 PUBLIC_METADATA = (
     f'<link rel="canonical" href="{PUBLIC_ORIGIN}/">'
     f'<meta name="description" content="{PUBLIC_DESCRIPTION}">'
@@ -53,25 +53,25 @@ BOOTSTRAP = r'''
 (()=>{'use strict';
 const $=id=>document.getElementById(id),base=new URL('./',location.href),prefix='nexus-studio-shell-v1-';
 const text=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
-const install=$('studio-install'),installState=$('studio-install-state');
-let installPrompt=null;
-window.addEventListener('beforeinstallprompt',event=>{
+const install=$('studio-install'),appState=$('studio-install-state');
+let pendingApp=null;
+addEventListener('beforeinstallprompt',event=>{
  event.preventDefault();
- installPrompt=event;
+ pendingApp=event;
  install.hidden=false;
 });
-window.addEventListener('appinstalled',()=>{
- installPrompt=null;
+addEventListener('appinstalled',()=>{
+ pendingApp=null;
  install.hidden=true;
- installState.textContent=text('MERIKATION AI is installed.','مریکیشن نصب شد.');
+ appState.textContent=text('MERIKATION AI is installed.','مریکیشن نصب شد.');
 });
 install.onclick=async()=>{
- const prompt=installPrompt;
+ const prompt=pendingApp;
  if(!prompt)return;
- installPrompt=null;
+ pendingApp=null;
  install.hidden=true;
  try{await prompt.prompt();await prompt.userChoice}
- catch{installState.textContent=text('Use your browser menu to install.','برای نصب از منوی مرورگر استفاده کن.')}
+ catch{appState.textContent=text('Use your browser menu to install.','برای نصب از منوی مرورگر استفاده کن.')}
 };
 if(base.origin==='https://nexus-studio-merikation.onrender.com'){
  $('gateway').value='https://nexus-studio-connections.onrender.com';
@@ -131,7 +131,8 @@ self.addEventListener('fetch',event=>{
 def composer_bundle():
     # Keep adjacent UI modules in execution order in one integrity-checked request.
     return ((ROOT / 'web/studio-focus-ui.js').read_bytes() +
-            (ROOT / 'web' / COMPOSER_MODULE).read_bytes())
+            (ROOT / 'web' / COMPOSER_MODULE).read_bytes() +
+            (ROOT / 'web/studio-entry-examples.js').read_bytes())
 
 
 def render_public_shell(source: str, device_panel: str) -> bytes:
@@ -158,6 +159,8 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     source=replace_exact(source, "frame-src 'self' blob:; worker-src blob:",
                          "frame-src 'self' blob:; worker-src 'self' blob:")
     source=replace_exact(source, "img-src data:", "img-src 'self' data:; manifest-src 'self'")
+    # A language selected on the public landing page applies only to this visit.
+    source=replace_exact(source, "NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))", "(/^#lang=(en|fa|ar|es|de|fr|nl)(?:&example=(?:course|reply|week))?$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language])))")
     source=replace_exact(source, '<title>', '<link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" href="./icons/nexus-192.png"><link rel="apple-touch-icon" href="./icons/nexus-192.png"><meta name="theme-color" content="#185e48">'+PUBLIC_METADATA+'<title>')
     source=replace_exact(source, '</style>', '.studio-fa{display:none}html[lang="fa"] .studio-en{display:none}html[lang="fa"] .studio-fa{display:revert}</style>')
     source=replace_exact(source, '</header>', '</header>'+PANEL)
@@ -191,7 +194,7 @@ def artifacts():
     worker=replace_exact(worker, '__INDEX_BYTES__', str(len(html)))
     worker=replace_exact(worker, '__CODE_ASSETS__', json.dumps(code,separators=(',',':')))
     worker=replace_exact(worker, '__PACKAGE_ID__', hashlib.sha256(html+json.dumps(code,sort_keys=True).encode()).hexdigest()[:16])
-    return {'index.html':html, ASTRONOMY_MODULE:astronomy, COMPOSER_MODULE:composer, 'service-worker.js':worker.encode(), 'manifest.json':(json.dumps(manifest,indent=2)+'\n').encode(), **{f'icons/nexus-{size}.png':(ROOT/f'public/icons/nexus-{size}.png').read_bytes() for size in (192,512)}}
+    return {'robots.txt': "User-agent: *\nAllow: /\nSitemap: https://nexus-studio-merikation.onrender.com/sitemap.xml\n".encode(), 'sitemap.xml': "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://nexus-studio-merikation.onrender.com/</loc></url>\n</urlset>\n".encode(), 'index.html':html, ASTRONOMY_MODULE:astronomy, COMPOSER_MODULE:composer, 'service-worker.js':worker.encode(), 'manifest.json':(json.dumps(manifest,indent=2)+'\n').encode(), **{f'icons/nexus-{size}.png':(ROOT/f'public/icons/nexus-{size}.png').read_bytes() for size in (192,512)}}
 
 
 def main():

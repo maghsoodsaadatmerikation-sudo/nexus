@@ -21,8 +21,11 @@ a substitute for provider-side hard limits.
 GET /studio-api/public/status returns configuration identity, local remaining
 attempts and a retry delay when the worker budget is exhausted. POST /studio-api/public/respond accepts the existing explicitly
 consented text-only completion schema, with at most 8192 request bytes,
-9 alternating messages, 512 output tokens, and a separate one-concurrent-request
-limiter. By default each worker allows eight attempts per rolling 24 hours.
+9 alternating messages, 512 output tokens, and a separate concurrency
+limiter. Only the paced in-memory profile permits four public requests at once in this candidate. This is a local concurrency ceiling, not a measured provider throughput improvement. The daily attempt cap, burst cap, timeout, receipt checks, and zero-price rules remain unchanged.
+Other profiles run one. Up to two additional requests may wait for three
+seconds. Overflow returns 429 without consuming an attempt. A receipt fault
+blocks queued requests but cannot recall an already dispatched request. By default each worker allows eight attempts per rolling 24 hours.
 For a dedicated zero-spend pilot with provider-side limits, setting
 `NEXUS_PUBLIC_FREE_WINDOW=8h` at startup allows eight attempts per rolling
 eight hours (at most 24 attempts per uninterrupted worker over 24 hours).
@@ -32,8 +35,9 @@ process-local route reports `local_window_seconds` on GET status. This value
 does not measure upstream availability or remaining provider credits.
 Each attempt, including a failure, counts before dispatch and expires separately.
 The optional `paced` profile starts with eight shared attempts and replenishes
-one every 1,800 seconds, up to eight. A separate rolling 86,400-second limit
-allows at most 48 attempts per uninterrupted worker. Status reports both limits
+one every 1,728 seconds, up to eight. A separate rolling 86,400-second limit
+allows at most 50 attempts per uninterrupted worker. Status reports the concurrency
+limit in `local_parallel_limit`, both budget limits
 and the refill period. When both limits apply, the retry delay covers both.
 Restarting a worker resets local counters. Provider limits remain independent.
 Set the previous profile and restart to revert. Unrecognized settings retain the
@@ -46,6 +50,7 @@ they send again. The operator model budget is separate. No per-user identity,
 persistent global quota, or anti-bot service is provided; Origin can be spoofed
 outside browsers. Restarts and multiple workers reset/multiply the process limit.
 A separate provider-side hard quota is required before public activation.
+A valid upstream Retry-After delta of 1–3600 seconds on HTTP 429, 503 or 529 pauses new public admissions across the same worker even when optional heuristic cooldown is disabled. The status route reports the remaining pause. Requests blocked before admission do not consume the local attempt budget; already dispatched attempts still count. Late valid signals may extend, never shorten, the pause. Expiry does not trigger a retry. This is process-local and cannot guarantee provider availability or additional daily quota.
 No auto-retry, fallback to paid models, or credential exposure is permitted.
 
 The official Studio page checks public route configuration without sending chat

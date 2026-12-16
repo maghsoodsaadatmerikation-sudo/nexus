@@ -69,7 +69,16 @@ async function main() {
     await id('pilot-compare').tap();
     const modal=page.locator('dialog.pilot-dialog');
     assert.ok(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth));
+    await id('pilot-example').tap();
+    assert.match(await id('pilot-comparison-result').textContent(),/16.*15.*رتبه‌بندی/);
+    await modal.locator('select').last().selectOption('-1');
+    assert.match(await id('pilot-comparison-result').textContent(),/11.*12/);
+    await modal.getByRole('button',{name:'بستن'}).tap();
+    await modal.waitFor({state:'detached'});
+    await id('pilot-compare').tap();
+    assert.equal(await modal.locator('input').first().inputValue(),'');
     await modal.locator('input').first().fill('آزمایش خصوصی');
+    assert.ok(await id('pilot-example').isHidden());
     const scores=modal.locator('select');
     await scores.nth(0).selectOption('5');
     await scores.nth(3).selectOption('5');
@@ -106,12 +115,16 @@ async function main() {
     await firstRun.waitFor({state:'hidden'});
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
     assert.equal(sent().length, 0, 'new configuration never sends the retained draft');
-    cooldown = 30;
+    await id('public-send-disclosure').waitFor({state:'visible'});
+    assert.match(await id('public-send-disclosure').textContent(), /OpenRouter/);
+    cooldown = 3600;
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public' &&
-      NexusStudioUI.modelAvailability().providerCooldownSeconds === 30);
+      NexusStudioUI.modelAvailability().providerCooldownSeconds === 3600);
     assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
     await firstRun.waitFor({state:'visible'});
+    assert.ok(await id('studio-public-local-option').isVisible());
+    assert.ok(await id('public-send-disclosure').isHidden());
     await draft.fill('پیش‌نویس هنگام محدودیت موقت');
     await id('studio-compose-mode').selectOption('model');
     await send.tap();

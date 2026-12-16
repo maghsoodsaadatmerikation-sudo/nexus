@@ -79,8 +79,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.cognitive_economy = CognitiveEconomyBudget.from_env()
         app.state.operational_tomography = OperationalTomography()
         app.state.adaptive_homeostasis = AdaptiveHomeostasis.from_env()
-        app.state.public_free_limiter = anyio.CapacityLimiter(1)
         app.state.public_free_budget = studio_model.create_public_free_budget()
+        app.state.public_free_limiter = anyio.CapacityLimiter(
+            4 if isinstance(app.state.public_free_budget, studio_model.PacedPublicBudget) else 1
+        )
         app.state.vision_quota = studio_vision.ProcessVisionQuota()
         app.state.gateway_limiter = anyio.CapacityLimiter(MAX_DELEGATED_REQUESTS)
         try:

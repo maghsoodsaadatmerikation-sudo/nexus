@@ -2111,7 +2111,23 @@ const MAX_BYTES=64000,MAX_PACKS=8,fail=()=>{throw Error('language-pack')};
 const interfaceCodes=['es','fr','de','ar','nl'];
 const builtins=Object.freeze({en:'English',fa:'فارسی',es:'Español',fr:'Français',de:'Deutsch',ar:'العربية',nl:'Nederlands'});
 const answers=Object.freeze({...builtins,it:'Italiano',pt:'Português',tr:'Türkçe',ru:'Русский',hi:'हिन्दी',ja:'日本語',ko:'한국어','zh-Hans':'简体中文'});
+function browserLanguage(tags){
+ for(const tag of tags||[]){
+  const code=String(tag).toLowerCase().split('-')[0];
+  if(isBuiltin(code))return code;
+ }
+ return 'en';
+}
 const labels=Object.freeze({
+ 'Online AI chat is not enabled. The local guide is not generative AI.':['Chat desactivado. La guía local no genera texto con IA.','Chat désactivé. Le guide local est sans IA générative.','Chat deaktiviert. Lokale Hilfe ohne generative KI.','الدردشة معطلة. الدليل المحلي لا يستخدم ذكاءً توليديًا.','Chat uitgeschakeld. Lokale hulp zonder generatieve AI.'],
+ 'Online AI chat is not confirmed. You can check again without sending your message.':['Chat sin confirmar. Comprueba sin enviar.','Chat non confirmé. Vérifiez sans envoyer.','Chat unbestätigt. Ohne Senden prüfen.','الاتصال غير مؤكد. تحقّق دون إرسال.','Chat niet bevestigd. Controleer zonder te verzenden.'],
+ 'Compare two choices offline':['Comparar dos opciones sin conexión','Comparer deux options hors ligne','Zwei Optionen offline vergleichen','قارن خيارين دون اتصال','Twee opties offline vergelijken'],
+ 'Check online chat':['Comprobar el chat','Vérifier le chat','Chat prüfen','تحقّق من الدردشة','Chat controleren'],
+ 'Checking online chat… No message is sent.':['Comprobando sin enviar tu mensaje…','Vérification sans envoi du message…','Prüfung ohne Nachrichtenversand…','جارٍ التحقق دون إرسال رسالتك…','Controleren zonder bericht te versturen…'],
+ 'The online provider is temporarily busy. Check again later; your draft is kept.':['Servicio ocupado. Tu borrador sigue aquí.','Service occupé. Votre brouillon reste ici.','Dienst ausgelastet. Dein Entwurf bleibt hier.','الخدمة مشغولة. مسودتك محفوظة هنا.','Dienst bezet. Je concept blijft hier.'],
+ 'Shared limit. Check again around {time} (local time).':['Límite compartido. Vuelve hacia las {time} (hora local).','Quota partagé atteint. Réessayez vers {time} (heure locale).','Limit erreicht. Gegen {time} erneut prüfen (Ortszeit).','نفدت الحصة المشتركة. تحقّق نحو {time} بالتوقيت المحلي.','Gedeelde limiet bereikt. Probeer rond {time} (lokale tijd).'],
+ 'Explore on-device English drafts (167 MB download)':['Borradores locales en inglés (167 MB)','Brouillons locaux en anglais (167 Mo)','Englische Entwürfe auf dem Gerät (167 MB)','مسودات إنجليزية على الجهاز (تنزيل 167 م.ب.)','Lokale Engelse concepten (167 MB)'],
+ 'Online · OpenRouter':['En línea · OpenRouter','En ligne · OpenRouter','Online · OpenRouter','عبر الإنترنت · OpenRouter','Online · OpenRouter'],
  'Language':['Idioma','Langue','Sprache','اللغة',"Taal"],
  'Interface language':['Idioma de la interfaz','Langue de l’interface','Sprache der Oberfläche','لغة الواجهة',"Interfacetaal"],
  'Answer language':['Idioma de la respuesta','Langue de réponse','Antwortsprache','لغة الإجابة',"Antwoordtaal"],
@@ -2302,7 +2318,7 @@ class Registry{
   this.#packs.set(code,pack);return pack;
  }
 }
-root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,savedPreference,savePreference});
+root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,browserLanguage,savedPreference,savePreference});
 })(globalThis);
 </script><script>/* A text-only Markdown subset for finished model replies. */
 (() => {
@@ -2866,7 +2882,7 @@ root.NexusOfficeZip=Object.freeze({readDocx,readPptx,readXlsx,readXlsxAttachment
 })(globalThis);
 </script><script>'use strict';
 const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSlot=new S.UndoSlot(),localePacks=new NexusLocales.Registry();
-let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,'en'),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
+let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language])),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let answerLanguage=NexusLocales.savedPreference('answer-language',NexusLocales.isAnswer,'auto');
 const parkedDrafts=new Map();
 const draftSaveButton=document.createElement('button');
@@ -3246,8 +3262,8 @@ function publicChatReady(){
 let publicRefreshTimer=null,cancelDeferredRefresh=null;
 function schedulePublicRefresh(info){
  // One status-only recheck per manual observation. Never replay a message.
- const delay=info.remaining_process_attempts===0?info.retryAt-Date.now():
-  (info.provider_cooldown_seconds??0)*1000;
+ const delay=Math.max(info.remaining_process_attempts===0?info.retryAt-Date.now():0,
+  (info.provider_cooldown_seconds??0)*1000);
  if(delay<=0)return;
  const recheck=()=>{
   if(publicChatInfo!==info)return;
@@ -3305,7 +3321,7 @@ async function checkPublicChat(schedule=true){
    typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
    Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
    (out.provider_cooldown_seconds===undefined||(Number.isInteger(out.provider_cooldown_seconds)&&
-    out.provider_cooldown_seconds>=0&&out.provider_cooldown_seconds<=30))&&
+    out.provider_cooldown_seconds>=0&&out.provider_cooldown_seconds<=3600))&&
    out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
   publicChatObservation=config?'configured':out.configured===false&&out.authority==='none'&&out.remaining_process_attempts===0?'disabled':'invalid';
   if(config){
@@ -3341,8 +3357,8 @@ function refreshPublicChatFirstRun(){
  const configured=publicChatObservation==='configured';
  publicFirstRun.hidden=!official||publicChatReady();
  publicFirstRunCheck.disabled=busy||publicChatChecking;
- publicLocalOption.hidden=!official||!configured||publicChatChecking||busy||
-  publicChatInfo.remaining_process_attempts!==0||!$('device-model-card');
+ publicLocalOption.hidden=!official||publicChatReady()||publicChatChecking||busy||
+  !$('device-model-card');
  publicLocalOption.textContent=NexusLocales.label(language,
   'Explore on-device English drafts (167 MB download)',
   'مدل روی دستگاه برای پیش‌نویس انگلیسی (دانلود ۱۶۷ مگابایت)');
@@ -3363,11 +3379,11 @@ function refreshPublicChatFirstRun(){
  if(configured&&!publicChatChecking&&publicChatInfo.remaining_process_attempts===0&&
     !publicChatInfo.provider_cooldown_seconds&&publicChatInfo.retryAt){
   const at=new Date(publicChatInfo.retryAt);
-  const local=at.toLocaleString(language==='fa'?'fa-IR':'en-US',
+  const local=at.toLocaleString(NexusLocales.isBuiltin(language)?language:'en',
    {weekday:'short',hour:'2-digit',minute:'2-digit'});
   publicFirstRunText.textContent=Date.now()<publicChatInfo.retryAt?
-   NexusLocales.label(language,'Shared chat limit reached. Check again around '+local+' (local time).',
-    'ظرفیت مشترک چت پر شده. حدود '+local+' به وقت دستگاه دوباره بررسی کن.'):
+   NexusLocales.label(language,'Shared limit. Check again around {time} (local time).',
+    'ظرفیت مشترک چت پر شده. حدود {time} به وقت دستگاه دوباره بررسی کن.').replace('{time}',local):
    NexusLocales.label(language,'Check shared chat availability again. Your draft will stay here.',
     'ظرفیت چت را دوباره بررسی کن. پیش‌نویست اینجا می‌ماند.');
  }
@@ -3588,7 +3604,28 @@ function compareLocally(){
    (totals[0]===totals[1]?w(' — tied',' — برابر'):'')+
    (changed?w(' · The extra weight changes the ranking.',' · وزن اضافه رتبه‌بندی را عوض می‌کند.'):'');
  };
- dialog.append(grid,label,result,el('p',w('Which score would you change if your assumptions were wrong?',
+ const examples={
+  en:['Try an example','Live workshop','Recorded lesson'],
+  fa:['یک نمونه را امتحان کن','کارگاه زنده','درس ضبط‌شده'],
+  ar:['جرّب مثالًا','ورشة مباشرة','درس مسجّل'],
+  es:['Probar un ejemplo','Taller en directo','Clase grabada'],
+  fr:['Essayer un exemple','Atelier en direct','Cours enregistré'],
+  de:['Beispiel ausprobieren','Live-Workshop','Videokurs'],
+  nl:['Probeer een voorbeeld','Live workshop','Opgenomen les']
+ };
+ const [prompt,a,b]=Object.hasOwn(examples,language)?examples[language]:examples.en;
+ const example=el('button',prompt);example.type='button';example.id='pilot-example';example.className='secondary';
+ // Never replace a draft, including edits made with a mobile picker.
+ const protect=()=>{example.hidden=true};
+ dialog.addEventListener('input',protect);dialog.addEventListener('change',protect);
+ example.onclick=()=>{
+  if(example.hidden||options.some(o=>o.value)||priority.value!=='-1'||
+     rows.some(r=>r.criterion.value||r.fields.some(f=>f.value!=='3')))return;
+  options[0].value=a;options[1].value=b;
+  rows[0].fields[0].value='5';rows[1].fields[1].value='5';rows[2].fields[1].value='4';
+  priority.value='0';protect();update();priority.focus();
+ };
+ dialog.append(example,grid,label,result,el('p',w('Which score would you change if your assumptions were wrong?',
  'اگر یکی از فرض‌هایت اشتباه باشد، کدام امتیاز را عوض می‌کنی؟')));
  dialog.addEventListener('input',update);dialog.addEventListener('change',update);update();show();
 }
@@ -3611,7 +3648,7 @@ function rateAnswer(origin){
   label.append(select);dialog.append(label);
  }
  save.onclick=()=>download(JSON.stringify(record),'merikation-feedback.json','application/json');
- dialog.append(save);show();
+ dialog.append(save,el('p',w('Optional email to maryamnajafi4991@gmail.com reveals your address.','ایمیل اختیاری به maryamnajafi4991@gmail.com نشانی‌ات را نشان می‌دهد.')));show();
 }
 function renderMessage(n){
  const item=el('article','');
@@ -4561,7 +4598,7 @@ function selectModelSlot(slot){
  controls();return true;
 }
 function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
-window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,activePath:()=>chat()&&!chat().isolated?S.path(chat()):[],snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){
@@ -5348,8 +5385,167 @@ row.append(actions,select,send);
 mode.append(heading,modelStrip,config,privacy);
 const compareLocal=document.createElement('button');compareLocal.type='button';compareLocal.className='secondary';
 compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('merikation-compare'))};
-actionPanel.append(attach,toolsButton,compareLocal,study,directRevoke,save,storage,mode);
-box.append(row);
+// Extract original sentences locally. No model, conversation history or network.
+function localHighlights(source){
+ if(source.length>60000)return [];
+ const sentences=source.split(/\n+|(?<=[.!?؟。！？])\s+/u).map(s=>s.trim()).filter(Boolean);
+ const seen=new Set(),freq=new Map(),rows=[];
+ for(const text of sentences){
+  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'');
+  if(seen.has(key))continue;
+  seen.add(key);
+  const terms=new Set(key.match(/[\p{L}\p{N}\u200c]{3,}/gu)||[]);
+  for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
+  rows.push({text,terms,index:rows.length});
+ }
+ if(rows.length<3)return [];
+ const covered=new Set(),chosen=[];
+ const count=Math.min(3,Math.ceil(rows.length/3));
+ for(let k=0;k<count;k++){
+  let best=null,high=-Infinity;
+  for(const row of rows){
+   if(chosen.includes(row))continue;
+   let score=0;
+   for(const term of row.terms){
+    const n=freq.get(term);
+    if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
+   }
+   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index);
+   if(score>high){high=score;best=row}
+  }
+  chosen.push(best);
+  for(const term of best.terms)covered.add(term);
+ }
+ return chosen.sort((a,b)=>a.index-b.index).map(row=>row.text);
+}
+const highlights=document.createElement('button');
+highlights.type='button';highlights.id='local-highlights';highlights.className='secondary';
+highlights.onclick=()=>{
+ actions.open=false;
+ const source=$('message').value,lines=localHighlights(source);
+ const dialog=document.createElement('dialog');dialog.className='pilot-dialog';
+ dialog.setAttribute('aria-label',highlights.textContent);
+ const note=document.createElement('p');
+ note.textContent=source.length>60000?words('Use up to 60,000 characters.','حداکثر ۶۰ هزار نویسه وارد کن.'):
+  lines.length?words('Original excerpts selected on this device. Check the full text for context.','این جمله‌ها روی دستگاه از متن اصلی انتخاب شدند. برای درک زمینه، متن کامل را هم بخوان.'):
+  words('Write at least three different sentences or lines in the message box.','حداقل سه جمله یا سطر متفاوت در کادر پیام بنویس.');
+ dialog.append(note);
+ for(const line of lines){
+  const p=document.createElement('p');p.dir='auto';p.style.overflowWrap='anywhere';p.textContent=line;dialog.append(p);
+ }
+ const close=document.createElement('button');close.type='button';close.textContent=words('Close','بستن');
+ const clear=()=>{dialog.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',clear,{once:true});
+ document.addEventListener('nexus-studio-private-clear',clear);
+ dialog.append(close);document.body.append(dialog);dialog.showModal();
+};
+actionPanel.append(attach,toolsButton,compareLocal,highlights,study,directRevoke,save,storage,mode);
+const disclosure=document.createElement('p');
+disclosure.id='public-send-disclosure';disclosure.className='help';disclosure.hidden=true;
+const transferNotice=Object.freeze({
+ en:'Send shares your text and recent online messages with OpenRouter.',
+ fa:'با ارسال، متن و پیام‌های آنلاین اخیر این گفتگو به OpenRouter می‌روند.',
+ es:'Al enviar, compartes el texto y los mensajes recientes en línea con OpenRouter.',
+ fr:'L’envoi transmet votre texte et les messages en ligne récents à OpenRouter.',
+ de:'Beim Senden erhält OpenRouter deinen Text und die letzten Online-Nachrichten.',
+ nl:'Bij verzenden ontvangt OpenRouter je tekst en recente online berichten.',
+ ar:'عند الإرسال، يصل نصك ورسائلك الأخيرة عبر الإنترنت إلى OpenRouter.'
+});
+// Look only at the selected branch. Never treat a past answer as fresh inference.
+function recoveryReader(){
+ async function readBackup(raw,pass){
+  const e=JSON.parse(raw),enc=new TextEncoder();
+  const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+  if(e.schema!=='nexus.studio.v1'||e.iterations!==310000||decode(e.iv).length!==12||
+     decode(e.salt).length!==16||!pass||pass.length>512)throw Error();
+  const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(e.salt),iterations:e.iterations},
+   material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const additionalData=enc.encode([e.schema,e.iterations,e.revision,e.salt].join('|'));
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(e.iv),additionalData},key,decode(e.ciphertext));
+  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+  if(data.schema!==e.schema||!Array.isArray(data.projects))throw Error();
+  return data;
+ }
+ const get=id=>document.getElementById(id);
+ let epoch=0;
+ function clear(){epoch++;get('pass').value='';get('file').value='';get('result').textContent=''}
+ get('clear').onclick=clear;
+ window.addEventListener('pagehide',clear);
+ get('read').onclick=async()=>{
+  const id=++epoch,file=get('file').files[0],pass=get('pass').value;
+  get('pass').value='';get('result').textContent='…';
+  try{
+   if(!file||file.size>6291456)throw Error();
+   const data=await readBackup(await file.text(),pass);
+   if(id===epoch)get('result').textContent=JSON.stringify(data,null,2);
+  }catch{if(id===epoch)get('result').textContent='Check the file, passphrase and browser support. فایل، رمز و پشتیبانی مرورگر را بررسی کن.'}
+ };
+}
+function readerPage(){
+ return `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MERIKATION AI · Offline reader</title>
+<style>body{color:#eee;background:#13121c;font:17px/1.6 system-ui;max-width:48rem;margin:auto;padding:20px}button,input{box-sizing:border-box;font:inherit;padding:10px;max-width:100%;margin:6px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{color:#9fe2c9;font-size:1.45rem}</style>
+<h1>MERIKATION AI · Offline reader</h1>
+<p>Open a trusted encrypted Studio v1 export offline. This viewer shows private data as readable JSON. It never writes to Studio. Clear when finished.</p>
+<p lang="fa" dir="rtl">فقط فایل پشتیبان رمزگذاری‌شدهٔ خودت را باز کن. اطلاعات خصوصی به شکل متن خوانا نمایش داده می‌شود. در پایان پاک کن. این ابزار چیزی در برنامه تغییر نمی‌دهد.</p>
+<label>Backup · پشتیبان<br><input type="file" id="file"></label><br><label>Passphrase · رمز<br><input type="password" autocomplete="off" id="pass"></label><br>
+<button id="read">Read · خواندن</button> <button id="clear">Clear · پاک کردن</button>
+<pre dir="auto" id="result"></pre><script>(${recoveryReader.toString()})();<\/script></html>`;
+}
+const readerDownload=document.createElement('button');
+readerDownload.type='button';readerDownload.className='secondary';readerDownload.id='offline-reader';
+readerDownload.onclick=()=>{
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([readerPage()],{type:'text/html'}));
+ link.href=url;link.download='MERIKATION-Offline-Reader.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+$('backup').after(readerDownload);
+function priorAnswer(path,input){
+ const prompt=input.trim();
+ if(!prompt)return null;
+ for(let i=path.length-1;i>0;i--){
+  const q=path[i-1],a=path[i];
+  if(q.role==='user'&&q.text.trim()===prompt&&!q.attached_files?.length&&
+     a.role==='assistant'&&a.origin==='model')return a.text;
+ }
+ return null;
+}
+const previousAnswer=document.createElement('button');
+previousAnswer.id='previous-local-answer';previousAnswer.type='button';
+previousAnswer.hidden=true;previousAnswer.className='secondary';
+function findEarlier(){
+ const ui=window.NexusStudioUI,state=ui.uiStatus(),selection=ui.selection();
+ if(state.busy||state.hasChatAttachments||state.attachmentLoading||state.archived||
+    selection.branchBase!==undefined||!selection.threadId||!$('message').value.trim())return null;
+ return priorAnswer(ui.activePath(),$('message').value);
+}
+let lookup;
+function hideEarlier(){clearTimeout(lookup);previousAnswer.hidden=true}
+$('message').addEventListener('input',()=>{
+ hideEarlier();
+ if($('message').value.trim())lookup=setTimeout(()=>{previousAnswer.hidden=!findEarlier()},300);
+});
+document.addEventListener('nexus-studio-private-clear',hideEarlier);
+document.addEventListener('nexus-studio-state',()=>{if(!$('message').value.trim()||!previousAnswer.hidden)hideEarlier()});
+previousAnswer.onclick=()=>{
+ const answer=findEarlier();if(!answer){hideEarlier();return}
+ const modal=document.createElement('dialog');modal.className='pilot-dialog';
+ const note=document.createElement('p'),body=document.createElement('p'),close=document.createElement('button');
+ note.textContent=words('Earlier answer in this conversation. Context may have changed. No message was sent.',
+ 'پاسخ قبلی همین گفتگو است. ممکن است شرایط تغییر کرده باشد. پیامی ارسال نشد.');
+ body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';body.textContent=answer;
+ close.type='button';close.textContent=words('Close','بستن');close.onclick=()=>modal.close();
+ const clear=()=>{modal.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
+ modal.addEventListener('close',clear,{once:true});document.addEventListener('nexus-studio-private-clear',clear);
+ modal.append(note,body,close);document.body.append(modal);modal.showModal();
+};
+const privacyInfo=document.createElement('details'),privacyHeading=document.createElement('summary');
+const dataNote=document.createElement('p'),contact=document.createElement('p');
+contact.textContent='Maryam Najafi · maryamnajafi4991@gmail.com';
+contact.style.overflowWrap='anywhere';
+privacyInfo.append(privacyHeading,dataNote,contact);
+actionPanel.append(privacyInfo);
+box.append(row,previousAnswer,disclosure);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
@@ -5816,6 +6012,16 @@ function refresh(){
  if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&availability.kind==='public';
+ readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
+ disclosure.hidden=!online;
+ previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
+ privacyHeading.textContent=words('Privacy and feedback','حریم خصوصی و بازخورد');
+ dataNote.textContent=words(
+  'Render hosts this pilot. Online chat goes through OpenRouter to a model provider. Processing may occur abroad. Provider retention varies. Avoid sensitive data. Use review before sending in +. Clear local archives and downloaded copies separately. For access or deletion requests, contact the creator. To share optional ratings, email only the feedback JSON. Email reveals your address.',
+  'میزبان این نسخه Render است. چت آنلاین از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. پردازش ممکن است در کشورهای دیگر انجام شود و زمان نگهداری متفاوت است. اطلاعات حساس نفرست. بازبینی پیش از ارسال را از + فعال کن. آرشیو محلی و فایل‌های دانلودی را جداگانه پاک کن. برای درخواست دسترسی یا حذف با سازنده تماس بگیر. برای بازخورد اختیاری فقط فایل ارزیابی را ایمیل کن. نشانی ایمیلت دیده می‌شود.');
+ const locale=document.documentElement.lang;
+ const notice=Object.hasOwn(transferNotice,locale)?transferNotice[locale]:transferNotice.en;
+ if(disclosure.textContent!==notice)disclosure.textContent=notice;
  directRevoke.hidden=!online&&!direct;
  directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
   words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
@@ -5825,6 +6031,8 @@ function refresh(){
  $('message').placeholder=words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
+ highlights.hidden=!$('message').value.trim()||state.busy;
+ highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
  compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');

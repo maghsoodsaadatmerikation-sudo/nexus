@@ -188,8 +188,167 @@ row.append(actions,select,send);
 mode.append(heading,modelStrip,config,privacy);
 const compareLocal=document.createElement('button');compareLocal.type='button';compareLocal.className='secondary';
 compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('merikation-compare'))};
-actionPanel.append(attach,toolsButton,compareLocal,study,directRevoke,save,storage,mode);
-box.append(row);
+// Extract original sentences locally. No model, conversation history or network.
+function localHighlights(source){
+ if(source.length>60000)return [];
+ const sentences=source.split(/\n+|(?<=[.!?؟。！？])\s+/u).map(s=>s.trim()).filter(Boolean);
+ const seen=new Set(),freq=new Map(),rows=[];
+ for(const text of sentences){
+  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'');
+  if(seen.has(key))continue;
+  seen.add(key);
+  const terms=new Set(key.match(/[\p{L}\p{N}\u200c]{3,}/gu)||[]);
+  for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
+  rows.push({text,terms,index:rows.length});
+ }
+ if(rows.length<3)return [];
+ const covered=new Set(),chosen=[];
+ const count=Math.min(3,Math.ceil(rows.length/3));
+ for(let k=0;k<count;k++){
+  let best=null,high=-Infinity;
+  for(const row of rows){
+   if(chosen.includes(row))continue;
+   let score=0;
+   for(const term of row.terms){
+    const n=freq.get(term);
+    if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
+   }
+   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index);
+   if(score>high){high=score;best=row}
+  }
+  chosen.push(best);
+  for(const term of best.terms)covered.add(term);
+ }
+ return chosen.sort((a,b)=>a.index-b.index).map(row=>row.text);
+}
+const highlights=document.createElement('button');
+highlights.type='button';highlights.id='local-highlights';highlights.className='secondary';
+highlights.onclick=()=>{
+ actions.open=false;
+ const source=$('message').value,lines=localHighlights(source);
+ const dialog=document.createElement('dialog');dialog.className='pilot-dialog';
+ dialog.setAttribute('aria-label',highlights.textContent);
+ const note=document.createElement('p');
+ note.textContent=source.length>60000?words('Use up to 60,000 characters.','حداکثر ۶۰ هزار نویسه وارد کن.'):
+  lines.length?words('Original excerpts selected on this device. Check the full text for context.','این جمله‌ها روی دستگاه از متن اصلی انتخاب شدند. برای درک زمینه، متن کامل را هم بخوان.'):
+  words('Write at least three different sentences or lines in the message box.','حداقل سه جمله یا سطر متفاوت در کادر پیام بنویس.');
+ dialog.append(note);
+ for(const line of lines){
+  const p=document.createElement('p');p.dir='auto';p.style.overflowWrap='anywhere';p.textContent=line;dialog.append(p);
+ }
+ const close=document.createElement('button');close.type='button';close.textContent=words('Close','بستن');
+ const clear=()=>{dialog.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',clear,{once:true});
+ document.addEventListener('nexus-studio-private-clear',clear);
+ dialog.append(close);document.body.append(dialog);dialog.showModal();
+};
+actionPanel.append(attach,toolsButton,compareLocal,highlights,study,directRevoke,save,storage,mode);
+const disclosure=document.createElement('p');
+disclosure.id='public-send-disclosure';disclosure.className='help';disclosure.hidden=true;
+const transferNotice=Object.freeze({
+ en:'Send shares your text and recent online messages with OpenRouter.',
+ fa:'با ارسال، متن و پیام‌های آنلاین اخیر این گفتگو به OpenRouter می‌روند.',
+ es:'Al enviar, compartes el texto y los mensajes recientes en línea con OpenRouter.',
+ fr:'L’envoi transmet votre texte et les messages en ligne récents à OpenRouter.',
+ de:'Beim Senden erhält OpenRouter deinen Text und die letzten Online-Nachrichten.',
+ nl:'Bij verzenden ontvangt OpenRouter je tekst en recente online berichten.',
+ ar:'عند الإرسال، يصل نصك ورسائلك الأخيرة عبر الإنترنت إلى OpenRouter.'
+});
+// Look only at the selected branch. Never treat a past answer as fresh inference.
+function recoveryReader(){
+ async function readBackup(raw,pass){
+  const e=JSON.parse(raw),enc=new TextEncoder();
+  const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+  if(e.schema!=='nexus.studio.v1'||e.iterations!==310000||decode(e.iv).length!==12||
+     decode(e.salt).length!==16||!pass||pass.length>512)throw Error();
+  const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(e.salt),iterations:e.iterations},
+   material,{name:'AES-GCM',length:256},false,['decrypt']);
+  const additionalData=enc.encode([e.schema,e.iterations,e.revision,e.salt].join('|'));
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(e.iv),additionalData},key,decode(e.ciphertext));
+  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+  if(data.schema!==e.schema||!Array.isArray(data.projects))throw Error();
+  return data;
+ }
+ const get=id=>document.getElementById(id);
+ let epoch=0;
+ function clear(){epoch++;get('pass').value='';get('file').value='';get('result').textContent=''}
+ get('clear').onclick=clear;
+ window.addEventListener('pagehide',clear);
+ get('read').onclick=async()=>{
+  const id=++epoch,file=get('file').files[0],pass=get('pass').value;
+  get('pass').value='';get('result').textContent='…';
+  try{
+   if(!file||file.size>6291456)throw Error();
+   const data=await readBackup(await file.text(),pass);
+   if(id===epoch)get('result').textContent=JSON.stringify(data,null,2);
+  }catch{if(id===epoch)get('result').textContent='Check the file, passphrase and browser support. فایل، رمز و پشتیبانی مرورگر را بررسی کن.'}
+ };
+}
+function readerPage(){
+ return `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MERIKATION AI · Offline reader</title>
+<style>body{color:#eee;background:#13121c;font:17px/1.6 system-ui;max-width:48rem;margin:auto;padding:20px}button,input{box-sizing:border-box;font:inherit;padding:10px;max-width:100%;margin:6px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1{color:#9fe2c9;font-size:1.45rem}</style>
+<h1>MERIKATION AI · Offline reader</h1>
+<p>Open a trusted encrypted Studio v1 export offline. This viewer shows private data as readable JSON. It never writes to Studio. Clear when finished.</p>
+<p lang="fa" dir="rtl">فقط فایل پشتیبان رمزگذاری‌شدهٔ خودت را باز کن. اطلاعات خصوصی به شکل متن خوانا نمایش داده می‌شود. در پایان پاک کن. این ابزار چیزی در برنامه تغییر نمی‌دهد.</p>
+<label>Backup · پشتیبان<br><input type="file" id="file"></label><br><label>Passphrase · رمز<br><input type="password" autocomplete="off" id="pass"></label><br>
+<button id="read">Read · خواندن</button> <button id="clear">Clear · پاک کردن</button>
+<pre dir="auto" id="result"></pre><script>(${recoveryReader.toString()})();<\/script></html>`;
+}
+const readerDownload=document.createElement('button');
+readerDownload.type='button';readerDownload.className='secondary';readerDownload.id='offline-reader';
+readerDownload.onclick=()=>{
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([readerPage()],{type:'text/html'}));
+ link.href=url;link.download='MERIKATION-Offline-Reader.html';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+$('backup').after(readerDownload);
+function priorAnswer(path,input){
+ const prompt=input.trim();
+ if(!prompt)return null;
+ for(let i=path.length-1;i>0;i--){
+  const q=path[i-1],a=path[i];
+  if(q.role==='user'&&q.text.trim()===prompt&&!q.attached_files?.length&&
+     a.role==='assistant'&&a.origin==='model')return a.text;
+ }
+ return null;
+}
+const previousAnswer=document.createElement('button');
+previousAnswer.id='previous-local-answer';previousAnswer.type='button';
+previousAnswer.hidden=true;previousAnswer.className='secondary';
+function findEarlier(){
+ const ui=window.NexusStudioUI,state=ui.uiStatus(),selection=ui.selection();
+ if(state.busy||state.hasChatAttachments||state.attachmentLoading||state.archived||
+    selection.branchBase!==undefined||!selection.threadId||!$('message').value.trim())return null;
+ return priorAnswer(ui.activePath(),$('message').value);
+}
+let lookup;
+function hideEarlier(){clearTimeout(lookup);previousAnswer.hidden=true}
+$('message').addEventListener('input',()=>{
+ hideEarlier();
+ if($('message').value.trim())lookup=setTimeout(()=>{previousAnswer.hidden=!findEarlier()},300);
+});
+document.addEventListener('nexus-studio-private-clear',hideEarlier);
+document.addEventListener('nexus-studio-state',()=>{if(!$('message').value.trim()||!previousAnswer.hidden)hideEarlier()});
+previousAnswer.onclick=()=>{
+ const answer=findEarlier();if(!answer){hideEarlier();return}
+ const modal=document.createElement('dialog');modal.className='pilot-dialog';
+ const note=document.createElement('p'),body=document.createElement('p'),close=document.createElement('button');
+ note.textContent=words('Earlier answer in this conversation. Context may have changed. No message was sent.',
+ 'پاسخ قبلی همین گفتگو است. ممکن است شرایط تغییر کرده باشد. پیامی ارسال نشد.');
+ body.dir='auto';body.style.whiteSpace='pre-wrap';body.style.overflowWrap='anywhere';body.textContent=answer;
+ close.type='button';close.textContent=words('Close','بستن');close.onclick=()=>modal.close();
+ const clear=()=>{modal.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
+ modal.addEventListener('close',clear,{once:true});document.addEventListener('nexus-studio-private-clear',clear);
+ modal.append(note,body,close);document.body.append(modal);modal.showModal();
+};
+const privacyInfo=document.createElement('details'),privacyHeading=document.createElement('summary');
+const dataNote=document.createElement('p'),contact=document.createElement('p');
+contact.textContent='Maryam Najafi · maryamnajafi4991@gmail.com';
+contact.style.overflowWrap='anywhere';
+privacyInfo.append(privacyHeading,dataNote,contact);
+actionPanel.append(privacyInfo);
+box.append(row,previousAnswer,disclosure);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
@@ -656,6 +815,16 @@ function refresh(){
  if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&availability.kind==='public';
+ readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
+ disclosure.hidden=!online;
+ previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
+ privacyHeading.textContent=words('Privacy and feedback','حریم خصوصی و بازخورد');
+ dataNote.textContent=words(
+  'Render hosts this pilot. Online chat goes through OpenRouter to a model provider. Processing may occur abroad. Provider retention varies. Avoid sensitive data. Use review before sending in +. Clear local archives and downloaded copies separately. For access or deletion requests, contact the creator. To share optional ratings, email only the feedback JSON. Email reveals your address.',
+  'میزبان این نسخه Render است. چت آنلاین از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. پردازش ممکن است در کشورهای دیگر انجام شود و زمان نگهداری متفاوت است. اطلاعات حساس نفرست. بازبینی پیش از ارسال را از + فعال کن. آرشیو محلی و فایل‌های دانلودی را جداگانه پاک کن. برای درخواست دسترسی یا حذف با سازنده تماس بگیر. برای بازخورد اختیاری فقط فایل ارزیابی را ایمیل کن. نشانی ایمیلت دیده می‌شود.');
+ const locale=document.documentElement.lang;
+ const notice=Object.hasOwn(transferNotice,locale)?transferNotice[locale]:transferNotice.en;
+ if(disclosure.textContent!==notice)disclosure.textContent=notice;
  directRevoke.hidden=!online&&!direct;
  directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
   words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
@@ -665,6 +834,8 @@ function refresh(){
  $('message').placeholder=words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
+ highlights.hidden=!$('message').value.trim()||state.busy;
+ highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
  compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');

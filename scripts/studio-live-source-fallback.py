@@ -18,7 +18,7 @@ import sys
 import tempfile
 import zipfile
 from png_pixels import pixel_digest
-from studio_public_assets import FILES, PRE_COMPOSER_FILES
+from studio_public_assets import FILES, PRE_DISCOVERY_FILES, PRE_COMPOSER_FILES
 from studio_public_assets import HISTORICAL_LIVE_FILES, asset_limit, check_snapshot_tree
 
 HERE = Path(__file__).resolve().parent
@@ -35,14 +35,16 @@ _obs_spec = importlib.util.spec_from_file_location(
 origin = importlib.util.module_from_spec(_obs_spec)
 _obs_spec.loader.exec_module(origin)
 
-LIVE_COMMIT = "0a19fc2a2e4f184d908cbbaa6c329b21fc56ebb2"
-LIVE_DEPLOY = "dep-dcft6bgm7kps73fhjvr0"
+LIVE_COMMIT = "9fbc04c5d9c2e228944f510c0fd5ddf4e46788f5"
+LIVE_DEPLOY = "dep-dcgd5suc6qcc73ei0h6g"
 SNAPSHOTS = {
-    ("d9509fb3a2d4f9b7095197eea420661f2525f957", "dep-dcfsknugekts73e8ic6g"): FILES,
-    ("ee735bd3dda51e9c7a825bf2d2d5d7a90434340f", "dep-dcfp15avcj2c73dvvfq0"): FILES,
-    ("669fea000732e2e33e94776b085d08c462eefaa1", "dep-dc9s1pp7lnhs739jq91g"): FILES,
+    ("d9509fb3a2d4f9b7095197eea420661f2525f957", "dep-dcfsknugekts73e8ic6g"): PRE_DISCOVERY_FILES,
+    ("ee735bd3dda51e9c7a825bf2d2d5d7a90434340f", "dep-dcfp15avcj2c73dvvfq0"): PRE_DISCOVERY_FILES,
+    ("669fea000732e2e33e94776b085d08c462eefaa1", "dep-dc9s1pp7lnhs739jq91g"): PRE_DISCOVERY_FILES,
+    ("0a19fc2a2e4f184d908cbbaa6c329b21fc56ebb2", "dep-dcft6bgm7kps73fhjvr0"): PRE_DISCOVERY_FILES,
+    ("0e68edbfe1b5d262ef3e02d06839b45764bd8177", "dep-dcg4eieq1p3s73eo8sf0"): PRE_DISCOVERY_FILES,
     (LIVE_COMMIT, LIVE_DEPLOY): FILES,
-    ("8a9780d2727b095da3c3662ccb284badd5d2c6d3", "dep-dc8kj26q1p3s738ddmcg"): FILES,
+    ("8a9780d2727b095da3c3662ccb284badd5d2c6d3", "dep-dc8kj26q1p3s738ddmcg"): PRE_DISCOVERY_FILES,
     ("9af7c2f544426ce8f7e9f98c2abcb0b0c5045d4f", "dep-dc80vh3m8hqs73dsc3h0"): PRE_COMPOSER_FILES,
     ("906f0530aa9ce5a9150265f9540e21bafd0920aa", "dep-dc75f640916s73el2200"): PRE_COMPOSER_FILES,
     ("c3d6b04978502e7047e8caea95ef8bbf11c93e3b", "dep-dc6igvh7lnhs73f9cod0"): PRE_COMPOSER_FILES,

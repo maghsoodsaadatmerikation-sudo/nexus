@@ -55,7 +55,7 @@ class StudioDecisionTests(unittest.TestCase):
         record = self.evaluate(self.baseline)
         self.assertEqual(record["status"], "HOLD_PROVIDER_RECOVERY_AND_OWNER_EVIDENCE")
         self.assertEqual(record["public_source_status"], "SOURCE_MATCH_ONLY")
-        self.assertEqual(record["checked_paths"], 19)
+        self.assertEqual(record["checked_paths"], 21)
         self.assertEqual(record["problems"], [])
         self.assertIn("CURRENT_RENDER_DEPLOY_ID_NOT_INDEPENDENTLY_VERIFIED", record["blockers"])
         self.assertIn("RENDER_ROLLBACK_ARTIFACT_NOT_CONFIRMED", record["blockers"])
@@ -102,10 +102,18 @@ class StudioDecisionTests(unittest.TestCase):
 
     def test_legacy_only_observation_cannot_authorize_current_candidate(self):
         obj = copy.deepcopy(self.baseline)
-        obj["assets"] = [asset for asset in obj["assets"] if asset["path"] != "studio-composer-ui.js"]
+        obj["assets"] = [asset for asset in obj["assets"] if asset["path"] not in ("studio-composer-ui.js", "robots.txt", "sitemap.xml")]
         obj["observed_public_files"] = 18
         obj["reviewed_public_files"] = 18
         self.assertEqual(len(obj["assets"]), 18)
+        self.assert_blocked(obj)
+
+    def test_pre_discovery_observation_cannot_authorize_current_candidate(self):
+        obj = copy.deepcopy(self.baseline)
+        obj["assets"] = [asset for asset in obj["assets"]
+                         if asset["path"] not in ("robots.txt", "sitemap.xml")]
+        obj["observed_public_files"] = obj["reviewed_public_files"] = 19
+        self.assertEqual(len(obj["assets"]), 19)
         self.assert_blocked(obj)
 
     def test_simultaneous_missing_and_stale_assets_report_both_blockers(self):

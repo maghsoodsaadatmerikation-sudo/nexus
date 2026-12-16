@@ -1,26 +1,50 @@
 # MERIKATION AI
 
-**Think deeper. Stay in control.**
+**Which priority would change your decision?**
 
-Formerly NEXUS. The public brand is MERIKATION AI; compatible archives, package IDs, technical interfaces and historical evidence are retained. [Brand transition and deployment status](docs/MERIKATION-AI-BRAND.md).
+[Start with MERIKATION AI](https://merikation-ai.onrender.com/#en) · [Open chat directly](https://nexus-studio-merikation.onrender.com/) · Public pilot
 
-**A focused AI workspace for thinking, writing and making better-informed decisions.**
+Choose your language: [فارسی](https://merikation-ai.onrender.com/fa/) · [العربية](https://merikation-ai.onrender.com/ar/) · [Deutsch](https://merikation-ai.onrender.com/de/) · [Français](https://merikation-ai.onrender.com/fr/) · [Español](https://merikation-ai.onrender.com/es/) · [Nederlands](https://merikation-ai.onrender.com/nl/).
 
-Created by **Maryam Najafi** · [maryamnajafi4991@gmail.com](mailto:maryamnajafi4991@gmail.com)
+[Try the quota-independent comparison](https://merikation-ai.onrender.com/start/#en) · [Volunteer for a language and privacy review](https://merikation-ai.onrender.com/review/#en) · [Pilot outreach and evidence protocol](docs/MERIKATION-PILOT-OUTREACH.md).
 
-Start with one conversation. MERIKATION AI helps you clarify a question, work with supplied material, draft and revise writing, and examine evidence, uncertainty and consequences. You remain responsible for the decision.
+Compare two options on your device, then ask the online assistant to challenge an assumption or help draft your next step. The comparison works without a model or a chat quota.
 
-**Be clear about the answer source:** the local reflection guide is deterministic and non-generative. Generative answers are available only when an operator has configured a real model provider and the user chooses to send. A configured route is not, by itself, proof of live availability or answer quality. MERIKATION AI does not silently substitute a scripted answer for a model response.
+### Try it in a minute
 
-The Rust core records human judgment through a separate, explicit human action. **MERIKATION AI may assist judgment; it must not own judgment.** [Current capabilities, model availability and limits](docs/STUDIO-CAPABILITIES.md) · [Product focus and readiness plan](docs/PRODUCT-FOCUS-AND-READINESS.md).
+1. [Open the example](https://merikation-ai.onrender.com/start/#en). With equal weights, the recorded lesson leads **12–11**.
+2. Under **Count twice**, choose **Benefit**. The live workshop now leads **16–15**. How much more would you learn live?
+3. Try your own choices. Score each from 1 to 5, with higher scores for better outcomes. Keep scores for later only if you choose.
+
+**فارسی** — [نمونه را باز کن](https://merikation-ai.onrender.com/start/#fa). با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلوست. در بخش «وزن دوبرابر»، «فایده» را انتخاب کن. حالا کلاس زنده ۱۶ به ۱۵ جلو می‌افتد. فکر می‌کنی در کلاس زنده چقدر بیشتر یاد می‌گیری؟
+
+### Ask a follow-up in your language
+
+Online chat is optional and capacity is shared. Sending shares your text and recent online turns with OpenRouter. Leave out personal or confidential details. The example below includes its own context because the comparison stays on your device.
+
+- **English** — I assume a live workshop teaches more than a recording. How could I test that in a week?
+- **فارسی** — فکر می‌کنم یادگیری در کارگاه زنده بیشتر از تماشای درس ضبط‌شده است. چطور در یک هفته این فرض را بیازمایم؟
+- **العربية** — أفترض أن المشاركين يتعلمون أكثر في ورشة مباشرة مقارنة بدرس مسجّل. كيف أختبر ذلك خلال أسبوع؟
+- **Español** — Creo que se aprende más en un taller en directo que con una clase grabada. ¿Cómo puedo comprobarlo en una semana?
+- **Français** — Je pense qu’on apprend mieux dans un atelier en direct qu’avec un cours enregistré. Comment le vérifier en une semaine ?
+- **Deutsch** — Ich vermute, dass man in einem Live-Workshop mehr lernt als mit einer Aufzeichnung. Wie kann ich das in einer Woche prüfen?
+- **Nederlands** — Ik denk dat je meer leert in een live workshop dan van een opname. Hoe kan ik dat in een week testen?
 
 ## Public release status
 
 **Public pilot · 14 December 2026** — [Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/). Start with a non-sensitive text question. Send shares text and recent online turns with OpenRouter. Enable optional review in the + menu. Chats are temporary unless you explicitly save them. Export an encrypted archive before clearing browser storage or switching devices.
 
-The paced pilot shares eight initial attempts, replenishes one every 30 minutes up to eight, and allows at most 48 attempts per rolling day on an uninterrupted worker. One online request runs at a time. Failed provider calls can count. Provider limits and restarts affect availability. [Check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status). The local guide does not generate AI answers.
+The paced pilot shares eight initial attempts, replenishes one every 28 minutes 48 seconds up to eight, and allows at most 50 attempts per rolling day on an uninterrupted worker. The source candidate permits up to four paced requests to run together and two more to wait up to three seconds; confirm deployed status before relying on the higher limit. Failed provider calls can count. Provider limits and restarts affect availability. [Check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status). The local guide does not generate AI answers.
 
 General availability remains pending. See the [release checklist](docs/STUDIO-STATIC-PROMOTION.md) and [public source recovery record](docs/STUDIO-LIVE-ROLLBACK-FALLBACK.md).
+
+Created by **Maryam Najafi** · [maryamnajafi4991@gmail.com](mailto:maryamnajafi4991@gmail.com)
+
+Formerly NEXUS. The public brand is MERIKATION AI; compatible archives, package IDs, technical interfaces and historical evidence are retained. [Brand transition and deployment status](docs/MERIKATION-AI-BRAND.md).
+
+**Be clear about the answer source:** the local reflection guide is deterministic and non-generative. Generative answers are available only when an operator has configured a real model provider and the user chooses to send. A configured route is not, by itself, proof of live availability or answer quality. MERIKATION AI does not silently substitute a scripted answer for a model response.
+
+The Rust core records human judgment through a separate, explicit human action. **MERIKATION AI may assist judgment; it must not own judgment.** [Current capabilities, model availability and limits](docs/STUDIO-CAPABILITIES.md) · [Product focus and readiness plan](docs/PRODUCT-FOCUS-AND-READINESS.md).
 
 ## Core principle
 
