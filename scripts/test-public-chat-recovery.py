@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Exercise the built mobile chat in Chromium with all requests intercepted.
+"""Exercise the built mobile chat in Chromium with synthetic and loopback requests.
 
 Requires Python Playwright and Chromium (set NEXUS_PWA_CHROME if needed).
 The fixture never contacts a gateway or model.
 """
-from pathlib import Path
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import os
+from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
+from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -102,6 +107,51 @@ def check(browser, lang, outcome, width):
         context.close()
 
 
+class LocalFiles(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+
+def check_offline_update(browser):
+    # Generate a distinct integrity-pinned follow-up build in memory.
+    spec = importlib.util.spec_from_file_location(
+        "studio_build", Path(__file__).with_name("build-studio-static.py"))
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    builder.PUBLIC_METADATA += '<meta name="offline-upgrade-test" content="second">'
+    updated = builder.artifacts()
+    with TemporaryDirectory() as folder, ThreadingHTTPServer(
+            ("127.0.0.1", 0), partial(LocalFiles, directory=folder)) as server:
+        shutil.copytree(ROOT, folder, dirs_exist_ok=True)
+        Thread(target=server.serve_forever, daemon=True).start()
+        context = browser.new_context(locale="en-US")
+        try:
+            page = context.new_page()
+            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            for version in (1, 2):
+                if version == 2:
+                    context.set_offline(False)
+                    for name, content in updated.items():
+                        (Path(folder) / name).write_bytes(content)
+                page.evaluate("document.getElementById('studio-offline').click()")
+                expect(page.locator("#studio-offline-state")).to_have_text(
+                    "Offline app code is ready. Save your session separately.", timeout=30000)
+                context.set_offline(True)
+                page.reload()
+                expect(page.locator('meta[name="offline-upgrade-test"]')).to_have_count(version - 1)
+                expect(page.locator("#studio-compose-send")).to_be_visible()
+            page.locator("#message").fill("Compare a recording with an evening class.")
+            page.locator("#studio-compose-send").click()
+            expect(page.locator("#messages .assistant")).to_have_count(1)
+        finally:
+            context.close()
+            server.shutdown()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("NEXUS_PWA_CHROME")
@@ -112,5 +162,7 @@ if __name__ == "__main__":
             for case in ("stop", "error", "blank"):
                 check(browser, "fa", case, 320)
             print("Public chat recovery passed in 10 mobile scenarios")
+            check_offline_update(browser)
+            print("Offline upgrade and offline local reply passed")
         finally:
             browser.close()
