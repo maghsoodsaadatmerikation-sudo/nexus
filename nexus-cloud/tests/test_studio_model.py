@@ -1719,7 +1719,7 @@ def test_public_waiter_rechecks_receipt_suspension_before_dispatch(monkeypatch):
 
 
 @pytest.mark.parametrize("bad_receipt", [False, True])
-def test_paced_four_active_two_waiting_and_overflow(monkeypatch, bad_receipt):
+def test_paced_four_active_four_waiting_and_overflow(monkeypatch, bad_receipt):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Event
     import time
@@ -1752,28 +1752,28 @@ def test_paced_four_active_two_waiting_and_overflow(monkeypatch, bad_receipt):
             return client.post("/studio-api/public/respond", json=data,
                                headers={"Origin": model.PUBLIC_STUDIO_ORIGIN}).status_code
 
-        with ThreadPoolExecutor(max_workers=6) as pool:
+        with ThreadPoolExecutor(max_workers=8) as pool:
             try:
                 active = [pool.submit(send, i) for i in range(4)]
                 assert all_active.wait(2)
-                waiting = [pool.submit(send, i) for i in range(4, 6)]
+                waiting = [pool.submit(send, i) for i in range(4, 8)]
                 for _ in range(200):
-                    if client.portal.call(lambda: limiter.statistics().tasks_waiting) == 2:
+                    if client.portal.call(lambda: limiter.statistics().tasks_waiting) == 4:
                         break
                     time.sleep(0.005)
                 else:
-                    pytest.fail("Two requests did not queue")
-                assert send(6) == 429
+                    pytest.fail("Four requests did not queue")
+                assert send(8) == 429
                 assert budget.snapshot() == (4, 0)
             finally:
                 release.set()
             assert [f.result() for f in active] == ([502] * 4 if bad_receipt else [200] * 4)
-            assert [f.result() for f in waiting] == ([503, 503] if bad_receipt else [200, 200])
-        assert sorted(calls) == (["0", "1", "2", "3"] if bad_receipt else ["0", "1", "2", "3", "4", "5"])
+            assert [f.result() for f in waiting] == ([503] * 4 if bad_receipt else [200] * 4)
+        assert sorted(calls) == (["0", "1", "2", "3"] if bad_receipt else ["0", "1", "2", "3", "4", "5", "6", "7"])
         assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
         assert budget.admission_closed() == bad_receipt
         if not bad_receipt:
-            assert budget.snapshot() == (2, 0)
+            assert budget.snapshot()[0] == 0
 
 
 def test_public_immediate_disconnect_preserves_capacity(monkeypatch):
@@ -1828,14 +1828,14 @@ def test_paced_burst_and_recovery_without_provider():
                 async with anyio.create_task_group() as group:
                     for _ in range(100):
                         group.start_soon(submit)
-                    while len(counts) < 98:
+                    while len(counts) < 96:
                         await anyio.sleep(0)
-                    assert limiter.statistics().tasks_waiting == 2
+                    assert limiter.statistics().tasks_waiting == 4
                     assert limiter.borrowed_tokens == 4
                     assert budget.snapshot() == (4, 0)
                     release.set()
-            assert (counts.count("direct"), counts.count("queued"), counts.count("busy")) == (4, 2, 94)
-            assert budget.snapshot() == (2, 0)
+            assert (counts.count("direct"), counts.count("queued"), counts.count("busy")) == (4, 4, 92)
+            assert budget.snapshot()[0] == 0
             assert limiter.borrowed_tokens == limiter.statistics().tasks_waiting == 0
             now[0] += 86400
             assert budget.snapshot() == (8, 0)

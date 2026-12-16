@@ -127,12 +127,17 @@ class ModelRequestBudget:
 
 
 async def acquire_chat_slot(limiter, public_free: bool, wait_seconds: float = 3.0) -> bool:
-    """Bound concurrent provider calls. Allow two public waiters within the UI deadline."""
+    """Bound concurrent provider calls. Allow one waiting wave on the four-slot public route."""
     try:
         limiter.acquire_nowait()
         return False
     except anyio.WouldBlock:
-        if not public_free or limiter.statistics().tasks_waiting >= 2:
+        if not public_free:
+            raise
+        # The paced public route can spend at most eight burst tokens.
+        # Keep the one-slot profile's existing two-person queue.
+        waiting_limit = 4 if limiter.total_tokens == 4 else 2
+        if limiter.statistics().tasks_waiting >= waiting_limit:
             raise
     with anyio.fail_after(wait_seconds):
         await limiter.acquire()
