@@ -158,6 +158,8 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     source=replace_exact(source, "frame-src 'self' blob:; worker-src blob:",
                          "frame-src 'self' blob:; worker-src 'self' blob:")
     source=replace_exact(source, "img-src data:", "img-src 'self' data:; manifest-src 'self'")
+    # A language selected on the public landing page applies only to this visit.
+    source=replace_exact(source, "NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))", "(/^#lang=(en|fa|ar|es|de|fr|nl)$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language])))")
     source=replace_exact(source, '<title>', '<link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" href="./icons/nexus-192.png"><link rel="apple-touch-icon" href="./icons/nexus-192.png"><meta name="theme-color" content="#185e48">'+PUBLIC_METADATA+'<title>')
     source=replace_exact(source, '</style>', '.studio-fa{display:none}html[lang="fa"] .studio-en{display:none}html[lang="fa"] .studio-fa{display:revert}</style>')
     source=replace_exact(source, '</header>', '</header>'+PANEL)
