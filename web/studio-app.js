@@ -99,8 +99,8 @@ Object.assign(FA,{
 function status(k){$('status').textContent=t(k)}
 Object.assign(EN,{draftCheckpointSaved:'Draft and session encrypted. The last saved draft can be reopened until you save again.',draftCheckpointRestored:'Saved draft restored. Nothing was sent; review before sending.'});
 Object.assign(FA,{draftCheckpointSaved:'پیش‌نویس و نشست رمزگذاری شدند. آخرین نسخهٔ ذخیره‌شده تا ذخیرهٔ بعدی قابل بازیابی است.',draftCheckpointRestored:'پیش‌نویس ذخیره‌شده بازیابی شد. چیزی ارسال نشده است؛ پیش از ارسال بازبینی کن.'});
-Object.assign(EN,{streamPreview:'Answer in progress',streamFailed:'The answer did not finish. Your draft is still available.'});
-Object.assign(FA,{streamPreview:'پاسخ در حال تولید',streamFailed:'پاسخ کامل نشد. پیش‌نویس هنوز در دسترس است.'});
+Object.assign(EN,{streamPreview:'Responding…',streamFailed:'The answer did not finish. Your draft is still available.'});
+Object.assign(FA,{streamPreview:'در حال پاسخ…',streamFailed:'پاسخ کامل نشد. پیش‌نویس هنوز در دسترس است.'});
 Object.assign(EN,{
  chatCopy:'Copy answer',chatCopyDone:'Answer copied to the clipboard.',
  chatCopyFailed:'Clipboard access is unavailable. Select the answer text to copy it.',
@@ -771,7 +771,7 @@ function rateAnswer(origin){
 function renderMessage(n){
  const item=el('article','');
  item.className='message '+n.role;
- const heading=el('strong',messageOriginLabel(n));
+ const heading=el('strong',n.origin==='model'?'MERIKATION AI':messageOriginLabel(n));
  if(n.origin==='model'){
   heading.append(document.createTextNode(language==='fa'?' · بدون تأیید مستقل':' · Not independently verified'));
   heading.title=language==='fa'?
@@ -779,6 +779,11 @@ function renderMessage(n){
    'Model draft; content is not independently verified. A route receipt is not content verification.';
  }
  item.append(heading);
+ if(n.origin==='model'&&n.model_receipt){
+  const details=el('details','');details.className='chat-model-details';
+  details.append(el('summary',language==='fa'?'جزئیات مدل':'Model details'),el('small',messageOriginLabel(n)));
+  item.append(details);
+ }
  const body=el('div',n.origin==='model'?'':n.text);
  body.className='body';body.dir='auto';
  if(n.origin==='model'){
