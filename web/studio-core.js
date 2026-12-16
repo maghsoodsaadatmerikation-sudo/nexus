@@ -95,7 +95,13 @@ async function readSources(files,{signal}={}){
  current();return sources;
 }
 function path(t,head=t.head){const map=new Map(t.nodes.map(n=>[n.id,n])),out=[],seen=new Set();while(head!==null){const n=map.get(head);if(!n||seen.has(head))fail('invalid-parent');seen.add(head);out.unshift(copy(n));head=n.parent}return out}
+// Match the gateway's base-character rule without changing the saved text.
+// Apply only to new turns so older encrypted conversations remain readable.
+function hasChatText(value){
+ return typeof value==='string'&&/(?![\u115f\u1160\u3164\uffa0\u2800])[\p{L}\p{N}\p{P}\p{S}]/u.test(value);
+}
 function append(t,role,body,origin,parent=t.head,attachedFiles=[],modelReceipt=undefined){
+ if(!hasChatText(body))fail('invalid-text');
  const labels=array(attachedFiles,MAX_CHAT_ATTACHMENTS).map(label=>text(label,160,true));
  if(role!=='user'&&labels.length)fail('attached-files-role');
  if(modelReceipt!==undefined&&origin!=='model')fail('model-receipt');
@@ -592,5 +598,5 @@ class Vault{
   check();if(signal?.aborted)Object.assign(this,{key:null,salt:null,raw:null,data:null});else this.lock();
  },{signal})}
 }
-root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,context,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
+root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,hasChatText,context,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
 })(globalThis);

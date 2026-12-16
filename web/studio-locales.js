@@ -12,6 +12,9 @@ function browserLanguage(tags){
  return 'en';
 }
 const labels=Object.freeze({
+ 'Responding…':['Respondiendo…','Réponse en cours…','Antwort wird erstellt…','جارٍ الرد…','Antwoord wordt opgesteld…'],
+ 'Model details':['Detalles del modelo','Détails du modèle','Modelldetails','تفاصيل النموذج','Modeldetails'],
+ 'Not independently verified':['Sin verificación independiente','Sans vérification indépendante','Nicht unabhängig geprüft','لم يخضع لتحقق مستقل','Niet onafhankelijk gecontroleerd'],
  'Online AI chat is not enabled. The local guide is not generative AI.':['Chat desactivado. La guía local no genera texto con IA.','Chat désactivé. Le guide local est sans IA générative.','Chat deaktiviert. Lokale Hilfe ohne generative KI.','الدردشة معطلة. الدليل المحلي لا يستخدم ذكاءً توليديًا.','Chat uitgeschakeld. Lokale hulp zonder generatieve AI.'],
  'Online AI chat is not confirmed. You can check again without sending your message.':['Chat sin confirmar. Comprueba sin enviar.','Chat non confirmé. Vérifiez sans envoyer.','Chat unbestätigt. Ohne Senden prüfen.','الاتصال غير مؤكد. تحقّق دون إرسال.','Chat niet bevestigd. Controleer zonder te verzenden.'],
  'Compare two choices offline':['Comparar dos opciones sin conexión','Comparer deux options hors ligne','Zwei Optionen offline vergleichen','قارن خيارين دون اتصال','Twee opties offline vergelijken'],
