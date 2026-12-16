@@ -202,6 +202,7 @@ function applyScores(action){
   }else if(action===7){
    const saved=readScores();
    if(!saved)return syncScores();
+   clearReport();task.value='skip';
    scores.forEach((s,i)=>s.value=String(saved.values[i]));
    priority.value=String(saved.weight);restoredColumns=true;refreshNames();render();
   }else localStorage.removeItem(scoreKey);
@@ -255,6 +256,7 @@ function translate(){
  priority.value=before;render();
 }
 function reset(){
+ clearReport();task.value='skip';
  restoredColumns=false;refreshNames();
  names.forEach(n=>n.value='');scores.forEach((s,i)=>s.value=String([5,3,3,5,3,4][i]));
  priority.value='-1';render();
@@ -267,6 +269,13 @@ function age(){
  if(!Number.isInteger(n)||n<0||n>=30){localStorage.removeItem(key);return null}
  return n;
 }
+function syncVisit(){
+ clearReport();
+ try{remember.checked=age()!==null;remember.disabled=false}
+ catch{remember.checked=false;remember.disabled=true;report.textContent=labels[26]}
+}
+window.addEventListener('storage',e=>{if(e.key===key||e.key===null)syncVisit()});
+window.addEventListener('pageshow',e=>{if(e.persisted){syncVisit();syncScores()}});
 remember.onchange=()=>{
  clearReport();
  try{if(remember.checked)localStorage.setItem(key,String(day()));else localStorage.removeItem(key)}
@@ -302,6 +311,6 @@ lang.onchange=()=>{
 };
 window.addEventListener('hashchange',chooseLanguage);
 chooseLanguage();reset();
-try{remember.checked=age()!==null}catch{remember.disabled=true;report.textContent=labels[26]}
+syncVisit()
 </script></body></html>
 

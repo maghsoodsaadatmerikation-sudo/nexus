@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import threading,os
 from urllib.parse import unquote
@@ -11,8 +11,45 @@ url='http://127.0.0.1:'+str(server.server_port)
 assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ('','start/','fa/','ar/','de/','fr/','es/','nl/')}
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
+ # Exercise the distributed reader in a fresh offline browser context.
+ import json, zipfile
+ with zipfile.ZipFile("start/MERIKATION-Offline.zip") as bundle:
+  reader, = [name for name in bundle.namelist() if name.split('/')[-1]=='reader.html']
+  assert bundle.read(reader)==open("start/reader.html","rb").read()
+ ctx=b.new_context(service_workers='block')
+ page=ctx.new_page()
+ page.goto(url+'/start/reader.html')
+ requests=[]
+ ctx.on('request',lambda r:requests.append(r.url))
+ ctx.set_offline(True)
+ sample=page.evaluate("""async () => {
+  const enc=new TextEncoder(),b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const e={schema:'nexus.studio.v1',revision:7,iterations:310000,salt:b64(salt),iv:b64(iv)};
+  const raw=await crypto.subtle.importKey('raw',enc.encode('synthetic-only'),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:e.iterations,hash:'SHA-256'},raw,
+   {name:'AES-GCM',length:256},false,['encrypt']);
+  const data={schema:e.schema,projects:[{name:'باغ 271'},{name:'Second'}]};
+  const additionalData=enc.encode([e.schema,e.iterations,e.revision,e.salt].join('|'));
+  e.ciphertext=b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,enc.encode(JSON.stringify(data))));
+  return e
+ }""")
+ for envelope,password,ok in [(sample,'wrong',False),(dict(sample,revision=8),'synthetic-only',False),(sample,'synthetic-only',True)]:
+  page.set_input_files('#file',{'name':'synthetic.json','mimeType':'application/json','buffer':json.dumps(envelope).encode()})
+  page.fill('#pass',password)
+  page.click('#read')
+  expect(page.locator('#result')).to_contain_text('باغ 271' if ok else 'Check the file')
+  out=page.text_content('#result')
+  if ok:assert json.loads(out)['projects']==[{'name':'باغ 271'},{'name':'Second'}]
+  else:assert 'Check the file' in out and '271' not in out
+  assert not page.input_value('#pass')
+  page.click('#clear')
+  assert not page.text_content('#result') and not page.input_value('#file')
+ assert not requests and page.evaluate('localStorage.length+sessionStorage.length')==0
+ ctx.close()
  for width in [360,1280]:
-  p=b.new_page(viewport={'width':width,'height':800})
+  context=b.new_context(viewport={'width':width,'height':800})
+  p=context.new_page()
   errors=[];requests=[]
   p.set_default_timeout(4000)
   p.on('pageerror',lambda e:errors.append(str(e)))
@@ -178,7 +215,17 @@ with sync_playwright() as pw:
   p.goto(url+'/start/');p.locator('details summary').last.click();p.check('#remember')
   p.evaluate("localStorage.setItem('merikation.start.optin.day.v1',String(Math.floor(Date.now()/86400000)-7))")
   p.reload();p.locator('details summary').last.click();p.click('#yes');assert p.inner_text('#report').endswith('day7')
-  p.uncheck('#remember');p.reload();assert p.evaluate('localStorage.length')==0
+  other=p.context.new_page()
+  other.goto(url+'/start/')
+  other.locator('details summary').last.click()
+  other.uncheck('#remember')
+  expect(p.locator('#remember')).not_to_be_checked()
+  expect(p.locator('#mail')).to_be_hidden()
+  assert not p.text_content('#report') and not p.get_attribute('#mail','href')
+  other.close()
+  p.select_option('#task','repeat');p.click('#yes');p.click('#reset')
+  assert p.is_hidden('#mail') and p.input_value('#task')=='skip'
+  p.reload();assert p.evaluate('localStorage.length')==0
   p.click('#keepTitle')
   p.select_option('#priority','1')
   p.locator('#grid select').first.select_option('2')
@@ -192,6 +239,7 @@ with sync_playwright() as pw:
   assert p.is_hidden('#restoreScores')
   p.click('#deleteScores')
   assert p.evaluate('localStorage.length')==0
+  context.close()
   blocked=b.new_page()
   blocked.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
   blocked.goto(url+'/start/')
