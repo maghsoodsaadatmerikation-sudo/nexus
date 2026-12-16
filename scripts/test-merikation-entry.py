@@ -47,6 +47,24 @@ with sync_playwright() as pw:
   assert not page.text_content('#result') and not page.input_value('#file')
  assert not requests and page.evaluate('localStorage.length+sessionStorage.length')==0
  ctx.close()
+ # Campaign tags must not override language or travel to the chat or clipboard.
+ for code in 'fa ar de es fr nl en'.split():
+  visitor=b.new_page(locale=code,viewport={'width':320,'height':720})
+  visitor.context.grant_permissions(['clipboard-read','clipboard-write'])
+  visitor.goto(url+'/?utm_source=sample&fbclid=demo&lang=xx')
+  assert visitor.locator('html').get_attribute('lang')==code,code
+  assert visitor.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
+  assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
+  for i,kind in enumerate(['course','reply','week']):
+   assert visitor.locator('#examples a').nth(i).get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind
+  visitor.click('#copy')
+  visitor.wait_for_function("document.querySelector('#state').textContent.length>0")
+  assert visitor.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')
+  visitor.goto(url+'/index.html?utm_medium=social')
+  assert visitor.locator('html').get_attribute('lang')==code
+  visitor.goto(url+'/?utm_source=sample#en')
+  assert visitor.locator('html').get_attribute('lang')=='en'
+  visitor.context.close()
  for width in [360,1280]:
   context=b.new_context(viewport={'width':width,'height':800})
   p=context.new_page()
