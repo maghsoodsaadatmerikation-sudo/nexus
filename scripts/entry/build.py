@@ -1,0 +1,152 @@
+"""Build the seven static entry points and example pages. Run with Python 3."""
+import json
+from html import escape
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SITE = HERE.parents[1] / "public" / "merikation-entry"
+HOST = "https://merikation-ai.onrender.com"
+CHAT = "https://nexus-studio-merikation.onrender.com/"
+NAMES = dict(en="English", fa="فارسی", ar="العربية", de="Deutsch", fr="Français", es="Español", nl="Nederlands")
+LOCALES = dict(en="en_US", fa="fa_IR", ar="ar_EG", de="de_DE", fr="fr_FR", es="es_ES", nl="nl_NL")
+COPY = json.loads((HERE / "copy.json").read_text())
+CSS = (HERE / "site.css").read_text()
+JS = (HERE / "site.js").read_text()
+VERIFY = '<meta name="google-site-verification" content="TAXs7qS46oGsHUdMl_DR7e7pmQY07ETpA-bRehxRSfo" />'
+
+
+def route(lang, book=False):
+    return ("/" if lang == "en" else f"/{lang}/") + ("examples/" if book else "")
+
+
+def to_js(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def page(code, book):
+    rtl = code in ("fa", "ar")
+    t = COPY[code]
+    assert len(t["days"]) == 7 and set(t) == set(COPY["en"])
+    path = route(code, book)
+    url = HOST + path
+    home = "/#en" if code == "en" else route(code)
+    title = escape(t["libraryTitle" if book else "seo"]) + " | MERIKATION AI"
+    description = escape(t["sub" if book else "intro"])
+    alternates = {lang: HOST + route(lang, book) for lang in NAMES}
+    alternates["x-default"] = alternates["en"]
+    languages = "\n".join(f'<link rel="alternate" hreflang="{lang}" href="{href}">' for lang, href in alternates.items())
+    switch = "".join(f'<option value="{lang}"{" selected" if lang == code else ""}>{name}</option>'
+                     for lang, name in NAMES.items())
+    fallback = " ".join(f'<a lang="{lang}" href="{route(lang, book)}">{name}</a>' for lang, name in NAMES.items())
+    schema = {"@context": "https://schema.org", "@type": "WebSite", "name": "MERIKATION AI",
+              "url": HOST + "/", "inLanguage": list(NAMES)}
+    if book:
+        schema = {"@context": "https://schema.org", "@type": "CollectionPage", "name": t["libraryTitle"],
+                  "url": url, "inLanguage": code, "description": t["sub"],
+                  "isPartOf": {"@type": "WebSite", "name": "MERIKATION AI", "url": HOST + "/"}}
+    kind = "examples" if book else "compare"
+    card = f"{HOST}/cards/{kind}-{code}.jpg"
+    alt = escape(t["libraryTitle"] if book else t["headline"] + " " + t["demo"])
+    # The unqualified root can switch to a browser language without redirects or requests.
+    messages = {code: t}
+    if not book:
+        exclude = "days weekTitle replyText replyTitle lead adapt done sub copyText libraryTitle".split()
+        messages = {k: {key: v for key, v in data.items() if key not in exclude}
+                    for k, data in COPY.items() if k == code or code == "en"}
+
+    def text(key, tag="span", attrs=""):
+        return f'<{tag} data-text="{key}"{attrs}>{escape(t[key])}</{tag}>'
+
+    def chat(example="", label=None):
+        target = f"{CHAT}#lang={code}" + (f"&amp;example={example}" if example else "")
+        return text(label or example or "chat", "a", f' class="btn" data-chat="{example}" href="{target}"')
+
+    local = text("action", "a", f' class="btn primary" data-local href="/start/#{code}"')
+    brand = '<b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b>'
+    if book:
+        brand = f'<a href="{home}">{brand}</a>'
+        days = "".join(f"<li>{escape(line)}</li>" for line in t["days"])
+
+        def tools(name):
+            return f'''<div class="actions"><button hidden id="copy-{name}">{escape(t["copyText"])}</button>
+{chat(name, "adapt")}</div><output role="status" id="state-{name}"></output>'''
+
+        content = f'''{text("libraryTitle", "h1")}<p>{description}</p>
+<div class="pills"><a href="#reply">{escape(t["replyTitle"])}</a><a href="#week">{escape(t["weekTitle"])}</a></div>
+{text("draft", "small")}{text("notice", "small")}
+<article id="reply">{text("replyTitle", "h2")}{text("replyText", "p")}{tools("reply")}</article>
+<article id="week">{text("weekTitle", "h2")}{text("lead", "p")}<ol>{days}</ol>{tools("week")}</article>
+<div class="pills">{local}<a href="{home}">{escape(t["demo"])}</a></div>'''
+    else:
+        options = "".join(f'<option value="{i-1}" data-text="{key}">{escape(t[key])}</option>'
+                          for i, key in enumerate(("equal", "benefit", "feasible", "reverse")))
+        content = f'''{text("headline", "h1")}{text("intro", "p")}
+<nav>{chat()}{local}</nav>
+{text("notice", "small", ' id="notice"')}
+<section id="demo" aria-labelledby="demotitle">
+{text("demo", "h2", ' id="demotitle"')}
+<div class="interactive">
+{text("question", "label", ' for="demoPriority"')}<select id="demoPriority">{options}</select>
+<output id="demoResult" aria-live="polite" aria-atomic="true"></output>
+{text("hint", "p", ' id="hint"')}</div>
+<noscript><p>{escape(t["explain"])}</p></noscript>
+<details>{text("how", "summary")}{text("explain", "p")}{local}</details>
+</section>
+<section id="examples" aria-labelledby="sampleLabel">
+{text("samples", "h2", ' id="sampleLabel"')}{text("draft", "small")}
+<div class="pills">{chat("course")}{chat("reply")}{chat("week")}</div>
+{text("library", "a", f' class="library" id="library" href="{route(code, True)}"')}
+</section>'''
+    return f'''<!doctype html>
+<html lang="{code}" dir="{'rtl' if rtl else 'ltr'}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+{VERIFY if path == '/' else ''}
+<title>{title}</title>
+<meta name="description" content="{description}">
+<link rel="canonical" href="{url}">
+{languages}
+<link rel="icon" type="image/png" href="/brand.png">
+<meta property="og:url" content="{url}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="{LOCALES[code]}">
+<meta property="og:site_name" content="MERIKATION AI">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:image" content="{card}">
+<meta property="og:image:alt" content="{alt}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{card}"><meta name="twitter:image:alt" content="{alt}">
+<script type="application/ld+json">{to_js(schema)}</script>
+<style>{CSS}</style>
+<noscript><style>#language,.interactive{{display:none}}</style></noscript></head>
+<body><main class="{'book' if book else 'home'}">
+<header>{brand}<select id="language" aria-label="{escape(t['language'])}">{switch}</select></header>
+<noscript>{fallback}</noscript>
+<small id="badge">{text("badge")} · {text("free")}</small>
+{content}
+<details>{text("privacy", "summary")}{text("disclosure", "p")}<small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<footer>{text("share", "button", ' hidden id="share"')}{text("copy", "button", ' hidden id="copy"')}
+{text("review", "a", f' id="review" href="/review/#{code}"')}{text("contact", "a", ' href="mailto:maryamnajafi4991@gmail.com"')}</footer>
+<output dir="auto" id="state" role="status" aria-live="polite"></output>
+</main><script>
+const messages={to_js(messages)};
+{JS}</script></body></html>
+'''
+
+
+if __name__ == "__main__":
+    urls = []
+    for is_book in (False, True):
+        for locale in NAMES:
+            slug = route(locale, is_book)
+            urls.append(HOST + slug)
+            dest = SITE / slug.lstrip("/") / "index.html"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(page(locale, is_book))
+    urls.append(HOST + "/start/")
+    (SITE / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{url}</loc></url>\n" for url in urls) + "</urlset>\n")

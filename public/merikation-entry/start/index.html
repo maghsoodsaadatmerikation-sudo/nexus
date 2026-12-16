@@ -9,9 +9,10 @@
 <meta property="og:description" content="Compare two options in your browser. Try a shift in priorities and see the result.">
 <meta property="og:url" content="https://merikation-ai.onrender.com/start/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://merikation-ai.onrender.com/brand.png">
-<meta property="og:image:alt" content="MERIKATION AI">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://merikation-ai.onrender.com/cards/compare-en.jpg">
+<meta property="og:image:alt" content="Compare a live workshop with a recording in MERIKATION AI">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <link rel="canonical" href="https://merikation-ai.onrender.com/start/">
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -315,8 +316,12 @@ $('rateComparison').onclick=()=>{
 };
 grid.oninput=reviseComparison;priority.onchange=reviseComparison;$('reset').onclick=reset;
 const preferred=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0].toLowerCase()).find(s=>Object.hasOwn(copy,s))||'en';
+// Apply only a fixed demo weight at first load. Never replace edits on hash changes.
+function initialDemo(){
+ return /^#(en|fa|ar|de|es|fr|nl)&priority=([012])$/.exec(location.hash);
+}
 function chooseLanguage(){
- const code=location.hash.slice(1);
+ const code=initialDemo()?.[1]||location.hash.slice(1);
  lang.value=Object.hasOwn(copy,code)?code:preferred;
  translate();
 }
@@ -327,6 +332,11 @@ lang.onchange=()=>{
 };
 window.addEventListener('hashchange',chooseLanguage);
 chooseLanguage();reset();
+const demo=initialDemo();
+if(demo){
+ priority.value=demo[2];render();
+ try{history.replaceState(null,'',location.pathname+'#'+lang.value)}catch{}
+}
 syncVisit()
 </script></body></html>
 
