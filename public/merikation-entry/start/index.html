@@ -23,6 +23,7 @@
 <noscript>Enable JavaScript for the local calculator. <a href="https://nexus-studio-merikation.onrender.com/">Open chat</a></noscript>
 <section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
 <output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing" style="overflow-wrap:anywhere"></p>
+<button type="button" id="rateComparison" hidden aria-controls="surveyPanel"></button>
 <details id="brief"><summary id="briefTitle"></summary>
 <p id="scenario" style="white-space:pre-line;overflow-wrap:anywhere"></p>
 <small id="copyInfo"></small>
@@ -40,7 +41,7 @@
 <label for="draft" id="hint"></label><textarea rows="4" dir="auto" id="draft" autocomplete="off" spellcheck="false" maxlength="30000"></textarea>
 <button id="clear"></button><output id="found" dir="auto" aria-live="polite"></output></details>
 <details><summary id="tools"></summary><p id="info"></p><a href="./MERIKATION-Offline.zip" download>↓ ZIP · 2 HTML</a><a id="offline" href="./offline.html" target="_blank" rel="noopener"></a><a id="reader" href="./reader.html" target="_blank" rel="noopener"></a></details>
-<details><summary id="feedback"></summary><p id="policy"></p>
+<details id="surveyPanel"><summary id="feedback"></summary><p id="policy"></p>
 <label><input id="remember" type="checkbox" style="width:auto;min-height:20px"> <span id="opt"></span></label>
 <p><label><span id="taskLabel"></span> <select id="task"></select></label></p>
 <p id="usefulLabel"></p><div class="line" role="group" aria-labelledby="usefulLabel"><button id="yes"></button><button id="no"></button></div><p id="report" role="status"></p><button id="copyRating" hidden></button> <span role="status" id="ratingState"></span> <a id="mail" hidden></a><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
@@ -238,6 +239,7 @@ function render(){
  $('change').textContent=(total[0]===total[1]?labels[13]+' · ':'')+labels[changed?11:12];
 }
 function translate(){
+ $('rateComparison').textContent={"en":"Rate this comparison (optional)","fa":"ارزیابی این مقایسه (اختیاری)","ar":"قيّم هذه المقارنة (اختياري)","fr":"Évaluer cette comparaison (facultatif)","de":"Vergleich bewerten (freiwillig)","es":"Valorar esta comparación (opcional)","nl":"Beoordeel deze vergelijking (optioneel)"}[lang.value];
  $('home').href=lang.value==='en'?'/#en':'/'+lang.value+'/';
  more=extra[lang.value].split('|');
  ['extractTitle','hint','clear','mail','review'].forEach((id,i)=>$(id).textContent=more[[2,3,4,6,7][i]]);
@@ -259,6 +261,7 @@ function translate(){
  priority.value=before;render();
 }
 function reset(){
+ $('rateComparison').hidden=true;
  clearReport();task.value='skip';
  restoredColumns=false;refreshNames();
  names.forEach(n=>n.value='');scores.forEach((s,i)=>s.value=String([5,3,3,5,3,4][i]));
@@ -300,7 +303,17 @@ function rate(value){
  copyRating.hidden=false;$('mail').hidden=false;
 }
 $('yes').onclick=()=>rate('useful');$('no').onclick=()=>rate('unhelpful');
-grid.oninput=render;priority.onchange=render;$('reset').onclick=reset;
+function reviseComparison(){
+ clearReport();
+ $('rateComparison').hidden=false;
+ render();
+}
+$('rateComparison').onclick=()=>{
+ $('surveyPanel').open=true;
+ $('feedback').focus();
+ $('feedback').scrollIntoView({block:'start'});
+};
+grid.oninput=reviseComparison;priority.onchange=reviseComparison;$('reset').onclick=reset;
 const preferred=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0].toLowerCase()).find(s=>Object.hasOwn(copy,s))||'en';
 function chooseLanguage(){
  const code=location.hash.slice(1);
