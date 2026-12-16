@@ -24,6 +24,7 @@ with sync_playwright() as pw:
    route='/' if code=='en' else '/'+code+'/'
    p.select_option('select',code)
    p.wait_for_function('lang=>document.documentElement.lang===lang',arg=code)
+   assert p.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
    assert p.locator('nav a').last.get_attribute('href')=='/start/#'+code
    assert p.locator('link[rel="canonical"]').get_attribute('href')=='https://merikation-ai.onrender.com'+route
    assert p.locator('link[hreflang]').count()==8
@@ -40,6 +41,7 @@ with sync_playwright() as pw:
   fa=b.new_page(locale='fa-IR')
   fa.goto(url+'/')
   assert fa.locator('html').get_attribute('dir')=='rtl'
+  assert fa.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang=fa'
   assert fa.locator('nav a').last.get_attribute('href')=='/start/#fa'
   assert fa.locator('footer a').first.get_attribute('href')=='/review/#fa'
   fa.select_option('select','en')
@@ -72,6 +74,7 @@ with sync_playwright() as pw:
     if path=='/start/':
      assert p.url==url+'/start/#'+code
      assert p.title()=='MERIKATION AI · '+p.inner_text('#title')
+     assert p.get_attribute('#chat','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
      assert p.get_attribute('#review','href')=='../review/#'+code
      p.click('#reset')
      assert '12' in p.inner_text('#result') and '11' in p.inner_text('#result')
@@ -148,7 +151,7 @@ with sync_playwright() as pw:
      assert unquote(p.get_attribute('#mail','href')).endswith(code+' / pass / skip / fail')
      assert p.locator('#cases a').count()==2
      for link in p.locator('#cases a').all():
-      assert link.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/'
+      assert link.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
       assert link.get_attribute('rel')=='noopener'
      p.click('#copyReport')
      assert p.evaluate('navigator.clipboard.readText()')==p.text_content('#report')
