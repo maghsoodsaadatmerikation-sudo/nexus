@@ -12,6 +12,7 @@ function browserLanguage(tags){
  return 'en';
 }
 const labels=Object.freeze({
+ 'Online chat ready · Switch to OpenRouter':['Chat listo · Cambiar a OpenRouter','Chat prêt · Passer à OpenRouter','Chat bereit · Zu OpenRouter wechseln','الدردشة جاهزة · الانتقال إلى OpenRouter','Chat gereed · Naar OpenRouter'],
  'Responding…':['Respondiendo…','Réponse en cours…','Antwort wird erstellt…','جارٍ الرد…','Antwoord wordt opgesteld…'],
  'Model details':['Detalles del modelo','Détails du modèle','Modelldetails','تفاصيل النموذج','Modeldetails'],
  'Not independently verified':['Sin verificación independiente','Sans vérification indépendante','Nicht unabhängig geprüft','لم يخضع لتحقق مستقل','Niet onafhankelijk gecontroleerd'],

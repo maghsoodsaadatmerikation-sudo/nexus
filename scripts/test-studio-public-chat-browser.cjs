@@ -117,6 +117,10 @@ async function main() {
     await firstRun.waitFor({state:'hidden'});
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
     assert.equal(sent().length, 0, 'new configuration never sends the retained draft');
+    assert.equal(await id('studio-compose-mode').inputValue(),'guide');
+    await id('studio-switch-online').tap();
+    assert.equal(sent().length,0,'a route selection is never a submission');
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
     await id('public-send-disclosure').waitFor({state:'visible'});
     assert.match(await id('public-send-disclosure').textContent(), /OpenRouter/);
     cooldown = 3600;
@@ -144,6 +148,15 @@ async function main() {
     await firstRun.waitFor({state:'visible'});
     await draft.fill('پیش‌نویس در انتظار سهمیه');
     assert.match(await firstRun.textContent(), /به وقت دستگاه/);
+    await id('studio-free-examples').tap();
+    assert.match(await modal.textContent(),/این ماه/);
+    await modal.locator('select').selectOption('week');
+    assert.match(await modal.textContent(),/مکث/);
+    assert.equal(await modal.locator('a').getAttribute('href'),'https://merikation-ai.onrender.com/fa/examples/#week');
+    await modal.getByRole('button',{name:'بستن'}).tap();
+    await modal.waitFor({state:'detached'});
+    assert.equal(await draft.inputValue(),'پیش‌نویس در انتظار سهمیه');
+    assert.equal(sent().length,0);
     const localOption = id('studio-public-local-option');
     await localOption.tap();
     await id('device-model-card').waitFor({state:'visible'});
@@ -158,7 +171,8 @@ async function main() {
     remaining = 8;
     await firstRunCheck.tap();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 8);
-    assert.equal(await id('studio-compose-mode').inputValue(), 'model');
+    assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
+    assert.ok(await id('studio-switch-online').isVisible());
     assert.equal(await draft.inputValue(), 'پیش‌نویس در انتظار سهمیه');
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public');

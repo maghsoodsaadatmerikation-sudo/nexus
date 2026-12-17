@@ -2196,6 +2196,7 @@ function browserLanguage(tags){
  return 'en';
 }
 const labels=Object.freeze({
+ 'Online chat ready · Switch to OpenRouter':['Chat listo · Cambiar a OpenRouter','Chat prêt · Passer à OpenRouter','Chat bereit · Zu OpenRouter wechseln','الدردشة جاهزة · الانتقال إلى OpenRouter','Chat gereed · Naar OpenRouter'],
  'Responding…':['Respondiendo…','Réponse en cours…','Antwort wird erstellt…','جارٍ الرد…','Antwoord wordt opgesteld…'],
  'Model details':['Detalles del modelo','Détails du modèle','Modelldetails','تفاصيل النموذج','Modeldetails'],
  'Not independently verified':['Sin verificación independiente','Sans vérification indépendante','Nicht unabhängig geprüft','لم يخضع لتحقق مستقل','Niet onafhankelijk gecontroleerd'],
@@ -3447,6 +3448,27 @@ async function checkPublicChat(schedule=true){
   if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }finally{publicChatChecking=false;controls()}
 }
+// A first-run status and reconnect check for the official site.
+// If startup failed offline, check availability once when this tab is usable.
+// Explicitly guard the route. No user text or pending request enters the check.
+function resumePublicConnection(){
+ if(location.origin!==PUBLIC_CHAT_SITE||navigator.onLine===false||document.hidden||
+    publicChatObservation!=='unreachable'||publicChatChecking||busy||pending||
+    selectedModelEngine()!=='gateway'||$('gateway-token').value.trim()||
+    $('gateway').value.trim()!==PUBLIC_CHAT_GATEWAY)return;
+ void checkPublicChat();
+}
+let offlineRecovery=false;
+window.addEventListener('offline',()=>{offlineRecovery=true});
+window.addEventListener('online',()=>{
+ if(document.hidden){offlineRecovery=true;return}
+ offlineRecovery=false;resumePublicConnection();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(offlineRecovery&&!document.hidden&&navigator.onLine!==false){
+  offlineRecovery=false;resumePublicConnection();
+ }
+});
 // A first-run status is visible without opening advanced model settings.
 const publicFirstRun=el('div',''),publicFirstRunText=el('p',''),publicFirstRunCheck=el('button','');
 publicFirstRun.id='studio-public-first-run';publicFirstRun.hidden=true;
@@ -5744,7 +5766,16 @@ contact.textContent='Maryam Najafi · maryamnajafi4991@gmail.com';
 contact.style.overflowWrap='anywhere';
 privacyInfo.append(privacyHeading,dataNote,contact);
 actionPanel.append(privacyInfo);
-box.append(row,previousAnswer,disclosure);
+const switchOnline=document.createElement('button');
+switchOnline.id='studio-switch-online';switchOnline.type='button';
+switchOnline.className='secondary';switchOnline.hidden=true;
+switchOnline.onclick=()=>{
+ const a=window.NexusStudioUI.modelAvailability();
+ if(switchOnline.hidden||a.kind!=='public'||!a.configured||!(a.remainingRequests>0)||select.disabled)return;
+ select.value='model';select.dispatchEvent(new Event('change'));
+ $('message').focus({preventScroll:true});
+};
+box.append(row,previousAnswer,disclosure,switchOnline);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
@@ -6196,6 +6227,10 @@ function memoryCommand(value){
  const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
  return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
 }
+// A late status response must never move a local draft onto one-tap online send.
+function keepLocalDraft(mode,availability,text,hasFiles){
+ return mode==='guide'&&availability.kind==='public'&&(text.length>0||hasFiles);
+}
 function needsModelSetup(){
  if(select.value!=='model')return false;
  const availability=window.NexusStudioUI.modelAvailability();
@@ -6208,7 +6243,11 @@ function refresh(){
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
  const availability=window.NexusStudioUI.modelAvailability();
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
- if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
+ const retained=!chosenMode&&!temporaryModel&&canDefaultToModel&&
+  keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
+ if(!chosenMode&&!temporaryModel&&canDefaultToModel&&!retained)select.value='model';
+ switchOnline.hidden=!retained||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
+ switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&availability.kind==='public';
  readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');

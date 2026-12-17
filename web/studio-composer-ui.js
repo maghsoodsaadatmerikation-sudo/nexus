@@ -351,7 +351,16 @@ contact.textContent='Maryam Najafi · maryamnajafi4991@gmail.com';
 contact.style.overflowWrap='anywhere';
 privacyInfo.append(privacyHeading,dataNote,contact);
 actionPanel.append(privacyInfo);
-box.append(row,previousAnswer,disclosure);
+const switchOnline=document.createElement('button');
+switchOnline.id='studio-switch-online';switchOnline.type='button';
+switchOnline.className='secondary';switchOnline.hidden=true;
+switchOnline.onclick=()=>{
+ const a=window.NexusStudioUI.modelAvailability();
+ if(switchOnline.hidden||a.kind!=='public'||!a.configured||!(a.remainingRequests>0)||select.disabled)return;
+ select.value='model';select.dispatchEvent(new Event('change'));
+ $('message').focus({preventScroll:true});
+};
+box.append(row,previousAnswer,disclosure,switchOnline);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
@@ -803,6 +812,10 @@ function memoryCommand(value){
  const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
  return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
 }
+// A late status response must never move a local draft onto one-tap online send.
+function keepLocalDraft(mode,availability,text,hasFiles){
+ return mode==='guide'&&availability.kind==='public'&&(text.length>0||hasFiles);
+}
 function needsModelSetup(){
  if(select.value!=='model')return false;
  const availability=window.NexusStudioUI.modelAvailability();
@@ -815,7 +828,11 @@ function refresh(){
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
  const availability=window.NexusStudioUI.modelAvailability();
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
- if(!chosenMode&&!temporaryModel&&canDefaultToModel)select.value='model';
+ const retained=!chosenMode&&!temporaryModel&&canDefaultToModel&&
+  keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
+ if(!chosenMode&&!temporaryModel&&canDefaultToModel&&!retained)select.value='model';
+ switchOnline.hidden=!retained||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
+ switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&availability.kind==='public';
  readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');

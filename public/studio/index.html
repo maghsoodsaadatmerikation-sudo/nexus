@@ -1982,6 +1982,7 @@ function browserLanguage(tags){
  return 'en';
 }
 const labels=Object.freeze({
+ 'Online chat ready · Switch to OpenRouter':['Chat listo · Cambiar a OpenRouter','Chat prêt · Passer à OpenRouter','Chat bereit · Zu OpenRouter wechseln','الدردشة جاهزة · الانتقال إلى OpenRouter','Chat gereed · Naar OpenRouter'],
  'Responding…':['Respondiendo…','Réponse en cours…','Antwort wird erstellt…','جارٍ الرد…','Antwoord wordt opgesteld…'],
  'Model details':['Detalles del modelo','Détails du modèle','Modelldetails','تفاصيل النموذج','Modeldetails'],
  'Not independently verified':['Sin verificación independiente','Sans vérification indépendante','Nicht unabhängig geprüft','لم يخضع لتحقق مستقل','Niet onafhankelijk gecontroleerd'],
@@ -3233,6 +3234,27 @@ async function checkPublicChat(schedule=true){
   if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }finally{publicChatChecking=false;controls()}
 }
+// A first-run status and reconnect check for the official site.
+// If startup failed offline, check availability once when this tab is usable.
+// Explicitly guard the route. No user text or pending request enters the check.
+function resumePublicConnection(){
+ if(location.origin!==PUBLIC_CHAT_SITE||navigator.onLine===false||document.hidden||
+    publicChatObservation!=='unreachable'||publicChatChecking||busy||pending||
+    selectedModelEngine()!=='gateway'||$('gateway-token').value.trim()||
+    $('gateway').value.trim()!==PUBLIC_CHAT_GATEWAY)return;
+ void checkPublicChat();
+}
+let offlineRecovery=false;
+window.addEventListener('offline',()=>{offlineRecovery=true});
+window.addEventListener('online',()=>{
+ if(document.hidden){offlineRecovery=true;return}
+ offlineRecovery=false;resumePublicConnection();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(offlineRecovery&&!document.hidden&&navigator.onLine!==false){
+  offlineRecovery=false;resumePublicConnection();
+ }
+});
 // A first-run status is visible without opening advanced model settings.
 const publicFirstRun=el('div',''),publicFirstRunText=el('p',''),publicFirstRunCheck=el('button','');
 publicFirstRun.id='studio-public-first-run';publicFirstRun.hidden=true;
@@ -4853,7 +4875,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-RY9XnE850y4epk0g4BKIr2f4pWexJ7eGQGed9ETn8Xc="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-Wkhh0BObCxVsMAa4Be+mj13LC+l6zLJEyITY0Bn8ueQ="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
 (() => {
 'use strict';
 const encoder = new TextEncoder();
