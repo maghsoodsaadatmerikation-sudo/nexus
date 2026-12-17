@@ -35,6 +35,7 @@ window.addEventListener('load',async()=>{
   }
   if(address.endsWith('/studio-api/public/respond')){
    publicPosts++;
+   if(mode==='public-down')return new Response(null,{status:503});
    if(!labDraft)throw Error('unexpected-public-inference');
    const body=JSON.parse(options.body);
    assert(body.messages.length===1&&body.messages[0].content.endsWith(labDraft)&&body.consent===true,
@@ -291,6 +292,8 @@ window.addEventListener('load',async()=>{
   $('prepare').click();
   assert(publicPosts===0&&!recover.hidden&&$('request-review').hidden,
    'public-exhaustion-before-review-offers-recovery');
+  const supportAction=$('studio-local-support');
+  assert(supportAction.hidden,'no-support-action-for-ordinary-draft');
   const checksBeforeRecovery=publicChecks;
   publicRemaining=1;recover.click();
   await wait(()=>recover.textContent==='Review and retry');
@@ -319,8 +322,22 @@ window.addEventListener('load',async()=>{
   fill('message','I am about to hurt myself');$('studio-compose-send').click();
   assert(!note.hidden&&note.textContent.includes('emergency')&&note.dir==='ltr'&&
    $('request-review').hidden&&publicPosts===0,'local-help-even-with-exhausted-quota');
+  assert(supportAction.hidden,'safety-message-keeps-priority-over-offer');
   $('lock').click();
   assert(note.hidden&&!note.textContent,'private-clear-removes-safety-text');
+  change('studio-compose-mode','model');
+  const listen='سه شب برای گزارش تیم بیدار موندم. امروز توی جلسه هیچ‌کس ندید چقدر زحمت کشیدم. فقط گوش کن، نصیحت نمی‌خوام.';
+  fill('message',listen);$('studio-compose-send').click();
+  assert(!supportAction.hidden&&supportAction.getClientRects().length&&$('message').value===listen&&
+   publicPosts===0&&!NexusStudioUI.activePath().length,'failed-online-listening-offers-local-without-committing');
+  fill('message','ordinary');
+  assert(supportAction.hidden,'edit-clears-local-offer');
+  fill('message',listen);$('studio-compose-send').click();supportAction.click();
+  const heard=NexusStudioUI.activePath().at(-1);
+  assert(heard?.origin==='guide'&&heard.text.includes('سهمت')&&!/[?؟]/.test(heard.text)&&
+   publicPosts===0&&$('studio-compose-mode').value==='guide'&&supportAction.hidden&&recover.hidden&&
+   $('studio-answer-notice').hidden&&!$('message').value,'opt-in-local-reply-clears-error-and-stays-local');
+  $('lock').click();
   change('studio-compose-mode','guide');
   fill('message','مامانم فوت کرده. فقط گوش کن');$('studio-compose-send').click();
   const local=NexusStudioUI.activePath().at(-1);
@@ -367,6 +384,18 @@ window.addEventListener('load',async()=>{
   assert($('code').value.includes('JSON.parse(input) + 1')&&
    $('code-cases').value.includes('"expected":6')&&!$('code-test-summary').textContent&&
    publicPosts===1,'reviewed-code-and-tests-installed-without-execution-or-resend');
+  $('lock').click();
+  await NexusStudioUI.checkPublicChat();
+  mode='public-down';change('studio-compose-mode','model');
+  fill('message','مادرم رو از دست دادم. از قرآن یه آیه برای آرامش دلم بگو.');
+  $('studio-compose-send').click();
+  await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert(publicPosts===2&&!supportAction.hidden&&$('message').value.includes('قرآن')&&
+   !NexusStudioUI.activePath().length,'public-503-keeps-verse-request-and-offers-local-action');
+  supportAction.click();
+  const verse=NexusStudioUI.activePath().at(-1);
+  assert(verse?.origin==='guide'&&verse.text.includes('یوسف، ۸۶')&&publicPosts===2&&
+   $('studio-answer-notice').hidden&&supportAction.hidden,'local-verse-after-503-no-repost');
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
    encrypted_archive_mutated:false,authority:'none'});
