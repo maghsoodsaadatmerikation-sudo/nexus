@@ -36,7 +36,7 @@ MODULES = (
     Module("/*STUDIO_LAB*/", "studio-lab.js", "NexusLab"),
     Module("/*STUDIO_TASKS*/", "studio-tasks.js", "NexusTasks", ("NexusLab",)),
     Module("/*STUDIO_LOCALES*/", "studio-locales.js", "NexusLocales"),
-    Module("/*STUDIO_REPLY_FORMAT*/", "studio-reply-format.js", "NexusReplyFormat", (), ("NexusLabUI",)),
+    Module("/*STUDIO_REPLY_FORMAT*/", "studio-reply-format.js", "NexusReplyFormat", ("NexusLocales",), ("NexusLabUI",)),
     Module("/*STUDIO_OFFICE_ZIP*/", "studio-office-zip.js", "NexusOfficeZip", ("NexusTable",)),
     Module("/*STUDIO_APP*/", "studio-app.js", "NexusStudioUI",
            ("NexusStudio", "NexusLocales", "NexusAstrology", "NexusReplyFormat", "NexusOfficeZip", "NexusTable"),

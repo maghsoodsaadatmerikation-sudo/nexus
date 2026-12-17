@@ -105,7 +105,7 @@ const button=(id,primary=false)=>{
 const runAll=button('run-tests',true),loadDemo=button('demo-tests'),restore=button('restore'),
  saveFile=button('export-project'),openFile=button('import-project'),fix=button('review-fix'),
  ask=button('ask'),showDiff=button('diff'),exportJS=button('export-js');
-let previous=null,report=null,lastRun=null,editNumber=0,importId=0;
+let previous=null,report=null,localFix=null,lastRun=null,editNumber=0,importId=0;
 suite.id='code-suite';suiteHelp.className='help';tools.className=suiteButtons.className='lab-actions';
 suiteText.id='code-cases';suiteText.dir='ltr';suiteText.maxLength=64000;suiteText.spellcheck=false;
 goal.id='code-goal';goal.dir='auto';goal.maxLength=1800;goal.rows=2;
@@ -134,7 +134,6 @@ function translateSuite(){
  suiteText.setAttribute('aria-label',l[18]);suiteText.placeholder='[{"input":[2,3],"expected":5}]';
 }
 const broken='const values = JSON.parse(input);\nreturn values.reduce((a, b) => a + b);';
-const repaired='const values = JSON.parse(input);\nreturn values.reduce((a, b) => a + b, 0);';
 const demoCases=JSON.stringify([{input:[2,3],expected:5},{input:[],expected:0},{input:[-4,2],expected:-2}],null,1);
 function currentCode(){
  return {format:'merikation.code.v1',code:$('code').value,tests:suiteText.value,input:$('code-input').value,expected:expected.value};
@@ -142,10 +141,10 @@ function currentCode(){
 function syncSuite(){
  runAll.disabled=!!codeController||!$('code').value.trim()||!suiteText.value.trim();
  ask.disabled=!!codeController;showDiff.hidden=restore.hidden=!previous||JSON.stringify(previous)===JSON.stringify(currentCode());
- fix.hidden=!(report&&report.passed<report.total&&$('code').value===broken&&suiteText.value===demoCases);
+ fix.hidden=!localFix;
 }
 function invalidateSuite(){
- report=null;summary.textContent='';reportView.replaceChildren();syncSuite();
+ report=localFix=null;summary.textContent='';reportView.replaceChildren();syncSuite();
 }
 function resetSuite(){
  previous=lastRun=null;editNumber++;importId++;loader.value='';suite.open=false;invalidateSuite();
@@ -230,7 +229,7 @@ runAll.onclick=async()=>{
   }});
   if(codeController!==abort||source!==$('code').value||tests!==suiteText.value)return;
   if(!previous)previous=currentCode();
-  report=data;displayReport(data,lastRun?.tests===tests?lastRun:null);
+  report=data;localFix=L.suggestRepair(source,data);displayReport(data,lastRun?.tests===tests?lastRun:null);
   lastRun={tests,passed:data.passed,total:data.total};
   localLifecycle('code',runId,data.passed===data.total?'succeeded':'failed');
  }catch(e){
@@ -247,7 +246,7 @@ loadDemo.onclick=()=>{
  if(previous||$('code').value||suiteText.value||$('code-input').value||expected.value)reviewCode(demo);
  else replaceCode(demo);
 };
-fix.onclick=()=>{if(!fix.hidden)reviewSnippet(repaired)};
+fix.onclick=()=>{if(localFix&&!fix.hidden)reviewSnippet(localFix)};
 showDiff.onclick=()=>reviewCode(currentCode(),false);
 restore.onclick=()=>{if(previous&&!codeController)reviewCode(previous)};
 function projectError(){summary.textContent=labWords('Check the project file and test format.','فایل پروژه و قالب آزمون‌ها را بررسی کن.')}

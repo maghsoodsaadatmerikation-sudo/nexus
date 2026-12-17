@@ -1,9 +1,9 @@
 /* Reviewed public Studio application code only; model bytes use a separate opt-in cache. */
 'use strict';
-const EXPECTED_SHA256='400446ff40953f123a7a0322eb028b002917fcaf87edf645d3092fe2551ba458';
-const PREFIX='nexus-studio-shell-v1-',CACHE=PREFIX+'e93ed407a66a2c91';
+const EXPECTED_SHA256='1bbd9fe1fc1f9057ce1452fd43e941f1fcea1dd288275e271dd8fb131ab9b97b';
+const PREFIX='nexus-studio-shell-v1-',CACHE=PREFIX+'ea446eb717d3583d';
 const ENTRY=new URL('./',self.location.href).href;
-const HTML={url:ENTRY,bytes:564342,sha256:EXPECTED_SHA256,kind:'html'};
+const HTML={url:ENTRY,bytes:566326,sha256:EXPECTED_SHA256,kind:'html'};
 const CODE=[{"path":"device/device-engine.js","bytes":5332,"sha256":"aa7efe4d708f854ca35ff863edb602da7a9fb164d62e427c6521ddbd957e9175","kind":"javascript"},{"path":"device/device-worker.js","bytes":8324,"sha256":"6c3ca7a152a5f1b617b5855dfa472a21340f56aab23c2b3550b076e5ca1e2754","kind":"javascript"},{"path":"device/device-ui.js","bytes":9792,"sha256":"e7a1cddcff73bf416ba29f449ef0aa72b20b98e70a64b2df79e604cc11f7fe27","kind":"javascript"},{"path":"device/model-manifest.json","bytes":3196,"sha256":"49353c4a16f7912fd4251b6d048923fd41d2819f9fab2faf5bfbccab9a7e3983","kind":"json"},{"path":"pdf/studio-pdf.mjs","bytes":4866,"sha256":"d506e6a2cf1ff9f5ee7849b82d53483980d407af40f0eadba07faa13184a3552","kind":"javascript"},{"path":"pdf/pdf.min.mjs","bytes":474284,"sha256":"3a88402882cfa3e7e72c2c9b5149f52f0f88baf1c5b62aa11a41abdbc2072440","kind":"javascript"},{"path":"pdf/pdf.worker.min.mjs","bytes":1271915,"sha256":"1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa","kind":"javascript"},{"path":"vendor/astronomy-2.1.19.min.js","bytes":116424,"sha256":"f41139a87941ea017ab902b954c9389fa27ea72083d7fab4971756d7769d14e6","kind":"javascript"},{"path":"studio-composer-ui.js","bytes":152705,"sha256":"dfe488f41dc88a64fbf9c75547182e2d26faf7be2706c9c13d57c6839ac76d4e","kind":"javascript"}].map(a=>({...a,url:new URL(a.path,ENTRY).href}));
 async function verified(response,asset=HTML){
  if(!response||response.status!==200||response.redirected||response.type!=='basic')return false;

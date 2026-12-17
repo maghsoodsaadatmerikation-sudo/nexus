@@ -109,7 +109,7 @@ function render(container, text, {codeActions = false} = {}) {
     if (complete && /^(?:js|javascript)$/i.test(language) && code.textContent.trim() && window.NexusLabUI?.reviewSnippet) {
      const edit = doc.createElement('button');
      edit.type = 'button'; edit.className = 'reply-review-code';
-     edit.textContent = fa ? 'بررسی در آزمایشگاه' : 'Review in lab';
+     edit.textContent = window.NexusLocales.label(doc.documentElement.lang, 'Review in lab', 'بررسی در آزمایشگاه');
      edit.addEventListener('click', () => {
       if (!edit.isConnected) return;
       const blocks = container.querySelectorAll('pre code[data-language="json"][data-complete]');
