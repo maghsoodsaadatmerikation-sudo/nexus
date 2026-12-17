@@ -1198,9 +1198,11 @@ function preparePublicChat(regenerate,oneTap=false){
  }
  // Do not infer a private topic from an unreviewed route or a clipped exchange.
  let safetyReview=Boolean(plan?.safety);
- if(!plan&&!partial&&messages.length>=3){
+ // "Just listen" can stand alone or change the mode of an included turn.
+ // In particular, never let that generic plan hide a safety follow-up.
+ if(!plan?.safety&&!partial&&messages.length>=3){
   const follow=NexusSupport.plan(latest.text,messages.at(-3).content);
-  if(follow){
+  if(follow?.follow){
    if(follow.safety){
     safetyReview=true;
     showSafetyNote(latest.text,follow);

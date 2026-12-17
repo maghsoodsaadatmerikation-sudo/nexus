@@ -329,6 +329,18 @@ window.addEventListener('load',async()=>{
   fill('message','چه کار کنم؟');$('studio-compose-send').click();
   assert(NexusStudioUI.activePath().at(-1).text.includes('کنارم باشی')&&publicPosts===0,
    'offline-follow-up-uses-last-user-turn');
+  for(const [input,expected,excluded] of [
+   ['هیچ‌کس ندید چقدر زحمت کشیدم، فقط گوش کن',/سهمت/,/[؟?]/],
+   ['نه، عصبانی نیستم، رنجیدم',/رنجش/,/عصبان/],
+   ['مادرم رو از دست دادم. از قرآن کمک بگیر',/یوسف، ۸۶/,/مجازات/],
+   ['حالا بدون آیه بگو',/نبودنش/,/آیه|ایمان|خدا/],
+   ['She left me on read. Just listen.',/reply/,/[?؟]/]
+  ]){
+   fill('message',input);$('studio-compose-send').click();
+   const reply=NexusStudioUI.activePath().at(-1);
+   assert(reply?.origin==='guide'&&expected.test(reply.text)&&!excluded.test(reply.text)&&publicPosts===0,
+    'local-support-mode-or-correction-'+checks.length);
+  }
   fill('message',risk);$('studio-compose-send').click();
   assert(NexusStudioUI.activePath().at(-1).text.includes('اورژانس')&&publicPosts===0,
    'offline-safety-before-generic-decision-guide');
