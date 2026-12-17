@@ -457,6 +457,27 @@ async function checkPublicChat(schedule=true){
   if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }finally{publicChatChecking=false;controls()}
 }
+// A first-run status and reconnect check for the official site.
+// If startup failed offline, check availability once when this tab is usable.
+// Explicitly guard the route. No user text or pending request enters the check.
+function resumePublicConnection(){
+ if(location.origin!==PUBLIC_CHAT_SITE||navigator.onLine===false||document.hidden||
+    publicChatObservation!=='unreachable'||publicChatChecking||busy||pending||
+    selectedModelEngine()!=='gateway'||$('gateway-token').value.trim()||
+    $('gateway').value.trim()!==PUBLIC_CHAT_GATEWAY)return;
+ void checkPublicChat();
+}
+let offlineRecovery=false;
+window.addEventListener('offline',()=>{offlineRecovery=true});
+window.addEventListener('online',()=>{
+ if(document.hidden){offlineRecovery=true;return}
+ offlineRecovery=false;resumePublicConnection();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(offlineRecovery&&!document.hidden&&navigator.onLine!==false){
+  offlineRecovery=false;resumePublicConnection();
+ }
+});
 // A first-run status is visible without opening advanced model settings.
 const publicFirstRun=el('div',''),publicFirstRunText=el('p',''),publicFirstRunCheck=el('button','');
 publicFirstRun.id='studio-public-first-run';publicFirstRun.hidden=true;

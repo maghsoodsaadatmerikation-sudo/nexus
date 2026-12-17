@@ -125,3 +125,36 @@ assert(large.pending.body.messages.every(m=>m.content.isWellFormed()));
 const secret=prepare({previous:'github_pat_'+'A'.repeat(40)+' '+'س'.repeat(3100),reply:'س'.repeat(2000)});
 assert.equal(secret.pending,null);
 console.log('Public follow-ups, study review, privacy boundaries and UTF-8 limits passed');
+
+// A cold start or reconnect may refresh the public route, never submit a local draft.
+{
+ const start=source.indexOf('function resumePublicConnection()');
+ const listeners={};let checks=0;
+ const settings={gateway:'official','gateway-token':''};
+ const target={addEventListener:(name,fn)=>listeners[name]=fn};
+ const env={window:target,document:{...target,hidden:false},location:{origin:'site'},
+  PUBLIC_CHAT_SITE:'site',PUBLIC_CHAT_GATEWAY:'official',navigator:{onLine:true},
+  publicChatObservation:'unreachable',publicChatChecking:false,busy:false,pending:null,
+  selectedModelEngine:()=>'gateway',$:id=>({value:settings[id]}),
+  checkPublicChat(){checks++;env.publicChatObservation='configured'}};
+ runInNewContext(source.slice(start,source.indexOf('const publicFirstRun=',start)),env);
+ listeners.offline();env.document.hidden=true;listeners.online();
+ assert.equal(checks,0);
+ env.document.hidden=false;listeners.visibilitychange();listeners.visibilitychange();listeners.online();
+ assert.equal(checks,1);
+ for(const prop of ['busy','pending','publicChatChecking']){
+  env.publicChatObservation='unreachable';env[prop]=true;listeners.online();env[prop]=false;
+ }
+ settings['gateway-token']='own route';listeners.online();settings['gateway-token']='';
+ settings.gateway='custom';listeners.online();settings.gateway='official';
+ env.location.origin='test';listeners.online();
+ assert.equal(checks,1);
+ const composer=readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8');
+ const keep=runInNewContext(composer.slice(composer.indexOf('function keepLocalDraft'),composer.indexOf('function needsModelSetup'))+';keepLocalDraft');
+ for(const [mode,kind,draft,attached,expected] of [
+  ['guide','public','متن خصوصی',false,true],['guide','public','',true,true],
+  ['guide','public','',false,false],['guide','device','text',false,false],
+  ['model','public','online',false,false]]){
+  assert.equal(keep(mode,{kind},draft,attached),expected);
+ }
+}
