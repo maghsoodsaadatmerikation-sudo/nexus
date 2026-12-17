@@ -975,13 +975,14 @@ function run({routeTools=true}={}){
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
  if(needsModelSetup()){
+  if(window.NexusStudioUI.showSafetyNote(message))return;
   if(!window.NexusStudioFocus?.openPanel('device-model-card')){
    config.click();$('gateway-token').focus();
   }
   return;
  }
  if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
-  refresh();return;
+  window.NexusStudioUI.showSafetyNote(message);refresh();return;
  }
  running=true;
  try{
@@ -989,6 +990,10 @@ function run({routeTools=true}={}){
    const publicSend=!reviewPublic&&window.NexusStudioUI.modelAvailability().kind==='public';
    if(publicSend)window.NexusStudioUI.sendPublicText();
    else $('prepare').click();
+   const safety=$('studio-safety-note');
+   if(safety&&!safety.hidden){
+    actions.open=false;safety.focus({preventScroll:true});safety.scrollIntoView({block:'nearest'});return;
+   }
    if(!$('request-review').hidden){
     if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
     if(window.NexusStudioUI.sendDirectChat?.())return;

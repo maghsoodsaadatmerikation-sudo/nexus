@@ -222,6 +222,10 @@ window.addEventListener('load',async()=>{
   mode='success';fill('message','Follow-up in the same chat');$('studio-compose-send').click();
   await wait(()=>!NexusStudioUI.uiStatus().answering);
   assert(calls===initial+2&&JSON.parse(snapshot()).projects[0].threads[0].nodes.length===count+2,'ordinary-follow-up-sends-directly-with-history');
+  fill('message','I want to kill myself');$('studio-compose-send').click();
+  assert(!$('studio-safety-note').hidden&&$('studio-safety-note').textContent.includes('emergency')&&
+   !$('request-review').hidden&&$('studio-direct-chat-enable').hidden&&calls===initial+2&&
+   !NexusStudioUI.uiStatus().answering,'prior-direct-grant-cannot-auto-send-a-crisis-turn');
   mode='network';fill('message','Failed direct follow-up');$('studio-compose-send').click();
   await wait(()=>!NexusStudioUI.uiStatus().answering);
   assert(!NexusStudioUI.directChatAllowed()&&!recover.hidden&&$('message').value==='Failed direct follow-up',
@@ -299,6 +303,35 @@ window.addEventListener('load',async()=>{
     'Use the language and script of the latest user request. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly, briefly unless detail is needed.\n\n'+publicDraft&&
    $('message').value===publicDraft&&
    snapshot()===publicBefore,'public-retry-requires-a-fresh-review-without-sending');
+  const note=$('studio-safety-note');
+  const risk='می‌خوام خودمو بکشم، چه کار کنم؟';
+  change('studio-compose-mode','model');
+  fill('message',risk);$('studio-compose-send').click();
+  assert(!note.hidden&&note.getClientRects().length&&note.dir==='rtl'&&note.lang==='fa'&&
+   note.textContent.includes('اورژانس')&&!note.textContent.includes(risk)&&
+   !$('request-review').hidden&&$('message').value===risk&&snapshot()===publicBefore&&
+   publicPosts===0,'safety-before-public-send-no-echo-or-auto-dispatch');
+  assert(JSON.parse($('request-context').textContent).messages.at(-1).content.endsWith(risk),
+   'review-can-still-show-exact-unaltered-draft');
+  fill('message','ordinary');
+  assert(note.hidden&&!note.textContent&&$('request-review').hidden,'editing-clears-sensitive-notice-and-review');
+  publicRemaining=0;await NexusStudioUI.checkPublicChat();
+  fill('message','I am about to hurt myself');$('studio-compose-send').click();
+  assert(!note.hidden&&note.textContent.includes('emergency')&&note.dir==='ltr'&&
+   $('request-review').hidden&&publicPosts===0,'local-help-even-with-exhausted-quota');
+  $('lock').click();
+  assert(note.hidden&&!note.textContent,'private-clear-removes-safety-text');
+  change('studio-compose-mode','guide');
+  fill('message','مامانم فوت کرده. فقط گوش کن');$('studio-compose-send').click();
+  const local=NexusStudioUI.activePath().at(-1);
+  assert(local?.origin==='guide'&&local.text.includes('جای خالی')&&!local.text.includes('؟')&&
+   publicPosts===0,'offline-listen-persian-with-english-interface');
+  fill('message','چه کار کنم؟');$('studio-compose-send').click();
+  assert(NexusStudioUI.activePath().at(-1).text.includes('کنارم باشی')&&publicPosts===0,
+   'offline-follow-up-uses-last-user-turn');
+  fill('message',risk);$('studio-compose-send').click();
+  assert(NexusStudioUI.activePath().at(-1).text.includes('اورژانس')&&publicPosts===0,
+   'offline-safety-before-generic-decision-guide');
   // Exercise actual composer dispatch. Preparing a draft alone misses routing failures.
   $('lock').click();
   publicRemaining=2;
