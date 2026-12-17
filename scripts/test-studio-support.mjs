@@ -255,3 +255,11 @@ for(const q of ['پیاممو دیده و جواب نداده. نصیحت نکن
  assert.equal(NexusSupport.plan(q).mode,'explore');
  for(const h of modelHints(q))assert.match(h,/No advice or exercises/);
 }
+for(const q of ['ناراحتم. از قرآن کمک بگیر','من مضطربم. از قرآن کمک بگیر','یه آیه از قرآن بهم بده، دلم گرفته','I feel sad. Give me a Quran verse.']){
+ assert.equal(NexusSupport.plan(q)?.passage,'calm',q);
+ assert.match(local(q),/رعد، ۲۸|13:28/);
+}
+for(const q of ['دعام اثری نداره. بدون آیه بگو','خدا منو مجازات کرده؟ بدون آیه بگو']){
+ assert.equal(NexusSupport.plan(q)?.frame,'secular',q);
+ assert.doesNotMatch(local(q),/ایمان|خدا|قرآن|آیه/);
+}

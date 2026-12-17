@@ -75,7 +75,7 @@ function spiritualFrame(q){
   const verse=/\b(?:ayah|ayat|verse)\b|(?:^| )آیه(?:ای| ای)?(?: |$|[،؟.])/u.test(part);
   if(!named&&!verse)continue;
   const en=/\b(?:(?:give|share|show|offer|suggest|quote|use|want|need|help|draw on) .{0,45}(?:qur'?an(?:ic)?|koran)|according to (?:the )?qur'?an|what (?:does|would) (?:the )?qur'?an|(?:a |the )?qur'?anic (?:view|perspective|comfort|guidance|verse|reflection)|(?:comfort|guidance|help|advice|perspective|verse|ayah) (?:in|from) (?:the )?qur'?an)\b|^(?:now )?from (?:the )?qur'?an$/;
-  const fa=/(?:از (?:دید|منظر|نگاه|زبان) |با (?:کمک|الهام از) |بر اساس |طبق )قر[آا]ن|(?:از |با |در )قر[آا]ن.{0,48}(?:بگو|جواب بده|کمک بگیر|کمکم کن|توضیح بده|آرامش|آروم|بهتر شه|تسکین|آیه|چی|چه)|قر[آا]ن (?:چی |چه |چطور|چگونه)|نگاه قر[آا]نی|آیه(?:ای| ای)? (?:برای|درباره)|آیه.{0,40}(?:بگو|می ?خوا|بیار|بخون|پیشنهاد بده)|^(?:حالا )?از قر[آا]ن$/u;
+  const fa=/(?:از (?:دید|منظر|نگاه|زبان) |با (?:کمک|الهام از) |بر اساس |طبق )قر[آا]ن|(?:از |با |در )قر[آا]ن.{0,48}(?:بگو|جواب بده|کمک بگیر|کمک کن|کمکم کن|توضیح بده|آرامش|آروم|بهتر شه|تسکین|آیه|چی|چه)|قر[آا]ن (?:چی |چه |چطور|چگونه)|نگاه قر[آا]نی|آیه(?:ای| ای)? (?:برای|درباره)|آیه.{0,40}(?:بگو|می ?خوا|بیار|بخون|بده)|^(?:حالا )?از قر[آا]ن$/u;
   if(!en.test(part.trim())&&!fa.test(part.trim()))continue;
   if(!named&&!/(?:آرامش|آروم|آرام |دلشوره|تسکین|دلتنگ|سوگ|اندوه|تنهایی|ناامید|رحمت|خدا)/u.test(q))continue;
   return verse?'verse':'quran';
@@ -85,7 +85,7 @@ function spiritualFrame(q){
 function passageFor(topic,q){
  if(topic==='loss'||/\b(?:grief|grieving|mourning|bereavement|sorrow)\b|سوگ|داغدار|اندوه|فقدان/u.test(q))return 'grief';
  if(/\b(?:guilt|guilty|mercy|regret|forgive(?:ness)?|sinned|despair)\b|پشیمان|پشیمون|گناه|رحمت|ناامید|بخشش/u.test(q))return 'mercy';
- if(topic==='alone'||/\b(?:lonely|loneliness|abandoned|forsaken)\b|تنهایی|تنهام گذاشته|فراموشم کرده/u.test(q))return 'near';
+ if(/\b(?:alone|lonely|loneliness|abandoned|forsaken)\b|تنهایی|تنهام|تنها هستم|فراموشم کرده/u.test(q))return 'near';
  if(/\b(?:hardship|adversity|difficult times)\b|سختی|دشواری/u.test(q))return 'ease';
  return 'calm';
 }
@@ -98,7 +98,7 @@ function relationalCue(q){
  if(/(?:حد و مرز|مرزم|مرزهام).{0,18}(?:رعایت نکرد|نادیده گرفت|محترم نشمرد)|گفتم نه(?:[،,.! ]|$)|نه گفتم|\b(?:i said no(?! to (?:the |an? )?(?:upgrade|update|install|prompt|dialog))|ignored my boundar(?:y|ies)|i set a boundary)\b/u.test(q))return 'boundary';
  if(/جوابم(?:و| رو| را)? (?:نمی ?ده|نداد)|(?:پیام|مسیج|پیغام)م.{0,42}(?:(?:جواب|پاسخ) (?:نمی ?ده|نداد)|بی ?جواب|بی ?پاسخ)|سین (?:کرد|زده).{0,18}جواب نداده|\b(?:left me on read|ghosted me|(?:didn't|hasn't|haven't|won't|never|did not) (?:repl(?:y|ied)|respond(?:ed)?|text(?:ed)? back|answer(?:ed)? my (?:message|text)))\b/u.test(q))return 'silence';
  if(/(?:یعنی|نکنه|فکر می ?کنم|حس می ?کنم).{0,26}(?:دوستم نداره|ازم متنفره|براش مهم نیستم|از قصد این کارو کرد)|\b(?:does (?:she|he)|do they) (?:even )?(?:hate me|love me|still care about me)|\bi (?:think|fear) (?:she|he|they) (?:hates? me|do(?:es)?n't care about me)\b/u.test(q))return 'motive';
- if(/(?:دعا|نماز|ذکر|قر[آا]ن).{0,55}(?:آر[او]م (?:نمی|نیست)|آرامش ندارم|حالم بهتر نمی|هنوز (?:مضطرب|دلشوره|نگران)|ایمانم ضعیف)|(?:ایمانم ضعیف|ضعف ایمان)|\b(?:i pray.{0,40}(?:still|anxious|no peace)|my faith (?:is )?(?:too )?weak)\b/u.test(q))return 'doubt';
+ if(/(?:دعا|نماز|ذکر|قر[آا]ن).{0,55}(?:اثری نداره|آر[او]م (?:نمی|نیست)|آرامش ندارم|حالم بهتر نمی|هنوز (?:مضطرب|دلشوره|نگران)|ایمانم ضعیف)|(?:ایمانم ضعیف|ضعف ایمان)|\b(?:i pray.{0,40}(?:still|anxious|no peace)|my faith (?:is )?(?:too )?weak)\b/u.test(q))return 'doubt';
  return null;
 }
 // Only reflect a feeling the speaker actually named. Drop rejected labels.
@@ -145,7 +145,7 @@ function supportPlan(input,previous=''){
  const conceptual=/\b(?:mind|psyche|consciousness|soul|spirituality)\b|روح و روان|ذهن و روح|جان و روان|معنویت|(?:^| )روح(?: |[؟!]|$)/u.test(q);
  if(!personal&&faith&&conceptual&&!/\bsoul (?:music|song|food|jazz|album)\b/u.test(q))
   return {topic:'worldview',mode:'explain',faith};
- const comfort=/آرامش|آروم|آرام |آرامم|دلشوره|نگرانی|ترس|اضطراب|دلتنگ|تسکین|سوگ|اندوه|غم|تنهایی|ناامید|رحمت|گناه|سختی|دشواری|\b(?:calm|peace|comfort|anxiety|grief|sorrow|fear|hardship|guilt|mercy|loneliness|despair|worry|mourning)\b/u.test(q);
+ const comfort=!!(feeling||flooded)||/دلم گرفته|دلش می ?گیره|خودشناسی|understand myself|آرامش|آروم|آرام |آرامم|دلشوره|نگرانی|ترس|اضطراب|دلتنگ|تسکین|سوگ|اندوه|غم|تنهایی|ناامید|رحمت|گناه|سختی|دشواری|\b(?:calm|peace|comfort|anxiety|grief|sorrow|fear|hardship|guilt|mercy|loneliness|despair|worry|mourning)\b/u.test(q);
  if(question&&!personal&&mental&&!(invited&&comfort)){
   const concept=/depression|افسردگ/u.test(q)?'depression':/anxiety|اضطراب/u.test(q)?'anxiety':null;
   return {topic:'education',mode:'explain',faith,concept};
@@ -170,6 +170,7 @@ function supportPlan(input,previous=''){
  else if(/تلاش کردم خودکشی کنم|قبلا .{0,30}خودکشی|i (?:once |previously )?attempted suicide/u.test(q))topic='reflect';
  else if(/\b(?:self[ -]?sabotage|self[ -]?awareness|people[ -]?pleasing|setting boundaries|my emotions|my feelings|understand myself)\b|خودشناسی|شناخت خودم|مدیریت احساسات|از احساساتم|زخم (?:کودکی|روحی|عاطفی)|مرزبندی عاطفی|خودتخریبی|الگوی تکراری در روابط/u.test(q)&&!/\b(?:debug|code)\b|برنامه نویسی|کد من/u.test(q))topic='reflect';
  else if(feeling||flooded||cue==='doubt')topic='mood';
+ else if(/خدا.{0,18}(?:مجازات|تنبیه)|god.{0,12}punish/u.test(q))topic='meaning';
  else if(mental)topic=personal?'reflect':'education';
  const revise=/^(?:(?:نه[،, ]+)?(?:اشتباه فهمیدی|منظورم این نبود|درست نفهمیدی)|(?:no[, ]+)?(?:you misunderstood|that's not what i meant|you got me wrong))[.!؟? ]*$/u.test(q);
  const follow=revise||explicitContinuation(q)||/^(?:go deeper|tell me more|what now|what (?:can|should|do) i (?:do|say)|why|just listen|no advice|no questions|(?:now )?(?:without religion|no religion|keep it secular|from the qur'?an|a qur'?anic perspective)|عمیق ?تر(?: بگو|ش کن)?|بیشتر بگو|حالا چی|چرا|(?:حالا )?(?:(?:چ(?:ه |ی )?کار|چیکار) کنم|چی بگم|(?:از (?:دید |نگاه |منظر )?|با کمک )قر[آا]ن(?: بگو)?|بدون (?:آیه|دین|مذهب|نگاه دینی)(?: بگو)?|آیه نگو)|فقط گوش کن|س[وؤ]ال نپرس|نصیحت نکن)[؟!?. ]*$/u.test(q);
@@ -189,7 +190,7 @@ function supportPlan(input,previous=''){
   }
  }
  if(!topic&&invited&&comfort)topic='meaning';
- if(topic==='meaning'&&invited&&!comfort&&!cue&&!listen)return null;
+ if(topic==='meaning'&&invited&&!comfort&&!cue&&!listen&&!/مجازات|تنبیه|punish/u.test(q))return null;
  if(!topic&&listen)topic='reflect';
  if(!topic)return null;
  if(topic==='education')return {topic,mode:'explain',faith};
@@ -301,6 +302,9 @@ function personalReply(plan,say,lines){
   return say('I misunderstood. You’re describing '+feelingName+'.',
    'برداشتم درست نبود. داری از '+feelingName+' حرف می‌زنی.');
  }
+ if(!faith&&(cue==='doubt'||topic==='meaning'&&frame==='secular')&&!acting)return say(
+  'Still hurting is no reason to blame yourself. You can take your time.',
+  'ادامه داشتن رنجت دلیل نمی‌شه خودت رو مقصر بدونی. لازم نیست برای بهتر شدن عجله کنی.');
  if(mode==='steady'&&topic!=='trauma')return say(
   'You don’t have to figure this out now. If you’re safe, you can pause.',
   'لازم نیست الان همه‌چیز رو حل کنی. اگر در امانی، می‌تونی کمی مکث کنی.');
