@@ -3394,8 +3394,18 @@ suspectBody.dir='auto';suspectBody.className='body';suspectReply.append(suspectT
 const recoverAnswer=el('button','');
 recoverAnswer.id='studio-answer-recover';recoverAnswer.type='button';recoverAnswer.className='secondary';
 recoverAnswer.hidden=true;
+const localSupport=el('button','');
+localSupport.id='studio-local-support';localSupport.type='button';
+localSupport.hidden=true;
+localSupport.onclick=()=>{
+ refreshAnswerNotice();
+ if(localSupport.hidden)return;
+ const mode=$('studio-compose-mode');
+ mode.value='guide';mode.dispatchEvent(new Event('change'));
+ $('guide').click();
+};
 const transcript=$('studio-transcript');
-transcript.after(inlineNotice,suspectReply,recoverAnswer);
+transcript.after(inlineNotice,suspectReply,recoverAnswer,localSupport);
 // A visible, local response before any network/setup checks, even with no quota.
 // Do not persist a risk flag, quote the draft, trigger audio, or call a service.
 const safetyNote=el('div','');
@@ -3468,6 +3478,15 @@ function refreshAnswerNotice(){
  const reconnect=reconnectReasons.includes(reason);
  const omit=answerNotice?.canOmitHistory&&selectedModelEngine()==='device';
  const publicRecovery=reason==='publicChatUnavailable'&&usePublicChat();
+ const unavailable=publicRecovery||(['gatewayOffline','gatewayNetwork','gatewayTimeout',
+  'gatewayUpstreamFailure'].includes(reason)&&usePublicChat());
+ const offer=unavailable&&!answerNotice.regenerate&&!busy&&!attachmentLoading&&
+  !chatAttachments.length&&!$('attach-document').checked&&safetyNote.hidden&&
+  $('studio-compose-mode')?.value==='model'&&['auto','fa','en'].includes(answerLanguage)&&
+  NexusSupport.plan($('message').value);
+ localSupport.hidden=!offer||!!offer.safety;
+ if(!localSupport.hidden)localSupport.textContent=NexusLocales.label(language,
+  'Continue with local guide (not AI)','ادامه با راهنمای محلی (غیرمولد)');
  recoverAnswer.hidden=!publicRecovery&&!omit&&!reconnect&&!retryReasons.includes(reason);
  recoverAnswer.disabled=busy||attachmentLoading||(publicRecovery&&publicChatChecking);
  recoverAnswer.textContent=publicRecovery?NexusLocales.label(language,'Check online chat','بررسی دوبارهٔ گفتگوی آنلاین'):
@@ -4108,6 +4127,7 @@ function switchChat(id){
 function mayReplaceChat(){return !hasChatDraft()||confirm(t('discard'))}
 function mayReplace(){return (!forms()&&!hasChatDraft()&&!parkedDrafts.size&&!hasToolWork())||confirm(t('discard'))}
 function clearChatDraft(){
+ answerNotice=null;
  clearSafetyNote();
  clearChatAttachments();$('message').value='';branchBase=undefined;$('branch-notice').textContent='';
 }

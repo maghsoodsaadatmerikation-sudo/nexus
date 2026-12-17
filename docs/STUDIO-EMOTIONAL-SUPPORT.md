@@ -23,6 +23,8 @@ The planner chooses a response style for the current turn. The online request ca
 
 A request to listen takes precedence over routine exploration. A request for practical help gets one optional action or a way of saying something. A person describing overwhelm can get a brief pause without more questions. An explicit safety cue or essential medical guidance takes priority over these choices. Test “I feel unseen” alongside “I feel unseen. Just listen.” and “I feel unseen. What can I say?” to check for differences in the actual response.
 
+If public chat is unavailable, an eligible support draft can offer a switch to the local guide. Choosing it answers locally and keeps subsequent turns in local mode until the user switches back. This cannot recall a message already sent online. It does not retry the message or silently insert a guide response. Editing the draft clears the offer. Urgent safety guidance remains immediate.
+
 ## Faith and comfort
 
 The design draws on [gentleness and consultation](https://quran.com/3/159), [human dignity](https://quran.com/17/70) and [restraint about suspicion](https://quran.com/49/12). These inform tone and respect for agency. No belief is inferred from language, name or background.
