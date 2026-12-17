@@ -74,6 +74,9 @@ details p{font-size:.97rem;margin:6px 0 12px}
 #examples small,.actions{margin:6px 0 12px}
 #examples .btn,.actions .btn,.actions button{font-size:.95rem}
 #examples .btn:before{content:'+';color:var(--mint)}
+.next{display:flex;flex-wrap:wrap;gap:0 24px}
+#workReplies::before{content:'↗';margin-inline-end:7px}
+[dir=rtl] #workReplies::before{content:'↖'}
 .library{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;color:var(--mint);font-weight:550}
 footer{padding-top:18px;border-top:1px solid var(--line);margin-top:14px;font-size:.92rem;gap:10px 18px}
 footer a{padding:10px 0}
@@ -165,14 +168,14 @@ noscript a{display:inline-block;padding:8px}
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">با یک نمونه شروع کن</h2><small data-text="draft">متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.</small>
 <div class="pills"><a data-text="course" class="btn" data-chat="course" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=course">انتخاب کلاس</a><a data-text="reply" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=reply">نه گفتن محترمانه</a><a data-text="week" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=week">برنامهٔ هفتگی</a></div>
-<a data-text="library" class="library" id="library" href="/fa/examples/">نمونه‌های رایگان و قابل کپی</a>
+<div class="next"><a data-text="workReplies" id="workReplies" class="library" href="/fa/replies/">نوشتن پاسخ کاری به ۷ زبان</a><a data-text="library" class="library" id="library" href="/fa/examples/">نمونه‌های رایگان و قابل کپی</a></div>
 </section>
 <details><summary data-text="privacy">چه چیزی روی دستگاه من می‌ماند؟</summary><p data-text="disclosure">مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">اشتراک‌گذاری</button><button data-text="copy" hidden id="copy">کپی لینک</button>
 <a data-text="review" id="review" href="/review/#fa">ارزیابی زبان و حریم خصوصی</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">تماس</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام معیار برایت مهم‌تر است؟","live":"کارگاه زنده","recorded":"کلاس ضبط‌شده","equal":"وزن برابر","benefit":"فایده","feasible":"امکان اجرا","reverse":"برگشت‌پذیری","copy":"کپی لینک","review":"ارزیابی زبان و حریم خصوصی","contact":"تماس","samples":"با یک نمونه شروع کن","course":"انتخاب کلاس","reply":"نه گفتن محترمانه","week":"برنامهٔ هفتگی","how":"نمونهٔ مقایسهٔ دو کلاس","explain":"با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلو می‌افتد. اگر اهمیت «فایده» را دو برابر کنی، کارگاه زنده ۱۶ به ۱۵ برنده می‌شود. حالا امتیازهای خودت را وارد کن.","privacy":"چه چیزی روی دستگاه من می‌ماند؟","disclosure":"مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.","chat":"ورود به گفت‌وگو","local":"مقایسه روی دستگاه","badge":"نسخهٔ آزمایشی","notice":"ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.","copied":"لینک کپی شد","seo":"مقایسهٔ رایگان دو گزینه با جدول تصمیم‌گیری","headline":"بین دو انتخاب مانده‌ای؟","intro":"کارگاه زنده را با کلاس ضبط‌شده بسنج. ببین با تغییر کدام اولویت نتیجه عوض می‌شود. بعد گزینه‌های خودت را رایگان در مرورگر مقایسه کن.","action":"مقایسهٔ گزینه‌های من","demo":"کلاس زنده یا ضبط‌شده؟","hint":"کدام معیار نتیجه را عوض می‌کند؟","library":"نمونه‌های رایگان و قابل کپی","draft":"متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.","free":"بدون ثبت‌نام","language":"زبان","flipped":"حالا کارگاه زنده با ۱۶ امتیاز از کلاس ضبط‌شده با ۱۵ امتیاز جلو افتاد.","quiz":"کدام معیار نتیجه را عوض می‌کند؟","prompt":"کلاس ضبط‌شده ۱۲ به ۱۱ جلوست. وزن کدام ردیف را دو برابر کنی، کارگاه زنده جلو می‌افتد؟","correct":"درست است. دو برابر کردن فایده، پنج امتیاز به کارگاه زنده و سه امتیاز به کلاس ضبط‌شده اضافه می‌کند.","retry":"هنوز کلاس ضبط‌شده جلوست. ردیفی را پیدا کن که کارگاه زنده در آن امتیاز بیشتری دارد.","quizLink":"کپی لینک چالش","tablelive":"کارگاه زنده","tablerecorded":"کلاس ضبط‌شده","tablefeasible":"امکان اجرا","tablereverse":"برگشت‌پذیری"}};
+const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام معیار برایت مهم‌تر است؟","live":"کارگاه زنده","recorded":"کلاس ضبط‌شده","equal":"وزن برابر","benefit":"فایده","feasible":"امکان اجرا","reverse":"برگشت‌پذیری","copy":"کپی لینک","review":"ارزیابی زبان و حریم خصوصی","contact":"تماس","samples":"با یک نمونه شروع کن","course":"انتخاب کلاس","reply":"نه گفتن محترمانه","week":"برنامهٔ هفتگی","how":"نمونهٔ مقایسهٔ دو کلاس","explain":"با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلو می‌افتد. اگر اهمیت «فایده» را دو برابر کنی، کارگاه زنده ۱۶ به ۱۵ برنده می‌شود. حالا امتیازهای خودت را وارد کن.","privacy":"چه چیزی روی دستگاه من می‌ماند؟","disclosure":"مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.","chat":"ورود به گفت‌وگو","local":"مقایسه روی دستگاه","badge":"نسخهٔ آزمایشی","notice":"ابزارهای محلی سهمیه نمی‌خواهند. گفت‌وگوی آنلاین سهمیهٔ مشترک دارد و پیام‌ها از طریق OpenRouter ارسال می‌شوند.","copied":"لینک کپی شد","seo":"مقایسهٔ رایگان دو گزینه با جدول تصمیم‌گیری","headline":"بین دو انتخاب مانده‌ای؟","intro":"کارگاه زنده را با کلاس ضبط‌شده بسنج. ببین با تغییر کدام اولویت نتیجه عوض می‌شود. بعد گزینه‌های خودت را رایگان در مرورگر مقایسه کن.","action":"مقایسهٔ گزینه‌های من","demo":"کلاس زنده یا ضبط‌شده؟","hint":"کدام معیار نتیجه را عوض می‌کند؟","library":"نمونه‌های رایگان و قابل کپی","draft":"متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.","free":"بدون ثبت‌نام","language":"زبان","flipped":"حالا کارگاه زنده با ۱۶ امتیاز از کلاس ضبط‌شده با ۱۵ امتیاز جلو افتاد.","quiz":"کدام معیار نتیجه را عوض می‌کند؟","prompt":"کلاس ضبط‌شده ۱۲ به ۱۱ جلوست. وزن کدام ردیف را دو برابر کنی، کارگاه زنده جلو می‌افتد؟","correct":"درست است. دو برابر کردن فایده، پنج امتیاز به کارگاه زنده و سه امتیاز به کلاس ضبط‌شده اضافه می‌کند.","retry":"هنوز کلاس ضبط‌شده جلوست. ردیفی را پیدا کن که کارگاه زنده در آن امتیاز بیشتری دارد.","quizLink":"کپی لینک چالش","tablelive":"کارگاه زنده","tablerecorded":"کلاس ضبط‌شده","tablefeasible":"امکان اجرا","tablereverse":"برگشت‌پذیری","workReplies":"نوشتن پاسخ کاری به ۷ زبان"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -201,6 +204,7 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
@@ -223,8 +227,11 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      try { await navigator.share({title:document.title, url:clean}) }
-      catch (error) { if (error.name !== 'AbortError') $('state').textContent = clean }
+      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const url = home && location.hash === '#challenge' && $('challenge').open
+        ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
+      try { await navigator.share({title:document.title, url}) }
+      catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
     };
   }
   if (!home) {
@@ -268,6 +275,19 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
     $('progress').hidden = false;
     try { restore(localStorage.getItem(key)) } catch { restore(null) }
     let hadSaved = keep.checked;
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // A different tab may have deleted progress while this page was frozen.
+      try {
+        const bits = localStorage.getItem(key);
+        if (bits !== null || hadSaved) restore(bits);
+        hadSaved = keep.checked;
+      } catch {
+        if (hadSaved) restore(null);
+        hadSaved = false;
+        $('storageStatus').textContent = t.unavailable;
+      }
+    });
     keep.onchange = save;
     days.forEach(el => {
       el.hidden = false;

@@ -8,7 +8,7 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
-assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ['start/']+[prefix+end for prefix in ('','fa/','ar/','de/','fr/','es/','nl/') for end in ('','examples/')]}
+assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ['start/']+[prefix+end for prefix in ('','fa/','ar/','de/','fr/','es/','nl/') for end in ('','examples/','replies/')]}
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
  # Exercise the distributed reader in a fresh offline browser context.
@@ -64,6 +64,7 @@ with sync_playwright() as pw:
   for sub,kind in [('', 'compare'),('examples/','examples')]:
    suffix=route+sub
    page.goto(url+suffix+'?utm_source=demo&lang=xx')
+   assert page.get_attribute('#workReplies','href')==route+'replies/'
    assert page.locator('html').get_attribute('lang')==code
    assert page.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
    assert page.title() not in titles
@@ -125,6 +126,69 @@ with sync_playwright() as pw:
  expect(static.locator('#reply p')).to_be_visible()
  static.close()
  print('PASS: 14 localized pages, image sizes, calculator handoff, examples, no external traffic')
+ # A local work reply must stay separate from the page link and other templates.
+ import json as _json
+ replies=_json.loads(Path('../../scripts/entry/replies.json').read_text())
+ assert len({text for data in replies.values() for case in data['replies'] for text in case})==42
+ for code,route in roots.items():
+  ctx=b.new_context(locale='en',viewport={'width':320,'height':720})
+  ctx.grant_permissions(['clipboard-read','clipboard-write'])
+  page=ctx.new_page()
+  page.set_default_timeout(4000)
+  sent=[];errors=[]
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  page.on('request',lambda r:sent.append(r.url))
+  slug=route+'replies/'
+  page.goto(url+slug+'?utm_source=private#untrusted')
+  assert page.locator('html').get_attribute('lang')==code
+  assert page.get_attribute('link[rel=canonical]','href')==origin+slug
+  assert page.get_attribute('meta[property="og:url"]','content')==origin+slug
+  assert page.locator('link[hreflang]').count()==8
+  assert page.title() not in titles
+  titles.add(page.title())
+  expect(page.locator('#builder')).to_be_visible()
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
+  ctx.set_offline(True)
+  for n,target in enumerate(langs):
+   page.select_option('#target',target)
+   page.select_option('#purpose',str(n%3))
+   page.select_option('#tone',str(n%2))
+   assert page.input_value('#reply')==replies[target]['replies'][n%3][n%2]
+   assert page.get_attribute('#reply','lang')==target
+   assert page.get_attribute('#reply','dir')==('rtl' if target in ('fa','ar') else 'ltr')
+  page.fill('#reply','private 1729')
+  page.click('#copyText')
+  expect(page.locator('#message')).not_to_have_text('')
+  assert page.evaluate('navigator.clipboard.readText()')=='private 1729'
+  page.click('#link')
+  expect(page.locator('#message')).to_have_text(page.get_attribute('#link','data-done'))
+  assert page.evaluate('navigator.clipboard.readText()')==origin+slug
+  page.select_option('#tone','1')
+  assert 'private' not in page.input_value('#reply')
+  page.select_option('#tone','0')
+  assert page.input_value('#reply')=='private 1729'
+  page.click('#restore')
+  assert page.input_value('#reply')==replies['nl']['replies'][0][0]
+  page.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
+  page.click('#copyText')
+  expect(page.locator('#message')).to_have_text(page.get_attribute('#copyText','data-manual'))
+  assert page.evaluate('localStorage.length+sessionStorage.length')==0
+  ctx.set_offline(False)
+  other='ar' if code=='en' else 'en'
+  page.select_option('#language',other)
+  page.wait_for_url(url+roots[other]+'replies/')
+  assert page.input_value('#target')==other
+  assert all(s.startswith(url+'/') and '1729' not in s for s in sent),sent
+  assert not errors,errors
+  ctx.close()
+ assert len(titles)==21
+ static=b.new_page(java_script_enabled=False)
+ static.goto(url+'/fa/replies/')
+ assert static.locator('details').count()==3
+ static.locator('summary').first.click()
+ assert replies['fa']['replies'][0][0] in static.inner_text('details:first-of-type')
+ static.close()
+ print('PASS: reply languages, clean links, offline edits, clipboard fallback and static access')
  # A challenge URL never contains the answer. Save only after a deliberate opt-in.
  for code,route in roots.items():
   page=b.new_page(locale='en',viewport={'width':320,'height':700})
@@ -193,11 +257,15 @@ with sync_playwright() as pw:
   assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
   for i,kind in enumerate(['course','reply','week']):
    assert visitor.locator('#examples a[data-chat]').nth(i).get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind
+  assert visitor.get_attribute('#workReplies','href')==roots[code]+'replies/'
   visitor.click('#copy')
   expect(visitor.locator('#state')).not_to_have_text('')
   assert visitor.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')
   visitor.click('#share')
   assert visitor.evaluate('window.shared')=={'title':visitor.title(),'url':'https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')}
+  visitor.goto(url+roots[code]+'examples/?tracking=private#week')
+  visitor.click('#share')
+  assert visitor.evaluate('window.shared.url')==origin+roots[code]+'examples/#week'
   visitor.goto(url+'/index.html?utm_medium=social')
   assert visitor.locator('html').get_attribute('lang')==code
   visitor.goto(url+'/?utm_source=sample#en')
@@ -291,6 +359,10 @@ with sync_playwright() as pw:
      assert '12' in p.inner_text('#result') and '11' in p.inner_text('#result')
      assert '→' in p.inner_text('#swing')
      assert '5 → 3' in p.inner_text('#scenario') or '3 → 1' in p.inner_text('#scenario') or '3 → 5' in p.inner_text('#scenario')
+     p.locator('#grid select').first.select_option('4')
+     p.locator('#grid select').nth(3).select_option('4')
+     assert '→' in p.inner_text('#swing')
+     p.click('#reset')
      p.select_option('#priority','0')
      assert '16' in p.inner_text('#result')
      p.locator('#grid input').first.fill('TEST-271')

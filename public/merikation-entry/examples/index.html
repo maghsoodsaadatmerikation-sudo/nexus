@@ -74,6 +74,9 @@ details p{font-size:.97rem;margin:6px 0 12px}
 #examples small,.actions{margin:6px 0 12px}
 #examples .btn,.actions .btn,.actions button{font-size:.95rem}
 #examples .btn:before{content:'+';color:var(--mint)}
+.next{display:flex;flex-wrap:wrap;gap:0 24px}
+#workReplies::before{content:'↗';margin-inline-end:7px}
+[dir=rtl] #workReplies::before{content:'↖'}
 .library{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;color:var(--mint);font-weight:550}
 footer{padding-top:18px;border-top:1px solid var(--line);margin-top:14px;font-size:.92rem;gap:10px 18px}
 footer a{padding:10px 0}
@@ -149,7 +152,7 @@ noscript a{display:inline-block;padding:8px}
 <small data-text="draft">Open an editable prompt. You decide whether to send it.</small><small data-text="notice">Local tools work without a chat quota. Online chat has shared limits and sends messages through OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">Turn down a project kindly</h2><p data-text="replyText">Thank you for thinking of me for this project. My schedule is full this month, so I’ll have to pass.</p><div class="actions"><button hidden id="copy-reply">Copy text</button>
 <a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=en&amp;example=reply">Adapt in chat</a><button hidden id="link-reply">Copy a link to this example</button></div>
-<output role="status" id="state-reply"></output></article>
+<output role="status" id="state-reply"></output><a data-text="workReplies" id="workReplies" class="library" href="/replies/">Write a work reply in 7 languages</a></article>
 <article id="week"><h2 data-text="weekTitle">Seven evenings of spoken English</h2><p data-text="lead">Each evening, spend 3 minutes preparing, 10 speaking and 2 reviewing. Count pauses longer than three seconds during your final minute.</p>
 <div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote"><span data-text="keep">Keep my checkmarks on this device</span></label>
 <small data-text="info" id="storageNote">Only seven checkmarks are saved in this browser. Uncheck to delete them. Shared links never include your progress.</small><output role="status" id="storageStatus"></output>
@@ -163,7 +166,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#en">Review language and privacy</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"en":{"share":"Share","question":"What matters most?","live":"Live workshop","recorded":"Recording","equal":"Equal weights","benefit":"Benefit","feasible":"Feasibility","reverse":"Reversibility","copy":"Copy link","review":"Review language and privacy","contact":"Contact","samples":"Try an editable example","course":"Choose a course","reply":"Decline politely","week":"Plan a week","how":"How the course comparison works","explain":"With equal weights, the recording wins 12–11. Give benefit twice the weight and the live workshop wins 16–15. Replace the sample scores with your own.","privacy":"What stays on my device?","disclosure":"The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.","chat":"Open chat","local":"Compare locally","badge":"Pilot","notice":"Local tools work without a chat quota. Online chat has shared limits and sends messages through OpenRouter.","copied":"Link copied","seo":"Compare two options with a free decision matrix","headline":"Torn between two options?","intro":"Compare a live workshop with a recording. Change one priority and see when the result flips. Then try your own decision, free in your browser.","action":"Compare my options","demo":"Live or recorded?","hint":"Which priority could reverse the result?","library":"Free examples to copy","libraryTitle":"A polite refusal and a 7-day English speaking plan","sub":"A reply you can send today. A week of spoken English practice in 15 minutes a day. Copy either example without signing in or using chat.","replyTitle":"Turn down a project kindly","replyText":"Thank you for thinking of me for this project. My schedule is full this month, so I’ll have to pass.","weekTitle":"Seven evenings of spoken English","lead":"Each evening, spend 3 minutes preparing, 10 speaking and 2 reviewing. Count pauses longer than three seconds during your final minute.","days":["Talk about your morning for one minute. Write down your pause count.","Describe your room without naming the objects. Try again with their names.","Order a meal. Play both the customer and the server.","Retell yesterday’s events using three time phrases.","Explain a route from memory, then give a shorter version.","Compare two courses and say which you would take and why.","Repeat the first task without notes. Compare your pause counts and choose one phrase to practise next."],"copyText":"Copy text","done":"Copied","adapt":"Adapt in chat","draft":"Open an editable prompt. You decide whether to send it.","free":"No account needed","language":"Language","flipped":"The live workshop now leads 16–15.","quiz":"Which priority could reverse the result?","prompt":"The recording leads 12–11. Double one row to put the live workshop ahead. Which one?","correct":"Exactly. Counting benefit twice adds five points to the workshop and three to the recording.","retry":"The recording still leads. Look for the row where the workshop scores higher.","quizLink":"Copy challenge link","direct":"Copy a link to this example","keep":"Keep my checkmarks on this device","info":"Only seven checkmarks are saved in this browser. Uncheck to delete them. Shared links never include your progress.","completed":"Done","unavailable":"Saving is unavailable. You can still tick items here.","deletion":"Deletion failed. Clear site data to remove the saved checkmarks.","tablelive":"Live workshop","tablerecorded":"Recording","tablefeasible":"Feasibility","tablereverse":"Reversibility"}};
+const messages={"en":{"share":"Share","question":"What matters most?","live":"Live workshop","recorded":"Recording","equal":"Equal weights","benefit":"Benefit","feasible":"Feasibility","reverse":"Reversibility","copy":"Copy link","review":"Review language and privacy","contact":"Contact","samples":"Try an editable example","course":"Choose a course","reply":"Decline politely","week":"Plan a week","how":"How the course comparison works","explain":"With equal weights, the recording wins 12–11. Give benefit twice the weight and the live workshop wins 16–15. Replace the sample scores with your own.","privacy":"What stays on my device?","disclosure":"The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.","chat":"Open chat","local":"Compare locally","badge":"Pilot","notice":"Local tools work without a chat quota. Online chat has shared limits and sends messages through OpenRouter.","copied":"Link copied","seo":"Compare two options with a free decision matrix","headline":"Torn between two options?","intro":"Compare a live workshop with a recording. Change one priority and see when the result flips. Then try your own decision, free in your browser.","action":"Compare my options","demo":"Live or recorded?","hint":"Which priority could reverse the result?","library":"Free examples to copy","libraryTitle":"A polite refusal and a 7-day English speaking plan","sub":"A reply you can send today. A week of spoken English practice in 15 minutes a day. Copy either example without signing in or using chat.","replyTitle":"Turn down a project kindly","replyText":"Thank you for thinking of me for this project. My schedule is full this month, so I’ll have to pass.","weekTitle":"Seven evenings of spoken English","lead":"Each evening, spend 3 minutes preparing, 10 speaking and 2 reviewing. Count pauses longer than three seconds during your final minute.","days":["Talk about your morning for one minute. Write down your pause count.","Describe your room without naming the objects. Try again with their names.","Order a meal. Play both the customer and the server.","Retell yesterday’s events using three time phrases.","Explain a route from memory, then give a shorter version.","Compare two courses and say which you would take and why.","Repeat the first task without notes. Compare your pause counts and choose one phrase to practise next."],"copyText":"Copy text","done":"Copied","adapt":"Adapt in chat","draft":"Open an editable prompt. You decide whether to send it.","free":"No account needed","language":"Language","flipped":"The live workshop now leads 16–15.","quiz":"Which priority could reverse the result?","prompt":"The recording leads 12–11. Double one row to put the live workshop ahead. Which one?","correct":"Exactly. Counting benefit twice adds five points to the workshop and three to the recording.","retry":"The recording still leads. Look for the row where the workshop scores higher.","quizLink":"Copy challenge link","direct":"Copy a link to this example","keep":"Keep my checkmarks on this device","info":"Only seven checkmarks are saved in this browser. Uncheck to delete them. Shared links never include your progress.","completed":"Done","unavailable":"Saving is unavailable. You can still tick items here.","deletion":"Deletion failed. Clear site data to remove the saved checkmarks.","tablelive":"Live workshop","tablerecorded":"Recording","tablefeasible":"Feasibility","tablereverse":"Reversibility","workReplies":"Write a work reply in 7 languages"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -192,6 +195,7 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
@@ -214,8 +218,11 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      try { await navigator.share({title:document.title, url:clean}) }
-      catch (error) { if (error.name !== 'AbortError') $('state').textContent = clean }
+      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const url = home && location.hash === '#challenge' && $('challenge').open
+        ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
+      try { await navigator.share({title:document.title, url}) }
+      catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
     };
   }
   if (!home) {
@@ -259,6 +266,19 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
     $('progress').hidden = false;
     try { restore(localStorage.getItem(key)) } catch { restore(null) }
     let hadSaved = keep.checked;
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // A different tab may have deleted progress while this page was frozen.
+      try {
+        const bits = localStorage.getItem(key);
+        if (bits !== null || hadSaved) restore(bits);
+        hadSaved = keep.checked;
+      } catch {
+        if (hadSaved) restore(null);
+        hadSaved = false;
+        $('storageStatus').textContent = t.unavailable;
+      }
+    });
     keep.onchange = save;
     days.forEach(el => {
       el.hidden = false;

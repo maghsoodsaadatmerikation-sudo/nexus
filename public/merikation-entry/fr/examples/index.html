@@ -74,6 +74,9 @@ details p{font-size:.97rem;margin:6px 0 12px}
 #examples small,.actions{margin:6px 0 12px}
 #examples .btn,.actions .btn,.actions button{font-size:.95rem}
 #examples .btn:before{content:'+';color:var(--mint)}
+.next{display:flex;flex-wrap:wrap;gap:0 24px}
+#workReplies::before{content:'↗';margin-inline-end:7px}
+[dir=rtl] #workReplies::before{content:'↖'}
 .library{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;color:var(--mint);font-weight:550}
 footer{padding-top:18px;border-top:1px solid var(--line);margin-top:14px;font-size:.92rem;gap:10px 18px}
 footer a{padding:10px 0}
@@ -149,7 +152,7 @@ noscript a{display:inline-block;padding:8px}
 <small data-text="draft">La demande est modifiable avant l’envoi.</small><small data-text="notice">Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">Décliner un projet avec tact</h2><p data-text="replyText">Merci d’avoir pensé à moi pour ce projet. Mon agenda est complet ce mois-ci, je dois donc décliner votre proposition.</p><div class="actions"><button hidden id="copy-reply">Copier le texte</button>
 <a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=fr&amp;example=reply">Adapter dans le chat</a><button hidden id="link-reply">Copier le lien de cet exemple</button></div>
-<output role="status" id="state-reply"></output></article>
+<output role="status" id="state-reply"></output><a data-text="workReplies" id="workReplies" class="library" href="/fr/replies/">Rédiger une réponse professionnelle en 7 langues</a></article>
 <article id="week"><h2 data-text="weekTitle">Sept soirées pour parler anglais</h2><p data-text="lead">Chaque soir, préparez-vous pendant 3 minutes, parlez pendant 10 minutes et consacrez 2 minutes au bilan. Pendant la dernière minute de parole, comptez les pauses de plus de trois secondes.</p>
 <div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote"><span data-text="keep">Garder les cases cochées sur cet appareil</span></label>
 <small data-text="info" id="storageNote">Seul l’état des sept cases est enregistré dans ce navigateur. Décochez cette option pour l’effacer. Les liens partagés ne contiennent pas votre progression.</small><output role="status" id="storageStatus"></output>
@@ -163,7 +166,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#fr">Évaluer la langue et la confidentialité</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Ouvrir le chat","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.","copied":"Lien copié","seo":"Comparer deux options avec une matrice de décision gratuite","headline":"Vous hésitez entre deux options ?","intro":"Atelier en direct ou cours enregistré ? Changez une priorité pour voir quand le résultat s’inverse. Comparez ensuite vos propres options gratuitement dans votre navigateur.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Quel critère inverse le résultat ?","library":"Modèles gratuits à copier","libraryTitle":"Un refus poli et 7 jours de pratique de l’anglais","sub":"Une réponse prête à envoyer et sept séances de 15 minutes pour parler anglais. Copiez ces modèles sans inscription et sans utiliser le chat.","replyTitle":"Décliner un projet avec tact","replyText":"Merci d’avoir pensé à moi pour ce projet. Mon agenda est complet ce mois-ci, je dois donc décliner votre proposition.","weekTitle":"Sept soirées pour parler anglais","lead":"Chaque soir, préparez-vous pendant 3 minutes, parlez pendant 10 minutes et consacrez 2 minutes au bilan. Pendant la dernière minute de parole, comptez les pauses de plus de trois secondes.","days":["Racontez votre matinée en une minute. Notez le nombre de pauses.","Décrivez des objets de votre chambre sans les nommer, puis en les nommant.","Commandez un repas. Jouez le rôle du client puis du serveur.","Racontez votre journée d’hier avec trois repères temporels.","Décrivez un trajet de mémoire, puis résumez-le.","Comparez deux cours et justifiez votre choix.","Reprenez la première tâche sans notes. Comparez le nombre de pauses et choisissez une expression à retravailler."],"copyText":"Copier le texte","done":"Copié","adapt":"Adapter dans le chat","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15.","quiz":"Quel critère inverse le résultat ?","prompt":"Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?","correct":"Exact. Doubler le bénéfice ajoute cinq points à l’atelier et trois au cours enregistré.","retry":"Le cours enregistré reste en tête. Cherchez la ligne où l’atelier obtient le meilleur score.","quizLink":"Copier le lien du défi","direct":"Copier le lien de cet exemple","keep":"Garder les cases cochées sur cet appareil","info":"Seul l’état des sept cases est enregistré dans ce navigateur. Décochez cette option pour l’effacer. Les liens partagés ne contiennent pas votre progression.","completed":"Terminé","unavailable":"Enregistrement impossible. Vous pouvez toujours cocher les cases ici.","deletion":"Échec de la suppression. Effacez les données du site pour retirer les coches enregistrées.","tablelive":"Atelier en direct","tablerecorded":"Cours enregistré","tablefeasible":"Faisabilité","tablereverse":"Réversibilité"}};
+const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Ouvrir le chat","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.","copied":"Lien copié","seo":"Comparer deux options avec une matrice de décision gratuite","headline":"Vous hésitez entre deux options ?","intro":"Atelier en direct ou cours enregistré ? Changez une priorité pour voir quand le résultat s’inverse. Comparez ensuite vos propres options gratuitement dans votre navigateur.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Quel critère inverse le résultat ?","library":"Modèles gratuits à copier","libraryTitle":"Un refus poli et 7 jours de pratique de l’anglais","sub":"Une réponse prête à envoyer et sept séances de 15 minutes pour parler anglais. Copiez ces modèles sans inscription et sans utiliser le chat.","replyTitle":"Décliner un projet avec tact","replyText":"Merci d’avoir pensé à moi pour ce projet. Mon agenda est complet ce mois-ci, je dois donc décliner votre proposition.","weekTitle":"Sept soirées pour parler anglais","lead":"Chaque soir, préparez-vous pendant 3 minutes, parlez pendant 10 minutes et consacrez 2 minutes au bilan. Pendant la dernière minute de parole, comptez les pauses de plus de trois secondes.","days":["Racontez votre matinée en une minute. Notez le nombre de pauses.","Décrivez des objets de votre chambre sans les nommer, puis en les nommant.","Commandez un repas. Jouez le rôle du client puis du serveur.","Racontez votre journée d’hier avec trois repères temporels.","Décrivez un trajet de mémoire, puis résumez-le.","Comparez deux cours et justifiez votre choix.","Reprenez la première tâche sans notes. Comparez le nombre de pauses et choisissez une expression à retravailler."],"copyText":"Copier le texte","done":"Copié","adapt":"Adapter dans le chat","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15.","quiz":"Quel critère inverse le résultat ?","prompt":"Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?","correct":"Exact. Doubler le bénéfice ajoute cinq points à l’atelier et trois au cours enregistré.","retry":"Le cours enregistré reste en tête. Cherchez la ligne où l’atelier obtient le meilleur score.","quizLink":"Copier le lien du défi","direct":"Copier le lien de cet exemple","keep":"Garder les cases cochées sur cet appareil","info":"Seul l’état des sept cases est enregistré dans ce navigateur. Décochez cette option pour l’effacer. Les liens partagés ne contiennent pas votre progression.","completed":"Terminé","unavailable":"Enregistrement impossible. Vous pouvez toujours cocher les cases ici.","deletion":"Échec de la suppression. Effacez les données du site pour retirer les coches enregistrées.","tablelive":"Atelier en direct","tablerecorded":"Cours enregistré","tablefeasible":"Faisabilité","tablereverse":"Réversibilité","workReplies":"Rédiger une réponse professionnelle en 7 langues"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -192,6 +195,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
@@ -214,8 +218,11 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      try { await navigator.share({title:document.title, url:clean}) }
-      catch (error) { if (error.name !== 'AbortError') $('state').textContent = clean }
+      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const url = home && location.hash === '#challenge' && $('challenge').open
+        ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
+      try { await navigator.share({title:document.title, url}) }
+      catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
     };
   }
   if (!home) {
@@ -259,6 +266,19 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     $('progress').hidden = false;
     try { restore(localStorage.getItem(key)) } catch { restore(null) }
     let hadSaved = keep.checked;
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // A different tab may have deleted progress while this page was frozen.
+      try {
+        const bits = localStorage.getItem(key);
+        if (bits !== null || hadSaved) restore(bits);
+        hadSaved = keep.checked;
+      } catch {
+        if (hadSaved) restore(null);
+        hadSaved = false;
+        $('storageStatus').textContent = t.unavailable;
+      }
+    });
     keep.onchange = save;
     days.forEach(el => {
       el.hidden = false;

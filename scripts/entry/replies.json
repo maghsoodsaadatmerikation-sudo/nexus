@@ -1,0 +1,114 @@
+{
+  "en": {
+    "link": "Write a work reply in 7 languages",
+    "title": "Polite replies for work",
+    "intro": "Decline a project, ask for a deadline or follow up on a proposal. Choose the tone and language, then edit the reply and copy it.",
+    "labels": ["Situation", "Tone", "Reply language", "Your reply"],
+    "cases": ["Decline a project", "Ask about the deadline", "Follow up on a proposal"],
+    "tones": ["Warm", "Direct"],
+    "note": "These are prepared examples. Edits stay in the page and are never included in the link. Copy a reply before leaving.",
+    "reset": "Restore example",
+    "manual": "Select and copy the text above.",
+    "replies": [
+      ["Thanks for thinking of me for this project. I’m going to pass, and I hope you find a great fit.", "Thank you for the offer. I won’t be taking on this project."],
+      ["I’d love to understand the timeline before I commit. When would you need the first draft?", "Could you confirm the deadline for the first draft, including the time zone?"],
+      ["I wanted to check in about my proposal. Is there anything I could clarify to help you decide?", "Have you had a chance to review my proposal? Please let me know what the next step is."]
+    ]
+  },
+  "fa": {
+    "link": "نوشتن پاسخ کاری به ۷ زبان",
+    "title": "پاسخ‌های محترمانه برای پیام‌های کاری",
+    "intro": "پیشنهاد پروژه را رد کن، مهلت تحویل را بپرس یا پیشنهادت را پیگیری کن. لحن و زبان پاسخ را انتخاب کن، متن را ویرایش کن و کپی بگیر.",
+    "labels": ["موضوع پیام", "لحن", "زبان پاسخ", "متن پاسخ"],
+    "cases": ["رد پیشنهاد پروژه", "پرسیدن مهلت تحویل", "پیگیری پیشنهاد"],
+    "tones": ["صمیمی", "مستقیم"],
+    "note": "متن‌ها از پیش نوشته شده‌اند. ویرایش‌ها فقط در همین صفحه می‌مانند و وارد لینک نمی‌شوند. قبل از خروج، متن موردنیازت را کپی کن.",
+    "reset": "برگرداندن متن اولیه",
+    "manual": "متن بالا را انتخاب و کپی کن.",
+    "replies": [
+      ["ممنون که برای این پروژه به من فکر کردید. امکان همکاری ندارم و امیدوارم فرد مناسبی برای پروژه پیدا کنید.", "از پیشنهادتان ممنونم. امکان پذیرش این پروژه را ندارم."],
+      ["برای اینکه ببینم می‌توانم پروژه را بپذیرم، بهتر است زمان‌بندی را بدانم. پیش‌نویس اول را برای چه روزی لازم دارید؟", "لطفاً تاریخ و ساعت تحویل پیش‌نویس اول را با ذکر منطقهٔ زمانی اعلام کنید."],
+      ["خواستم پیشنهاد قبلی‌ام را پیگیری کنم. اگر نکته‌ای هست که توضیح بیشتر درباره‌اش به تصمیم‌گیری شما کمک می‌کند، خوشحال می‌شوم بگویید.", "فرصت کردید پیشنهادم را بررسی کنید؟ لطفاً بگویید قدم بعدی چیست."]
+    ]
+  },
+  "ar": {
+    "link": "اكتب ردًا مهنيًا بسبع لغات",
+    "title": "ردود لبقة على رسائل العمل",
+    "intro": "اعتذر عن قبول مشروع أو اسأل عن موعد التسليم أو تابع عرضًا أرسلته. اختر الأسلوب ولغة الرد ثم عدّل النص وانسخه.",
+    "labels": ["الموقف", "الأسلوب", "لغة الرد", "نص الرد"],
+    "cases": ["الاعتذار عن مشروع", "السؤال عن موعد التسليم", "متابعة عرض"],
+    "tones": ["ودّي", "مباشر"],
+    "note": "هذه نماذج جاهزة. تبقى تعديلاتك في الصفحة ولا تظهر في الرابط. انسخ ردك قبل المغادرة.",
+    "reset": "استعادة النص الأصلي",
+    "manual": "حدّد النص أعلاه وانسخه.",
+    "replies": [
+      ["شكرًا لأنكم فكّرتم بي لهذا المشروع. أعتذر عن قبوله وأتمنى لكم التوفيق في اختيار الشخص المناسب.", "شكرًا على العرض. لا يمكنني قبول هذا المشروع."],
+      ["أود معرفة الجدول الزمني قبل أن ألتزم بالمشروع. متى تحتاجون إلى المسودة الأولى؟", "يرجى تحديد موعد تسليم المسودة الأولى مع ذكر المنطقة الزمنية."],
+      ["أود متابعة العرض الذي أرسلته. هل هناك نقطة يمكنني توضيحها لمساعدتكم في اتخاذ القرار؟", "هل أتيحت لكم فرصة مراجعة عرضي؟ أرجو إخباري بالخطوة التالية."]
+    ]
+  },
+  "de": {
+    "link": "Berufliche Antworten in 7 Sprachen",
+    "title": "Höfliche Antworten für den Berufsalltag",
+    "intro": "Ein Projekt absagen, nach der Frist fragen oder ein Angebot nachfassen. Wähle Ton und Sprache, bearbeite die Antwort und kopiere sie.",
+    "labels": ["Anlass", "Ton", "Sprache der Antwort", "Deine Antwort"],
+    "cases": ["Ein Projekt absagen", "Nach der Frist fragen", "Bei einem Angebot nachhaken"],
+    "tones": ["Herzlich", "Direkt"],
+    "note": "Die Texte sind vorformuliert. Änderungen bleiben auf dieser Seite und erscheinen nie im Link. Kopiere deine Antwort vor dem Verlassen der Seite.",
+    "reset": "Vorlage wiederherstellen",
+    "manual": "Markiere und kopiere den Text oben.",
+    "replies": [
+      ["Vielen Dank, dass Sie bei diesem Projekt an mich gedacht haben. Leider muss ich absagen und wünsche Ihnen viel Erfolg bei der Suche.", "Vielen Dank für Ihre Anfrage. Ich kann dieses Projekt nicht übernehmen."],
+      ["Bevor ich zusage, würde ich gern den Zeitplan kennen. Wann benötigen Sie den ersten Entwurf?", "Bitte nennen Sie mir die Abgabefrist für den ersten Entwurf mit Uhrzeit und Zeitzone."],
+      ["Ich wollte mich erkundigen, ob es noch Fragen zu meinem Angebot gibt. Was könnte ich Ihnen für die Entscheidung noch erläutern?", "Konnten Sie mein Angebot bereits prüfen? Bitte teilen Sie mir mit, wie es weitergeht."]
+    ]
+  },
+  "fr": {
+    "link": "Rédiger une réponse professionnelle en 7 langues",
+    "title": "Des réponses courtoises pour le travail",
+    "intro": "Déclinez une mission, demandez un délai précis ou relancez un client. Choisissez le ton et la langue, puis modifiez et copiez votre réponse.",
+    "labels": ["Situation", "Ton", "Langue de la réponse", "Votre réponse"],
+    "cases": ["Décliner une mission", "Demander la date limite", "Relancer après une proposition"],
+    "tones": ["Chaleureux", "Direct"],
+    "note": "Ces modèles sont rédigés à l’avance. Vos modifications restent sur cette page et ne figurent jamais dans le lien. Copiez votre réponse avant de quitter la page.",
+    "reset": "Rétablir le modèle",
+    "manual": "Sélectionnez et copiez le texte ci-dessus.",
+    "replies": [
+      ["Merci d’avoir pensé à moi pour cette mission. Je dois décliner votre offre et vous souhaite de trouver la bonne personne.", "Merci pour votre offre. Je ne pourrai pas accepter cette mission."],
+      ["Avant de m’engager, j’aimerais connaître le calendrier du projet. Pour quelle date souhaitez-vous une première version ?", "Pouvez-vous me confirmer la date et l’heure de remise de la première version en précisant le fuseau horaire ?"],
+      ["Je reviens vers vous au sujet de ma proposition. Y a-t-il un point que je pourrais éclaircir pour faciliter votre décision ?", "Avez-vous pu étudier ma proposition ? Merci de m’indiquer la prochaine étape."]
+    ]
+  },
+  "es": {
+    "link": "Redacta una respuesta profesional en 7 idiomas",
+    "title": "Respuestas amables para mensajes de trabajo",
+    "intro": "Rechaza un proyecto, pregunta por el plazo o da seguimiento a una propuesta. Elige el tono y el idioma, edita la respuesta y cópiala.",
+    "labels": ["Situación", "Tono", "Idioma de la respuesta", "Tu respuesta"],
+    "cases": ["Rechazar un proyecto", "Preguntar por la fecha de entrega", "Dar seguimiento a una propuesta"],
+    "tones": ["Cercano", "Directo"],
+    "note": "Son modelos de respuesta. Los cambios se quedan en esta página y nunca se incluyen en el enlace. Copia el texto antes de salir.",
+    "reset": "Restaurar el modelo",
+    "manual": "Selecciona y copia el texto de arriba.",
+    "replies": [
+      ["Muchas gracias por pensar en mí para este proyecto. Esta vez voy a declinar la oferta y espero que encuentren a la persona adecuada.", "Gracias por la oferta. No puedo aceptar este proyecto."],
+      ["Antes de comprometerme, me gustaría conocer el calendario. ¿Para cuándo necesitan el primer borrador?", "¿Podrían confirmar la fecha y la hora de entrega del primer borrador e indicar la zona horaria?"],
+      ["Quería saber si les queda alguna duda sobre mi propuesta. ¿Hay algo que pueda aclarar para ayudarles a decidir?", "¿Han podido revisar mi propuesta? Por favor, indíquenme cuál es el siguiente paso."]
+    ]
+  },
+  "nl": {
+    "link": "Schrijf een zakelijk antwoord in 7 talen",
+    "title": "Beleefde antwoorden voor op het werk",
+    "intro": "Sla een project af, vraag naar de deadline of kom terug op een voorstel. Kies de toon en de taal, pas je antwoord aan en kopieer het.",
+    "labels": ["Situatie", "Toon", "Taal van het antwoord", "Je antwoord"],
+    "cases": ["Een project afslaan", "Naar de deadline vragen", "Een voorstel opvolgen"],
+    "tones": ["Hartelijk", "Direct"],
+    "note": "Dit zijn vooraf geschreven voorbeelden. Je wijzigingen blijven op deze pagina en komen nooit in de link terecht. Kopieer je antwoord voordat je weggaat.",
+    "reset": "Voorbeeld herstellen",
+    "manual": "Selecteer en kopieer de tekst hierboven.",
+    "replies": [
+      ["Bedankt dat jullie voor dit project aan mij hebben gedacht. Ik moet het helaas afslaan en wens jullie veel succes met de zoektocht.", "Bedankt voor het aanbod. Ik kan dit project niet aannemen."],
+      ["Voordat ik toezeg, zou ik graag de planning kennen. Wanneer hebben jullie de eerste versie nodig?", "Kunnen jullie de deadline voor de eerste versie bevestigen, met tijdstip en tijdzone?"],
+      ["Ik kom graag nog even terug op mijn voorstel. Kan ik iets verduidelijken om jullie te helpen bij de beslissing?", "Hebben jullie mijn voorstel al kunnen bekijken? Laat me weten wat de volgende stap is."]
+    ]
+  }
+}
