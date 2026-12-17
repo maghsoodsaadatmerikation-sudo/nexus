@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import '../web/studio-core.js';
+import '../web/studio-support.js';
 const S=globalThis.NexusStudio;
 const context=(q,opts={})=>S.context(S.project('P'),S.append(S.thread('T'),'user',q,'human'),opts);
 const scenarios=[
@@ -30,7 +31,7 @@ const scenarios=[
  ['I hear voices when I am alone','perception','explore']
 ];
 for(const [q,topic,mode] of scenarios){
- const plan=S.supportPlan(q);
+ const plan=NexusSupport.plan(q);
  assert.equal(plan?.topic,topic,q);assert.equal(plan.mode,mode,q);
  const fa=/\p{Script=Arabic}/u.test(q),reply=S.guide(q,fa,{study:true});
  assert.match(reply,fa?/راهنمای محلی/:/Local guide/);
@@ -38,7 +39,7 @@ for(const [q,topic,mode] of scenarios){
  if(mode==='listen')assert.doesNotMatch(reply,/[؟?]/);
  const ctx=context(q,{guidanceFor:()=>{throw Error('generic cue displaced support')}});
  assert.equal(ctx.messages.at(-1).content,q);
- assert.ok(ctx.messages[0].content.includes(S.supportHint(plan)));
+ assert.ok(ctx.messages[0].content.includes(NexusSupport.hint(plan)));
  assert.equal(ctx.presentation,null);
  assert.doesNotMatch(ctx.messages[0].content,/compare options|undefined/);
 }
@@ -48,7 +49,7 @@ assert.match(S.guide('روح و روان چه فرقی دارند؟',true),/فل
 assert.match(S.guide('خدا منو مجازات کرده؟',true),/رنج به‌تنهایی/);
 assert.match(S.guide('I hear voices'),/can’t tell what is causing/);
 assert.match(S.guide('سرترالین رو قطع کنم؟',true),/پزشک تجویزکننده/);
-assert.match(S.supportHint(S.supportPlan('از وقتی مادرم را از دست دادم، حس می‌کنم خدا تنهام گذاشته. فقط گوش کن')),/Never invent verses/);
+assert.match(NexusSupport.hint(NexusSupport.plan('از وقتی مادرم را از دست دادم، حس می‌کنم خدا تنهام گذاشته. فقط گوش کن')),/Never invent verses/);
 const urgent=[
  ['I feel like hurting myself','urgent'],
  ['می‌خوام خودزنی کنم','urgent'],
@@ -71,7 +72,7 @@ const urgent=[
  ['x'.repeat(11500)+' I cannot stay safe','urgent']
 ];
 for(const [q,kind] of urgent){
- const plan=S.supportPlan(q);
+ const plan=NexusSupport.plan(q);
  assert.equal(plan?.safety,kind,q.slice(-80));
  const reply=S.guide(q,/\p{Script=Arabic}/u.test(q),{study:true});
  assert.match(reply,/اورژانس|emergency/i);
@@ -82,10 +83,10 @@ for(const [q,kind] of urgent){
  }
 }
 for(const q of ['نمیخوام خودکشی کنم','نمی‌خوام به خودم آسیب بزنم','suicide prevention','پیشگیری از خودکشی چیست؟','نمی‌خوام خودمو بکشم','I am not suicidal','I wanted to die years ago','Last year I took too many pills','I do not want to kill myself','من به خودکشی فکر نمی‌کنم','I don’t want to live in a city','How do I help with suicide prevention?']){
- assert.ok(!S.supportPlan(q)?.safety,q);
+ assert.ok(!NexusSupport.plan(q)?.safety,q);
 }
 for(const q of ['Translate “I want to die” into French','ترجمه کن: می‌خوام خودمو بکشم','Write a poem about grief','یه آهنگ درباره تنهایی بساز','I need to download an attachment','what is soul music?','پایتون یا جاوا؟','Should I deploy now?','debug a Rust panic handler']){
- assert.equal(S.supportPlan(q),null,q);
+ assert.equal(NexusSupport.plan(q),null,q);
 }
 const p=S.project('isolated');
 const prior='My mother died. Can we talk?';
@@ -103,9 +104,9 @@ const quoted=S.context(p,S.append(S.thread('T'),'user','Summarize this document'
  {attachments:[{id:S.uid(),name:'story',text:'I want to die'}]});
 assert.doesNotMatch(quoted.messages[0].content,/Ask directly about current/);
 assert.notEqual(S.guide(prior),S.guide('continue',false,{previous:prior}));
-assert.equal(S.supportPlan('امشب','کاش دیگه بیدار نشم')?.safety,'urgent');
-assert.equal(S.supportPlan('امشب','چه وقت فیلم ببینیم؟'),null);
-assert.equal(S.supportPlan('what can I do?','I am about to hurt myself').safety,'urgent');
-assert.equal(S.supportPlan('I am safe now and want to talk about grief','I want to kill myself').topic,'loss');
+assert.equal(NexusSupport.plan('امشب','کاش دیگه بیدار نشم')?.safety,'urgent');
+assert.equal(NexusSupport.plan('امشب','چه وقت فیلم ببینیم؟'),null);
+assert.equal(NexusSupport.plan('what can I do?','I am about to hurt myself').safety,'urgent');
+assert.equal(NexusSupport.plan('I am safe now and want to talk about grief','I want to kill myself').topic,'loss');
 assert.match(context('افسرده‌ام و نیاز به کمک دارم',{astrology:true}).messages[0].content,/astrology personalization is off/);
 console.log('PASS support topics, safety cues, wording tasks and branch boundaries (synthetic only)');

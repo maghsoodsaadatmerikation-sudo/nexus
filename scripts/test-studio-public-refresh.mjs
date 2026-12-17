@@ -84,6 +84,7 @@ console.log('Public refresh: 15 scenarios passed');
 
 // Exercise the exact request builder without opening a socket or spending chat quota.
 await import('../web/studio-core.js');
+await import('../web/studio-support.js');
 await import('../web/studio-locales.js');
 const S=globalThis.NexusStudio;
 const build=source.slice(source.indexOf('function preparePublicChat('),source.indexOf('function prepare(regenerate='));
@@ -91,7 +92,7 @@ function prepare({query='ادامه بده',previous='یک متن بنویس',re
  const thread=S.append(S.append(S.append(S.thread('A'),'user',previous,'human'),'assistant',reply,'model'),'user',query,'human');
  const el={'study-mode':{checked:study},'use-memory':{checked:blocked}};
  const route='b'.repeat(64);
- const env={S,TextEncoder,answerLanguage,language:'fa',revision:1,projectId:'p',threadId:thread.id,
+ const env={S,NexusSupport:globalThis.NexusSupport,TextEncoder,answerLanguage,language:'fa',revision:1,projectId:'p',threadId:thread.id,
   $:id=>el[id]??(el[id]={}),chatAttachments:[],pending:null,publicChatReady:()=>true,
   candidate:()=>thread,publicReplies:new Map([[thread.nodes[1].id,oldRoute?'other':route]]),
   publicChatInfo:{configuration_id:route,max_messages:9,max_input_bytes:8192,model:'fixture'},

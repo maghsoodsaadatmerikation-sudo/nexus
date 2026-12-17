@@ -66,7 +66,7 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn(b'<script src="./studio-composer-ui.js" integrity="sha256-', assets["index.html"])
         self.assertNotIn(composer, assets["index.html"])
         ui = [(HERE.parent / "web" / name).read_bytes()
-              for name in ("studio-quality-ui.js", "studio-focus-ui.js", gate.COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')]
+              for name in ("studio-support.js", "studio-quality-ui.js", "studio-focus-ui.js", gate.COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')]
         examples = (HERE.parent / "web/studio-entry-examples.js").read_bytes()
         self.assertIn(b"const sample=", examples)
         self.assertNotIn(examples, assets["index.html"])

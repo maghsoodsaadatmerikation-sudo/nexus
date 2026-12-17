@@ -304,11 +304,11 @@ document.addEventListener('nexus-studio-private-clear',clearSafetyNote);
 function supportFarsi(input){
  return answerLanguage==='fa'||(answerLanguage==='auto'&&/\p{Script=Arabic}/u.test(input));
 }
-function showSafetyNote(input,plan=S.supportPlan(input)){
+function showSafetyNote(input,plan=NexusSupport.plan(input)){
  if(!plan?.safety){clearSafetyNote();return false}
  const fa=supportFarsi(input);
  safetyNote.lang=fa?'fa':'en';safetyNote.dir=fa?'rtl':'ltr';
- safetyNote.hidden=false;safetyNote.textContent=S.supportReply(plan,fa);
+ safetyNote.hidden=false;safetyNote.textContent=NexusSupport.reply(plan,fa);
  safetyNote.scrollIntoView({block:'nearest'});
  return true;
 }
@@ -1153,8 +1153,8 @@ function preparePublicChat(regenerate,oneTap=false){
  const persian=answerLanguage==='auto'&&/[پچژگکی]/u.test(latest.text)&&
   (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
   /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
- const study=$('study-mode').checked,plan=S.supportPlan(latest.text);
- const hint=plan?S.supportHint(plan):NexusLocales.taskHint(S,latest.text,study);
+ const study=$('study-mode').checked,plan=NexusSupport.plan(latest.text);
+ const hint=plan?NexusSupport.hint(plan):NexusLocales.taskHint(S,latest.text,study);
  const languageHint=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance);
  const current={role:'user',content:(hint?hint+'\n':'')+languageHint+latest.text};
  const messages=[current];
@@ -1165,7 +1165,7 @@ function preparePublicChat(regenerate,oneTap=false){
  function fit(){
   if(fits())return true;
   const before=current.content;
-  current.content=(plan?S.supportHint(plan,true)+'\n':study?hint+'\n':'')+(answerLanguage==='auto'?'':style+'\n')+latest.text;
+  current.content=(plan?NexusSupport.hint(plan,true)+'\n':study?hint+'\n':'')+(answerLanguage==='auto'?'':style+'\n')+latest.text;
   if(fits())return true;
   current.content=before;return false;
  }
@@ -1199,16 +1199,16 @@ function preparePublicChat(regenerate,oneTap=false){
  // Do not infer a private topic from an unreviewed route or a clipped exchange.
  let safetyReview=Boolean(plan?.safety);
  if(!plan&&!partial&&messages.length>=3){
-  const follow=S.supportPlan(latest.text,messages.at(-3).content);
+  const follow=NexusSupport.plan(latest.text,messages.at(-3).content);
   if(follow){
    if(follow.safety){
     safetyReview=true;
     showSafetyNote(latest.text,follow);
    }
    const before=current.content;
-   current.content=S.supportHint(follow)+'\n'+languageHint+latest.text;
+   current.content=NexusSupport.hint(follow)+'\n'+languageHint+latest.text;
    if(!fits()){
-    current.content=S.supportHint(follow,true)+'\n'+style+'\n'+latest.text;
+    current.content=NexusSupport.hint(follow,true)+'\n'+style+'\n'+latest.text;
     if(!fits()){
      if(follow.safety)return status('publicChatTooLong');
      current.content=before;
@@ -1252,7 +1252,7 @@ function prepare(regenerate=false,withoutHistory=false,oneTap=false){
   astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,
   onDevice,withoutHistory,answerLanguage,guidanceFor:query=>NexusLocales.taskHint(S,query)});
  if(!safetyReview&&!withoutHistory&&ctx.messages.length>=3){
-  const follow=S.supportPlan(draft,ctx.messages.at(-3).content);
+  const follow=NexusSupport.plan(draft,ctx.messages.at(-3).content);
   if(follow?.safety)safetyReview=showSafetyNote(draft,follow);
  }
  const canOmitHistory=onDevice&&!withoutHistory&&S.path(c).length-ctx.omitted_messages>1;
@@ -1370,10 +1370,10 @@ function localGuideLanguage(){
 }
 function localGuide(input,thread){
  const code=localGuideLanguage(),study=$('study-mode').checked;
- const plan=S.supportPlan(input,S.path(thread).at(-3)?.text);
+ const plan=NexusSupport.plan(input,S.path(thread).at(-3)?.text);
  // Never append a natal reading or sky-based opener to a support response.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
-  return S.supportReply(plan,supportFarsi(input));
+  return NexusSupport.reply(plan,supportFarsi(input));
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
   S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});
  return reply+(!plan&&!thread.isolated&&$('use-astrology').checked?'\n\n'+NexusAstrology.reflection(p().astrology,code==='fa',{historical:$('astro-historical').checked}):'');
