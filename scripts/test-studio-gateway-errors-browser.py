@@ -21,7 +21,7 @@ window.addEventListener('load',async()=>{
  const fingerprint='a'.repeat(64),streamFingerprint='b'.repeat(64),
        model='synthetic-gateway-model',streamModel='synthetic-stream-gateway-model',privateMarker='SYNTHETIC-PROVIDER-SECRET-MUST-NOT-ECHO';
  let mode='http',code=401,calls=0,streaming=false,release=null,pushFrame=null,finishStream=null,expectedToken='synthetic-gateway-access';
- let publicChecks=0,publicPosts=0,publicRemaining=1;
+ let publicChecks=0,publicPosts=0,publicRemaining=1,labDraft=null;
  window.confirm=()=>true;
  window.fetch=async(url,options={})=>{
   const address=String(url);
@@ -34,7 +34,13 @@ window.addEventListener('load',async()=>{
     max_input_bytes:8192,max_output_tokens:512,max_messages:9});
   }
   if(address.endsWith('/studio-api/public/respond')){
-   publicPosts++;throw Error('unexpected-public-inference');
+   publicPosts++;
+   if(!labDraft)throw Error('unexpected-public-inference');
+   const body=JSON.parse(options.body);
+   assert(body.messages.length===1&&body.messages[0].content.endsWith(labDraft)&&body.consent===true,
+    'lab-sends-only-reviewed-draft-and-guidance-on-first-turn');
+   return Response.json({origin:'model',authority:'none',model:'synthetic/model:free',model_slot:'primary',
+    configuration_id:'c'.repeat(64),text:'```javascript\nreturn JSON.parse(input) + 1;\n```\n```json\n[{"input":5,"expected":6}]\n```'});
   }
   if(address.endsWith('/studio-api/status'))return Response.json({
    configured:true,model:streaming?streamModel:model,
@@ -273,6 +279,29 @@ window.addEventListener('load',async()=>{
     'Use the language and script of the latest user request. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly, briefly unless detail is needed.\n\n'+publicDraft&&
    $('message').value===publicDraft&&
    snapshot()===publicBefore,'public-retry-requires-a-fresh-review-without-sending');
+  // Exercise actual composer dispatch. Preparing a draft alone misses routing failures.
+  $('lock').click();
+  publicRemaining=2;
+  await NexusStudioUI.checkPublicChat();
+  change('studio-compose-mode','model');
+  $('open-code-lab').click();
+  fill('code-goal','برای عدد ورودی یک واحد اضافه کن');
+  $('code-ask').click();
+  labDraft=$('message').value;
+  assert(labDraft.startsWith('JavaScript lab request. ')&&publicPosts===0&&
+   !NexusStudioUI.uiStatus().threadReady,'first-code-request-is-a-draft');
+  $('studio-compose-send').click();
+  await wait(()=>!NexusStudioUI.uiStatus().answering);
+  const action=$('messages').querySelector('.reply-review-code');
+  assert(publicPosts===1&&action&&!$('message').value&&!$('code').value&&
+   !$('code-cases').value,'lab-draft-dispatched-once-and-reply-awaits-review');
+  action.click();
+  assert($('code-accept')&&!$('code').value,'preview-does-not-apply-code');
+  $('code-accept').click();
+  await wait(()=>!$('code-accept'));
+  assert($('code').value.includes('JSON.parse(input) + 1')&&
+   $('code-cases').value.includes('"expected":6')&&!$('code-test-summary').textContent&&
+   publicPosts===1,'reviewed-code-and-tests-installed-without-execution-or-resend');
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
    encrypted_archive_mutated:false,authority:'none'});
