@@ -212,7 +212,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
     location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
-      (['#week','#reply'].includes(location.hash) ? location.hash : ''));
+      (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
     button.hidden = false;
@@ -227,7 +227,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
       const url = home && location.hash === '#challenge' && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
@@ -238,7 +238,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
-    for (const id of ['week','reply']) {
+    for (const id of ['week','reply','code']) {
       copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
     }
     // The seven activities are translations of the same exercise. No account or timestamp.
