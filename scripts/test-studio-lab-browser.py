@@ -92,6 +92,22 @@ window.addEventListener('load',async()=>{
   $('code-accept').click();await wait(()=>!$('code-accept'));
   assert($('code').value.includes('+ 2')&&$('code-cases').value.includes('"input":2')&&!$('code-test-summary').textContent,'replacement-preserves-original-tests');
   candidate.remove();
+  // A model can return a declaration and double-encoded inputs instead of
+  // a body. Verify the proposed call, unchanged tests, and an independent input.
+  const source='async function total(input) { const numbers = JSON.parse(input); return numbers.reduce((a,b)=>a+b,0); }';
+  const originalTests='[{"input":"[]","expected":0},{"input":"[4,-7,9]","expected":6}]';
+  fill('code',source);fill('code-cases',originalTests);
+  $('code-run-tests').click();await wait(()=>!$('code-run').disabled);
+  assert($('code-test-summary').textContent.includes('0/2')&&!$('code-review-fix').hidden,'uncalled-function-detected-after-run');
+  $('code-review-fix').click();
+  assert($('code-accept')&&$('code').value===source,'call-suggestion-requires-approval');
+  $('code-accept').click();await wait(()=>!$('code-accept'));
+  assert($('code-cases').value===originalTests&&$('code-review-fix').hidden,'suggestion-keeps-original-cases');
+  $('code-run-tests').click();await wait(()=>!$('code-run').disabled);
+  assert(/2\/2.*0\/2/.test($('code-test-summary').textContent),'local-repair-passes-without-model');
+  fill('code-cases','[{"input":[11,-8],"expected":3}]');
+  $('code-run-tests').click();await wait(()=>!$('code-run').disabled);
+  assert($('code-test-summary').textContent.includes('1/1'),'new-unquoted-input-passes');
   fill('code','await new Promise(r=>setTimeout(r,200));return 4;');
   $('code-run-tests').click();$('code-stop').click();
   assert(!$('code-test-summary').textContent&&!document.querySelector('iframe'),'suite-cancel-cleans-frame');

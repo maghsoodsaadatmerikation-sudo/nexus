@@ -131,3 +131,25 @@ assert.deepEqual(L.codeChange('x\na\nz','x\nb\nz'),{line:2,removed:['a'],added:[
 assert.deepEqual(L.codeChange('','x'),{line:1,removed:[],added:['x']});
 console.log('PASS isolated case scheduling, cancellation, mismatch paths, imports, revisions and draft limits');
 }
+{
+ const wrap='async function total(input) { return JSON.parse(input).length; }';
+ const rows=[{input:'"[]"',status:'unreadable'},{input:'"[3,4]"',status:'unreadable'}];
+ const report={rows,passed:0,total:2};
+ const next=L.suggestRepair(wrap,report);
+ assert.ok(next.startsWith(wrap+'\nreturn await total(')&&next.includes('typeof JSON.parse(input)'));
+ assert.equal(next,L.suggestRepair(wrap,{...report,rows:rows.map(r=>({...r,expected:'PRIVATE'}))}));
+ assert.equal(L.suggestRepair(wrap,{...report,rows:rows.map(r=>({...r,input:'[]'}))}),wrap+'\nreturn await total(input);');
+ for(const code of [wrap+'\nreturn await total(input);','return NaN;','function noArg(){}','function input(input) {}',
+  'function pair(a,b){}',wrap+' '.repeat(100001)+'\n// tail'])assert.equal(L.suggestRepair(code,report),null);
+ for(const other of [{...report,total:3},{...report,passed:2},null,{...report,rows:[rows[0],{status:'match'}]}]){
+  assert.equal(L.suggestRepair(wrap,other),null);
+ }
+ const empty={total:1,passed:0,rows:[{input:'[]',status:'runtime'}]};
+ const reducer='return JSON.parse(input).reduce((sum, item) => sum + item)';
+ assert.equal(L.suggestRepair(reducer,empty),reducer.slice(0,-1)+', 0)');
+ assert.equal(L.suggestRepair(reducer.replace('+','*'),empty),null);
+ assert.equal(L.suggestRepair(reducer+';\n'+reducer,empty),null);
+ assert.equal(L.suggestRepair(reducer,report),null);
+ assert.equal(L.suggestRepair(wrap+' '.repeat(99999)+'}',report),null);
+ console.log('PASS local repair candidates and input boundaries');
+}
