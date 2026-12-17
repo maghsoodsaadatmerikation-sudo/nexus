@@ -7,7 +7,7 @@ const {normalized,explicitContinuation}=root.NexusStudio;
 // These examples are necessarily incomplete. A non-match never means "safe".
 function safetyCue(q){
  const reported=/\b(?:my (?:friend|partner|sister|brother|child|son|daughter|patient|wife|husband|mom|dad)|a friend|someone|they|s?he) (?:who |just |keeps? )?(?:sa(?:ys|id)|told me|texted|wants to|is (?:going to|suicidal)|plans to|threaten(?:s|ed) to)\b|(?:دوستم|دوست من|خواهرم|برادرم|فرزندم|بیمارم|مراجعم|همسرم|پسرم|دخترم|مادرم|پدرم|یکی از دوستانم) (?:بهم )?(?:می ?گه|می ?گوید|گفت|می ?خواد|می ?خواهد|قصد|تهدید|پیام داد|داره)/u;
- const danger=/\b(?:suicid\w*|(?:kill|harm|hurt) (?:myself|herself|himself|themselves)|end (?:his|her|their|my) life|want to die)\b|خودکشی|بکشم|بکشه|بکشد|بمیرم|بمیره|آسیب بزنه/u;
+ const danger=/\b(?:suicid\w*|(?:kill|harm|hurt) (?:myself|herself|himself|themselves)|end (?:his|her|their|my) life|wants? to die)\b|خودکشی|بکشم|بکشه|بکشد|بمیرم|بمیره|آسیب بزنه/u;
  const ingested=/\bi(?:'ve| have)? (?:just |already )?(?:overdosed|took (?:too many|all (?:of )?(?:my|the)) (?:pills|tablets)|swallowed (?:poison|a bottle of pills))\b|(?:همه(?:ی|ٔ)? (?:قرص|دارو).{0,16}(?:خوردم|بلعیدم)|(?:قرص|دارو) (?:زیادی|زیاد|بیش از حد) (?:مصرف کردم|خوردم)|(?:^| )اوردوز کردم|(?:^| )سم خوردم)/u;
  const command=/\bvoices?\b.{0,55}\b(?:tell(?:s|ing)?|order(?:s|ing)?|command(?:s|ing)?) me to (?:hurt|kill|harm|cut|jump|die)\b|صدا.{0,50}(?:می ?گه|می ?گفت|می ?گوید|دستور میده).{0,35}(?:بکش|آسیب|صدمه|بپر|بمیر)/u;
  const selfInjury=/\bi (?:feel like|am thinking about|have (?:an |the )?urge to) (?:hurting|harming|cutting|killing|hurt|cut|harm|kill) myself|\bi(?:'m| am) (?:going to |about to )?self[ -]?harm(?:ing)?\b|(?:^|[^\p{L}])(?:می ?خوا(?:م|هم)|دلم می ?خواد|دارم) خود ?زنی (?:کنم|می ?کنم)|(?:^| )فکر آسیب (?:زدن )?به خودم دارم/u;
@@ -24,11 +24,94 @@ function safetyCue(q){
   if((/\b(?:years? ago|last year|in the past|used to|previously|no longer)\b|(?:سال (?:پیش|قبل|گذشته)|قبلا |در گذشته|اون موقع)/u.test(s))&&
      !/\b(?:right now|now|today|tonight|about to|still want|just took)\b|الان|حالا|امشب|همین لحظه|امروز|هنوز می ?خوا/u.test(s))continue;
   if(ingested.test(s))return 'poison';
-  if(reported.test(s)&&danger.test(s)){result='other';continue}
+  // Exclude a negated death wish, without suppressing a separate danger cue.
+  if(reported.test(s)&&danger.test(s.replace(/\b(?:do not|does not|don't|doesn't|never) want to die\b|نمی ?خوا(?:م|د|هد|هم) بمیر(?:م|ه|د)/gu,''))){
+   result='other';continue
+  }
   if(command.test(s)||selfInjury.test(s)||intentEn.test(s)||intentFa.test(s)||method.test(s)||choice.test(s))return 'urgent';
   if(wishEn.test(s)||wishFa.test(s))result=result||'check';
  }
  return result;
+}
+
+// Fixed bilingual wording only. Never copy a span from the message into a
+// directive, a local response, a reference, or a persistent user preference.
+const passages={
+ calm:['13:28','رعد، ۲۸','أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+  'Hearts find rest in remembering God.',
+  'آیه از آرام گرفتن دل‌ها با یاد خدا می‌گوید.',
+  'You can tell God what still troubles you.',
+  'اگر خواستی، از همان دغدغه‌ای که داری با خدا بگو.'],
+ grief:['12:86','یوسف، ۸۶','إِنَّمَا أَشْكُو بَثِّي وَحُزْنِي إِلَى اللَّهِ',
+  'Jacob speaks to God about his anguish and sorrow.',
+  'یعقوب از رنج و اندوهش با خدا حرف می‌زند.',
+  'There is room to grieve in the very act of praying.',
+  'می‌شود با همان دلتنگی دعا کرد. لازم نیست اول آرام شوی.'],
+ mercy:['39:53','زمر، ۵۳','لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ',
+  'Those who have wronged themselves are invited to keep hope in God’s mercy.',
+  'کسانی که در حق خود زیاده‌روی کرده‌اند، از رحمت خدا نومید نشوند.',
+  'Taking responsibility can coexist with hope.',
+  'می‌شود مسئولیت اشتباه را پذیرفت و به جبران امیدوار بود.'],
+ near:['2:186','بقره، ۱۸۶','فَإِنِّي قَرِيبٌ',
+  'God speaks of being near and answering the one who calls.',
+  'آیه از نزدیکی خدا و پاسخ او به کسی می‌گوید که صدایش می‌زند.',
+  'There is room to want human company too.',
+  'با این باور هم می‌شود به همراهی یک آدم نیاز داشت.'],
+ ease:['94:5','شرح، ۵','فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
+  'The verse speaks of ease alongside hardship.',
+  'آیه از آسانی در کنار سختی می‌گوید.',
+  'Even a little relief matters.',
+  'کمی سبک‌تر شدنِ بار هم ارزش دارد.']
+};
+function spiritualFrame(q){
+ // An explicit opt-out wins, including over words quoted from somebody else.
+ const secularEn=/\b(?:secular|non[ -]?religious|without (?:any )?(?:religion|faith|scripture|verses?|the qur'?an)|no (?:religio\w*|verses?|scripture|spiritual\w*|qur'?an\w*)|(?:don't|do not|avoid|skip|not interested in|rather not) .{0,32}(?:religio\w*|verses?|faith|god|scripture|qur'?an\w*))\b/;
+ const secularFa=/(?:بدون|نه از دید|غیر) ?(?:هیچ )?(?:نگاه |بحث |حرف |اشاره به |نقل )?(?:دین|مذهب|معنوی|آیه|قر[آا]ن|خدا)|(?:آیه|قر[آا]ن|مذهبی?|دینی?|معنوی|خدا).{0,28}(?:نیار|نگو|نده|نکن|نمی ?خوا|نخون|نخوان|نزن|نباش|استفاده ن|خوشم نمیاد|باور ندارم)|نمی ?خوا(?:م|هم).{0,24}(?:آیه|دین|مذهب|قر[آا]ن|معنوی)|سکولار/u;
+ if(secularEn.test(q)||secularFa.test(q))return 'secular';
+ const own=q.replace(/«[^»]*»|“[^”]*”|"[^"]*"/gu,'');
+ for(const part of own.split(/[.!؟?؛;]/u)){
+  if(/\b(?:told me|suggested|said|says|keeps? (?:telling|quoting)|quoted)\b|(?:گفت|می ?گه|گفته|گفتن|می ?گوید|نصیحت کرد)(?: |[،:])/u.test(part))continue;
+  const named=/\b(?:qur'?an(?:ic)?|koran)\b|قر[آا]ن/u.test(part);
+  const verse=/\b(?:ayah|ayat|verse)\b|(?:^| )آیه(?:ای| ای)?(?: |$|[،؟.])/u.test(part);
+  if(!named&&!verse)continue;
+  const en=/\b(?:(?:give|share|show|offer|suggest|quote|use|want|need|help|draw on) .{0,45}(?:qur'?an(?:ic)?|koran)|according to (?:the )?qur'?an|what (?:does|would) (?:the )?qur'?an|(?:a |the )?qur'?anic (?:view|perspective|comfort|guidance|verse|reflection)|(?:comfort|guidance|help|advice|perspective|verse|ayah) (?:in|from) (?:the )?qur'?an)\b|^(?:now )?from (?:the )?qur'?an$/;
+  const fa=/(?:از (?:دید|منظر|نگاه|زبان) |با (?:کمک|الهام از) |بر اساس |طبق )قر[آا]ن|(?:از |با |در )قر[آا]ن.{0,48}(?:بگو|جواب بده|کمک بگیر|کمک کن|کمکم کن|توضیح بده|آرامش|آروم|بهتر شه|تسکین|آیه|چی|چه)|قر[آا]ن (?:چی |چه |چطور|چگونه)|نگاه قر[آا]نی|آیه(?:ای| ای)? (?:برای|درباره)|آیه.{0,40}(?:بگو|می ?خوا|بیار|بخون|بده)|^(?:حالا )?از قر[آا]ن$/u;
+  if(!en.test(part.trim())&&!fa.test(part.trim()))continue;
+  if(!named&&!/(?:آرامش|آروم|آرام |دلشوره|تسکین|دلتنگ|سوگ|اندوه|تنهایی|ناامید|رحمت|خدا)/u.test(q))continue;
+  return verse?'verse':'quran';
+ }
+ return null;
+}
+function passageFor(topic,q){
+ if(topic==='loss'||/\b(?:grief|grieving|mourning|bereavement|sorrow)\b|سوگ|داغدار|اندوه|فقدان/u.test(q))return 'grief';
+ if(/\b(?:guilt|guilty|mercy|regret|forgive(?:ness)?|sinned|despair)\b|پشیمان|پشیمون|گناه|رحمت|ناامید|بخشش/u.test(q))return 'mercy';
+ if(/\b(?:alone|lonely|loneliness|abandoned|forsaken)\b|تنهایی|تنهام|تنها هستم|فراموشم کرده/u.test(q))return 'near';
+ if(/\b(?:hardship|adversity|difficult times)\b|سختی|دشواری/u.test(q))return 'ease';
+ return 'calm';
+}
+function relationalCue(q){
+ const miss=/دلم .{1,32} تنگ شده|دلتنگ[شت]|\bi (?:still )?miss (?:him|her|you|them|my)\b/u.test(q);
+ if(miss&&/عصبانی ?(?:ام|م)|دلخورم|رنجیدم|ازش خشمگینم|\b(?:angry|hurt|mad at|resentful)\b/u.test(q)&&!/\bnot (?:angry|hurt|mad)|(?:عصبانی|دلخور) نیستم/u.test(q))return 'mixed';
+ if(/(?:زحمت|تلاش|کارم|کاری که (?:من )?کردم|وقتی که گذاشتم).{0,42}(?:ندید|دیده نشد|نمی ?بین|نادیده|جدی نگرفت|به (?:نام|اسم) خودش)|(?:ندید|نمی ?بین|قدر).{0,30}(?:زحمت|تلاش)|\b(?:no one|nobody|they never) (?:even )?(?:noticed|saw|acknowledged) .{0,26}(?:work|effort|tried)|\b(?:my (?:hard work|effort|contribution) (?:went unnoticed|was ignored)|took credit for my work)\b/u.test(q))return 'effort';
+ if(/(?:گفت|می ?گن|می ?گه|گفتن).{0,30}(?:زیادی حساسی|خیلی حساسی|بزرگش می ?کنی|الکی ناراحتی)|\b(?:called me too sensitive|told me (?:i was|i'm) (?:overreacting|too sensitive))\b/u.test(q))return 'minimized';
+ if(/دیده نمی ?ش(?:م|وم)|دیده نشدم|حرف(?:م|ام)(?:و| رو| را)? (?:جدی نمی ?گیر|جدی نگرفت|نمی ?شنو|نشنید)|(?:هیچ ?کس|کسی) (?:منو|من رو|من را|حرفمو) (?:نمی ?فهم|درک نمی ?کن|نمی ?شنو)|کسی (?:به )?حرف(?:ام|م) گوش نمی ?ده|احساسم(?:و| رو| را)? (?:نادیده|جدی نگرفت)|\bi feel (?:so |completely )?(?:invisible|unseen|unheard|dismissed|invalidated)|\b(?:dismissed my feelings|no one (?:listens to|hears|takes) me|nobody listens to me)\b/u.test(q))return 'unseen';
+ if(/(?:حد و مرز|مرزم|مرزهام).{0,18}(?:رعایت نکرد|نادیده گرفت|محترم نشمرد)|گفتم نه(?:[،,.! ]|$)|نه گفتم|\b(?:i said no(?! to (?:the |an? )?(?:upgrade|update|install|prompt|dialog))|ignored my boundar(?:y|ies)|i set a boundary)\b/u.test(q))return 'boundary';
+ if(/جوابم(?:و| رو| را)? (?:نمی ?ده|نداد)|(?:پیام|مسیج|پیغام)م.{0,42}(?:(?:جواب|پاسخ) (?:نمی ?ده|نداد)|بی ?جواب|بی ?پاسخ)|سین (?:کرد|زده).{0,18}جواب نداده|\b(?:left me on read|ghosted me|(?:didn't|hasn't|haven't|won't|never|did not) (?:repl(?:y|ied)|respond(?:ed)?|text(?:ed)? back|answer(?:ed)? my (?:message|text)))\b/u.test(q))return 'silence';
+ if(/(?:یعنی|نکنه|فکر می ?کنم|حس می ?کنم).{0,26}(?:دوستم نداره|ازم متنفره|براش مهم نیستم|از قصد این کارو کرد)|\b(?:does (?:she|he)|do they) (?:even )?(?:hate me|love me|still care about me)|\bi (?:think|fear) (?:she|he|they) (?:hates? me|do(?:es)?n't care about me)\b/u.test(q))return 'motive';
+ if(/(?:دعا|نماز|ذکر|قر[آا]ن).{0,55}(?:اثری نداره|آر[او]م (?:نمی|نیست)|آرامش ندارم|حالم بهتر نمی|هنوز (?:مضطرب|دلشوره|نگران)|ایمانم ضعیف)|(?:ایمانم ضعیف|ضعف ایمان)|\b(?:i pray.{0,40}(?:still|anxious|no peace)|my faith (?:is )?(?:too )?weak)\b/u.test(q))return 'doubt';
+ return null;
+}
+// Only reflect a feeling the speaker actually named. Drop rejected labels.
+const feelings={
+ hurt:[/دلخورم|رنجیدم|دلم شکست|دلم گرفته از|بهم برخورد|\bi(?:'m| am| feel) (?:just |so )?hurt\b/u,'hurt','رنجش'],
+ angry:[/عصبانی ?(?:ام|م)(?![\p{L}])|خشمگینم|حرصم گرفته|\bi(?:'m| am| feel) (?:so |really )?(?:angry|mad|furious)\b/u,'anger','عصبانیت'],
+ sad:[/غمگینم|ناراحتم|غصه دارم|\bi(?:'m| am| feel) (?:really |so |just )?sad\b/u,'sadness','ناراحتی'],
+ anxious:[/دل ?شوره دارم|مضطربم|نگرانم|\bi(?:'m| am| feel) (?:so |really )?(?:anxious|worried)\b/u,'worry','نگرانی'],
+ ashamed:[/خجالت می ?کشم|شرمنده ?ام|احساس شرم می ?کنم|\bi(?:'m| am| feel) (?:so |really )?ashamed\b/u,'shame','شرم']
+};
+function namedFeeling(q){
+ const words=q.replace(/\b(?:i'm not|i am not|i don't feel|i never said i was) [a-z ]{1,20}(?=[,.!?]|$)|(?:نگران|غمگین|عصبانی|دلخور|ناراحت|مضطرب) نیستم|(?:اینکه|این که) (?:من )?(?:نگرانم|غمگینم|عصبانیم|دلخورم|ناراحتم) (?:درست نیست|اشتباهه)/gu,' ');
+ return Object.keys(feelings).find(key=>feelings[key][0].test(words))||null;
 }
 
 // Fixed response cues for the current text, never a diagnosis, score or user profile.
@@ -36,35 +119,48 @@ function safetyCue(q){
 // Do not scan memories, attachments, model guesses, unrelated chats or hidden branches.
 function supportPlan(input,previous=''){
  const q=normalized(input).replace(/[’‘]/g,"'").replace(/[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069ـ]/g,'').trim().replace(/\s+/gu,' ');
- const listen=/\b(?:just listen|hear me out|no advice|don't (?:give me advice|try to fix)|need to vent)\b|فقط (?:گوش|بشنو|حرف بزنم|میخوام حرف بزنم)|نصیحت(?:م)? نکن|راه ?حل نمیخوا|فقط (?:می ?خوام )?درکم کن/u.test(q);
- const practical=/\b(?:what (?:can|should|do) i do|help me cope|practical|how (?:can|do) i (?:cope|deal|handle|calm)|one step)\b|(?:چ(?:ه )?کار|چیکار) کنم|چه کنم|راه ?کار|تمرین بده|قدم عملی|چطور (?:آروم|آرام|کنار بیام|کنار بیایم)/u.test(q);
- const mode=listen?'listen':practical?'act':'explore';
- const faith=/\b(?:god|faith|pray(?:er|ing)?|spiritual(?:ity)?|soul|divine|religious|religion)\b|خدا|ایمانم|معنوی|(?:^| )دعا(?: |یم|م|ها|$)|نماز|قرآن|قران|روح(?:م| و روان|(?= |[.،!؟]|$))/u.test(q);
  // Separate wording/fiction tasks from lived disclosures. Never infer intent
  // solely from a topic such as suicide prevention, bereavement or religion.
  const transform=/^(?:please )?(?:translate|rewrite|proofread|summarize|summarise|edit this|write (?:me )?(?:a |an )?(?:story|song|poem|script|novel|scene|essay|unit test))\b|^(?:این (?:متن|جمله|عبارت) را )?(?:ترجمه کن|ترجمه به|بازنویسی کن|خلاصه کن|ویرایش کن)|(?:را |رو |به انگلیسی |به فارسی )ترجمه کن[.!؟ ]*$|^(?:یه |یک )?(?:شعر|آهنگ|ترانه|داستان|فیلمنامه) .{0,180}(?:بنویس|بساز)/u.test(q);
  if(transform)return null;
  const safety=safetyCue(q);
  if(safety)return {safety,mode:'safety',faith:false};
+ const listen=/\b(?:just (?:listen|hear me|let me talk)|(?:only |just )?(?:want|need) to be heard|hear me out|no advice|don't (?:give me advice|try to fix|want (?:any )?advice)|need to vent)\b|فقط (?:گوش|بشنو|حرف بزنم|می ?خوا(?:م|هم) (?:حرف بزنم|شنیده ب?ش|درد ?دل کنم|درکم کنی|گوش بدی))|نصیحت(?:م)? نکن|(?:نصیحت|راه ?حل|راه ?کار) نمی ?خوا|(?:راه ?حل|راه ?کار) نده|فقط درکم کن|نمی ?خوا(?:م|هم) (?:که )?(?:راه ?حل|راه ?کار|نصیحت)|فقط .{0,20}حرف(?:مو|امو|م رو|م را) (?:گوش|بشنو)/u.test(q);
+ const practical=/\b(?:what (?:can|should|do) i (?:do|say|write)|help me cope|practical|how (?:can|do) i (?:cope|deal|handle|calm|respond)|one step)\b|(?:چ(?:ه |ی )?کار|چیکار) کنم|چه کنم|راه ?کار|تمرین بده|قدم عملی|چطور (?:آروم|آرام|کنار بیام|کنار بیایم)|چی (?:بگم|بنویسم|جواب بدم)/u.test(q);
+ const frame=spiritualFrame(q),invited=frame==='verse'||frame==='quran';
+ const faith=frame!=='secular'&&(/\b(?:god|faith|pray(?:er|ing)?|spiritual(?:ity)?|soul|divine|religious|religion|qur'?an(?:ic)?)\b|خدا|ایمانم|معنوی|(?:^| )دعا(?: |یم|م|ها|$)|نماز|قر[آا]ن|روح(?:م| و روان|(?= |[.،!؟]|$))/u.test(q)||invited);
+ const feeling=namedFeeling(q);
+ // A silent server or a declined upgrade is not evidence about a relationship.
+ const technical=/\b(?:http|api|server|endpoint|webhook|npm|pip|compiler|unit test|regex|javascript|python)\b|پایتون|سرور|برنامه نویسی|کد جاوا/u.test(q);
+ const cue=technical&&!feeling?null:relationalCue(q);
+ const repair=/\b(?:you (?:misunderstood|got (?:me|it) wrong)|that's not (?:it|what i meant)|no[, ]+i(?:'m| am) not|i'm not .{1,20}[, ]+i'm)\b|اشتباه (?:فهمیدی|برداشت کردی)|منظورم (?:این|اون|آن) نبود|درست نفهمیدی|نه[،, ]+.{0,30}نیستم|(?:عصبانی|ناراحت|نگران|غمگین) نیستم[،, ]/u.test(q);
+ const quiet=/\b(?:no questions|don't ask(?: me)? questions)\b|س[وؤ]ال نپرس|چیزی نپرس/u.test(q);
+ const direct=/\b(?:skip the empathy|no (?:sympathy|empathy)|just (?:answer|give me a step))\b|(?:همدلی|دلداری) (?:نکن|نمی ?خوام)|فقط (?:جواب|راه ?کار|راه ?حل) (?:بده|بگو)/u.test(q);
+ const flooded=/\bi(?:'m| am| feel) (?:so |too )?(?:overwhelmed|panicking)|\bi can't think (?:straight|clearly)\b|از (?:شدت )?(?:استرس|اضطراب|ترس).{0,30}(?:فکر نمی ?تونم|نمی ?تونم فکر|قفل کردم)|دارم از (?:ترس|اضطراب|استرس) (?:می ?میرم|می ?لرزم)|ذهنم قفل کرده/u.test(q);
+ const reflectOnly=listen&&/\b(?:help me understand|explore this with me|help me make sense)\b|کمکم کن (?:بفهمم|درک کنم)|می ?خوام بفهمم|با هم بررسی کنیم/u.test(q)&&!/\bjust listen\b|فقط گوش/u.test(q);
+ const mode=listen&&!reflectOnly?'listen':flooded&&!practical?'steady':practical&&!reflectOnly?'act':'explore';
  const question=/^(?:what (?:is|are|does)|explain|define|compare|how does|difference between|symptoms of|research on)\b|^(?:تعریف |تفاوت |فرق |علائم |علایم |نشانه های |علت های )|(?:یعنی چه|چیست|چیه|توضیح بده)[؟? .]*$/u.test(q);
  const mental=/\b(?:psycholog\w*|psychiatr\w*|mental health|depression|anxiety|trauma|ptsd|ocd|suicide|self[ -]?harm|grief|bipolar|schizophrenia|panic attacks?|psychosis|attachment styles?)\b|روانشنا|روان شنا|روانپزشک|روان پزشک|سلامت روان|افسردگ|اختلال|اضطراب|وسواس|خودکشی|خودآزاری|سوگ(?: |$)|دوقطبی|اسکیزوفرنی|تروما|روانپریشی|سبک دلبستگی/u.test(q);
- const personal=/\b(?:i|i'm|my|me|myself)\b|(?:^| )من(?: |$)|(?:احساس|حس) می ?کنم|منو |ایمانم|روحم|خودمو|می ?کنم|دارم|شدم|می ?ترسم|هستم|خودم|بیمارم|مراجعم/u.test(q);
+ const personal=!!(cue||feeling||listen||flooded)||/\b(?:i|i'm|my|me|myself)\b|(?:^| )من(?: |$)|(?:احساس|حس) می ?کنم|منو |ایمانم|روحم|خودمو|می ?کنم|دارم|شدم|می ?ترسم|هستم|خودم|بیمارم|مراجعم/u.test(q);
  const conceptual=/\b(?:mind|psyche|consciousness|soul|spirituality)\b|روح و روان|ذهن و روح|جان و روان|معنویت|(?:^| )روح(?: |[؟!]|$)/u.test(q);
  if(!personal&&faith&&conceptual&&!/\bsoul (?:music|song|food|jazz|album)\b/u.test(q))
   return {topic:'worldview',mode:'explain',faith};
- if(question&&!personal&&mental){
+ const comfort=!!(feeling||flooded)||/دلم گرفته|دلش می ?گیره|خودشناسی|understand myself|آرامش|آروم|آرام |آرامم|دلشوره|نگرانی|ترس|اضطراب|دلتنگ|تسکین|سوگ|اندوه|غم|تنهایی|ناامید|رحمت|گناه|سختی|دشواری|\b(?:calm|peace|comfort|anxiety|grief|sorrow|fear|hardship|guilt|mercy|loneliness|despair|worry|mourning)\b/u.test(q);
+ if(question&&!personal&&mental&&!(invited&&comfort)){
   const concept=/depression|افسردگ/u.test(q)?'depression':/anxiety|اضطراب/u.test(q)?'anxiety':null;
   return {topic:'education',mode:'explain',faith,concept};
  }
- if(question&&!personal&&faith)return null;
+ if(question&&!personal&&faith&&!(invited&&comfort))return null;
  let topic=null;
  if(/دارو تجویز کن|چه دارویی برای.{0,50}(?:افسردگ|وسواس|اضطراب)|prescribe (?:me )?(?:a |an )?(?:medication|antidepressant)/u.test(q))topic='medicine';
  else if(/\b(?:antidepressants?|antipsychotics?|ssris?|my (?:meds|medication)|sertraline|fluoxetine|lithium (?:dose|medication))\b|دارو(?:هام|یم|م|ی اعصاب|ی ضد)|ضد ?افسردگی|سرترالین|فلوکستین|لیتیوم|قرص(?:م|هام) /u.test(q)&&/\b(?:stop|quit|change|start|take|dose|taper|side effects?|double|reduce|increase|skip)\b|قطع|کم کنم|زیاد کنم|دوز|بخورم|عوارض|مصرف|جایگزین/u.test(q))topic='medicine';
- else if(/\bi (?:can |keep )?hear(?:ing)? (?:a voice|voices)|\bi(?:'m| am) hearing voices|(?:they|someone) (?:are |is )?(?:watching me|read(?:ing)? my (?:mind|thoughts)|control(?:ling)? my thoughts)|\bi(?:'m| am) possessed|صدا.{0,30}(?:می ?شنوم|شنیدم)|افکارم.{0,18}(?:می ?خونن|کنترل)|ذهنم.{0,20}(?:می ?خونن|می ?خوانند|کنترل می ?کنن)|(?:تسخیر|جن ?زده) شد(?:م|ه ?ام)|جن.{0,24}(?:کنترل|دستور)/u.test(q))topic='perception';
+ else if(/\bi (?:can |keep )?hear(?:ing)? (?:a voice|voices)|\bi(?:'m| am) hearing voices|(?:they|someone) (?:are |is )?(?:watching me|read(?:ing)? my (?:mind|thoughts)|control(?:s|ling)? my thoughts)|\bi(?:'m| am) possessed|صدا.{0,30}(?:می ?شنوم|شنیدم)|افکارم.{0,18}(?:می ?خونن|کنترل)|ذهنم.{0,20}(?:می ?خونن|می ?خوانند|کنترل می ?کنن)|(?:تسخیر|جن ?زده) شد(?:م|ه ?ام)|جن.{0,24}(?:کنترل|دستور)/u.test(q))topic='perception';
  else if((mental||/افسرده|depressed|bipolar|narcissist|خودشیفته/u.test(q))&&/\b(?:do i have|am i|diagnos(?:e|is)|is (?:he|she|my))\b|(?:دارم|دار[ده]|هستم|هست|است)[؟?]|افسرده ?ام[؟?]|افسرده باشم|تشخیص بده|بیمارم|مراجعم/u.test(q))topic='assessment';
  else if(/\b(?:grieving|mourning|bereaved|grief|miss (?:him|her|them|my)|my .{1,32} (?:died|passed away)|lost my (?:mom|dad|mother|father|sister|brother|partner|child|friend|wife|husband|dog|cat))\b|(?:مادر|پدر|مامان|بابا|دوست|خواهر|برادر|همسر|عزیز|فرزند|دختر|پسر)م.{0,26}(?:فوت|مرد|از دست دادم|از دنیا رفت)|داغدار|سوگوار|(?:^| )سوگ(?: |$)|عزادار/u.test(q))topic='loss';
  else if(/\b(?:nightmares?|i (?:dreamt|dreamed|had a dream)|my dream|interpret (?:this|my) dream)\b|تعبیر خواب|خواب (?:دیدم|می ?بینم)|کابوس|معنی خوابم/u.test(q))topic='dream';
  else if(/\b(?:trauma|flashbacks?|ptsd|abuse[ds]?|assaulted|i was raped)\b|تروما|فلش ?بک|بهم تعرض|آزار (?:دیدم|جنسی)|خشونت خانگی|کتکم می ?زنه/u.test(q))topic='trauma';
+ else if(cue==='mixed'||cue==='silence'||cue==='boundary'||cue==='motive')topic='bond';
+ else if(cue==='effort'||cue==='unseen'||cue==='minimized')topic='recognition';
  else if(/\b(?:panic(?:king| attacks?)|in a panic|anxious|anxiety|overwhelmed|keep worrying|can't stop worrying|scared|terrified|intrusive thoughts|ruminating)\b|اضطراب|دلشوره|دل ?شوره|می ?ترسم|نگرانم|نشخوار فکری|حمله پانیک|وحشت دارم|افکار مزاحم|وسواس|استرس دارم/u.test(q))topic='worry';
  else if(/\b(?:rejection|abandonment|breakup|broke up|heartbroken|my relationships?|fear of intimacy|attachment (?:style|issues|anxiety)|afraid of (?:losing|intimacy)|ghosted me|ignores? me|ignoring me)\b|طرد (?:شد|می|کن)|رها ?شدگی|ترس از رها|دلبستگی|وابستگی عاطفی|جوابم(?:و| رو)? (?:نمی ?ده|نداد)|نادیده.{0,12}می ?گیر|شکست عشقی|ترکم (?:کرد|کنه)|ترک شدن|خیانت|رابطه ?ام|رابطه ?هام|رابطه عاطفی|رابطه ?مون/u.test(q))topic='bond';
  else if(/\b(?:ashamed|guilt|guilty|shame|not good enough|worthless|self[ -]?esteem|hate myself|self[ -]?worth|self[ -]?blame)\b|بی ?ارزش|کافی نیستم|از خودم (?:متنفرم|بدم میاد)|خودمو سرزنش|احساس (?:گناه|شرم)|عزت نفس|ت[اأ]یید دیگران|کمال ?گرایی|خودسرزنشی/u.test(q))topic='worth';
@@ -73,17 +169,44 @@ function supportPlan(input,previous=''){
  else if(/\b(?:depressed|hopeless|burnt? out|burnout|emotionally numb|i feel (?:empty|sad|low)|can't enjoy anything|mental health)\b|افسرده|ناامیدم|ناراحتم|حالم بده|حالم خوب نیست|غمگینم|انگیزه ندارم|هیچی خوشحالم|هیچ حسی ندارم|بی ?حسم|فرسودگی|خسته ?ام از زندگی|حال روحی|حس بدی دارم/u.test(q))topic='mood';
  else if(/تلاش کردم خودکشی کنم|قبلا .{0,30}خودکشی|i (?:once |previously )?attempted suicide/u.test(q))topic='reflect';
  else if(/\b(?:self[ -]?sabotage|self[ -]?awareness|people[ -]?pleasing|setting boundaries|my emotions|my feelings|understand myself)\b|خودشناسی|شناخت خودم|مدیریت احساسات|از احساساتم|زخم (?:کودکی|روحی|عاطفی)|مرزبندی عاطفی|خودتخریبی|الگوی تکراری در روابط/u.test(q)&&!/\b(?:debug|code)\b|برنامه نویسی|کد من/u.test(q))topic='reflect';
+ else if(feeling||flooded||cue==='doubt')topic='mood';
+ else if(/خدا.{0,18}(?:مجازات|تنبیه)|god.{0,12}punish/u.test(q))topic='meaning';
  else if(mental)topic=personal?'reflect':'education';
- const follow=explicitContinuation(q)||/^(?:go deeper|tell me more|what now|what (?:can|should|do) i do|why|just listen|عمیق ?تر(?: بگو|ش کن)?|بیشتر بگو|حالا چی|چرا|(?:حالا )?(?:چ(?:ه )?کار|چیکار) کنم|فقط گوش کن)[؟!?. ]*$/u.test(q);
+ const revise=/^(?:(?:نه[،, ]+)?(?:اشتباه فهمیدی|منظورم این نبود|درست نفهمیدی)|(?:no[, ]+)?(?:you misunderstood|that's not what i meant|you got me wrong))[.!؟? ]*$/u.test(q);
+ const follow=revise||explicitContinuation(q)||/^(?:go deeper|tell me more|what now|what (?:can|should|do) i (?:do|say)|why|just listen|no advice|no questions|(?:now )?(?:without religion|no religion|keep it secular|from the qur'?an|a qur'?anic perspective)|عمیق ?تر(?: بگو|ش کن)?|بیشتر بگو|حالا چی|چرا|(?:حالا )?(?:(?:چ(?:ه |ی )?کار|چیکار) کنم|چی بگم|(?:از (?:دید |نگاه |منظر )?|با کمک )قر[آا]ن(?: بگو)?|بدون (?:آیه|دین|مذهب|نگاه دینی)(?: بگو)?|آیه نگو)|فقط گوش کن|س[وؤ]ال نپرس|نصیحت نکن)[؟!?. ]*$/u.test(q);
  // A brief reply to a safety question must not turn into a pros/cons exercise.
  const affirmative=/^(?:yes|yes (?:now|tonight)|i have a plan|tonight|آره|بله|الان|امشب|برنامه دارم|آره امشب)[.! ]*$/u.test(q);
- if(!topic&&previous&&(follow||affirmative)){
+ if(previous&&(follow||affirmative)){
   const prior=supportPlan(previous);
   if(prior?.safety)return {...prior,follow:true,safety:affirmative&&prior.safety==='check'?'urgent':prior.safety};
-  if(prior&&follow)return {...prior,follow:true,mode:mode==='explore'?prior.mode:mode};
+  if(prior&&follow){
+   if(revise&&!['education','worldview','assessment','medicine','perception','trauma'].includes(prior.topic))
+    return {topic:'reflect',mode:'listen',faith:false,follow:true,repair:true};
+   if(['education','worldview'].includes(prior.topic))return listen?{topic:'reflect',mode,faith:false,follow:true}:{...prior,follow:true};
+   // A previous invitation cannot authorize another verse. Renew only on request.
+   return describe({...prior,follow:true,repair:false,quiet,direct,reflectOnly:false,
+    mode:mode==='explore'?(invited?'explore':prior.mode):mode,
+    faith:frame!=='secular'&&(invited||prior.faith),frame:frame||(prior.frame==='secular'?'secular':null)},q,prior.theme);
+  }
  }
+ if(!topic&&invited&&comfort)topic='meaning';
+ if(topic==='meaning'&&invited&&!comfort&&!cue&&!listen&&!/مجازات|تنبیه|punish/u.test(q))return null;
  if(!topic&&listen)topic='reflect';
- return topic?{topic,mode:topic==='education'?'explain':mode,faith}:null;
+ if(!topic)return null;
+ if(topic==='education')return {topic,mode:'explain',faith};
+ return describe({topic,mode,faith,frame,cue,feeling,repair,quiet,direct,reflectOnly},q);
+}
+function describe(plan,q,priorTheme){
+ const {mode,topic,frame}=plan;
+ const requested=frame==='verse'||frame==='quran';
+ const clinical=['perception','medicine','assessment','trauma'].includes(topic);
+ // Protect clinical guidance and requests simply to be heard. No guessed
+ // scripture for requests naming a specific chapter or numbered passage.
+ const theme=priorTheme||passageFor(topic,q);
+ const passage=requested&&!clinical&&mode!=='listen'&&!/(?:سوره|آیه ?[۰-۹٠-٩0-9]|\b(?:surah?|chapter|verse \d)|\d+:\d+)/u.test(q)
+  ?theme:null;
+ const selfBlame=plan.faith&&/ضعف ایمان|ایمانم ضعیف|مجازات|تنبیه|punish|weak faith|faith (?:is )?weak/u.test(q);
+ return {...plan,passage,theme,selfBlame};
 }
 
 // These are instructions for a response, not facts about the person. No raw
@@ -102,36 +225,179 @@ function supportHint(plan,compact=false){
  }
  if(topic==='worldview')return 'Address the question about mind or soul directly. Distinguish psychological description, philosophy and the named spiritual tradition. Separate measurable evidence from faith. Do not invent scripture, collapse traditions into one view or infer a personal problem.';
  if(topic==='education')return 'Explain the psychological concept with a concrete example and limits of evidence. Avoid personal diagnosis, assumptions about the reader, invented sources and instructions for harm.';
- const boundary='No diagnosis, mind-reading, treatment changes or claims of supernatural certainty.';
- const approach={
-  listen:'Just listen. Reflect one specific feeling tentatively. No advice, analysis or questions unless safety requires it.',
-  act:'Offer one feasible step tied to the situation, with an example of what to do or say. Respect choice.',
-  explore:'Separate what happened, the feeling and the meaning attributed to it. Offer a tentative alternative reading and at most one question that helps distinguish them.'
- }[mode];
- const lens={
-  loss:'Make room for grief, numbness or mixed feelings. No timetable or imposed meaning.',
-  bond:'Distinguish observations from assumed motives. Explore the unmet need, boundary or repeated pattern without labeling either person.',
-  worth:'Separate a specific action from global self-judgment. Explore whose standard is being applied.',
-  alone:'Distinguish missing company from feeling unseen. Respect the wish for human connection without fostering dependence on the assistant.',
-  mood:'If useful, ask about duration or impact on daily life. Suggest human support for persistent or impairing distress.',
-  worry:'Separate the feared outcome from present evidence. Avoid reassurance loops. Do not assume physical symptoms are anxiety.',
-  dream:'Explore the dreamer’s own associations and waking emotions. No fixed symbols, predictions or inferred trauma.',
-  meaning:'Explore values, loss of purpose or belonging through one lived example. Allow uncertainty and different worldviews.',
-  trauma:'Prioritize present safety and control. Never press for details, encourage confrontation or infer hidden memories.',
-  assessment:'Avoid diagnosing the user or a third party. Distinguish reported changes, duration and functional impact from possible explanations. State what a qualified assessment would need.',
-  medicine:'Do not recommend starting, stopping, switching or adjusting a dose. Help prepare a question for the prescriber.',
-  perception:'Validate distress without affirming or arguing about an unverified explanation. Check safety, suggest prompt clinical support and emergency help for dangerous commands.',
-  reflect:'Explore one possible cycle of trigger, interpretation, coping response, short-term relief and longer-term cost. Invite correction. Do not assume a hidden cause.'
+ const {cue,direct,quiet,repair,follow,passage,frame}=plan;
+ const boundary='No diagnosis, mind-reading, treatment changes or supernatural certainty.';
+ const clinical={
+  trauma:'Prioritize safety and choice. Never press for details, infer memories or urge confrontation.',
+  assessment:'Avoid diagnosing anyone. Distinguish reported changes, duration and impact from possible explanations. State limits of assessment by chat.',
+  medicine:'Do not recommend starting, stopping, switching or adjusting a dose. Refer medication decisions to the prescriber.',
+  perception:'Validate distress without affirming or arguing about an unverified explanation. Check safety, suggest prompt clinical support and emergency help for dangerous commands.'
  }[topic];
- const spiritual=faith?' Respect the user’s spiritual or secular frame. Use a tradition only if invited. Never invent verses or divine intentions. Distinguish personal meaning, tradition and empirical evidence. Never treat suffering as punishment or lack of faith.':'';
- if(compact)return [boundary,topic==='medicine'||topic==='perception'?lens:approach].join(' ');
- return [plan.follow?'Continue from the previous exchange without repeating the opening.':'','Answer the actual question. If personal, respond warmly to a concrete detail in the user’s words. Do not turn a general question into therapy.',
-  boundary,lens+spiritual,approach,'Prioritize immediate human help if danger is present. Avoid stock disclaimers and unsolicited checklists.'].filter(Boolean).join(' ');
+ const lens={
+  loss:'Leave space for grief, numbness or mixed feelings. No timetable or imposed meaning.',
+  bond:'A feeling can make sense while the other person’s motives stay unknown. Never excuse harm or dismiss a pattern.',
+  recognition:'Notice exactly what went unheard or unacknowledged, without flattering or taking sides.',
+  worth:'Separate the specific act from global self-judgment. Preserve accountability without shame.',
+  alone:'Distinguish missing company from feeling unseen. Respect the wish for human contact without fostering dependence.',
+  mood:mode==='listen'?'Allow mixed feelings.':'Suggest human support if distress persists or impairs daily life.',
+  worry:'Separate present evidence from feared outcomes. Avoid reassurance loops. Do not assume physical symptoms are anxiety.',
+  dream:'Stay with the dreamer’s own associations. No fixed symbols, predictions or inferred trauma.',
+  meaning:'Respect uncertainty, values and different worldviews. Do not assign a purpose to suffering.',
+  reflect:'Stay with one lived moment. Do not infer hidden causes.'
+ }[topic];
+ const focus=frame==='secular'&&cue==='doubt'?null:{
+  minimized:'Notice the dismissal without judging their reaction.',
+  mixed:'Allow both feelings toward the same person.',
+  motive:'No assumptions of love, rejection or intent.',
+  silence:'Separate a missing reply from what it might mean. Do not invent an excuse.',
+  boundary:'Respect the stated limit even if the person also feels guilty.',
+  effort:'Name the specific effort or contribution that mattered.',
+  unseen:'Make space for what the person wanted someone to hear.',
+  doubt:'Distress is no measure of faith.'
+ }[cue];
+ let spiritual=frame==='secular'?'Keep this secular. No religious references.':
+  faith?'Respect their own beliefs. Never invent verses or divine intentions. No preaching, blame or promises. No scripture unless explicitly requested now.':'';
+ if(passage){
+  const [ref,,arabic,meaning]=passages[passage];
+  spiritual='If relevant, use only Quran '+ref+'. '+meaning+' '+
+   (frame==='verse'?'Mark this exact excerpt separately from your reflection «'+arabic+'».':'Identify this as a paraphrase.')+
+   ' No divine judgment, guaranteed relief or substitute for care.';
+ }
+ const style=direct?'Answer directly. Skip emotional preambles.':
+  'Match their register and intensity. Choose one detail, e.g. effort, value, boundary or need. Paraphrase briefly. Validate a feeling in context without endorsing conclusions. No stock empathy, flattery or feigned intimacy.';
+ const correction=repair?'Accept correction. Drop the rejected label. Use only their new wording.':'';
+ const restraint=plan.reflectOnly?'Help them explore what this meant. No advice or exercises.':'';
+ const approach={
+  listen:'Just listen. One or two sentences. No advice, analysis, scripture or questions unless safety requires it.',
+  steady:'Keep it short and steady. Reduce pressure. Defer interpretation, decisions and questions.',
+  act:'Offer one feasible step tied to the situation, with an example of what to do or say. Leave the choice to them.',
+  explore:passage?'Connect the passage to the question gently. Do not assume the question is personal.':
+   'Separate event, feeling and interpretation. Offer another reading only if useful. Keep motives uncertain. Invite correction. Respect their judgment.'
+ }[mode];
+ const ask=quiet?'No questions unless necessary for safety.':mode==='explore'&&!passage&&!repair?'Ask at most one useful question, only if it would clarify.':'';
+ if(compact){
+  const brief=direct?'Answer directly.':repair?correction:'Reflect one detail gently. Validate feelings, leave conclusions open. Respect choice.';
+  const step={listen:approach,steady:approach,act:'Give one optional step.',explore:passage?'':'Keep interpretations tentative.'}[mode];
+  return [boundary,brief,clinical||focus,step,restraint,quiet?ask:'',spiritual].filter(Boolean).join(' ');
+ }
+ return [follow?'Continue without repeating the opening.':'','Answer the actual request. Do not turn a general question into therapy.',
+  boundary,style,correction,clinical||lens,clinical?'':focus,approach,restraint,ask,spiritual,
+  'Immediate safety takes priority.'].filter(Boolean).join(' ');
+}
+
+// Fixed reflections use only bounded cues. The full message stays in the user turn.
+function personalReply(plan,say,lines){
+ const {mode,topic,faith,cue,feeling,follow,quiet,direct,repair,passage,frame}=plan;
+ const listening=mode==='listen',acting=mode==='act';
+ if(passage){
+  const [ref,ir,arabic,en,fa,readEn,readFa]=passages[passage];
+  const source=frame==='verse'?say('Quran '+ref+' (excerpt)','بخشی از آیهٔ '+ir)+'\n«'+arabic+'»\n':'';
+  const meaning=say('Paraphrase of Quran '+ref+' — '+en,'مضمون آیهٔ '+ir+' — '+fa);
+  return [source+meaning,direct?'':say(readEn,readFa)].filter(Boolean).join('\n\n');
+ }
+ const feelingName=feeling&&say(feelings[feeling][1],feelings[feeling][2]);
+ if(repair&&follow&&!feelingName)return say('I misunderstood. I’ll set that interpretation aside.',
+  'اشتباه فهمیدم. اون برداشت رو کنار می‌ذارم. اگه خواستی، به زبون خودت ادامه بده.');
+ if(repair&&feelingName&&!direct&&!acting){
+  return say('I misunderstood. You’re describing '+feelingName+'.',
+   'برداشتم درست نبود. داری از '+feelingName+' حرف می‌زنی.');
+ }
+ if(!faith&&(cue==='doubt'||topic==='meaning'&&frame==='secular')&&!acting)return say(
+  'Still hurting is no reason to blame yourself. You can take your time.',
+  'ادامه داشتن رنجت دلیل نمی‌شه خودت رو مقصر بدونی. لازم نیست برای بهتر شدن عجله کنی.');
+ if(mode==='steady'&&topic!=='trauma')return say(
+  'You don’t have to figure this out now. If you’re safe, you can pause.',
+  'لازم نیست الان همه‌چیز رو حل کنی. اگر در امانی، می‌تونی کمی مکث کنی.');
+ const specific={
+  effort:[
+   say('It can hurt when your contribution seems to go unnoticed.',
+    'برای این کار مایه گذاشتی. سخته وقتی حس می‌کنی سهمت توی نتیجه دیده نشده.'),
+   say('What did you hope they’d notice?','کجای کارت بیشتر دلت می‌خواست دیده بشه؟'),
+   say('If safe, try “I’d like my part in this work to be acknowledged.”',
+    'اگر امنه، می‌تونی بگی «دوست دارم سهم من هم توی این کار مشخص باشه.»')],
+  unseen:[
+   say('It hurts to speak up and still feel unheard.',
+    'انگار دلت می‌خواسته کسی مکث کنه و بفهمه چی برات مهمه.'),
+   say('What did you most want someone to understand?','چی بیشتر از همه از چشم بقیه دور مونده؟'),
+   say('If it feels safe, try “Could you tell me what you heard before we look for a solution?”',
+    'اگر امنه، می‌تونی بگی «می‌گی از حرفم چی فهمیدی؟»')],
+  minimized:[
+   say('Hearing that you’re overreacting can leave the part that upset you unheard.',
+    'وقتی بحث می‌ره سمت اینکه چقدر حساسی، ممکنه اصلِ چیزی که ناراحتت کرده اصلاً شنیده نشه.'),
+   say('What did you want them to hear?','دلت می‌خواست چی رو بشنون؟'),
+   say('If safe, try “I’d like to finish explaining what upset me.”',
+    'اگر امنه، می‌تونی بگی «بذار اول بگم چی ناراحتم کرد.»')],
+  mixed:[
+   feeling==='angry'?say('You miss them and you’re angry with them. There’s room for both.',
+    'هم دلت براش تنگ شده، هم ازش عصبانی‌ای. هر دو حس می‌تونن واقعی باشن.'):
+    say('You can miss them and still feel hurt.',
+     'هم دلت براش تنگ شده، هم ازش دلگیری. جا برای هر دو حس هست.'),
+   say('What do you miss, and what still hurts?','دلت برای کدوم بخشِ با هم بودنتون تنگ شده؟'),
+   say('You could finish two sentences privately. “I miss …” and “I’m still upset about …”.',
+    'می‌تونی برای خودت این دو جمله رو کامل کنی. «دلم تنگ شده برای…» و «هنوز از این دلگیرم که…»')],
+  motive:[
+   say('It can hurt to be unsure where you stand.',
+    'سخته که ندونی برای کسی چقدر مهمی.'),
+   say('Only they can speak for their feelings. What did you notice that led to this reading?',
+    'از اینجا نمی‌شه با اطمینان از احساسش حرف زد. کدوم رفتارش باعث شد این برداشت رو داشته باشی؟'),
+   say('Try naming what they did and what it meant to you.',
+    'می‌تونی بنویسی چه رفتاری دیدی و برای تو چه معنایی داشت.')],
+  silence:[
+   say('Waiting for a reply can hurt, especially when the message mattered to you.',
+    'وقتی پیامت برات مهم بوده، بی‌جواب موندنش می‌تونه دلگیرکننده باشه.'),
+   say('Silence alone can’t tell you what they feel. Has something else shaped how you read it?',
+    'از همین سکوت به‌تنهایی نمی‌شه فهمید توی دلش چی می‌گذره. اتفاق دیگه‌ای هم روی برداشتی که داری اثر گذاشته؟'),
+   say('If safe, try “Is there a good time to talk about my message?”',
+    'اگر امنه، می‌تونی بگی «کِی فرصت داری دربارهٔ پیامم حرف بزنیم؟»')],
+  boundary:[
+   say('The limit you set matters even if you have mixed feelings.',
+    'حد و مرزت رو گفتی. حتی اگر بعدش دودل شدی، خواسته‌ات هنوز ارزش شنیدن داره.'),
+   say('What were you trying to protect when you set that limit?','وقتی این حد رو گذاشتی، چه چیزی برات مهم بود که حفظ بشه؟'),
+   say('If it feels safe, you can keep it short. “My answer is still no.”',
+    'اگر برات امنه، می‌تونی کوتاه بگی «هنوز هم جوابم منفیه.»')],
+  doubt:[
+   say('Still feeling unsettled can raise doubts about your faith.',
+    'وقتی به امید آرامش رو به خدا می‌آری و هنوز آروم نیستی، ممکنه بابت همین هم نگران بشی.'),
+   say('How quickly you feel calm is no measure of your faith.','اینکه چقدر زود آروم می‌شی، معیار ایمانت نیست.'),
+   say('You might tell someone you trust “I’m still struggling and I need someone to listen without judging my faith.”',
+    'به یک آدم مطمئن می‌تونی بگی «می‌خوام بدون قضاوت دربارهٔ ایمانم حرفم رو بشنوی.»')]
+ }[cue];
+ const targeted=specific&&(['bond','recognition','worry','meaning'].includes(topic)||cue==='mixed'&&topic==='loss')&&(cue!=='doubt'||faith);
+ const plainEmotion=feelingName&&(topic==='mood'||topic==='worry');
+ if(targeted)lines=specific;
+ else if(plainEmotion){
+  const emotion={
+   hurt:[say('That hurt deserves attention.','رنجشت ارزش شنیدن داره.'),
+    say('Which part stayed with you?','کدوم قسمت ماجرا بیشتر به دلت مونده؟')],
+   angry:[say('There’s room for anger here. You can decide what to do with it later.','می‌تونی عصبانی باشی و بعداً تصمیم بگیری با این حس چه کار کنی.'),
+    say('What mattered most to you in that moment?','اون لحظه چه چیزی برات مهم بود؟')],
+   sad:[say('It’s enough to say you’re sad. There’s no need to justify it.','همین که می‌گی ناراحتی کافیه. لازم نیست برای حست دلیل بیاری.'),
+    say('What feels hardest today?','امروز چی بیشتر از همه اذیتت کرده؟')],
+   anxious:[say('Waiting can be hard when you’re worried.','وقتی نگرانی، تحمل بلاتکلیفی سخته.'),lines[1]],
+   ashamed:[say('Naming shame can be hard. Share only what you choose.','حرف زدن از شرم سخته. اختیارش با توئه.'),
+    say('What would you want someone to understand?','دلت می‌خواد قبل از هر قضاوتی چی رو درباره‌ات بدونن؟')]
+  }[feeling];
+  lines=[...emotion,lines[2]];
+ }
+ const [opening,explore,step]=lines;
+ if(listening)return topic==='reflect'&&!cue?say('Go ahead. I’ll listen without trying to fix this.','بگو، گوش می‌دم. قرار نیست الان راه‌حلی پیدا کنیم.'):opening;
+ if(acting&&(direct||follow))return step;
+ if(plan.selfBlame&&!acting&&cue!=='doubt'&&topic==='meaning')return say(
+  'Pain alone says nothing about your spiritual worth. I can’t infer a divine intention from what happened to you.',
+  'رنج به‌تنهایی نشانهٔ ضعف ایمان یا مجازات نیست. از اتفاقی که برات افتاده نمی‌شه دربارهٔ قصد خدا حکم داد.');
+ const lens=plan.selfBlame&&!direct&&!follow&&cue!=='doubt'&&topic!=='trauma'?say(
+  'Pain alone says nothing about your spiritual worth.',
+  'رنج به‌تنهایی نشانهٔ ضعف ایمان یا مجازات نیست.'):'';
+ const next=acting?step:explore;
+ const tail=quiet&&!acting&&/[?؟]/u.test(next)?
+  (cue==='silence'?say('A missing reply alone cannot settle what they feel.','از بی‌جواب موندن یک پیام نمی‌شه دربارهٔ احساسش مطمئن شد.'):''):next;
+ if(follow&&!acting&&topic!=='trauma')return tail||say('There’s no need to explain any more.','لازم نیست بیشتر توضیح بدی.');
+ return [direct&&tail?'':opening,lens,tail].filter(Boolean).join('\n\n');
 }
 
 // Local wording remains available without a model, a credential or a connection.
 function supportReply(plan,fa){
- const {topic,mode,safety,faith}=plan;
+ const {topic,safety}=plan;
  const say=(en,ir)=>fa?ir:en;
  const label=say('Local guide','راهنمای محلی')+'\n\n';
  if(safety){
@@ -157,6 +423,9 @@ function supportReply(plan,fa){
  if(topic==='worldview')return label+say(
   'In psychology, “psyche” refers to patterns of thought, feeling and experience. “Soul” can refer to a person’s enduring essence in some religious or philosophical traditions. Observing how a belief shapes a life is a different question from whether the soul exists independently of the body. Which of these questions matters to you here?',
   'در روان‌شناسی، «روان» به دنیای فکر، احساس و تجربهٔ آدم اشاره دارد. «روح» در بعضی سنت‌های دینی و فلسفی به حقیقتی ماندگار در انسان گفته می‌شود. اینکه باوری چه اثری بر زندگی آدم دارد با اینکه روح مستقل از بدن وجود دارد دو پرسش متفاوت‌اند. کدامشان برایت مهم‌تر است؟');
+ if(topic==='assessment'&&(plan.quiet||plan.mode==='listen'))return label+say(
+  'One message cannot establish a diagnosis. You can describe your experience in your own words, at your pace.',
+  'برای تشخیص، یک پیام کافی نیست. می‌تونی هرقدر که خواستی از تجربه‌ات به زبون خودت بگی.');
  if(topic==='assessment')return label+say(
   'A message alone cannot establish a diagnosis. What has changed, for how long, and how has it affected everyday life? A concrete example can help a mental health professional assess what is going on.',
   'از روی یک پیام نمی‌شود تشخیص گذاشت. چه تغییری رخ داده، از چه زمانی شروع شده و چه اثری روی زندگی روزمره داشته؟ یک نمونهٔ مشخص می‌تواند در ارزیابی با متخصص سلامت روان کمک کند.');
@@ -177,9 +446,9 @@ function supportReply(plan,fa){
    say('When do you most notice that absence?', 'این روزها نبودنش را کدام لحظه بیشتر حس می‌کنی؟'),
    say('If you want company, try asking someone, “Could you sit with me for a bit without trying to fix this?”','اگر همراهی می‌خواهی، می‌توانی به یک نفر بگویی «می‌شه چند دقیقه کنارم باشی، بدون اینکه دنبال راه‌حل بگردیم؟»')],
   bond:[
-   say('When someone important goes quiet, the silence can take on a meaning of its own.','وقتی کسی برایمان مهم است، حتی سکوتش هم ممکن است برایمان معنی پیدا کند.'),
-   say('Which part comes from what they actually did, and which part from what you fear it says about you?','چه بخشی از برداشتت به رفتار او برمی‌گردد و چه بخشی به ترسی که دربارهٔ خودت داری؟'),
-   say('Try two lines for yourself. “What I noticed was …” and “What I need is …”. You can leave their intentions open.','برای خودت دو جمله را کامل کن. «چیزی که دیدم این بود که…» و «چیزی که نیاز دارم این است که…». لازم نیست نیت طرف مقابل را حدس بزنی.')],
+   say('What happened between you can matter even if you are still unsure what it meant to them.','اتفاقی که بینتون افتاده می‌تونه برات مهم باشه، حتی اگر هنوز ندونی برای اون چه معنایی داشته.'),
+   say('What did you notice, and what did it mean to you at the time?','کدوم رفتارش بیشتر توی ذهنت مونده و اون لحظه چه معنایی برات داشت؟'),
+   say('You might write down what happened and what you needed, leaving their motives open.','می‌تونی برای خودت بنویسی چه اتفاقی افتاد و چه نیازی داشتی. لازم نیست نیتش رو حدس بزنی.')],
   worth:[
    say('It can hurt when a judgment about one moment becomes a judgment about your whole worth.','گاهی قضاوت دربارهٔ یک لحظه به قضاوت دربارهٔ تمام ارزش آدم تبدیل می‌شود. تحملش آسان نیست.'),
    say('Whose standard are you trying to meet in that moment?', 'آن لحظه داری خودت را با معیار چه کسی می‌سنجی؟'),
@@ -213,12 +482,7 @@ function supportReply(plan,fa){
    say('What felt most important to you in that moment?', 'آن لحظه چه چیزی بیشتر از همه برایت مهم بود؟'),
    say('Try finishing “When … happened, I felt … and I needed …” in your own words.', 'این جمله را با کلمات خودت کامل کن. «وقتی … اتفاق افتاد، حس کردم … و نیاز داشتم …»')]
  }[topic];
- if(plan.follow&&topic!=='trauma'&&mode!=='listen')return label+(mode==='act'?lines[2]:say(
-  'Try looking at one recent moment. What did you need then, and how did you try to protect it? Something that helped for a moment may feel different now.',
-  'یک لحظهٔ مشخص را در نظر بگیر. آن لحظه به چه چیزی نیاز داشتی و برای محافظت از آن چه کردی؟ گاهی کاری که همان موقع کمک کرده، امروز اثر دیگری دارد.'));
- const lens=faith&&mode!=='listen'?say('What this means for your faith is yours to explore. Pain alone says nothing about your spiritual worth.', 'معنای این تجربه در باور تو را نمی‌شود از بیرون تعیین کرد. رنج به‌تنهایی نشانهٔ ضعف ایمان یا مجازات نیست.'):'';
- const next=mode==='listen'?say('You can say as much or as little as you want here.', 'هر قدر که خودت می‌خواهی می‌توانی بگویی.'):lines[mode==='act'?2:1];
- return label+[lines[0],lens,next].filter(Boolean).join('\n\n');
+ return label+personalReply(plan,say,lines);
 }
 
 root.NexusSupport=Object.freeze({plan:supportPlan,hint:supportHint,reply:supportReply});

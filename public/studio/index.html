@@ -4089,9 +4089,11 @@ function preparePublicChat(regenerate,oneTap=false){
  }
  // Do not infer a private topic from an unreviewed route or a clipped exchange.
  let safetyReview=Boolean(plan?.safety);
- if(!plan&&!partial&&messages.length>=3){
+ // "Just listen" can stand alone or change the mode of an included turn.
+ // In particular, never let that generic plan hide a safety follow-up.
+ if(!plan?.safety&&!partial&&messages.length>=3){
   const follow=NexusSupport.plan(latest.text,messages.at(-3).content);
-  if(follow){
+  if(follow?.follow){
    if(follow.safety){
     safetyReview=true;
     showSafetyNote(latest.text,follow);
@@ -5254,7 +5256,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-9xiLfJBKSMg65doIrvHshbTL7z7KgQ5GIgUusYjVHKY="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-USYE7+MO+DmBxUbviaUIQEFDFUelQ7IV9M9vZJcBrhc="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
 (() => {
 'use strict';
 const encoder = new TextEncoder();

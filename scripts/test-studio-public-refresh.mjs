@@ -186,3 +186,29 @@ console.log('Public follow-ups, study review, privacy boundaries and UTF-8 limit
   assert.equal(keep(mode,{kind},draft,attached),expected);
  }
 }
+
+// A short standalone request can also change the mode of an included turn.
+const promptOf=test=>prepare(test).pending.body.messages.at(-1).content;
+const loss='مادرم رو از دست دادم';
+const listen='فقط گوش کن';
+assert.match(promptOf({query:listen,previous:loss}),/grief.*Just listen/);
+assert.doesNotMatch(promptOf({query:listen,previous:loss,oldRoute:true}),/grief/);
+assert.doesNotMatch(promptOf({query:listen,previous:loss,reply:'x'.repeat(8200)}),/grief/);
+const afterRisk=prepare({query:listen,previous:'می‌خوام خودمو بکشم'});
+assert.equal(afterRisk.el.safety,'urgent');
+assert.equal(afterRisk.pending.directKey,null);
+assert.match(afterRisk.pending.body.messages.at(-1).content,/local emergency/);
+const verseFollow={query:'از دید قرآن بگو',previous:loss};
+assert.match(promptOf(verseFollow),/Quran 12:86/);
+assert.doesNotMatch(promptOf({...verseFollow,oldRoute:true}),/Quran 12:86/);
+assert.doesNotMatch(promptOf({...verseFollow,reply:'x'.repeat(8300)}),/Quran 12:86/);
+assert.match(promptOf({query:'حالا بدون آیه',previous:loss+'، از قرآن کمک بگیر'}),/Keep this secular/);
+const request='از قرآن یه آیه برای آرامش دلم بگو';
+const exact=prepare({query:request,study:true}).pending;
+assert.match(exact.body.messages.at(-1).content,/Quran 13:28/);
+assert.equal(exact.thread.nodes.at(-1).text,request);
+assert.ok(exact.body.messages.at(-1).content.endsWith(request));
+const budgeted=prepare({query:'I feel unheard. Just listen. '+'x'.repeat(7450)}).pending;
+assert.match(budgeted.body.messages.at(-1).content,/Just listen/);
+assert.ok(Buffer.byteLength(JSON.stringify(budgeted.body))<=8192);
+console.log('PASS public listening and spiritual follow-ups require an included, complete exchange on this route');
