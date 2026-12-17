@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = "nexus-stage-d-offline-recovery"
 CERT = "docs/keys/stage-d-recovery-public-cert.pem"
 CERT_SHA = "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091"
+CANDIDATE_CERT = "docs/keys/stage-d-recovery-public-cert-candidate-20261212.pem"
+CANDIDATE_SHA = "b3609fcf12be61c528c662bedc51601c159d3104e5144578c50ac597195ef5be"
 PROJECT = "2ac7887b-d67a-48be-8a7b-bd54092893ae"
 ENVIRONMENT = "56c4bc45-0e62-4aa9-832f-884bb1aa620c"
 SERVICE = "0032fc74-2c52-475d-b9df-9dca59237d93"
@@ -23,7 +25,9 @@ RUNTIME = "cd59afed8613099fa1a39d50298d5d45a9288dc0"
 REQUIRED = ("scripts/restore-stage-d-encrypted-escrow.py",
             "scripts/data-snapshot.py",
             "scripts/private_subprocess_env.py",
-            "scripts/stage_d_passphrase.py")
+            "scripts/stage_d_passphrase.py",
+            "scripts/stage_d_recipient_preflight.py",
+            "scripts/verify-stage-d-recovery-key.py")
 SCHEMA = "nexus.stage-d-offline-recovery-kit.v1"
 FIXED = (2020, 1, 1, 0, 0, 0)
 README = """NEXUS Stage D | Private offline quarantined restore
@@ -41,6 +45,14 @@ Use a NEW destination under an existing private owner-only directory.
 
 ./restore-local.sh /ABS/COPY.cms /ABS/receipt.json /ABS/private-key.pem /ABS/NEW-QUARANTINE
 ./restore-local.sh /ABS/COPY.cms /ABS/receipt.json /ABS/private-key.pem --verify-only
+
+The launcher preserves the historical recipient default. For the new recipient,
+use the Python entrypoint directly with explicit capture-policy pin:
+python3 scripts/restore-stage-d-encrypted-escrow.py --ciphertext /ABS/COPY.cms --receipt /ABS/receipt.json --private-key /ABS/key.pem --verify-only --recipient candidate-20261212 --expected-recipient-sha256 b3609fcf12be61c528c662bedc51601c159d3104e5144578c50ac597195ef5be --prompt-passphrase
+For isolated restore replace --verify-only with --destination /ABS/NEW-QUARANTINE.
+Confirm the recipient and digest independently against the original capture record;
+never infer authorization from a receipt alone. Use the archived deployment and
+runtime arguments when needed. The candidate is not an activated production key.
 
 Verification authenticates and checks backup contents in memory and writes
 no plaintext files. It does not exercise directory restore.
@@ -133,6 +145,9 @@ def package_files(commit):
     files[CERT] = reviewed_source(CERT)
     if hash_of(files[CERT]) != CERT_SHA or b"PRIVATE KEY" in files[CERT]:
         raise ValueError("public recipient certificate changed")
+    files[CANDIDATE_CERT] = reviewed_source(CANDIDATE_CERT)
+    if hash_of(files[CANDIDATE_CERT]) != CANDIDATE_SHA or b"PRIVATE KEY" in files[CANDIDATE_CERT]:
+        raise ValueError("candidate recipient certificate changed")
     # Constants-only shims satisfy the reviewed restore module imports.
     # The Railway client/download and escrow-encryption entrypoints are NOT
     # copied into the owner recovery ZIP.
@@ -143,6 +158,7 @@ def package_files(commit):
     ).encode()
     files["scripts/stage-d-encrypted-escrow.py"] = (
         "from pathlib import Path\n"
+        "from stage_d_recipient_preflight import RECIPIENTS, load_recipient\n"
         "REPO = Path(__file__).resolve().parent.parent\n"
         + f'CERT = REPO / "{CERT}"\n'
         + f'CERT_SHA256 = "{CERT_SHA}"\n'
@@ -154,6 +170,7 @@ def package_files(commit):
     manifest = {
         "schema": SCHEMA, "source_commit": commit,
         "pinned_recipient_cert_sha256": CERT_SHA,
+        "candidate_recipient_cert_sha256": CANDIDATE_SHA,
         "pinned_project": PROJECT, "pinned_environment": ENVIRONMENT,
         "pinned_service": SERVICE,
         "pinned_original_volume": VOLUME,

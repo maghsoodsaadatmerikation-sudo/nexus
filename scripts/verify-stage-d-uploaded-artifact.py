@@ -63,7 +63,7 @@ def decode_anchor(encoded):
     return line
 
 
-def verify_retrieval(directory, encoded_anchor, run_id, attempt, sha, artifact_id):
+def verify_retrieval(directory, encoded_anchor, run_id, attempt, sha, artifact_id, *, expected_pin=None):
     require(type(sha) is str and anchor.SHA.fullmatch(sha) is not None)
     require(type(artifact_id) is str)
     artifact_number = anchor.positive_int(artifact_id)
@@ -71,7 +71,7 @@ def verify_retrieval(directory, encoded_anchor, run_id, attempt, sha, artifact_i
     run_attempt = anchor.positive_int(attempt)
     exact_artifact_directory(directory)
     line = decode_anchor(encoded_anchor)
-    old = anchor.verify(directory, line, run, run_attempt, sha)
+    old = anchor.verify(directory, line, run, run_attempt, sha, expected_pin=expected_pin)
     require(old["status"] == "LOG_ANCHOR_LOCAL_FILE_MATCH_ONLY" and
             old["seal"] is False and old["authority"] == "none")
     exact_artifact_directory(directory)
@@ -116,7 +116,7 @@ def main():
             env["GITHUB_RUN_ID"],
             env["GITHUB_RUN_ATTEMPT"],
             env["GITHUB_SHA"],
-            env["TRANSFER_ARTIFACT_ID"])
+            env["TRANSFER_ARTIFACT_ID"], expected_pin=env.get("EXPECTED_RECIPIENT_SHA256"))
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
         return 0
     except (ValueError, OSError, TypeError, KeyError, UnicodeError):

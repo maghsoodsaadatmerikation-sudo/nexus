@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 from private_subprocess_env import child_env
+from stage_d_recipient_preflight import load_recipient, RECIPIENTS
 
 REPO = Path(__file__).resolve().parent.parent
 CERT = REPO / "docs/keys/stage-d-recovery-public-cert.pem"
@@ -66,15 +67,25 @@ def inspect_evidence_dir(directory):
     return total
 
 
-def encrypt_fixed_evidence(directory, cert, destination):
+def encrypt_fixed_evidence(directory, cert, destination, *, recipient_id=None, expected_pin=None):
     """Stream only three fixed validated evidence files into RSA/CMS AES-GCM.
 
     Never put plaintext tar or workspace files in a GitHub artifact directory.
     The final ciphertext is published only after BOTH tar and OpenSSL succeed.
     """
     inspect_evidence_dir(directory)
+    # Historical callers retain the original fixed pin. Explicit selection
+    # requires independently supplied policy and exact allowlisted bytes.
+    if recipient_id is None:
+        require(expected_pin is None, "missing recipient identity")
+        pin = CERT_SHA256
+    else:
+        pem = load_recipient(recipient_id, expected_pin)
+        pin = expected_pin
+        require(cert.is_file() and not cert.is_symlink() and
+                cert.read_bytes() == pem, "recipient selection mismatch")
     require(cert.is_file() and not cert.is_symlink() and
-            sha256_file(cert) == CERT_SHA256, "untrusted recipient certificate")
+            sha256_file(cert) == pin, "untrusted recipient certificate")
     require(destination.is_absolute() and not destination.exists() and
             not destination.is_symlink(), "ciphertext destination is unsafe")
     require(destination.parent.is_dir() and
@@ -123,7 +134,7 @@ def encrypt_fixed_evidence(directory, cert, destination):
     finally:
         temp.unlink(missing_ok=True)
     return {"ciphertext_sha256": sha256_file(destination),
-            "recipient_cert_sha256": CERT_SHA256,
+            "recipient_cert_sha256": pin,
             "ciphertext_bytes": destination.stat().st_size}
 
 
@@ -188,7 +199,7 @@ def validate_capture(root):
     return report_dir, digest
 
 
-def create_escrow(root, output_dir):
+def create_escrow(root, output_dir, *, recipient_id=None, expected_pin=None):
     require(output_dir.is_absolute() and output_dir.is_dir() and
             output_dir == output_dir.resolve() and not output_dir.is_relative_to(root),
             "encrypted artifact directory must be separate")
@@ -199,7 +210,14 @@ def create_escrow(root, output_dir):
             not ciphertext.is_symlink() and not meta.is_symlink(),
             "encrypted artifact already exists")
     try:
-        output = encrypt_fixed_evidence(evidence, CERT, ciphertext)
+        if recipient_id is None:
+            require(expected_pin is None, "missing recipient identity")
+            output = encrypt_fixed_evidence(evidence, CERT, ciphertext)
+        else:
+            load_recipient(recipient_id, expected_pin)
+            cert = CERT.parent / RECIPIENTS[recipient_id][0]
+            output = encrypt_fixed_evidence(evidence, cert, ciphertext,
+                                            recipient_id=recipient_id, expected_pin=expected_pin)
         # Do not allow report/archive substitution during the upload handoff.
         fresh_evidence, fresh_digest = validate_capture(root)
         require(fresh_evidence == evidence and digest == fresh_digest and
@@ -232,9 +250,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--private-root", type=Path, required=True)
     p.add_argument("--encrypted-output-dir", type=Path, required=True)
+    p.add_argument("--recipient", choices=RECIPIENTS)
+    p.add_argument("--expected-recipient-sha256")
     args = p.parse_args()
     try:
-        return create_escrow(args.private_root, args.encrypted_output_dir)
+        return create_escrow(args.private_root, args.encrypted_output_dir,
+                             recipient_id=args.recipient, expected_pin=args.expected_recipient_sha256)
     except (OSError, ValueError, TypeError, subprocess.SubprocessError):
         # Never print secret tokens, private workspace IDs, names or paths.
         print("ENCRYPTED ESCROW: BLOCKED (no successful backup claim)", file=sys.stderr)

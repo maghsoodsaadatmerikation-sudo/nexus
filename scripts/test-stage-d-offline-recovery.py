@@ -100,6 +100,25 @@ class OfflineRecoveryTests(unittest.TestCase):
         self.assertFalse((self.target / "intake-report.json").exists())
         self.assertEqual(self.meta.stat().st_size > 0, True)
 
+    def test_explicit_recipient_roundtrip_and_cross_pin_refusal(self):
+        recipient = "synthetic-explicit"
+        fixture_pin = self.f.cert_sha
+        with patch.object(recovery.escrow, "CERT", self.f.cert), \
+             patch.object(recovery.escrow, "RECIPIENTS",
+                          {recipient: (self.f.cert.name, fixture_pin, "unused")}), \
+             patch.object(recovery.escrow, "load_recipient",
+                          return_value=self.f.cert.read_bytes()):
+            with self.assertRaises(ValueError):
+                recovery.recover(self.ciphertext, self.meta, self.f.key, self.target,
+                                 recipient_id=recipient, expected_pin="0" * 64)
+            self.assertFalse(self.target.exists())
+            recovery.recover(self.ciphertext, self.meta, self.f.key, None,
+                             recipient_id=recipient, expected_pin=fixture_pin)
+            recovery.recover(self.ciphertext, self.meta, self.f.key, self.target,
+                             recipient_id=recipient, expected_pin=fixture_pin)
+        self.assertEqual((self.target / "77.json").read_bytes(),
+                         (self.f.copy / "77.json").read_bytes())
+
     def test_changed_ciphertext_without_digest_update_is_rejected(self):
         data = bytearray(self.ciphertext.read_bytes())
         data[-24] ^= 0x20

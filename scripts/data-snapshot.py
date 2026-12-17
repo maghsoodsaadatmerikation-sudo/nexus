@@ -196,11 +196,16 @@ def backup(source, output):
             handle.write(encoded)
             handle.flush()
             os.fsync(handle.fileno())
-        # Atomic publication without overwriting an existing artifact.
-        os.link(temporary, output, follow_symlinks=False)
+        # Some Android Python builds do not expose os.link. Both paths
+        # require kernel-enforced atomic no-replace publication.
+        link = getattr(os, "link", None)
+        if callable(link):
+            link(temporary, output, follow_symlinks=False)
+        else:
+            publish_directory_no_replace(temporary, output)
         sync_directory(output.parent)
     finally:
-        os.unlink(temporary)
+        Path(temporary).unlink(missing_ok=True)
     return len(records)
 
 def validated_records(archive):
@@ -302,8 +307,8 @@ def compare_snapshots(reference_archive, candidate_archive):
 
 
 def publish_directory_no_replace(stage, target):
-    """Publish atomically on supported Linux filesystems; never fall back to rename."""
-    require(sys.platform == "linux", "atomic no-replace restore requires Linux")
+    """Publish file or directory atomically; never fall back to replacing rename."""
+    require(sys.platform in ("linux", "android"), "atomic no-replace restore requires Linux or Android")
     try:
         renameat2 = ctypes.CDLL(None, use_errno=True).renameat2
     except (AttributeError, OSError):

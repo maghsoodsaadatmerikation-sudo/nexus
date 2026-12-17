@@ -1,0 +1,31 @@
+name: MERIKATION Stage D Recipient Rotation Tests
+on:
+  pull_request:
+    paths:
+      - 'docs/keys/**'
+      - 'scripts/stage_d_recipient_preflight.py'
+      - 'scripts/test_stage_d_recipient*.py'
+      - 'scripts/stage-d-encrypted-escrow.py'
+      - 'scripts/stage-d-run-log-anchor.py'
+      - 'scripts/verify-stage-d-uploaded-artifact.py'
+      - '.github/workflows/stage-d-recipient-rotation-tests.yml'
+      - '.github/workflows/stage-d-encrypted-volume-capture.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-recipient-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Public certificate and synthetic-only integration tests
+        run: |
+          set -euo pipefail
+          test -z "${RAILWAY_TOKEN:-}"
+          test -z "${RAILWAY_API_TOKEN:-}"
+          test -z "${NEXUS_API_TOKEN:-}"
+          python3 scripts/test_stage_d_recipient_preflight.py
+          python3 scripts/test_stage_d_recipient_integration.py
