@@ -74,6 +74,9 @@ details p{font-size:.97rem;margin:6px 0 12px}
 #examples small,.actions{margin:6px 0 12px}
 #examples .btn,.actions .btn,.actions button{font-size:.95rem}
 #examples .btn:before{content:'+';color:var(--mint)}
+.next{display:flex;flex-wrap:wrap;gap:0 24px}
+#workReplies::before{content:'↗';margin-inline-end:7px}
+[dir=rtl] #workReplies::before{content:'↖'}
 .library{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;color:var(--mint);font-weight:550}
 footer{padding-top:18px;border-top:1px solid var(--line);margin-top:14px;font-size:.92rem;gap:10px 18px}
 footer a{padding:10px 0}
@@ -165,14 +168,14 @@ noscript a{display:inline-block;padding:8px}
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">Probeer een voorbeeld</h2><small data-text="draft">Je kunt de vraag bewerken voordat je hem verstuurt.</small>
 <div class="pills"><a data-text="course" class="btn" data-chat="course" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=course">Een cursus kiezen</a><a data-text="reply" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=reply">Vriendelijk afwijzen</a><a data-text="week" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=week">Een week plannen</a></div>
-<a data-text="library" class="library" id="library" href="/nl/examples/">Gratis voorbeelden om te kopiëren</a>
+<div class="next"><a data-text="workReplies" id="workReplies" class="library" href="/nl/replies/">Schrijf een zakelijk antwoord in 7 talen</a><a data-text="library" class="library" id="library" href="/nl/examples/">Gratis voorbeelden om te kopiëren</a></div>
 </section>
 <details><summary data-text="privacy">Wat blijft er op mijn apparaat?</summary><p data-text="disclosure">De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Delen</button><button data-text="copy" hidden id="copy">Link kopiëren</button>
 <a data-text="review" id="review" href="/review/#nl">Taal en privacy beoordelen</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Chat openen","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.","copied":"Link gekopieerd","seo":"Twee opties vergelijken met een gratis beslismatrix","headline":"Twijfel je tussen twee opties?","intro":"Een live workshop of een opname? Verander één prioriteit en kijk wanneer de uitkomst omslaat. Vergelijk daarna gratis je eigen opties in je browser.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Welk criterium draait de uitslag om?","library":"Gratis voorbeelden om te kopiëren","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15.","quiz":"Welk criterium draait de uitslag om?","prompt":"De opname staat met 12 tegen 11 voor. Welke rij moet dubbel tellen om de live workshop te laten winnen?","correct":"Precies. Het voordeel dubbel tellen geeft de workshop vijf extra punten en de opname drie.","retry":"De opname staat nog voor. Zoek de rij waar de workshop meer punten heeft.","quizLink":"Link naar de uitdaging kopiëren","tablelive":"Live workshop","tablerecorded":"Opname","tablefeasible":"Haalbaarheid","tablereverse":"Omkeerbaarheid"}};
+const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Chat openen","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.","copied":"Link gekopieerd","seo":"Twee opties vergelijken met een gratis beslismatrix","headline":"Twijfel je tussen twee opties?","intro":"Een live workshop of een opname? Verander één prioriteit en kijk wanneer de uitkomst omslaat. Vergelijk daarna gratis je eigen opties in je browser.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Welk criterium draait de uitslag om?","library":"Gratis voorbeelden om te kopiëren","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15.","quiz":"Welk criterium draait de uitslag om?","prompt":"De opname staat met 12 tegen 11 voor. Welke rij moet dubbel tellen om de live workshop te laten winnen?","correct":"Precies. Het voordeel dubbel tellen geeft de workshop vijf extra punten en de opname drie.","retry":"De opname staat nog voor. Zoek de rij waar de workshop meer punten heeft.","quizLink":"Link naar de uitdaging kopiëren","tablelive":"Live workshop","tablerecorded":"Opname","tablefeasible":"Haalbaarheid","tablereverse":"Omkeerbaarheid","workReplies":"Schrijf een zakelijk antwoord in 7 talen"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -201,6 +204,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
@@ -223,8 +227,11 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      try { await navigator.share({title:document.title, url:clean}) }
-      catch (error) { if (error.name !== 'AbortError') $('state').textContent = clean }
+      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const url = home && location.hash === '#challenge' && $('challenge').open
+        ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
+      try { await navigator.share({title:document.title, url}) }
+      catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
     };
   }
   if (!home) {
@@ -268,6 +275,19 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     $('progress').hidden = false;
     try { restore(localStorage.getItem(key)) } catch { restore(null) }
     let hadSaved = keep.checked;
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // A different tab may have deleted progress while this page was frozen.
+      try {
+        const bits = localStorage.getItem(key);
+        if (bits !== null || hadSaved) restore(bits);
+        hadSaved = keep.checked;
+      } catch {
+        if (hadSaved) restore(null);
+        hadSaved = false;
+        $('storageStatus').textContent = t.unavailable;
+      }
+    });
     keep.onchange = save;
     days.forEach(el => {
       el.hidden = false;

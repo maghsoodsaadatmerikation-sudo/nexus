@@ -1,5 +1,6 @@
 """Build the seven static entry points and example pages. Run with Python 3."""
 import json
+import replies
 from html import escape
 from pathlib import Path
 
@@ -10,6 +11,8 @@ CHAT = "https://nexus-studio-merikation.onrender.com/"
 NAMES = dict(en="English", fa="فارسی", ar="العربية", de="Deutsch", fr="Français", es="Español", nl="Nederlands")
 LOCALES = dict(en="en_US", fa="fa_IR", ar="ar_EG", de="de_DE", fr="fr_FR", es="es_ES", nl="nl_NL")
 COPY = json.loads((HERE / "copy.json").read_text())
+for lang, text in COPY.items():
+    text["workReplies"] = replies.REPLIES[lang]["link"]
 CSS = (HERE / "site.css").read_text()
 JS = (HERE / "site.js").read_text()
 VERIFY = '<meta name="google-site-verification" content="TAXs7qS46oGsHUdMl_DR7e7pmQY07ETpA-bRehxRSfo" />'
@@ -62,6 +65,7 @@ def page(code, book):
         return text(label or example or "chat", "a", f' class="btn" data-chat="{example}" href="{target}"')
 
     local = text("action", "a", f' class="btn primary" data-local href="/start/#{code}"')
+    work = text("workReplies", "a", f' id="workReplies" class="library" href="{replies.path(code)}"')
     brand = '<b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b>'
     if book:
         brand = f'<a href="{home}">{brand}</a>'
@@ -76,7 +80,7 @@ def page(code, book):
         content = f'''{text("libraryTitle", "h1")}<p>{description}</p>
 <div class="pills"><a href="#reply">{escape(t["replyTitle"])}</a><a href="#week">{escape(t["weekTitle"])}</a></div>
 {text("draft", "small")}{text("notice", "small")}
-<article id="reply">{text("replyTitle", "h2")}{text("replyText", "p")}{tools("reply")}</article>
+<article id="reply">{text("replyTitle", "h2")}{text("replyText", "p")}{tools("reply")}{work}</article>
 <article id="week">{text("weekTitle", "h2")}{text("lead", "p")}
 <div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote">{text("keep")}</label>
 {text("info", "small", ' id="storageNote"')}<output role="status" id="storageStatus"></output>
@@ -110,7 +114,7 @@ def page(code, book):
 <section id="examples" aria-labelledby="sampleLabel">
 {text("samples", "h2", ' id="sampleLabel"')}{text("draft", "small")}
 <div class="pills">{chat("course")}{chat("reply")}{chat("week")}</div>
-{text("library", "a", f' class="library" id="library" href="{route(code, True)}"')}
+<div class="next">{work}{text("library", "a", f' class="library" id="library" href="{route(code, True)}"')}</div>
 </section>'''
     return f'''<!doctype html>
 <html lang="{code}" dir="{'rtl' if rtl else 'ltr'}"><head>
@@ -161,6 +165,12 @@ if __name__ == "__main__":
             dest = SITE / slug.lstrip("/") / "index.html"
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(page(locale, is_book))
+    for locale in NAMES:
+        slug = replies.path(locale)
+        urls.append(HOST + slug)
+        dest = SITE / slug.lstrip("/") / "index.html"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(replies.render(locale, NAMES, COPY, HOST, CSS, to_js))
     urls.append(HOST + "/start/")
     (SITE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

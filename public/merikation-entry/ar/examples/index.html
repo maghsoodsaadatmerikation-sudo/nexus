@@ -74,6 +74,9 @@ details p{font-size:.97rem;margin:6px 0 12px}
 #examples small,.actions{margin:6px 0 12px}
 #examples .btn,.actions .btn,.actions button{font-size:.95rem}
 #examples .btn:before{content:'+';color:var(--mint)}
+.next{display:flex;flex-wrap:wrap;gap:0 24px}
+#workReplies::before{content:'↗';margin-inline-end:7px}
+[dir=rtl] #workReplies::before{content:'↖'}
 .library{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;color:var(--mint);font-weight:550}
 footer{padding-top:18px;border-top:1px solid var(--line);margin-top:14px;font-size:.92rem;gap:10px 18px}
 footer a{padding:10px 0}
@@ -149,7 +152,7 @@ noscript a{display:inline-block;padding:8px}
 <small data-text="draft">يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.</small><small data-text="notice">الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">كيف ترفض عرض مشروع بلطف؟</h2><p data-text="replyText">أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.</p><div class="actions"><button hidden id="copy-reply">نسخ النص</button>
 <a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=ar&amp;example=reply">خصّص في المحادثة</a><button hidden id="link-reply">انسخ رابط هذا المثال</button></div>
-<output role="status" id="state-reply"></output></article>
+<output role="status" id="state-reply"></output><a data-text="workReplies" id="workReplies" class="library" href="/ar/replies/">اكتب ردًا مهنيًا بسبع لغات</a></article>
 <article id="week"><h2 data-text="weekTitle">سبع أمسيات لممارسة الإنجليزية</h2><p data-text="lead">خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.</p>
 <div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote"><span data-text="keep">احفظ علامات الإنجاز على هذا الجهاز</span></label>
 <small data-text="info" id="storageNote">يُحفظ فقط وضع العلامات السبع في هذا المتصفح. أزل علامة الحفظ لحذفها. لن يظهر تقدّمك في الروابط المشتركة.</small><output role="status" id="storageStatus"></output>
@@ -163,7 +166,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#ar">مراجعة اللغة والخصوصية</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">تواصل</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"افتح المحادثة","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.","copied":"تم نسخ الرابط","seo":"قارن بين خيارين بمصفوفة قرار مجانية","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل. غيّر أولوية واحدة لترى متى تتبدل النتيجة، ثم جرّب خياراتك مجانًا في متصفحك.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"أيّ معيار يغيّر النتيجة؟","library":"نماذج مجانية للنسخ","libraryTitle":"ردّ مهذّب لرفض مشروع وخطة محادثة إنجليزية لسبعة أيام","sub":"ردّ جاهز للاستخدام وأسبوع من تمارين المحادثة الإنجليزية في ١٥ دقيقة يوميًا. انسخ أيًّا منهما دون تسجيل أو استخدام المحادثة الآلية.","replyTitle":"كيف ترفض عرض مشروع بلطف؟","replyText":"أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.","weekTitle":"سبع أمسيات لممارسة الإنجليزية","lead":"خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.","days":["تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.","صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.","اطلب وجبة ومثّل دور الزبون ودور النادل.","احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.","اشرح طريقًا من الذاكرة ثم اختصر الشرح.","قارن بين دورتين واذكر أيهما تختار ولماذا.","كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا."],"copyText":"نسخ النص","done":"تم النسخ","adapt":"خصّص في المحادثة","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥.","quiz":"أيّ معيار يغيّر النتيجة؟","prompt":"الدرس المسجّل متقدّم ١٢ مقابل ١١. أيّ صفّ تضاعف وزنه لتتقدّم الورشة المباشرة؟","correct":"صحيح. مضاعفة وزن الفائدة تضيف خمس نقاط للورشة المباشرة وثلاثًا للدرس المسجّل.","retry":"لا يزال الدرس المسجّل متقدّمًا. ابحث عن الصف الذي تتفوّق فيه الورشة المباشرة.","quizLink":"انسخ رابط التحدّي","direct":"انسخ رابط هذا المثال","keep":"احفظ علامات الإنجاز على هذا الجهاز","info":"يُحفظ فقط وضع العلامات السبع في هذا المتصفح. أزل علامة الحفظ لحذفها. لن يظهر تقدّمك في الروابط المشتركة.","completed":"المُنجز","unavailable":"تعذّر الحفظ. ما زال بإمكانك وضع العلامات في الصفحة.","deletion":"تعذّر الحذف. امسح بيانات الموقع لإزالة العلامات المحفوظة.","tablelive":"ورشة مباشرة","tablerecorded":"درس مسجّل","tablefeasible":"إمكانية التنفيذ","tablereverse":"سهولة التراجع"}};
+const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"افتح المحادثة","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.","copied":"تم نسخ الرابط","seo":"قارن بين خيارين بمصفوفة قرار مجانية","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل. غيّر أولوية واحدة لترى متى تتبدل النتيجة، ثم جرّب خياراتك مجانًا في متصفحك.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"أيّ معيار يغيّر النتيجة؟","library":"نماذج مجانية للنسخ","libraryTitle":"ردّ مهذّب لرفض مشروع وخطة محادثة إنجليزية لسبعة أيام","sub":"ردّ جاهز للاستخدام وأسبوع من تمارين المحادثة الإنجليزية في ١٥ دقيقة يوميًا. انسخ أيًّا منهما دون تسجيل أو استخدام المحادثة الآلية.","replyTitle":"كيف ترفض عرض مشروع بلطف؟","replyText":"أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.","weekTitle":"سبع أمسيات لممارسة الإنجليزية","lead":"خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.","days":["تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.","صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.","اطلب وجبة ومثّل دور الزبون ودور النادل.","احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.","اشرح طريقًا من الذاكرة ثم اختصر الشرح.","قارن بين دورتين واذكر أيهما تختار ولماذا.","كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا."],"copyText":"نسخ النص","done":"تم النسخ","adapt":"خصّص في المحادثة","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥.","quiz":"أيّ معيار يغيّر النتيجة؟","prompt":"الدرس المسجّل متقدّم ١٢ مقابل ١١. أيّ صفّ تضاعف وزنه لتتقدّم الورشة المباشرة؟","correct":"صحيح. مضاعفة وزن الفائدة تضيف خمس نقاط للورشة المباشرة وثلاثًا للدرس المسجّل.","retry":"لا يزال الدرس المسجّل متقدّمًا. ابحث عن الصف الذي تتفوّق فيه الورشة المباشرة.","quizLink":"انسخ رابط التحدّي","direct":"انسخ رابط هذا المثال","keep":"احفظ علامات الإنجاز على هذا الجهاز","info":"يُحفظ فقط وضع العلامات السبع في هذا المتصفح. أزل علامة الحفظ لحذفها. لن يظهر تقدّمك في الروابط المشتركة.","completed":"المُنجز","unavailable":"تعذّر الحفظ. ما زال بإمكانك وضع العلامات في الصفحة.","deletion":"تعذّر الحذف. امسح بيانات الموقع لإزالة العلامات المحفوظة.","tablelive":"ورشة مباشرة","tablerecorded":"درس مسجّل","tablefeasible":"إمكانية التنفيذ","tablereverse":"سهولة التراجع","workReplies":"اكتب ردًا مهنيًا بسبع لغات"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -192,6 +195,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
@@ -214,8 +218,11 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      try { await navigator.share({title:document.title, url:clean}) }
-      catch (error) { if (error.name !== 'AbortError') $('state').textContent = clean }
+      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const url = home && location.hash === '#challenge' && $('challenge').open
+        ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
+      try { await navigator.share({title:document.title, url}) }
+      catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
     };
   }
   if (!home) {
@@ -259,6 +266,19 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     $('progress').hidden = false;
     try { restore(localStorage.getItem(key)) } catch { restore(null) }
     let hadSaved = keep.checked;
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // A different tab may have deleted progress while this page was frozen.
+      try {
+        const bits = localStorage.getItem(key);
+        if (bits !== null || hadSaved) restore(bits);
+        hadSaved = keep.checked;
+      } catch {
+        if (hadSaved) restore(null);
+        hadSaved = false;
+        $('storageStatus').textContent = t.unavailable;
+      }
+    });
     keep.onchange = save;
     days.forEach(el => {
       el.hidden = false;

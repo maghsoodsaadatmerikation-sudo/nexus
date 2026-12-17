@@ -74,6 +74,9 @@ details p{font-size:.97rem;margin:6px 0 12px}
 #examples small,.actions{margin:6px 0 12px}
 #examples .btn,.actions .btn,.actions button{font-size:.95rem}
 #examples .btn:before{content:'+';color:var(--mint)}
+.next{display:flex;flex-wrap:wrap;gap:0 24px}
+#workReplies::before{content:'↗';margin-inline-end:7px}
+[dir=rtl] #workReplies::before{content:'↖'}
 .library{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;color:var(--mint);font-weight:550}
 footer{padding-top:18px;border-top:1px solid var(--line);margin-top:14px;font-size:.92rem;gap:10px 18px}
 footer a{padding:10px 0}
@@ -149,7 +152,7 @@ noscript a{display:inline-block;padding:8px}
 <small data-text="draft">Die Anfrage lässt sich vor dem Senden bearbeiten.</small><small data-text="notice">Lokale Werkzeuge brauchen kein Chatkontingent. Der Onlinechat hat ein geteiltes Limit und sendet Nachrichten über OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">Ein Projekt freundlich ablehnen</h2><p data-text="replyText">Vielen Dank, dass Sie für dieses Projekt an mich gedacht haben. Diesen Monat bin ich ausgebucht und muss leider absagen.</p><div class="actions"><button hidden id="copy-reply">Text kopieren</button>
 <a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=de&amp;example=reply">Im Chat anpassen</a><button hidden id="link-reply">Link zu diesem Beispiel kopieren</button></div>
-<output role="status" id="state-reply"></output></article>
+<output role="status" id="state-reply"></output><a data-text="workReplies" id="workReplies" class="library" href="/de/replies/">Berufliche Antworten in 7 Sprachen</a></article>
 <article id="week"><h2 data-text="weekTitle">An sieben Abenden Englisch sprechen</h2><p data-text="lead">Nimm dir jeden Abend 3 Minuten zum Vorbereiten, 10 zum Sprechen und 2 für den Rückblick. Zähle in der letzten Sprechminute die Pausen über drei Sekunden.</p>
 <div id="progress" hidden><label><input type="checkbox" id="rememberDays" autocomplete="off" aria-describedby="storageNote"><span data-text="keep">Häkchen auf diesem Gerät speichern</span></label>
 <small data-text="info" id="storageNote">Nur die sieben Häkchen werden in diesem Browser gespeichert. Deaktiviere die Option, um sie zu löschen. Geteilte Links enthalten keinen Fortschritt.</small><output role="status" id="storageStatus"></output>
@@ -163,7 +166,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#de">Sprache und Datenschutz prüfen</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Kontakt</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meisten?","live":"Live-Workshop","recorded":"Aufzeichnung","equal":"Gleich gewichten","benefit":"Nutzen","feasible":"Machbarkeit","reverse":"Umkehrbarkeit","copy":"Link kopieren","review":"Sprache und Datenschutz prüfen","contact":"Kontakt","samples":"Mit einem Beispiel starten","course":"Kurs wählen","reply":"Höflich absagen","week":"Woche planen","how":"So funktioniert der Kursvergleich","explain":"Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.","privacy":"Was bleibt auf meinem Gerät?","disclosure":"Der Vergleich läuft im Browser. Der Chat sendet deine Nachricht und die letzten Beiträge über Render und OpenRouter an den Modellanbieter. Vermeide sensible Daten.","chat":"Chat öffnen","local":"Lokal vergleichen","badge":"Pilotversion","notice":"Lokale Werkzeuge brauchen kein Chatkontingent. Der Onlinechat hat ein geteiltes Limit und sendet Nachrichten über OpenRouter.","copied":"Link kopiert","seo":"Zwei Optionen vergleichen mit einer kostenlosen Entscheidungsmatrix","headline":"Welche Option passt zu dir?","intro":"Live-Workshop oder Aufzeichnung? Ändere eine Priorität und sieh, wann das Ergebnis kippt. Vergleiche dann deine eigenen Optionen kostenlos im Browser.","action":"Eigene Optionen vergleichen","demo":"Live oder aufgezeichnet?","hint":"Welches Kriterium dreht das Ergebnis?","library":"Kostenlose Vorlagen zum Kopieren","libraryTitle":"Höfliche Projektabsage und 7 Tage Englisch üben","sub":"Eine freundliche Absage und ein Wochenplan für täglich 15 Minuten gesprochenes Englisch. Kopiere beides ohne Anmeldung und ohne Chat.","replyTitle":"Ein Projekt freundlich ablehnen","replyText":"Vielen Dank, dass Sie für dieses Projekt an mich gedacht haben. Diesen Monat bin ich ausgebucht und muss leider absagen.","weekTitle":"An sieben Abenden Englisch sprechen","lead":"Nimm dir jeden Abend 3 Minuten zum Vorbereiten, 10 zum Sprechen und 2 für den Rückblick. Zähle in der letzten Sprechminute die Pausen über drei Sekunden.","days":["Erzähle eine Minute von deinem Morgen. Notiere die Zahl der Pausen.","Beschreibe Dinge in deinem Zimmer, erst ohne und dann mit ihren Namen.","Bestelle etwas zu essen. Spiele den Gast und die Bedienung.","Erzähle mit drei Zeitangaben, was gestern passiert ist.","Erkläre einen Weg aus dem Gedächtnis. Fasse dich beim zweiten Mal kürzer.","Vergleiche zwei Kurse und begründe deine Wahl.","Wiederhole die erste Aufgabe ohne Notizen. Vergleiche die Pausenzahlen und wähle einen Ausdruck zum Weiterüben."],"copyText":"Text kopieren","done":"Kopiert","adapt":"Im Chat anpassen","draft":"Die Anfrage lässt sich vor dem Senden bearbeiten.","free":"Ohne Anmeldung","language":"Sprache","flipped":"Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15.","quiz":"Welches Kriterium dreht das Ergebnis?","prompt":"Die Aufzeichnung führt mit 12 zu 11. Welche Zeile muss doppelt zählen, damit der Live-Workshop vorn liegt?","correct":"Richtig. Der doppelte Nutzen bringt dem Workshop fünf und der Aufzeichnung drei zusätzliche Punkte.","retry":"Die Aufzeichnung führt noch. In welcher Zeile hat der Workshop mehr Punkte?","quizLink":"Link zum Rätsel kopieren","direct":"Link zu diesem Beispiel kopieren","keep":"Häkchen auf diesem Gerät speichern","info":"Nur die sieben Häkchen werden in diesem Browser gespeichert. Deaktiviere die Option, um sie zu löschen. Geteilte Links enthalten keinen Fortschritt.","completed":"Erledigt","unavailable":"Speichern ist nicht möglich. Du kannst die Aufgaben hier trotzdem abhaken.","deletion":"Löschen fehlgeschlagen. Entferne die Websitedaten, um die gespeicherten Häkchen zu löschen.","tablelive":"Live","tablerecorded":"Video","tablefeasible":"Machbar?","tablereverse":"Umkehrbar?"}};
+const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meisten?","live":"Live-Workshop","recorded":"Aufzeichnung","equal":"Gleich gewichten","benefit":"Nutzen","feasible":"Machbarkeit","reverse":"Umkehrbarkeit","copy":"Link kopieren","review":"Sprache und Datenschutz prüfen","contact":"Kontakt","samples":"Mit einem Beispiel starten","course":"Kurs wählen","reply":"Höflich absagen","week":"Woche planen","how":"So funktioniert der Kursvergleich","explain":"Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.","privacy":"Was bleibt auf meinem Gerät?","disclosure":"Der Vergleich läuft im Browser. Der Chat sendet deine Nachricht und die letzten Beiträge über Render und OpenRouter an den Modellanbieter. Vermeide sensible Daten.","chat":"Chat öffnen","local":"Lokal vergleichen","badge":"Pilotversion","notice":"Lokale Werkzeuge brauchen kein Chatkontingent. Der Onlinechat hat ein geteiltes Limit und sendet Nachrichten über OpenRouter.","copied":"Link kopiert","seo":"Zwei Optionen vergleichen mit einer kostenlosen Entscheidungsmatrix","headline":"Welche Option passt zu dir?","intro":"Live-Workshop oder Aufzeichnung? Ändere eine Priorität und sieh, wann das Ergebnis kippt. Vergleiche dann deine eigenen Optionen kostenlos im Browser.","action":"Eigene Optionen vergleichen","demo":"Live oder aufgezeichnet?","hint":"Welches Kriterium dreht das Ergebnis?","library":"Kostenlose Vorlagen zum Kopieren","libraryTitle":"Höfliche Projektabsage und 7 Tage Englisch üben","sub":"Eine freundliche Absage und ein Wochenplan für täglich 15 Minuten gesprochenes Englisch. Kopiere beides ohne Anmeldung und ohne Chat.","replyTitle":"Ein Projekt freundlich ablehnen","replyText":"Vielen Dank, dass Sie für dieses Projekt an mich gedacht haben. Diesen Monat bin ich ausgebucht und muss leider absagen.","weekTitle":"An sieben Abenden Englisch sprechen","lead":"Nimm dir jeden Abend 3 Minuten zum Vorbereiten, 10 zum Sprechen und 2 für den Rückblick. Zähle in der letzten Sprechminute die Pausen über drei Sekunden.","days":["Erzähle eine Minute von deinem Morgen. Notiere die Zahl der Pausen.","Beschreibe Dinge in deinem Zimmer, erst ohne und dann mit ihren Namen.","Bestelle etwas zu essen. Spiele den Gast und die Bedienung.","Erzähle mit drei Zeitangaben, was gestern passiert ist.","Erkläre einen Weg aus dem Gedächtnis. Fasse dich beim zweiten Mal kürzer.","Vergleiche zwei Kurse und begründe deine Wahl.","Wiederhole die erste Aufgabe ohne Notizen. Vergleiche die Pausenzahlen und wähle einen Ausdruck zum Weiterüben."],"copyText":"Text kopieren","done":"Kopiert","adapt":"Im Chat anpassen","draft":"Die Anfrage lässt sich vor dem Senden bearbeiten.","free":"Ohne Anmeldung","language":"Sprache","flipped":"Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15.","quiz":"Welches Kriterium dreht das Ergebnis?","prompt":"Die Aufzeichnung führt mit 12 zu 11. Welche Zeile muss doppelt zählen, damit der Live-Workshop vorn liegt?","correct":"Richtig. Der doppelte Nutzen bringt dem Workshop fünf und der Aufzeichnung drei zusätzliche Punkte.","retry":"Die Aufzeichnung führt noch. In welcher Zeile hat der Workshop mehr Punkte?","quizLink":"Link zum Rätsel kopieren","direct":"Link zu diesem Beispiel kopieren","keep":"Häkchen auf diesem Gerät speichern","info":"Nur die sieben Häkchen werden in diesem Browser gespeichert. Deaktiviere die Option, um sie zu löschen. Geteilte Links enthalten keinen Fortschritt.","completed":"Erledigt","unavailable":"Speichern ist nicht möglich. Du kannst die Aufgaben hier trotzdem abhaken.","deletion":"Löschen fehlgeschlagen. Entferne die Websitedaten, um die gespeicherten Häkchen zu löschen.","tablelive":"Live","tablerecorded":"Video","tablefeasible":"Machbar?","tablereverse":"Umkehrbar?","workReplies":"Berufliche Antworten in 7 Sprachen"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -192,6 +195,7 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
@@ -214,8 +218,11 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      try { await navigator.share({title:document.title, url:clean}) }
-      catch (error) { if (error.name !== 'AbortError') $('state').textContent = clean }
+      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const url = home && location.hash === '#challenge' && $('challenge').open
+        ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
+      try { await navigator.share({title:document.title, url}) }
+      catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
     };
   }
   if (!home) {
@@ -259,6 +266,19 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
     $('progress').hidden = false;
     try { restore(localStorage.getItem(key)) } catch { restore(null) }
     let hadSaved = keep.checked;
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // A different tab may have deleted progress while this page was frozen.
+      try {
+        const bits = localStorage.getItem(key);
+        if (bits !== null || hadSaved) restore(bits);
+        hadSaved = keep.checked;
+      } catch {
+        if (hadSaved) restore(null);
+        hadSaved = false;
+        $('storageStatus').textContent = t.unavailable;
+      }
+    });
     keep.onchange = save;
     days.forEach(el => {
       el.hidden = false;

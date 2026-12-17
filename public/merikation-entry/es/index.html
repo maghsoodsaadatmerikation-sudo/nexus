@@ -74,6 +74,9 @@ details p{font-size:.97rem;margin:6px 0 12px}
 #examples small,.actions{margin:6px 0 12px}
 #examples .btn,.actions .btn,.actions button{font-size:.95rem}
 #examples .btn:before{content:'+';color:var(--mint)}
+.next{display:flex;flex-wrap:wrap;gap:0 24px}
+#workReplies::before{content:'↗';margin-inline-end:7px}
+[dir=rtl] #workReplies::before{content:'↖'}
 .library{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;color:var(--mint);font-weight:550}
 footer{padding-top:18px;border-top:1px solid var(--line);margin-top:14px;font-size:.92rem;gap:10px 18px}
 footer a{padding:10px 0}
@@ -165,14 +168,14 @@ noscript a{display:inline-block;padding:8px}
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">Prueba un ejemplo editable</h2><small data-text="draft">Puedes editar la solicitud antes de enviarla.</small>
 <div class="pills"><a data-text="course" class="btn" data-chat="course" href="https://nexus-studio-merikation.onrender.com/#lang=es&amp;example=course">Elegir un curso</a><a data-text="reply" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=es&amp;example=reply">Rechazar con tacto</a><a data-text="week" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=es&amp;example=week">Planear la semana</a></div>
-<a data-text="library" class="library" id="library" href="/es/examples/">Ejemplos gratuitos para copiar</a>
+<div class="next"><a data-text="workReplies" id="workReplies" class="library" href="/es/replies/">Redacta una respuesta profesional en 7 idiomas</a><a data-text="library" class="library" id="library" href="/es/examples/">Ejemplos gratuitos para copiar</a></div>
 </section>
 <details><summary data-text="privacy">¿Qué queda en mi dispositivo?</summary><p data-text="disclosure">La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Compartir</button><button data-text="copy" hidden id="copy">Copiar enlace</button>
 <a data-text="review" id="review" href="/review/#es">Evaluar idioma y privacidad</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contacto</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Abrir chat","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no tienen cuota. El chat comparte una cuota y envía mensajes a través de OpenRouter.","copied":"Enlace copiado","seo":"Compara dos opciones con una matriz de decisión gratis","headline":"¿Dudas entre dos opciones?","intro":"¿Taller en directo o clase grabada? Cambia una prioridad y descubre cuándo se invierte el resultado. Después compara tus propias opciones gratis en el navegador.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"¿Qué criterio cambia el resultado?","library":"Ejemplos gratuitos para copiar","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15.","quiz":"¿Qué criterio cambia el resultado?","prompt":"La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?","correct":"Exacto. Duplicar el beneficio suma cinco puntos al taller y tres a la grabación.","retry":"La clase grabada sigue ganando. Busca la fila donde el taller tiene más puntos.","quizLink":"Copiar enlace del reto","tablelive":"Taller en directo","tablerecorded":"Clase grabada","tablefeasible":"Viabilidad","tablereverse":"Reversibilidad"}};
+const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Abrir chat","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no tienen cuota. El chat comparte una cuota y envía mensajes a través de OpenRouter.","copied":"Enlace copiado","seo":"Compara dos opciones con una matriz de decisión gratis","headline":"¿Dudas entre dos opciones?","intro":"¿Taller en directo o clase grabada? Cambia una prioridad y descubre cuándo se invierte el resultado. Después compara tus propias opciones gratis en el navegador.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"¿Qué criterio cambia el resultado?","library":"Ejemplos gratuitos para copiar","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15.","quiz":"¿Qué criterio cambia el resultado?","prompt":"La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?","correct":"Exacto. Duplicar el beneficio suma cinco puntos al taller y tres a la grabación.","retry":"La clase grabada sigue ganando. Busca la fila donde el taller tiene más puntos.","quizLink":"Copiar enlace del reto","tablelive":"Taller en directo","tablerecorded":"Clase grabada","tablefeasible":"Viabilidad","tablereverse":"Reversibilidad","workReplies":"Redacta una respuesta profesional en 7 idiomas"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -201,6 +204,7 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
@@ -223,8 +227,11 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      try { await navigator.share({title:document.title, url:clean}) }
-      catch (error) { if (error.name !== 'AbortError') $('state').textContent = clean }
+      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const url = home && location.hash === '#challenge' && $('challenge').open
+        ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
+      try { await navigator.share({title:document.title, url}) }
+      catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
     };
   }
   if (!home) {
@@ -268,6 +275,19 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     $('progress').hidden = false;
     try { restore(localStorage.getItem(key)) } catch { restore(null) }
     let hadSaved = keep.checked;
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // A different tab may have deleted progress while this page was frozen.
+      try {
+        const bits = localStorage.getItem(key);
+        if (bits !== null || hadSaved) restore(bits);
+        hadSaved = keep.checked;
+      } catch {
+        if (hadSaved) restore(null);
+        hadSaved = false;
+        $('storageStatus').textContent = t.unavailable;
+      }
+    });
     keep.onchange = save;
     days.forEach(el => {
       el.hidden = false;
