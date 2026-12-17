@@ -486,3 +486,19 @@ html.studio-focus-mode{
 .pilot-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;align-items:center}
 .pilot-grid>*{min-width:0}
 #pilot-comparison-result{color:#9ce7c9;overflow-wrap:anywhere;font-weight:bold}
+/* Local JavaScript edits and test results. */
+#code-suite{border:1px solid #85769b;border-radius:14px;padding:.7rem;margin-block:12px}
+#code-suite>summary{cursor:pointer;font-weight:650;line-height:1.75}
+#code-suite textarea,#code{width:100%;max-width:100%;box-sizing:border-box;tab-size:2}
+#code-suite #code-cases,#code{font:14px/1.5 ui-monospace,monospace;min-height:8.5rem}
+#code-suite #code-goal{min-height:3.6rem}
+.lab-actions{display:flex;flex-wrap:wrap;gap:6px;margin-block:10px}
+.lab-actions button{margin:0;min-height:44px;font-size:.92rem;padding-inline:.7rem}
+.lab-actions button[hidden]{display:none}
+#code-test-summary{font-variant-numeric:tabular-nums;font-weight:650}
+#code-tests-report details{margin-block:4px;padding-block:4px;overflow-wrap:anywhere}
+#code-tests-report summary{cursor:pointer;min-height:36px}
+#code-tests-report pre,.lab-review pre{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;max-height:34vh;overflow:auto;unicode-bidi:plaintext}
+.lab-review pre{background:#0e111b;color:#e3eeff;border-radius:8px;padding:10px;font-size:14px}
+.reply-format pre:has(.reply-review-code){padding-top:3.65rem;min-width:0}
+.reply-format .reply-review-code{position:absolute;top:.3rem;left:.3rem;font-size:.8rem;padding:.4rem;max-width:56%;min-height:34px;margin:0}

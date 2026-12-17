@@ -509,6 +509,8 @@ privacy.setAttribute('role','note');
 const storage=document.createElement('p');storage.id='studio-compose-storage';storage.className='help';storage.setAttribute('role','status');storage.setAttribute('aria-live','polite');
 row.append(actions,select,send);
 mode.append(heading,modelStrip,config,privacy);
+const labButton=document.createElement('button');labButton.type='button';labButton.className='secondary';labButton.id='open-code-lab';
+labButton.onclick=()=>{actions.open=false;window.NexusStudioFocus?.openPanel('code-card');$('code-suite').open=true};
 const compareLocal=document.createElement('button');compareLocal.type='button';compareLocal.className='secondary';
 compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('merikation-compare'))};
 // Extract original sentences locally. No model, conversation history or network.
@@ -570,7 +572,7 @@ highlights.onclick=()=>{
  document.addEventListener('nexus-studio-private-clear',clear);
  dialog.append(close);document.body.append(dialog);dialog.showModal();
 };
-actionPanel.append(attach,toolsButton,compareLocal,highlights,study,directRevoke,save,storage,mode);
+actionPanel.append(attach,toolsButton,compareLocal,labButton,highlights,study,directRevoke,save,storage,mode);
 const disclosure=document.createElement('p');
 disclosure.id='public-send-disclosure';disclosure.className='help';disclosure.hidden=true;
 const transferNotice=Object.freeze({
@@ -1180,6 +1182,7 @@ function refresh(){
  actionToggle.title=actionToggle.getAttribute('aria-label');
  highlights.hidden=!$('message').value.trim()||state.busy;
  highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
+ labButton.textContent=words('Code and tests','کد و آزمون‌ها');
  compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');
@@ -1190,8 +1193,9 @@ function refresh(){
  select.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
  for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
  const privateChat=/^\/temporary$/i.test($('message').value.trim());
- const tool=suggestion($('message').value);
- const planning=isWorkflowRequest($('message').value);
+ const codeDraft=$('message').value.startsWith('JavaScript lab request. ');
+ const tool=!codeDraft&&suggestion($('message').value);
+ const planning=!codeDraft&&isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(state.answering)send.textContent=words('Stop','توقف');
@@ -1286,12 +1290,12 @@ function run({routeTools=true}={}){
   }else $('status').textContent=note.edit?words('Use /replace-memory exact old note => new note. One unique match is required.','اصلاح حافظه: متن دقیق قدیمی => متن جدید. یک تطابق یکتا لازم است.'):note.remove?words('Removal unavailable. Use one exact, unique saved note in a regular project with no pending draft.','حذف ممکن نیست. متن دقیق یک یادداشت یکتا را در پروژه عادی و بدون پیش‌نویس وارد کن.'):words('Memory draft unavailable. Select a regular project, finish existing drafts, and use one line (1–500 characters).','پیش‌نویس حافظه ممکن نیست. پروژه عادی را انتخاب کن، پیش‌نویس‌های قبلی را تکمیل کن و یک خط (۱ تا ۵۰۰ نویسه) بنویس.');
   refresh();return;
  }
- if(isWorkflowRequest(message)){reviewWorkflow(message);return}
+ if(!message.startsWith('JavaScript lab request. ')&&isWorkflowRequest(message)){reviewWorkflow(message);return}
  if(/^\/temporary$/i.test(message.trim())){
   if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
   return;
  }
- const tool=routeTools&&suggestion(message);
+ const tool=routeTools&&!message.startsWith('JavaScript lab request. ')&&suggestion(message);
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
  if(needsModelSetup()){
