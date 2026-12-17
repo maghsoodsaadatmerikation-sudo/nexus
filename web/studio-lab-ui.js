@@ -50,7 +50,7 @@ function cancelCode(){
  const id=activeCodeAttempt;
  activeCodeAttempt=null;codeController?.abort();codeController=null;run.cancel();
  $('code-run').disabled=false;$('code-stop').disabled=true;$('code-status').textContent='';
- if(id!==null)localLifecycle('code',id,'cancelled');
+ if(id!==null){invalidateSuite();localLifecycle('code',id,'cancelled')}else syncSuite();
 }
 function cancel(){epoch++;cancelResearch();cancelCode()}
 const testPanel=document.createElement('details'),testTitle=document.createElement('summary');
@@ -94,9 +94,207 @@ function executionHint(error){
  // Never echo arbitrary exception messages into the UI.
  return labWords(...(hints.get(error?.message)||['Check input format and intermediate values with console.log.','قالب ورودی و مقادیر میانی را با console.log بررسی کن.']));
 }
-const workFields=['code-expected','research-query','code','code-input','chart-json'];
-function hasTransientWork(){return workFields.some(id=>$(id).value.length>0)}
-function clear(){cancel();testPanel.open=false;feedback.textContent="";cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';for(const id of ['research-cards','research-status','chart-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
+// The lab has its own transient state. A report is bound to the exact source
+// and test set the user ran. No model request or code execution on import.
+const suite=el('details',''),suiteTitle=el('summary',''),suiteHelp=el('p','');
+const tools=el('div',''),suiteButtons=el('div',''),reportView=el('div',''),summary=el('p','');
+const suiteText=el('textarea',''),goal=el('textarea',''),loader=el('input','');
+const button=(id,primary=false)=>{
+ const b=el('button','');b.type='button';b.id='code-'+id;if(!primary)b.className='secondary';return b;
+};
+const runAll=button('run-tests',true),loadDemo=button('demo-tests'),restore=button('restore'),
+ saveFile=button('export-project'),openFile=button('import-project'),fix=button('review-fix'),
+ ask=button('ask'),showDiff=button('diff'),exportJS=button('export-js');
+let previous=null,report=null,lastRun=null,editNumber=0,importId=0;
+suite.id='code-suite';suiteHelp.className='help';tools.className=suiteButtons.className='lab-actions';
+suiteText.id='code-cases';suiteText.dir='ltr';suiteText.maxLength=64000;suiteText.spellcheck=false;
+goal.id='code-goal';goal.dir='auto';goal.maxLength=1800;goal.rows=2;
+loader.type='file';loader.accept='.json,application/json';loader.hidden=true;loader.id='code-load-file';
+summary.id='code-test-summary';summary.setAttribute('role','status');reportView.id='code-tests-report';
+suite.append(suiteTitle,suiteHelp,suiteText,suiteButtons,summary,reportView,goal,tools,loader);
+suiteButtons.append(runAll,loadDemo,fix);tools.append(ask,showDiff,restore,saveFile,openFile,exportJS);
+testPanel.before(suite);
+const suiteLabels={
+ en:'Code and tests|Run tests|Debug example|Review fix|Ask in chat|Changes|Undo change|Save project|Open project|Save JS|What should the code do?|Passed|Skipped|Review code|Apply to editor|Previous|Proposed|Only inputs reach each worker. Use up to 12 JSON cases. A chat draft can include code and one failure. Check it before sending.|Test cases',
+ fa:'کد و آزمون‌ها|اجرای آزمون‌ها|نمونهٔ خطایابی|بررسی اصلاح|پیش‌نویس در چت|تغییرات|بازگشت به نسخهٔ قبل|ذخیرهٔ پروژه|باز کردن پروژه|ذخیرهٔ JS|کد چه کاری انجام دهد؟|موفق|اجرانشده|بازبینی کد|انتقال به ویرایشگر|قبلی|پیشنهادی|هر اجرا فقط ورودی خودش را می‌گیرد. تا ۱۲ آزمون JSON بنویس. پیش‌نویس چت می‌تواند شامل کد و یک خطا باشد. پیش از ارسال آن را بخوان.|آزمون‌ها',
+ ar:'الكود والاختبارات|تشغيل الاختبارات|مثال تصحيح|مراجعة الحل|مسودة للمحادثة|التغييرات|تراجع|حفظ المشروع|فتح مشروع|حفظ JS|ماذا يفعل الكود؟|نجح|لم ينفّذ|مراجعة الكود|نقل للمحرر|السابق|المقترح|لكل تشغيل مدخله فقط. حتى 12 اختبار JSON. راجع الكود والمثال الفاشل في المسودة قبل الإرسال.|الاختبارات',
+ es:'Código y pruebas|Probar|Ejemplo con error|Revisar arreglo|Borrador en chat|Cambios|Deshacer|Guardar proyecto|Abrir proyecto|Guardar JS|¿Qué debe hacer el código?|Correctas|Omitidas|Revisar código|Aplicar al editor|Antes|Propuesta|Cada ejecución solo recibe su entrada. Hasta 12 casos JSON. Revisa el código y el fallo del borrador antes de enviarlo.|Pruebas',
+ fr:'Code et tests|Tester|Exemple à corriger|Voir le correctif|Brouillon du chat|Modifications|Annuler|Enregistrer le projet|Ouvrir un projet|Enregistrer JS|Que doit faire le code ?|Réussis|Ignorés|Vérifier le code|Appliquer|Avant|Proposition|Chaque test reçoit sa propre entrée. Jusqu’à 12 cas JSON. Vérifiez le code et l’échec dans le brouillon avant l’envoi.|Tests',
+ de:'Code und Tests|Tests starten|Fehlerbeispiel|Korrektur prüfen|Chatentwurf|Änderungen|Rückgängig|Projekt speichern|Projekt öffnen|JS speichern|Was soll der Code tun?|Bestanden|Übersprungen|Code prüfen|Übernehmen|Vorher|Vorschlag|Jeder Test erhält nur seine Eingabe. Bis zu 12 JSON-Fälle. Vor dem Senden Code und Fehler im Entwurf prüfen.|Testfälle',
+ nl:'Code en tests|Tests uitvoeren|Foutvoorbeeld|Oplossing bekijken|Chatconcept|Wijzigingen|Ongedaan maken|Project opslaan|Project openen|JS opslaan|Wat moet de code doen?|Geslaagd|Overgeslagen|Code bekijken|Toepassen|Vorige|Voorstel|Elke test krijgt alleen de eigen invoer. Maximaal 12 JSON-tests. Controleer de code en de mislukte test voor verzending.|Testgevallen'
+};
+function labels(){
+ const lang=document.documentElement.lang;
+ return (Object.hasOwn(suiteLabels,lang)?suiteLabels[lang]:suiteLabels.en).split('|');
+}
+function translateSuite(){
+ const l=labels();
+ [suiteTitle,runAll,loadDemo,fix,ask,showDiff,restore,saveFile,openFile,exportJS].forEach((b,i)=>b.textContent=l[i]);
+ goal.placeholder=l[10];goal.setAttribute('aria-label',l[10]);suiteHelp.textContent=l[17];
+ suiteText.setAttribute('aria-label',l[18]);suiteText.placeholder='[{"input":[2,3],"expected":5}]';
+}
+const broken='const values = JSON.parse(input);\nreturn values.reduce((a, b) => a + b);';
+const repaired='const values = JSON.parse(input);\nreturn values.reduce((a, b) => a + b, 0);';
+const demoCases=JSON.stringify([{input:[2,3],expected:5},{input:[],expected:0},{input:[-4,2],expected:-2}],null,1);
+function currentCode(){
+ return {format:'merikation.code.v1',code:$('code').value,tests:suiteText.value,input:$('code-input').value,expected:expected.value};
+}
+function syncSuite(){
+ runAll.disabled=!!codeController||!$('code').value.trim()||!suiteText.value.trim();
+ ask.disabled=!!codeController;showDiff.hidden=restore.hidden=!previous||JSON.stringify(previous)===JSON.stringify(currentCode());
+ fix.hidden=!(report&&report.passed<report.total&&$('code').value===broken&&suiteText.value===demoCases);
+}
+function invalidateSuite(){
+ report=null;summary.textContent='';reportView.replaceChildren();syncSuite();
+}
+function resetSuite(){
+ previous=lastRun=null;editNumber++;importId++;loader.value='';suite.open=false;invalidateSuite();
+}
+function replaceCode(next){
+ const prior=currentCode();
+ if(!next||JSON.stringify(prior)===JSON.stringify(next))return;
+ cancelCode();
+ previous=(prior.code||prior.tests||prior.input||prior.expected)?prior:null;
+ $('code').value=next.code;suiteText.value=next.tests;$('code-input').value=next.input;expected.value=next.expected;
+ $('code').dispatchEvent(new Event('input',{bubbles:true}));
+ suite.open=true;renderStorage();
+}
+function reviewCode(next,apply=true){
+ if(codeController)return;
+ const l=labels(),seen=editNumber,prior=apply?currentCode():previous;
+ if(!prior)return;
+ const {dialog,show}=pilotDialog(l[13]);
+ dialog.classList.add('lab-review');
+ const block=(title,text)=>{
+  const pre=el('pre',text);pre.dir='ltr';dialog.append(el('strong',title),pre);
+ };
+ const diff=L.codeChange(prior.code,next.code);
+ if(diff.added.length||diff.removed.length){
+  dialog.append(el('p','#'+diff.line+'   −'+diff.removed.length+'   +'+diff.added.length));
+  if(diff.removed.length)block(l[15],diff.removed.join('\n'));
+  if(diff.added.length)block(l[16],diff.added.join('\n'));
+ }
+ if(prior.tests!==next.tests)block(l[18],next.tests||'∅');
+ if(!diff.added.length&&!diff.removed.length&&prior.tests===next.tests&&prior.input===next.input&&prior.expected===next.expected)block('JavaScript',next.code);
+ if(prior.input!==next.input)block('input',next.input||'∅');
+ if(prior.expected!==next.expected)block('expected',next.expected||'∅');
+ if(apply){
+  const accept=button('accept',true);accept.textContent=l[14];
+  accept.onclick=()=>{
+   if(!dialog.open||codeController||seen!==editNumber)return;
+   replaceCode(next);dialog.close();window.NexusStudioFocus?.openPanel('code-card');
+  };
+  dialog.append(accept);
+ }
+ show();
+}
+function reviewSnippet(source,tests=''){
+ if(typeof source!=='string'||!source.trim()||new TextEncoder().encode(source).length>100000||codeController)return;
+ const next=currentCode();next.code=source;
+ if(!next.tests.trim()&&tests)try{L.parseCases(tests);next.tests=tests}catch{}
+ reviewCode(next);
+}
+function suiteError(e){
+ if(checks[e.message])return labWords(...checks[e.message]);
+ if(e.message==='cases')return labWords('Use 1–12 cases with input or text, plus expected.','۱ تا ۱۲ آزمون با input یا text و یک expected وارد کن.');
+ if(e.message==='prompt-limit')return labWords('Shorten the code or test before drafting.','برای پیش‌نویس، کد یا آزمون را کوتاه کن.');
+ if(e.message==='empty')return labels()[10];
+ return executionHint(e);
+}
+function displayReport(data,before){
+ const l=labels();
+ const skipped=data.total-data.rows.length;
+ summary.textContent=l[11]+' '+data.passed+'/'+data.total+(skipped?' · '+l[12]+' '+skipped:'')+
+  (before?' · '+l[15]+' '+before.passed+'/'+before.total:'');
+ reportView.replaceChildren();
+ for(const r of data.rows){
+  const detail=el('details',''),pass=r.status==='match';
+  const heading=el('summary',(pass?'✓ ':'✗ ')+r.name+(pass?'':' · '+r.status)+(r.path?' · '+r.path:''));
+  detail.append(heading);
+  if(!pass)detail.append(el('p',suiteError(Error(r.status))));
+  const pre=el('pre','input  '+r.input+'\nexpected  '+r.expected+'\nactual  '+(r.actual??'—'));pre.dir='ltr';
+  detail.append(pre);reportView.append(detail);
+ }
+}
+runAll.onclick=async()=>{
+ if(codeController||runAll.disabled)return;
+ const source=$('code').value,tests=suiteText.value;
+ const abort=new AbortController();codeController=abort;
+ invalidateSuite();result=null;reviewOutput();
+ $('code-result').textContent=$('code-console').textContent=$('code-status').textContent='';
+ $('code-run').disabled=true;$('code-stop').disabled=false;
+ const runId=++localAttempt;activeCodeAttempt=runId;localLifecycle('code',runId,'started');
+ try{
+  const data=await L.runCases(run,source,tests,{signal:abort.signal,progress:(n,total)=>{
+   if(codeController===abort)summary.textContent=n+' / '+total;
+  }});
+  if(codeController!==abort||source!==$('code').value||tests!==suiteText.value)return;
+  if(!previous)previous=currentCode();
+  report=data;displayReport(data,lastRun?.tests===tests?lastRun:null);
+  lastRun={tests,passed:data.passed,total:data.total};
+  localLifecycle('code',runId,data.passed===data.total?'succeeded':'failed');
+ }catch(e){
+  if(codeController===abort){summary.textContent=suiteError(e);localLifecycle('code',runId,'failed')}
+ }finally{
+  if(codeController===abort){
+   codeController=null;activeCodeAttempt=null;$('code-stop').disabled=true;$('code-run').disabled=false;syncSuite();
+  }
+ }
+};
+loadDemo.onclick=()=>{
+ if(codeController)return;
+ const demo={...currentCode(),code:broken,tests:demoCases,input:'[2,3]',expected:'5'};
+ if(previous||$('code').value||suiteText.value||$('code-input').value||expected.value)reviewCode(demo);
+ else replaceCode(demo);
+};
+fix.onclick=()=>{if(!fix.hidden)reviewSnippet(repaired)};
+showDiff.onclick=()=>reviewCode(currentCode(),false);
+restore.onclick=()=>{if(previous&&!codeController)reviewCode(previous)};
+function projectError(){summary.textContent=labWords('Check the project file and test format.','فایل پروژه و قالب آزمون‌ها را بررسی کن.')}
+saveFile.onclick=()=>{
+ try{
+  const body=JSON.stringify(currentCode(),null,2);L.codeProject(body);
+  if(confirm(t('plain')))download(body,'merikation-code.json','application/json');
+ }catch{projectError()}
+};
+exportJS.onclick=()=>{
+ const code=$('code').value;
+ if(code.trim()&&confirm(t('plain')))download('export async function main(input) {\n'+code+'\n}\n','merikation-code.mjs','text/javascript');
+};
+openFile.onclick=()=>{if(!codeController)loader.click()};
+loader.onchange=async()=>{
+ const file=loader.files?.[0],ticket=++importId,seen=editNumber;
+ loader.value='';if(!file)return;
+ if(file.size>1000000){projectError();return}
+ try{
+  const data=L.codeProject(await file.text());
+  if(ticket===importId&&seen===editNumber&&!codeController)reviewCode(data);
+ }catch{if(ticket===importId&&seen===editNumber)projectError()}
+};
+ask.onclick=()=>{
+ const ui=window.NexusStudioUI.uiStatus(),field=$('message');
+ if(ui.busy||ui.archived||ui.pendingReview||hasChatDraft()||branchBase!==undefined){
+  summary.textContent=labWords('Finish the open chat draft first.','اول پیش‌نویس باز گفتگو را تمام کن.');return;
+ }
+ try{
+  const draft=L.codePrompt(goal.value,$('code').value,report);
+  if(S.inspectSecrets([draft,goal.value,$('code').value].map(content=>({role:'user',content}))).possible_secrets){
+   summary.textContent=labWords('Remove possible credentials first.','ابتدا کلیدهای احتمالی را حذف کن.');return;
+  }
+  field.value=draft;field.dispatchEvent(new Event('input',{bubbles:true}));
+  window.NexusStudioFocus?.openPanel('conversation-card');field.focus();
+ }catch(e){summary.textContent=suiteError(e)}
+};
+for(const field of [$('code'),$('code-input'),expected,suiteText])field.addEventListener('input',()=>{
+ editNumber++;if(field===suiteText)cancelCode();if(!suiteText.value)lastRun=null;
+ invalidateSuite();renderStorage();
+});
+goal.addEventListener('input',renderStorage);
+document.addEventListener('nexus-studio-language',translateSuite);
+translateSuite();syncSuite();
+const workFields=['code-cases','code-goal','code-expected','research-query','code','code-input','chart-json'];
+function hasTransientWork(){return !!previous||!!lastRun||workFields.some(id=>$(id).value.length>0)}
+function clear(){cancel();testPanel.open=false;feedback.textContent="";cards=[];selectedSources.clear();result=chartData=null;for(const id of workFields)$(id).value='';resetSuite();for(const id of ['research-cards','research-status','chart-status','code-result','code-console','code-status'])$(id).replaceChildren();$('chart').hidden=true;$('chart').width=1;$('chart').height=1;renderBrief()}
 function renderCards(){
  $('research-cards').replaceChildren();for(const card of cards){const box=el('article','');box.className='message';const link=el('a',card.title);link.href=card.url;link.target='_blank';link.rel='noopener noreferrer';box.append(link,el('p',card.kind+' · '+card.at),el('p',card.excerpt),el('p',card.license));const add=el('button',t('researchAdd'));add.disabled=!p();add.onclick=()=>{if(!p())return;const source={id:S.uid(),name:(card.engine+' · '+card.title).slice(0,160),text:L.sourceText(card)};mutate(v=>projectIn(v).sources.push(source))};const use=el('button',t('researchChat'));use.className='secondary';use.onclick=()=>{window.NexusStudioUI?.stageChatContext((card.engine+' · '+card.title).slice(0,160),L.sourceText(card))};const pick=el('input','');pick.type='checkbox';pick.checked=selectedSources.has(card);
  const label=el('label','');label.className='inline';label.append(pick,' '+t('researchPick'));
@@ -123,12 +321,12 @@ $('research-run').onclick=async()=>{
 };
 $('research-stop').onclick=cancelResearch;
 for(const id of ['code','code-input'])$(id).addEventListener('input',()=>{cancelCode();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent=''});
-$('code-sample').onclick=()=>{if(($('code').value||expected.value||$('code-input').value)&&!confirm(t('discard')))return;expected.value='';cancelCode();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
+$('code-sample').onclick=()=>{if((previous||suiteText.value||$('code').value||expected.value||$('code-input').value)&&!confirm(t('discard')))return;expected.value='';cancelCode();suiteText.value='';resetSuite();result=null;reviewOutput();$('code-result').textContent='';$('code-console').textContent='';$('code-input').value='{"values":[3,5,2]}';$('code').value="const data = JSON.parse(input);\nconst values = data.values;\nconsole.log({count: values.length, sum: values.reduce((a,b)=>a+b, 0)});\nreturn {type:'bar', title:'Local calculation', labels: values.map((_,i)=>String(i+1)), values};";renderStorage()};
 $('code-run').onclick=async()=>{
- if(codeController||!$('code').value.trim())return;const abort=new AbortController();codeController=abort;$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
+ if(codeController||!$('code').value.trim())return;const abort=new AbortController();codeController=abort;syncSuite();$('code-run').disabled=true;$('code-stop').disabled=false;$('code-status').textContent=t('codeWorking');$('code-console').textContent='';$('code-result').textContent='';result=null;
  reviewOutput();
  const runId=++localAttempt;activeCodeAttempt=runId;localLifecycle('code',runId,'started');
- try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(codeController===abort)$('code-console').textContent+=line+'\n'}});if(codeController!==abort)return;result=text;reviewOutput();$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch(error){if(codeController===abort){$('code-status').textContent=t('codeFailed')+' '+executionHint(error);localLifecycle('code',runId,'failed')}}finally{if(codeController===abort){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true}}
+ try{const text=await run.run($('code').value,$('code-input').value,{signal:abort.signal,onLog:line=>{if(codeController===abort)$('code-console').textContent+=line+'\n'}});if(codeController!==abort)return;result=text;reviewOutput();$('code-result').textContent=text;$('code-status').textContent='';localLifecycle('code',runId,'succeeded')}catch(error){if(codeController===abort){$('code-status').textContent=t('codeFailed')+' '+executionHint(error);localLifecycle('code',runId,'failed')}}finally{if(codeController===abort){activeCodeAttempt=null;codeController=null;$('code-run').disabled=false;$('code-stop').disabled=true;syncSuite()}}
 };
 $('code-stop').onclick=cancelCode;
 $('code-chat').onclick=()=>{if(result!==null)window.NexusStudioUI?.stageChatContext('Local code result · untrusted',result)};
@@ -140,5 +338,5 @@ $('chart-use').onclick=()=>{if(result!==null){$('chart-json').value=result;inval
 $('chart-json').addEventListener('input',invalidateChart);
 $('chart-draw').onclick=()=>{try{chartData=L.draw($('chart'),JSON.parse($('chart-json').value));$('chart').hidden=false;$('chart-status').textContent=''}catch{chartData=null;$('chart').hidden=true;$('chart-status').textContent=t('chartFailed')}};
 $('chart-export').onclick=()=>{if(!chartData||!confirm(t('plain')))return;const scope=epoch,snapshot=chartData;$('chart').toBlob(blob=>{if(!blob||scope!==epoch||snapshot!==chartData)return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='nexus-chart.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')};
-window.NexusLabUI=Object.freeze({cancel,clear,hasTransientWork,render:renderCards,setChart:value=>{const checked=L.chart(value);$('chart-json').value=JSON.stringify(checked);$('chart-draw').click();renderStorage()}});applyLanguage();
+window.NexusLabUI=Object.freeze({cancel,clear,hasTransientWork,reviewSnippet,render:renderCards,setChart:value=>{const checked=L.chart(value);$('chart-json').value=JSON.stringify(checked);$('chart-draw').click();renderStorage()}});applyLanguage();
 })();

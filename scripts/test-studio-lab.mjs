@@ -96,3 +96,38 @@ for(const [actual,expected,status,path] of [
 const deep='['.repeat(70)+'1'+']'.repeat(70);
 ok(()=>assert.equal(L.checkOutput(deep,deep).status,'limit'));
 console.log(JSON.stringify({status:'PASS',checks,live_provider_tested:false,browser_sandbox_tested:false}));
+{
+const raw=JSON.stringify([{input:[1,2],expected:3},{name:"empty",input:[],expected:0},{text:'5',expected:{n:5}}]);
+const parsed=L.parseCases(raw);
+assert.deepEqual(parsed.map(r=>r.input),['[1,2]','[]','5']);
+for(const text of ['', '{}','[]','[null]', '[{"input":0}]','[{"text":45,"expected":2}]',
+ '[{"input":1,"text":"1","expected":2}]','[{"input":1,"expected":2,"extra":false}]',
+ '[{"input":1,"input":2,"expected":2}]','[{"input":1,"expected":1e-500}]',
+ '[{"input":9007199254740993,"expected":2}]',JSON.stringify(Array(13).fill({input:1,expected:1})),
+ JSON.stringify([{input:'中'.repeat(25000),expected:0}])])assert.throws(()=>L.parseCases(text));
+const calls=[];
+const fake={run:async(code,input,opts)=>{
+ assert.equal(opts.strictJSON,true);assert.equal('expected' in opts,false);calls.push(input);
+ if(input==='[]')throw Error('SECRET_EXCEPTION');
+ return input==='5'?'{"n":6}':'3';
+}};
+const report=await L.runCases(fake,'source',raw);
+assert.deepEqual(calls,['[1,2]','[]','5']);
+assert.equal(report.passed,1);assert.equal(report.total,3);
+assert.equal(report.rows[1].status,'runtime');
+assert.equal(report.rows[2].path,'$["n"]');
+const prompt=L.codePrompt('fix','source',report);
+assert.ok(prompt.includes('failedCase')&&prompt.includes('runtime')&&!prompt.includes('SECRET_EXCEPTION'));
+assert.throws(()=>L.codePrompt('','x'.repeat(7000),report),/prompt-limit/);
+const abort=new AbortController();
+await assert.rejects(L.runCases(fake,'source',raw,{signal:abort.signal,progress:()=>abort.abort()}),/cancelled/);
+assert.equal(calls.length,4);
+const limited=await L.runCases({run:()=>{throw Error('execution-timeout')}},'source',raw);
+assert.equal(limited.rows.length,1);assert.equal(limited.total,3);assert.equal(limited.passed,0);
+const p={format:'merikation.code.v1',code:'return 3',tests:raw,input:'x',expected:''};
+assert.deepEqual(L.codeProject(JSON.stringify(p)),p);
+for(const bad of [{...p,tests:'[]'},{...p,code:5},{...p,format:'other'},{...p,run:true}])assert.throws(()=>L.codeProject(JSON.stringify(bad)));
+assert.deepEqual(L.codeChange('x\na\nz','x\nb\nz'),{line:2,removed:['a'],added:['b']});
+assert.deepEqual(L.codeChange('','x'),{line:1,removed:[],added:['x']});
+console.log('PASS isolated case scheduling, cancellation, mismatch paths, imports, revisions and draft limits');
+}

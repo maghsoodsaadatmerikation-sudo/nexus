@@ -71,11 +71,12 @@ function render(container, text, {codeActions = false} = {}) {
   const opened = fence.exec(line);
   if (opened) {
    const marker = opened[1], content = [];
+   let complete = false;
    row++;
    while (row < lines.length) {
     const close = fence.exec(lines[row]);
     if (close?.[1][0] === marker[0] && close[1].length >= marker.length && !close[2].trim()) {
-     row++;
+     row++; complete = true;
      break;
     }
     content.push(lines[row++]);
@@ -86,6 +87,7 @@ function render(container, text, {codeActions = false} = {}) {
    code.textContent = content.join('\n');
    const language = opened[2].trim();
    if (/^[a-z0-9_-]{1,32}$/i.test(language)) code.dataset.language = language.toLowerCase();
+   if (complete && codeActions) code.dataset.complete = 'true';
    pre.append(code);
    if (codeActions) {
     const fa = doc.documentElement.lang === 'fa';
@@ -104,6 +106,18 @@ function render(container, text, {codeActions = false} = {}) {
      }
     });
     pre.append(copy);
+    if (complete && /^(?:js|javascript)$/i.test(language) && code.textContent.trim() && window.NexusLabUI?.reviewSnippet) {
+     const edit = doc.createElement('button');
+     edit.type = 'button'; edit.className = 'reply-review-code';
+     edit.textContent = fa ? 'بررسی در آزمایشگاه' : 'Review in lab';
+     edit.addEventListener('click', () => {
+      if (!edit.isConnected) return;
+      const blocks = container.querySelectorAll('pre code[data-language="json"][data-complete]');
+      const paired = blocks.length === 1 && container.querySelectorAll('.reply-review-code').length === 1;
+      window.NexusLabUI.reviewSnippet(code.textContent, paired ? blocks[0].textContent : '');
+     });
+     pre.append(edit);
+    }
    }
    container.append(pre);
    continue;
