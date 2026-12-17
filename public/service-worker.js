@@ -4,7 +4,7 @@
  * Immutable expected HTML hash is maintained by reviewed source promotion.
  */
 'use strict';
-const EXPECTED_SHA256='45ae6cba733b94d1fc7f435acea7a0e67b58fa16af42fca65c96960fc8ac78ad';
+const EXPECTED_SHA256='b77a363d2a40c73b0e952a23b8fdfab21fa678a300695bf8d319d2b50f6515d7';
 const CACHE_NAME='nexus-app-shell-v12-'+EXPECTED_SHA256.slice(0,16);
 const ENTRY=new URL('/',self.location.origin).href;
 const MARKERS=["connect-src 'none'","nexus.offline-pilot.v1"];

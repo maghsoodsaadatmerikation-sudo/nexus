@@ -1,6 +1,7 @@
 // Deterministic, synthetic source-retrieval quality gate. This is NOT a live model benchmark.
 import assert from 'node:assert/strict';
 import '../web/studio-core.js';
+import '../web/studio-locales.js';
 const S = globalThis.NexusStudio;
 
 const examples = [
@@ -115,6 +116,6 @@ for(const [query,cue] of [
  ['Translate this code',/Translate faithfully/],['خودتو نقد کن',/revision itself/],
  ['آهنگ بساز',/motif/],['debug this',/boundary test/],['گام بعدی',/Continue/],
  ['تحلیل داده‌ها',/denominators/],['یک پژوهش',/references/],['Should I wait?',/priorities/]
-])assert.match(S.taskHint(query),cue);
-assert.equal(S.taskHint('Hello'),'');
+])assert.match(NexusLocales.taskHint(S,query),cue);
+assert.equal(NexusLocales.taskHint(S,'Hello'),'');
 console.log('Phrase rank, multilingual lookup, memory selection and task hints passed');

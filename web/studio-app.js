@@ -1110,7 +1110,7 @@ function preparePublicChat(regenerate,oneTap=false){
  const persian=answerLanguage==='auto'&&/[پچژگکی]/u.test(latest.text)&&
   (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
   /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
- const study=$('study-mode').checked,hint=S.taskHint(latest.text,study);
+ const study=$('study-mode').checked,hint=NexusLocales.taskHint(S,latest.text,study);
  const languageHint=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance);
  const current={role:'user',content:(hint?hint+'\n':'')+languageHint+latest.text};
  const messages=[current];
@@ -1183,7 +1183,7 @@ function prepare(regenerate=false,withoutHistory=false,oneTap=false){
  const ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,
   relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,
   astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,
-  onDevice,withoutHistory,answerLanguage});
+  onDevice,withoutHistory,answerLanguage,guidanceFor:query=>NexusLocales.taskHint(S,query)});
  const canOmitHistory=onDevice&&!withoutHistory&&S.path(c).length-ctx.omitted_messages>1;
  if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');
  if(onDevice&&JSON.stringify(ctx.messages).length>6000){

@@ -84,6 +84,7 @@ console.log('Public refresh: 15 scenarios passed');
 
 // Exercise the exact request builder without opening a socket or spending chat quota.
 await import('../web/studio-core.js');
+await import('../web/studio-locales.js');
 const S=globalThis.NexusStudio;
 const build=source.slice(source.indexOf('function preparePublicChat('),source.indexOf('function prepare(regenerate='));
 function prepare({query='ادامه بده',previous='یک متن بنویس',reply='نمونه',study=false,blocked=false,oldRoute=false,answerLanguage='auto'}={}){
@@ -96,7 +97,7 @@ function prepare({query='ادامه بده',previous='یک متن بنویس',re
   publicChatInfo:{configuration_id:route,max_messages:9,max_input_bytes:8192,model:'fixture'},
   stop(){},controls(){},directChatKey:()=>study?null:'direct',status:key=>key,clearModelReview(){},
   directEligible:()=>!!env.pending.directKey,dispatchModel:()=>{throw Error('unexpected one-tap')},
-  NexusLocales:{label:()=>''},pilotWords:s=>s,showPrivacy(){}};
+  NexusLocales:globalThis.NexusLocales,pilotWords:s=>s,showPrivacy(){}};
  const status=runInNewContext(build+';preparePublicChat(false)',env);
  const preview=el['request-context']?.textContent;
  if(preview)assert.equal(JSON.stringify(JSON.parse(preview).messages),JSON.stringify(env.pending.body.messages));

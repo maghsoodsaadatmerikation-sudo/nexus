@@ -180,6 +180,29 @@ const guides={
   q=>`本地指南（不使用生成模型）\n\n对于“${q}”，请按你最看重的标准比较选项。什么信息会改变你的选择？`,
   q=>`本地指南（不使用生成模型）\n\n“${q}”的哪一部分不容易理解？试着用自己的话解释，再用一个例子检验。`]
 };
+// Only fixed hints enter the reviewed request. Never treat a hint as a tool call.
+function taskHint({explicitContinuation,normalized,asksForChoice},input,study=false){
+ if(study)return 'Study mode: teach one concept through a worked example and a short practice question. Give a full answer when asked.';
+ if(explicitContinuation(input))return 'Continue the last task in the same language and format without repeating completed parts. Ask for missing context if needed.';
+ const q=normalized(input.slice(0,1200)).trim();
+ if(/^(?:what (?:is|are|does)|who|define|explain)\b|^(?:چرا|تعریف|معنی)\s|(?:چیست|یعنی چه|چیه)[؟?]?$/u.test(q))return '';
+ if(/^(?:translate\b|ترجمه (?:کن|به)|traduis\b|traduce\b|übersetz|vertaal\b|ترجم)/u.test(q))
+  return 'Translate faithfully, preserving formatting, numbers and tone. Return only the translation unless asked otherwise.';
+ if(/^(?:revise|rewrite|shorten|بازنویسی|اصلاح کن|کوتاهتر|خودتو نقد|خودنقدی|réécris|reescribe|überarbeite|herschrijf|أعد صیاغ)/u.test(q))
+  return 'Deliver the revision itself. Preserve facts, voice and prior constraints. Fix specific defects without adding unsupported claims.';
+ if(/^(?:write (?:me )?(?:a |an )?(?:reply|letter|email)|draft (?:a |an )?(?:reply|letter|email)|ایمیل بنویس|یه ایمیل|نامه بنویس)/u.test(q))
+  return 'Write ready-to-use wording for the audience. Respect length and tone. Do not invent dates, promises or personal details.';
+ if(asksForChoice(q)||/^(?:welke optie|moet ik|devrais-je|quelle option|soll ich|welche option|debería|qué opción|هل أختار|أیهما)/u.test(q))return 'Compare feasible options against the stated priorities. Identify what could reverse the ranking and a small test. Leave the choice to the user.';
+ if(/\b(?:debug|refactor|write code|unit tests?|traceback)\b|برنامه نویسی|برنامهنویسی|کد بنویس|باگ|خطای کد/u.test(q))
+  return 'Prefer a minimal working fix and a boundary test. Distinguish expected from actually observed results.';
+ if(/\b(?:correlation|dataset|statistics|analyse data|analyze data|csv)\b|همبستگی|تحلیل داده|آمار/u.test(q))
+  return 'Use supplied values only. Check units, missing data and denominators. Distinguish association from causation.';
+ if(/\b(?:citation|research paper|references|evidence|doi)\b|منابع علمی|پژوهش|استناد/u.test(q))
+  return 'Connect each claim to supplied evidence. Identify gaps and contrary findings. Never invent references or imply a live search.';
+ if(/\b(?:write|compose|arrange|create|revise)\b.*\b(?:song|lyrics|orchestration|melody)\b|(?:آهنگ|ترانه|ارکستراسیون|ملودی).*(?:بساز|بنویس|تنظیم|اصلاح)/u.test(q))
+  return 'Respect the requested voice, instruments and form. Develop a recurring motif with variation. Give concrete musical or lyrical material.';
+ return '';
+}
 function guide(code,input,study=false,choice=false){
  if(!Object.hasOwn(guides,code))return null;
  const cue={es:/^(?:debería|qué opción|qué me conviene)|elegir entre|pros y contras/iu,fr:/^(?:devrais-je|quelle option)|choisir entre|avantages et inconvénients/iu,de:/^(?:soll ich|welche option)|vor- und nachteile|entscheiden zwischen/iu,ar:/^(?:هل ينبغي|هل أختار|أيهما|أي خيار)|مزايا وعيوب/u,
@@ -219,5 +242,5 @@ class Registry{
   this.#packs.set(code,pack);return pack;
  }
 }
-root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,browserLanguage,savedPreference,savePreference});
+root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,savedPreference,savePreference});
 })(globalThis);

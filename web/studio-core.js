@@ -257,29 +257,6 @@ function explicitContinuation(value){
   .trim().replace(/\s+/gu,' ').replace(/[؟?! .]+$/u,'');
  return CONTINUATION_COMMANDS.has(command);
 }
-// Only fixed hints enter the reviewed request. Never treat a hint as a tool call.
-function taskHint(input,study=false){
- if(study)return 'Study mode: teach one concept through a worked example and a short practice question. Give a full answer when asked.';
- if(explicitContinuation(input))return 'Continue the last task in the same language and format without repeating completed parts. Ask for missing context if needed.';
- const q=normalized(input.slice(0,1200)).trim();
- if(/^(?:what (?:is|are|does)|who|define|explain)\b|^(?:چرا|تعریف|معنی)\s|(?:چیست|یعنی چه|چیه)[؟?]?$/u.test(q))return '';
- if(/^(?:translate\b|ترجمه (?:کن|به)|traduis\b|traduce\b|übersetz|vertaal\b|ترجم)/u.test(q))
-  return 'Translate faithfully, preserving formatting, numbers and tone. Return only the translation unless asked otherwise.';
- if(/^(?:revise|rewrite|shorten|بازنویسی|اصلاح کن|کوتاهتر|خودتو نقد|خودنقدی|réécris|reescribe|überarbeite|herschrijf|أعد صیاغ)/u.test(q))
-  return 'Deliver the revision itself. Preserve facts, voice and prior constraints. Fix specific defects without adding unsupported claims.';
- if(/^(?:write (?:me )?(?:a |an )?(?:reply|letter|email)|draft (?:a |an )?(?:reply|letter|email)|ایمیل بنویس|یه ایمیل|نامه بنویس)/u.test(q))
-  return 'Write ready-to-use wording for the audience. Respect length and tone. Do not invent dates, promises or personal details.';
- if(asksForChoice(q)||/^(?:welke optie|moet ik|devrais-je|quelle option|soll ich|welche option|debería|qué opción|هل أختار|أیهما)/u.test(q))return 'Compare feasible options against the stated priorities. Identify what could reverse the ranking and a small test. Leave the choice to the user.';
- if(/\b(?:debug|refactor|write code|unit tests?|traceback)\b|برنامه نویسی|برنامهنویسی|کد بنویس|باگ|خطای کد/u.test(q))
-  return 'Prefer a minimal working fix and a boundary test. Distinguish expected from actually observed results.';
- if(/\b(?:correlation|dataset|statistics|analyse data|analyze data|csv)\b|همبستگی|تحلیل داده|آمار/u.test(q))
-  return 'Use supplied values only. Check units, missing data and denominators. Distinguish association from causation.';
- if(/\b(?:citation|research paper|references|evidence|doi)\b|منابع علمی|پژوهش|استناد/u.test(q))
-  return 'Connect each claim to supplied evidence. Identify gaps and contrary findings. Never invent references or imply a live search.';
- if(/\b(?:write|compose|arrange|create|revise)\b.*\b(?:song|lyrics|orchestration|melody)\b|(?:آهنگ|ترانه|ارکستراسیون|ملودی).*(?:بساز|بنویس|تنظیم|اصلاح)/u.test(q))
-  return 'Respect the requested voice, instruments and form. Develop a recurring motif with variation. Give concrete musical or lyrical material.';
- return '';
-}
 function earlierUserIntent(omitted,query,continuationAnchor=null){
  const candidates=omitted.map((message,index)=>({message,turn:index+1}))
   .filter(x=>x.message.role==='user');
@@ -387,7 +364,7 @@ function rankProjectMemory(notes,query,limit=5){
  }
  return matches.sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,limit);
 }
-function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,withoutHistory=false,answerLanguage='auto'}={}){
+function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,withoutHistory=false,answerLanguage='auto',guidanceFor}={}){
  if(t.isolated){p={...p,instructions:'',memories:[],sources:[]};astrology=skyTone=false;}
  const original=path(t).map(n=>({role:n.role,content:n.text}));let messages=[...original];const total=messages.length;
  if(!messages.length||messages.at(-1).role!=='user')fail('user-message-required');
@@ -406,7 +383,7 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
  else if(asksForChoice(messages.at(-1).content))pieces.push({key:'response-guidance',priority:0,text:'For this choice, compare the main options using the user’s priorities and supplied facts. The user decides.'});
  const query=messages.at(-1).content;
  if(!onDevice&&!study){
-  const hint=taskHint(query);
+  const hint=guidanceFor?.(query);
   if(hint)pieces.push({key:'task-hint',priority:6,text:hint});
  }
  const reviewedMemory=memory&&!t.isolated?safeProjectMemory(p.memories):{notes:[],conflicts:0,duplicates:0,invalid:0};
@@ -636,5 +613,5 @@ class Vault{
   check();if(signal?.aborted)Object.assign(this,{key:null,salt:null,raw:null,data:null});else this.lock();
  },{signal})}
 }
-root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,hasChatText,taskHint,explicitContinuation,context,searchKey,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
+root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,hasChatText,explicitContinuation,context,searchKey,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
 })(globalThis);
