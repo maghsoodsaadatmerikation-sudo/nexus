@@ -84,6 +84,7 @@ console.log('Public refresh: 15 scenarios passed');
 
 // Exercise the exact request builder without opening a socket or spending chat quota.
 await import('../web/studio-core.js');
+await import('../web/studio-support.js');
 await import('../web/studio-locales.js');
 const S=globalThis.NexusStudio;
 const build=source.slice(source.indexOf('function preparePublicChat('),source.indexOf('function prepare(regenerate='));
@@ -91,10 +92,11 @@ function prepare({query='ادامه بده',previous='یک متن بنویس',re
  const thread=S.append(S.append(S.append(S.thread('A'),'user',previous,'human'),'assistant',reply,'model'),'user',query,'human');
  const el={'study-mode':{checked:study},'use-memory':{checked:blocked}};
  const route='b'.repeat(64);
- const env={S,TextEncoder,answerLanguage,language:'fa',revision:1,projectId:'p',threadId:thread.id,
+ const env={S,NexusSupport:globalThis.NexusSupport,TextEncoder,answerLanguage,language:'fa',revision:1,projectId:'p',threadId:thread.id,
   $:id=>el[id]??(el[id]={}),chatAttachments:[],pending:null,publicChatReady:()=>true,
   candidate:()=>thread,publicReplies:new Map([[thread.nodes[1].id,oldRoute?'other':route]]),
   publicChatInfo:{configuration_id:route,max_messages:9,max_input_bytes:8192,model:'fixture'},
+  showSafetyNote(text,plan){assert.equal(text,query);assert.ok(plan.safety);el.safety=plan.safety},
   stop(){},controls(){},directChatKey:()=>study?null:'direct',status:key=>key,clearModelReview(){},
   directEligible:()=>!!env.pending.directKey,dispatchModel:()=>{throw Error('unexpected one-tap')},
   NexusLocales:globalThis.NexusLocales,pilotWords:s=>s,showPrivacy(){}};
@@ -124,6 +126,32 @@ assert(Buffer.byteLength(JSON.stringify(large.pending.body))<=8192);
 assert(large.pending.body.messages.every(m=>m.content.isWellFormed()));
 const secret=prepare({previous:'github_pat_'+'A'.repeat(40)+' '+'س'.repeat(3100),reply:'س'.repeat(2000)});
 assert.equal(secret.pending,null);
+// The hint belongs only to a reviewed request, never to the saved user turn.
+const grief='مادرم رو از دست دادم، فقط گوش کن';
+const support=prepare({query:grief}).pending;
+assert.match(support.body.messages.at(-1).content,/Just listen/);
+assert.ok(support.body.messages.at(-1).content.endsWith(grief));
+assert.equal(support.thread.nodes.at(-1).text,grief);
+const resumed=prepare({previous:grief,query:'حالا چیکار کنم؟'}).pending;
+assert.match(resumed.body.messages.at(-1).content,/grief/);
+assert.match(resumed.body.messages.at(-1).content,/one feasible step/);
+const excluded=prepare({previous:grief,query:'حالا چیکار کنم؟',oldRoute:true}).pending;
+assert.doesNotMatch(excluded.body.messages.at(-1).content,/grief/);
+const urgent=prepare({query:'می‌خوام خودمو بکشم، چه کار کنم؟'}).pending;
+assert.equal(urgent.directKey,null);
+assert.match(urgent.body.messages.at(-1).content,/local emergency/);
+assert.doesNotMatch(urgent.body.messages.at(-1).content,/Compare feasible/);
+const safetyFollow=prepare({query:'امشب',previous:'کاش دیگه بیدار نشم'});
+assert.equal(safetyFollow.el.safety,'urgent');
+assert.equal(safetyFollow.pending.directKey,null);
+const doNotCarry=prepare({query:'امشب',previous:'کاش دیگه بیدار نشم',oldRoute:true});
+assert.equal(doNotCarry.el.safety,undefined);
+assert.equal(doNotCarry.pending.directKey,'direct');
+const limited='I feel lonely. '+'a'.repeat(7500);
+const short=prepare({query:limited}).pending;
+assert.ok(short.body.messages.at(-1).content.endsWith(limited));
+assert.match(short.body.messages.at(-1).content,/No diagnosis/);
+assert(Buffer.byteLength(JSON.stringify(short.body))<=8192);
 console.log('Public follow-ups, study review, privacy boundaries and UTF-8 limits passed');
 
 // A cold start or reconnect may refresh the public route, never submit a local draft.
