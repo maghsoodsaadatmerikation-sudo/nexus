@@ -1,6 +1,7 @@
 // Deterministic, synthetic source-retrieval quality gate. This is NOT a live model benchmark.
 import assert from 'node:assert/strict';
 import '../web/studio-core.js';
+import '../web/studio-locales.js';
 const S = globalThis.NexusStudio;
 
 const examples = [
@@ -92,3 +93,29 @@ console.log(JSON.stringify({
  source_provenance:'PASS',source_opt_in:'PASS',unsupported_claim:'NO_CITATION',
  live_model_evaluated:false,
 }));
+
+const noisy=S.project('روایت آذر');
+noisy.sources=[
+ {id:'a',name:'a.txt',text:'آواز و ساز ۳۲'},
+ {id:'b',name:'b.txt',text:'ساز و آواز ٣٢\nساز و آواز ٣٢'},
+ {id:'c',name:'c.txt',text:'ساز و آواز ۳۲ لغو شد'}
+];
+const matches=S.retrieve(noisy,'ساز و آواز 32');
+assert.equal(matches[0].source_id,'b');
+assert.equal(matches[0].text,'ساز و آواز ٣٢');
+assert(matches.findIndex(m=>m.source_id==='c')<matches.findIndex(m=>m.line===2));
+noisy.threads=[S.append(S.thread('کلاس'),'user','جمعه  ۱۲\nآذر','human')];
+assert.equal(S.search({projects:[noisy]},'جمعه 12 آذر').length,1);
+assert.equal(S.search({projects:[noisy]},'جمعه ١٢ آذر').length,1);
+assert.equal(S.search({projects:[noisy]},'جمعه 13 آذر').length,0);
+noisy.memories=['این پروژه برای کوه است','布置月亮照片'];
+const recall=query=>S.context(noisy,S.append(S.thread('T'),'user',query,'human'),{memory:true});
+assert.equal(recall('برای این پروژه چه کنم؟').memory_review.included_count,0);
+assert.equal(recall('月亮').memory_review.included_count,1);
+for(const [query,cue] of [
+ ['Translate this code',/Translate faithfully/],['خودتو نقد کن',/revision itself/],
+ ['آهنگ بساز',/motif/],['debug this',/boundary test/],['گام بعدی',/Continue/],
+ ['تحلیل داده‌ها',/denominators/],['یک پژوهش',/references/],['Should I wait?',/priorities/]
+])assert.match(NexusLocales.taskHint(S,query),cue);
+assert.equal(NexusLocales.taskHint(S,'Hello'),'');
+console.log('Phrase rank, multilingual lookup, memory selection and task hints passed');

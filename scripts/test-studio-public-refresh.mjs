@@ -81,3 +81,47 @@ for(const [responses,expected] of [
  assert.deepEqual(waits,[2500,5000,10000,15000,20000].slice(0,responses.length-1));
 }
 console.log('Public refresh: 15 scenarios passed');
+
+// Exercise the exact request builder without opening a socket or spending chat quota.
+await import('../web/studio-core.js');
+await import('../web/studio-locales.js');
+const S=globalThis.NexusStudio;
+const build=source.slice(source.indexOf('function preparePublicChat('),source.indexOf('function prepare(regenerate='));
+function prepare({query='ادامه بده',previous='یک متن بنویس',reply='نمونه',study=false,blocked=false,oldRoute=false,answerLanguage='auto'}={}){
+ const thread=S.append(S.append(S.append(S.thread('A'),'user',previous,'human'),'assistant',reply,'model'),'user',query,'human');
+ const el={'study-mode':{checked:study},'use-memory':{checked:blocked}};
+ const route='b'.repeat(64);
+ const env={S,TextEncoder,answerLanguage,language:'fa',revision:1,projectId:'p',threadId:thread.id,
+  $:id=>el[id]??(el[id]={}),chatAttachments:[],pending:null,publicChatReady:()=>true,
+  candidate:()=>thread,publicReplies:new Map([[thread.nodes[1].id,oldRoute?'other':route]]),
+  publicChatInfo:{configuration_id:route,max_messages:9,max_input_bytes:8192,model:'fixture'},
+  stop(){},controls(){},directChatKey:()=>study?null:'direct',status:key=>key,clearModelReview(){},
+  directEligible:()=>!!env.pending.directKey,dispatchModel:()=>{throw Error('unexpected one-tap')},
+  NexusLocales:globalThis.NexusLocales,pilotWords:s=>s,showPrivacy(){}};
+ const status=runInNewContext(build+';preparePublicChat(false)',env);
+ const preview=el['request-context']?.textContent;
+ if(preview)assert.equal(JSON.stringify(JSON.parse(preview).messages),JSON.stringify(env.pending.body.messages));
+ return {status,pending:env.pending,preview:preview&&JSON.parse(preview),el};
+}
+assert.equal(prepare({blocked:true}).status,'publicChatTextOnly');
+assert.equal(prepare({query:'a'.repeat(9000)}).status,'publicChatTooLong');
+assert.throws(()=>prepare({query:String.fromCharCode(0x200c)}),/invalid-text/);
+assert.equal(prepare({oldRoute:true}).pending,null);
+assert.equal(prepare({oldRoute:true,query:'New topic'}).pending.body.messages.length,1);
+const ordinary=prepare().pending;
+assert.equal(ordinary.body.messages.length,3);
+assert.match(ordinary.body.messages.at(-1).content,/Continue the last task/);
+assert.equal(ordinary.thread.nodes.at(-1).text,'ادامه بده');
+assert.equal(ordinary.body.max_output_tokens,512);
+const studying=prepare({query:'Explain tides',study:true,answerLanguage:'nl'}).pending;
+assert.equal(studying.directKey,null);
+assert.match(studying.body.messages.at(-1).content,/Study mode:.*\n.*BCP 47\): nl\./);
+const large=prepare({previous:'🎹'.repeat(1850),reply:'ج'.repeat(3000)+' THE-END'});
+assert.equal(large.preview.partial_history,true);
+assert.equal(large.pending.directKey,null);
+assert.match(large.pending.body.messages[1].content,/THE-END$/);
+assert(Buffer.byteLength(JSON.stringify(large.pending.body))<=8192);
+assert(large.pending.body.messages.every(m=>m.content.isWellFormed()));
+const secret=prepare({previous:'github_pat_'+'A'.repeat(40)+' '+'س'.repeat(3100),reply:'س'.repeat(2000)});
+assert.equal(secret.pending,null);
+console.log('Public follow-ups, study review, privacy boundaries and UTF-8 limits passed');

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import '../web/table-core.js';
 const T=NexusTable;let checks=0;
+for(const value of ['−۱٬۲۳۴٫۵','-١٬٢٣٤.٥']){assert.equal(T.strictNumeric(value),-1234.5);checks++}
+for(const value of ['۱٬۲۳','۱٬۲۳۴۵','۱.۲٬۳۴۵','۱٬۲۳۴٬','۱,۲۳۴','۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳']){
+ assert.equal(T.strictNumeric(value),null);checks++;
+}
+assert(Math.abs(T.numberStats([1e16,1,-1e16]).mean-1/3)<1e-14);checks++;
+const pairTable=T.parse('id,x,y,z\na,9000000000000001,3,7\nb,9000000000000002,2,7\nc,9000000000000003,1,7\nd,,12,7\ne,7,,7','csv');
+const pairs=T.analyseTable(pairTable,{}).correlations;
+assert.equal(pairs.length,3);assert.equal(pairs[0].pairs,3);
+assert(Math.abs(pairs[0].pearson_r+1)<1e-14);
+assert(pairs.slice(1).every(pair=>pair.pearson_r===null));checks+=4;
 const ids=T.parse('[{"id":9007199254740992},{"id":9007199254740993}]','json');
 assert.deepEqual(ids.rows,[['9007199254740992'],['9007199254740993']]);checks++;
 const idReport=T.analyseTable(ids,{name:'ids.json',sha:'synthetic',size:1});assert.equal(idReport.column_stats[0].type,'categorical');assert.equal(idReport.column_stats[0].distinct,2);checks++;

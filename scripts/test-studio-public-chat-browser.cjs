@@ -16,6 +16,7 @@ async function main() {
   try {
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});
     const calls = [];
+    let truncated = false;
     let warming = true, reply = 'پاسخ آزمایشی در گفتگو';
     let configured = false, reject = false, authLeaked = false, remaining = 8, cooldown = 0;
     await context.route('**/*', async route => {
@@ -46,7 +47,7 @@ async function main() {
         calls.push({type:'send', body:request.postDataJSON()});
         return route.fulfill({headers, status:reject ? 503 : 200, json:reject ? {} : {
           origin:'model', authority:'none', model, model_slot:'primary', configuration_id:configuration,
-          text:reply
+          text:reply, truncated
         }});
       }
       return route.abort();
@@ -73,6 +74,7 @@ async function main() {
     assert.match(await id('pilot-comparison-result').textContent(),/16.*15.*رتبه‌بندی/);
     await modal.locator('select').last().selectOption('-1');
     assert.match(await id('pilot-comparison-result').textContent(),/11.*12/);
+    assert.match(await id('pilot-comparison-sensitivity').textContent(),/فایده/);
     await modal.getByRole('button',{name:'بستن'}).tap();
     await modal.waitFor({state:'detached'});
     await id('pilot-compare').tap();
@@ -167,6 +169,7 @@ async function main() {
     await send.tap();
     await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 2);
     await id('studio-compose-mode').selectOption('model');
+    truncated = true;
     const first = 'سلام، می‌توانی کمک کنی؟';
     await draft.fill(first);
     assert.equal(await send.textContent(),'ارسال');
@@ -181,6 +184,13 @@ async function main() {
     assert.equal(await draft.inputValue(), '');
     assert.equal(await page.locator('#messages .assistant .body p').last().getAttribute('dir'),'auto');
 
+    truncated = false;
+    const resume=page.locator('[data-continue-answer]');
+    await resume.tap();
+    assert.equal(await draft.inputValue(),'ادامه بده');
+    assert.equal(sent().length,1);
+    assert.ok(await resume.isDisabled());
+    await draft.fill('');
     await page.locator('#messages .assistant .chat-answer-more summary').last().tap();
     await page.locator('[data-pilot-rate]').last().tap();
     const ratings=modal.locator('select');

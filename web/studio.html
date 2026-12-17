@@ -598,7 +598,7 @@ html.studio-focus-mode{
 <p id="astro-status" role="status"></p><button id="astro-save" data-t="astroSave"></button><button id="astro-delete" class="secondary" data-t="astroDelete"></button>
 <details><summary data-t="astroImportHelp"></summary><button id="astro-import-natal" class="secondary" data-t="astroImportNatal"></button><button id="astro-import-transit" class="secondary" data-t="astroImportTransit"></button><input id="astro-import-file" type="file" accept="application/json" hidden></details>
 <pre id="astro-summary"></pre><label class="inline"><input id="use-astrology" type="checkbox"><span data-t="astroUse"></span></label><label class="inline"><input id="astro-historical" type="checkbox"><span data-t="astroHistorical"></span></label><p class="help" data-t="astroPrivacy"></p></section>
-<section class="card" id="research-card"><h2 data-t="research">Live research desk</h2><p class="help" data-t="researchHelp"></p><label for="research-query" data-t="researchQueries">Search queries</label><textarea id="research-query" maxlength="1003" rows="3" dir="auto"></textarea><div class="row"><div><label for="research-provider" data-t="researchProvider"></label><select id="research-provider"><option value="wikipedia">Wikipedia</option><option value="crossref">Crossref</option><option value="both" data-t="researchBoth">Wikipedia and Crossref</option><option value="europepmc">Europe PMC</option><option value="all" data-t="researchAll"></option></select></div><div><label for="research-language" data-t="researchLanguage"></label><select id="research-language"><option value="en" selected>English</option><option value="fa">فارسی</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ar">العربية</option></select></div></div><button id="research-run" data-t="researchSearch"></button><button id="research-stop" data-t="researchStop" disabled></button><p id="research-status" role="status"></p><p class="help" data-t="researchNote"></p><div id="research-cards"></div><section id="research-brief" hidden><h3 data-t="researchBrief">Research brief</h3><pre id="research-brief-text"></pre><button id="research-brief-chat" class="secondary" data-t="researchBriefChat"></button><button id="research-brief-export" class="secondary" data-t="researchBriefExport"></button></section></section>
+<section class="card" id="research-card"><h2 data-t="research">Live research desk</h2><p class="help" data-t="researchHelp"></p><label for="research-query" data-t="researchQueries">Search queries</label><textarea id="research-query" maxlength="1003" rows="3" dir="auto"></textarea><div class="row"><div><label for="research-provider" data-t="researchProvider"></label><select id="research-provider"><option value="wikipedia">Wikipedia</option><option value="crossref">Crossref</option><option value="both" data-t="researchBoth">Wikipedia and Crossref</option><option value="europepmc">Europe PMC</option><option value="all" data-t="researchAll"></option></select></div><div><label for="research-language" data-t="researchLanguage"></label><select id="research-language"><option value="en" selected>English</option><option value="fa">فارسی</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ar">العربية</option><option value="nl">Nederlands</option></select></div></div><button id="research-run" data-t="researchSearch"></button><button id="research-stop" data-t="researchStop" disabled></button><p id="research-status" role="status"></p><p class="help" data-t="researchNote"></p><div id="research-cards"></div><section id="research-brief" hidden><h3 data-t="researchBrief">Research brief</h3><pre id="research-brief-text"></pre><button id="research-brief-chat" class="secondary" data-t="researchBriefChat"></button><button id="research-brief-export" class="secondary" data-t="researchBriefExport"></button></section></section>
 <section class="card" id="reminders-card"><h2 data-t="reminderTitle">Reminders</h2>
 <p class="help" data-t="reminderHelp">Download an .ics file and import it into your calendar. The receiving calendar interprets the local time and manages alerts.</p>
 <form id="reminder-form">
@@ -623,6 +623,8 @@ html.studio-focus-mode{
 <div class="row"><button id="music-build" type="button"><span class="music-en">1. Compose original score</span><span class="music-fa">۱. آهنگ‌سازی مستقل</span></button><button id="music-variation" class="secondary" type="button"><span class="music-en">New variation</span><span class="music-fa">نسخهٔ متفاوت</span></button><button id="music-midi" class="secondary" type="button" disabled>Download MIDI</button><button id="music-score" class="secondary" type="button" disabled>Download score JSON</button></div>
 <label for="music-problem"><span class="music-en">What needs improvement? Change one parameter while protecting prior gains.</span><span class="music-fa">کدام ضعف را اصلاح کنیم؟ با حفظ دستاوردهای قبلی.</span></label><select id="music-problem"><option value="flat">Flat dynamics → stronger arc</option><option value="weak-hook">Weak hook → revise motif if unlocked</option><option value="weak-santur">Santur hidden → feature santur</option><option value="weak-guitar">Guitar solo hidden → feature guitar</option><option value="too-short">Too short → longer form</option><option value="hard-ending">Harsh ending → softer closure</option></select><button id="music-refine" class="secondary" type="button"><span class="music-en">Self-critique: apply one targeted correction</span><span class="music-fa">خودنقدی: اعمال یک اصلاح مشخص</span></button>
 <pre id="music-report" role="log" aria-live="polite"></pre>
+<label class="inline"><span class="music-en">WAV tuning · A4</span><span class="music-fa">کوک WAV · لا۴</span>
+<select id="music-tuning" dir="ltr"><option value="440">440 Hz</option><option value="432">432 Hz</option></select></label>
 <div class="row"><button id="music-render" type="button" disabled><span class="music-en">2. Synthesize WAV (offline)</span><span class="music-fa">۲. ساخت صدای WAV آفلاین</span></button><select id="music-sound" aria-label="Instrument synthesis profile"><option value="expressive">Expressive eastern timbres · بیانگر</option><option value="classic">Classic v1 (A/B comparison) · نسخهٔ قدیمی</option></select><select id="music-quality" aria-label="WAV sample rate"><option value="22050">Draft · 22.05 kHz</option><option value="44100">Higher rate · 44.1 kHz</option></select><button id="music-cancel" type="button" class="secondary" disabled><span class="music-en">Stop rendering</span><span class="music-fa">توقف ساخت</span></button></div>
 <progress id="music-progress" value="0" max="100" style="width:100%;min-height:18px"></progress><p id="music-status" class="help" aria-live="polite" role="status"></p>
 <audio id="music-preview" controls preload="none" style="display:block;width:100%;margin:8px 0" aria-label="MERIKATION AI original synthesized audio"></audio>
@@ -636,7 +638,7 @@ html.studio-focus-mode{
 <label for="orchestra-prompt"><span class="music-en">Music instructions — inspect recognized words before composing</span><span class="music-fa" lang="fa">پرامپت موسیقی — ابتدا دستورهای شناخته‌شده را بررسی کن</span></label>
 <textarea id="orchestra-prompt" rows="3" maxlength="480" dir="auto" placeholder="hypnotic airy soprano choir harp flute in D minor 92 bpm 8 bars bird chime">hypnotic airy soprano choir harp flute in D minor 92 bpm 8 bars bird chime</textarea>
 <p class="help music-en">Examples: “operatic powerful soprano choir violin cello harp in C minor 84 bpm 8 bars”, “rap bright tenor piano synth 110 bpm 8 bars pulse”, “pop warm alto acoustic guitar flute 100 bpm 8 bars”, “hypnotic airy soprano choir harp flute in D minor 92 bpm 8 bars bird chime”. Unknown or conflicting words block composition until edited.</p>
-<p class="help music-fa" lang="fa" dir="rtl">نمونهٔ فارسی: «اپرا سوپرانو گروه کر ویولن ویولنسل چنگ تمپو ۸۴» (برای تمپو اعداد انگلیسی 84 بنویس). موتور واژه‌های ناشناخته یا متناقض را نشان می‌دهد و تا اصلاحشان آهنگ نمی‌سازد.</p>
+<p class="help music-fa" lang="fa" dir="rtl">نمونهٔ فارسی: «اپرا سوپرانو گروه کر ویولن ویولنسل چنگ تمپو ۸۴، ۸ میزان». موتور واژه‌های ناشناخته یا متناقض را نشان می‌دهد و تا اصلاحشان آهنگ نمی‌سازد.</p>
 <div class="row"><button id="orchestra-parse" type="button"><span class="music-en">1. Parse & review prompt</span><span class="music-fa">۱. درک محدود و بررسی پرامپت</span></button>
 <button id="orchestra-compose" type="button" disabled><span class="music-en">2. Create note score</span><span class="music-fa">۲. نت‌نویسی دقیق</span></button>
 <button id="orchestra-xml" class="secondary" type="button" disabled>MusicXML (.musicxml)</button>
@@ -646,6 +648,8 @@ html.studio-focus-mode{
 <label class="inline"><input id="orchestra-exclude-lead" type="checkbox" checked>
 <span class="music-en">Instrumental/choir backing only — omit the synthetic lead voice (recommended for your recorded vocal)</span>
 <span class="music-fa">موسیقی همراه و کر، بدون آواز اصلیِ مصنوعی؛ مناسب وکال ضبط‌شدهٔ خودت</span></label>
+<label class="inline"><span class="music-en">WAV tuning · A4</span><span class="music-fa">کوک WAV · لا۴</span>
+<select id="orchestra-tuning" dir="ltr"><option value="440">440 Hz</option><option value="432">432 Hz</option></select></label>
 <div class="row"><button id="orchestra-render" type="button" disabled><span class="music-en">3. Synthesize original backing WAV</span><span class="music-fa">۳. ساخت صدای ارکستر و آواز سنتزی</span></button>
 <button id="orchestra-cancel" class="secondary" type="button" disabled><span class="music-en">Cancel</span><span class="music-fa">لغو</span></button>
 <button id="orchestra-wav" class="secondary" type="button" disabled><span class="music-en">Download synthesized WAV</span><span class="music-fa">دریافت فایل WAV سنتزی</span></button></div>
@@ -772,7 +776,12 @@ const GROUP_PREVIEW_LIMIT=12;
     return normalizedTable(columns,data.map(row=>columns.map(key=>Object.hasOwn(row,key)?row[key]:null)));
   }
   const strictNumeric=value=>{
-    const s=String(value).trim().replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/٫/g,'.');
+    let s=String(value).trim().replace(/^−/,'-').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/٫/g,'.');
+    // U+066C is unambiguous. Reject malformed groups and decimal commas.
+    if(s.includes('٬')){
+      if(!/^[+-]?\d{1,3}(?:٬\d{3})+(?:\.\d+)?(?:[Ee][+-]?\d+)?$/.test(s))return null;
+      s=s.replace(/٬/g,'');
+    }
     if(!/^[+-]?(?:(?:\d+(?:\.\d*)?)|(?:\.\d+))(?:[Ee][+-]?\d+)?$/.test(s))return null;
     const n=Number(s);
     if(n===0&&/[1-9]/.test(s.split(/[Ee]/)[0]))return null;
@@ -781,8 +790,15 @@ const GROUP_PREVIEW_LIMIT=12;
   function numberStats(values){
     if(!Array.isArray(values)||values.some(x=>typeof x!=='number'||!Number.isFinite(x)))throw Error('finite-values-required');
     const nums=values.slice().sort((a,b)=>a-b),n=nums.length;if(!n)return null;
-    const scale=Math.max(...nums.map(Math.abs))||1;let mean=0,m2=0;
-    values.forEach((x,i)=>{const y=x/scale,d=y-mean;mean+=d/(i+1);m2+=d*(y-mean)});
+    const scale=Math.max(...nums.map(Math.abs))||1;let sum=0,correction=0;
+    for(const x of values){
+      const y=x/scale,next=sum+y;
+      correction+=Math.abs(sum)>=Math.abs(y)?(sum-next)+y:(y-next)+sum;
+      sum=next;
+    }
+    const mean=(sum+correction)/n;
+    let m2=0;
+    for(const x of values)m2+=(x/scale-mean)**2;
     const quantile=q=>{
       const p=(n-1)*q,lo=Math.floor(p),hi=Math.ceil(p),f=p-lo,a=nums[lo],b=nums[hi];
       if(lo===hi||a===b)return a;
@@ -804,7 +820,7 @@ const GROUP_PREVIEW_LIMIT=12;
     const {columns,rows}=table,stats=[],numeric=[];
     columns.forEach((name,i)=>{
       const values=rows.map(r=>r[i]),missing=values.filter(x=>!String(x).trim()).length;
-      const parsed=values.map(strictNumeric).filter(x=>x!==null);
+      const cells=values.map(strictNumeric),parsed=cells.filter(x=>x!==null);
       const validNonMissing=rows.length-missing,asNumeric=parsed.length>0&&parsed.length/validNonMissing>=.8;
       const frequencies=new Map();
       for(const value of values){const key=String(value).trim()||null;frequencies.set(key,(frequencies.get(key)||0)+1);}
@@ -813,20 +829,34 @@ const GROUP_PREVIEW_LIMIT=12;
       stats.push({name,missing,distinct:frequencies.size,type:asNumeric?'numeric':'categorical',
         numeric_count:parsed.length,invalid_numeric:asNumeric?validNonMissing-parsed.length:0,
         summary:asNumeric?numberStats(parsed):null,top_values:common.map(x=>({...x,value:x.value.slice(0,160)}))});
-      if(asNumeric)numeric.push(i);
+      if(asNumeric)numeric.push({name,cells});
     });
     const correlations=[];
     for(let i=0;i<numeric.length;i++)for(let j=i+1;j<numeric.length;j++){
-      const a=numeric[i],b=numeric[j],pairs=rows.map(r=>[strictNumeric(r[a]),strictNumeric(r[b])])
-        .filter(([x,y])=>x!==null&&y!==null);
-      if(pairs.length<3)continue;
-      const sx=Math.max(...pairs.map(p=>Math.abs(p[0])))||1,sy=Math.max(...pairs.map(p=>Math.abs(p[1])))||1;
-      const scaled=pairs.map(([x,y])=>[x/sx,y/sy]);
-      const mx=scaled.reduce((sum,p)=>sum+p[0],0)/pairs.length,my=scaled.reduce((sum,p)=>sum+p[1],0)/pairs.length;
-      let cov=0,vx=0,vy=0;
-      for(const [x,y] of scaled){const dx=x-mx,dy=y-my;cov+=dx*dy;vx+=dx*dx;vy+=dy*dy;}
+      // Parse each cell once. Stream the pairwise-complete rows without
+      // allocating a second copy for every possible column combination.
+      const a=numeric[i],b=numeric[j];
+      let pairs=0,sx=0,sy=0;
+      for(let k=0;k<rows.length;k++){
+        const x=a.cells[k],y=b.cells[k];
+        if(x===null||y===null)continue;
+        pairs++;sx=Math.max(sx,Math.abs(x));sy=Math.max(sy,Math.abs(y));
+      }
+      if(pairs<3)continue;
+      let ox,oy,mx=0,my=0,vx=0,vy=0,cov=0,n=0;
+      for(let k=0;k<rows.length;k++){
+        const x=a.cells[k],y=b.cells[k];
+        if(x===null||y===null)continue;
+        if(!n){ox=x;oy=y}
+        // Center before scaling to retain small differences on a large baseline.
+        const dx=(Number.isFinite(x-ox)?(x-ox)/(sx||1):x/sx-ox/sx)-mx;
+        const dy=(Number.isFinite(y-oy)?(y-oy)/(sy||1):y/sy-oy/sy)-my;
+        const factor=n/(n+1);
+        vx+=factor*dx*dx;vy+=factor*dy*dy;cov+=factor*dx*dy;
+        n++;mx+=dx/n;my+=dy/n;
+      }
       const r=vx>0&&vy>0?cov/Math.sqrt(vx*vy):null;
-      correlations.push({left:columns[a],right:columns[b],pairs:pairs.length,pearson_r:r===null||!Number.isFinite(r)?null:Math.max(-1,Math.min(1,r))});
+      correlations.push({left:a.name,right:b.name,pairs,pearson_r:r===null||!Number.isFinite(r)?null:Math.max(-1,Math.min(1,r))});
     }
     return {schema:'nexus.local-analysis.v1',authority:'none',source:{name:source.name,sha256:source.sha,
       bytes:source.size,verification:'byte-identity-only'},limits:{max_rows:ANALYSIS_MAX_ROWS,max_columns:ANALYSIS_MAX_COLUMNS},
@@ -835,7 +865,7 @@ const GROUP_PREVIEW_LIMIT=12;
       'Values are not independently verified; missing, invalid and mixed columns can affect statistics.',
       'Every delimited record counts as a row, including entirely empty records. A trailing record terminator does not add an extra row.',
       'JSON objects with duplicate decoded field names are rejected rather than silently keeping the last value.',
-      'Numeric parsing accepts dot/Arabic decimal marks and local digits; unsafe plain integers stay categorical and plain JSON integer digits are preserved. Nonzero inputs that underflow to zero are excluded. Binary64 summaries are approximate. Non-finite results are null; labels may be shortened. Pearson uses pairwise complete cases and is not causation.']};
+      'Numeric parsing accepts dot/Arabic decimal marks, grouped Arabic thousands and local digits; unsafe plain integers stay categorical and plain JSON integer digits are preserved. Nonzero inputs that underflow to zero are excluded. Binary64 summaries are approximate. Non-finite results are null; labels may be shortened. Pearson uses pairwise complete cases and is not causation.']};
   }
   function analysisGroups(table,index,metric,{limit=GROUP_PREVIEW_LIMIT}={}){
     if(!Array.isArray(table?.columns)||!table.columns.length||table.columns.length>ANALYSIS_MAX_COLUMNS||!Array.isArray(table.rows)||table.rows.length>ANALYSIS_MAX_ROWS)throw Error('group-table');
@@ -1403,6 +1433,7 @@ function words(s){
 function terms(s){return [...new Set(words(s).filter(w=>(w.length>=2||/^[0-9]$/.test(w)||/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w))&&w.length<=80))].slice(0,40)}
 function retrieve(p,query,{coverAttachments=false}={}){
  const wanted=terms(query),candidates=[],df=new Map(wanted.map(w=>[w,0]));
+ const phrase=words(String(query).slice(0,300)).slice(0,9);
  let scanned=0,totalLength=0,truncated=false;
  if(!wanted.length)return [];
 
@@ -1435,7 +1466,10 @@ function retrieve(p,query,{coverAttachments=false}={}){
    for(const token of tokens)if(df.has(token))counts.set(token,(counts.get(token)||0)+1);
    if(counts.size){
     for(const token of counts.keys())df.set(token,df.get(token)+1);
-    candidates.push({...passage,counts,length:tokens.length});
+    // Reward the actual phrase, not just a bag of the same words.
+    const exact=phrase.length>=2&&phrase.length<=8&&query.length<=300&&
+     tokens.some((token,i)=>token===phrase[0]&&phrase.every((w,j)=>tokens[i+j]===w));
+    candidates.push({...passage,counts,length:tokens.length,exact});
    }
    if(scanned===12000)break;
   }
@@ -1447,12 +1481,12 @@ function retrieve(p,query,{coverAttachments=false}={}){
   active=remaining;
  }
  const avg=totalLength/Math.max(1,scanned)||1;
- const pool=candidates.map(({counts,length,...hit})=>{
+ const pool=candidates.map(({counts,length,exact,...hit})=>{
   const lexicalScore=[...counts].reduce((sum,[token,tf])=>sum+Math.log(1+(scanned-df.get(token)+.5)/(df.get(token)+.5))*(tf*2.2)/(tf+1.2*(.25+.75*length/avg)),0);
   // Distinct query-term coverage is a modest ranking signal, not evidence
   // confidence or verification of the claim in the passage.
   const coverage=counts.size/wanted.length;
-  return {...hit,matched_terms:[...counts.keys()],score:lexicalScore*(1+.55*coverage)};
+  return {...hit,matched_terms:[...counts.keys()],score:lexicalScore*(1+.55*coverage)*(exact?1.35:1)};
  }).sort((a,b)=>b.score-a.score||a.source_id.localeCompare(b.source_id)||a.line-b.line||a.offset-b.offset);
  // Preserve relevance as the primary signal, while penalizing repeated hits
  // from the same file so closely scored independent sources can be surfaced.
@@ -1471,12 +1505,14 @@ function retrieve(p,query,{coverAttachments=false}={}){
   let bestIndex=-1,best=-Infinity;
   for(let i=0;i<pool.length;i++){
    const hit=pool[i],balanced=hit.score/(1+.65*(chosen.get(hit.source_id)||0));
-   if(coverAttachments&&selectedTexts.has(hit.text))continue;
-   if(balanced>best){best=balanced;bestIndex=i}
+   const duplicate=selectedTexts.has(hit.text);
+   if(coverAttachments&&duplicate)continue;
+   const score=duplicate?balanced*.25:balanced;
+   if(score>best){best=score;bestIndex=i}
   }
   if(bestIndex<0)break;
   const hit=pool.splice(bestIndex,1)[0];
-  if(coverAttachments)selectedTexts.add(hit.text);
+  selectedTexts.add(hit.text);
   out.push(hit);chosen.set(hit.source_id,(chosen.get(hit.source_id)||0)+1);
  }
  Object.defineProperty(out,'truncated',{value:truncated});return out;
@@ -1523,7 +1559,7 @@ function relatedChatExcerpts(project,thread,query,historyDays){
 // Keep a small, verbatim window of omitted user intent. Never promote old
 // assistant output to facts or retrieve other chats without their own opt-in.
 // Exact commands only: do not classify substantive new instructions as continuation.
-const CONTINUATION_COMMANDS=new Set(['continue','go on','next step','continue please','ادامه بده','ادامه','مرحله بعد','مرحله بعدی','قدم بعد','قدم بعدی','گام بعد','گام بعدی','ادامه بده لطفا','next','weiter','nächster schritt','continúa','siguiente paso','continuez','étape suivante','继续','下一步']);
+const CONTINUATION_COMMANDS=new Set(['continue','go on','next step','verder','ga verder','volgende stap','تابع','أكمل','الخطوة التالية','continue please','ادامه بده','ادامه','مرحله بعد','مرحله بعدی','قدم بعد','قدم بعدی','گام بعد','گام بعدی','ادامه بده لطفا','next','weiter','nächster schritt','continúa','siguiente paso','continuez','étape suivante','继续','下一步']);
 function explicitContinuation(value){
  const command=value.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک')
   .replace(/[\u200c\u200d]/g,' ').replace(/[\u064b-\u065f\u0670]/g,'')
@@ -1604,8 +1640,7 @@ function safeProjectMemory(notes){
  return {notes:selected.map(x=>x.note),conflicts,duplicates,invalid:invalid.length};
 }
 function memoryMatchTokens(value){
- const searchable=foldDigits(normalized(value));
- return [...new Set((searchable.match(/[\p{L}\p{M}\p{N}]+/gu)||[])
+ return [...new Set(words(value)
   .filter(word=>(word.length>=2||/^[0-9]$/.test(word))&&word.length<=80))].slice(0,120);
 }
 // Select only relevant, already-reviewed notes for this project's latest user turn.
@@ -1614,9 +1649,9 @@ function rankProjectMemory(notes,query,limit=5){
  if(!Array.isArray(notes)||notes.length>30||typeof query!=='string'||query.length>24000||
     !Number.isInteger(limit)||limit<1||limit>10)fail('memory-ranking-input');
  // Ignore broad labels that do not identify a particular memory subject.
- // Keep this list deliberately small and English-only; meaningful terms in
- // other languages remain eligible for exact lexical matching.
- const genericTerms=new Set(['project','memory','context','item','items','thing','things','stuff','general','please','help','about']);
+ // Generic request fillers alone should never select a saved note.
+ const genericTerms=new Set(['project','memory','context','item','items','thing','things','stuff','general','please','help','about',
+  'برای','درباره','لطفا','پروژه','کمک','این','یک','های','که','از','را','به','در','کن','من','هم','میخواهم','میخوام','است']);
  const wantedTokens=memoryMatchTokens(query).filter(token=>!genericTerms.has(token)),wanted=new Set(wantedTokens);
  if(!wanted.size)return [];
  const rows=notes.map((note,index)=>{
@@ -1638,7 +1673,7 @@ function rankProjectMemory(notes,query,limit=5){
  }
  return matches.sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,limit);
 }
-function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,withoutHistory=false,answerLanguage='auto'}={}){
+function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,astrology=false,astroHistorical=false,skyTone=true,attachments=[],study=false,onDevice=false,withoutHistory=false,answerLanguage='auto',guidanceFor}={}){
  if(t.isolated){p={...p,instructions:'',memories:[],sources:[]};astrology=skyTone=false;}
  const original=path(t).map(n=>({role:n.role,content:n.text}));let messages=[...original];const total=messages.length;
  if(!messages.length||messages.at(-1).role!=='user')fail('user-message-required');
@@ -1656,6 +1691,10 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
  if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'MERIKATION AI response guidance: Handle the request directly. Continue the conversation and answer inline; do not replace text with files or tool menus. Be honest about artifact capability. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
  else if(asksForChoice(messages.at(-1).content))pieces.push({key:'response-guidance',priority:0,text:'For this choice, compare the main options using the user’s priorities and supplied facts. The user decides.'});
  const query=messages.at(-1).content;
+ if(!onDevice&&!study){
+  const hint=guidanceFor?.(query);
+  if(hint)pieces.push({key:'task-hint',priority:6,text:hint});
+ }
  const reviewedMemory=memory&&!t.isolated?safeProjectMemory(p.memories):{notes:[],conflicts:0,duplicates:0,invalid:0};
  const rankedMemory=memory&&!t.isolated?rankProjectMemory(reviewedMemory.notes,query):[];
  const selectedMemory=rankedMemory.map(item=>reviewedMemory.notes[item.index]);
@@ -1755,7 +1794,13 @@ function inspectSecrets(messages){
  }
  return Object.freeze({possible_secrets:found.size>0,categories:Object.freeze([...found])});
 }
-function search(v,query,includeArchived=false){const q=normalized(text(query,200)).trim();return v.projects.flatMap(p=>p.threads.filter(t=>!t.isolated&&(includeArchived||!t.archived)&&(!q||[p.title,t.title,...t.nodes.map(n=>n.text)].some(s=>normalized(s).includes(q)))).map(t=>({project:p.id,thread:t.id,title:t.title,project_title:p.title,archived:t.archived})))}
+function searchKey(s){return foldDigits(normalized(s)).replace(/\s+/gu,' ').trim()}
+function search(v,query,includeArchived=false){
+ const q=searchKey(text(query,200));
+ return v.projects.flatMap(p=>p.threads.filter(t=>!t.isolated&&(includeArchived||!t.archived)&&
+  (!q||searchKey(p.title).includes(q)||searchKey(t.title).includes(q)||t.nodes.some(n=>searchKey(n.text).includes(q))))
+  .map(t=>({project:p.id,thread:t.id,title:t.title,project_title:p.title,archived:t.archived})));
+}
 function asksForChoice(input){
  const text=normalized(input).trim().replace(/\s+/g,' ');
  const routine=/^(?:translate|summarize|define|what (?:is|are|does))\b|^(?:ترجمه|خلاصه|تعریف|معنی)(?:\s|[:：])/i.test(text);
@@ -1766,12 +1811,12 @@ function asksForChoice(input){
 }
 function guide(input,fa=false,{skyTone=true,now=Date.now(),study=false}={}){
  if(study){
-  const topic=input.slice(0,160);
+  const topic=Array.from(input).slice(0,160).join('');
   return fa
    ? 'راهنمای مطالعهٔ محلی\n\nبرای «'+topic+'»، کدام بخش برایت مبهم است؟ آنچه تا اینجا می‌دانی با زبان خودت توضیح بده. سپس یک مثال ساده پیدا کن و بگو چطور می‌توانی درستی توضیحت را بررسی کنی.'
    : 'Local study guide\n\nFor “'+topic+'”, which part is unclear? Explain what you already know in your own words. Then try a simple example and identify how you could check your explanation.';
  }
- const question=input.slice(0,160);
+ const question=Array.from(input).slice(0,160).join('');
  const tone=root.NexusSky?.presentation({enabled:skyTone,now});
  const lead=tone?.mode&&tone.mode!=='neutral'?root.NexusSky.opening(tone.mode,fa)+'\n\n':'';
  if(asksForChoice(input))return lead+(fa
@@ -1877,7 +1922,7 @@ class Vault{
   check();if(signal?.aborted)Object.assign(this,{key:null,salt:null,raw:null,data:null});else this.lock();
  },{signal})}
 }
-root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,hasChatText,context,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
+root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,hasChatText,explicitContinuation,context,searchKey,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
 })(globalThis);
 </script><script>/* Explicit public research, isolated local JavaScript, and inert chart data. */
 (function(root){'use strict';
@@ -1886,7 +1931,7 @@ const fail=x=>{throw Error(x)},bounded=(s,n)=>typeof s==='string'?s.slice(0,n):'
 function researchRequest(engine,query,language='en'){
  if(typeof query!=='string'||!query.trim()||query.length>250)fail('query');
  if(engine==='wikipedia'){
-  if(!['en','fa','es','fr','de','ar'].includes(language))fail('language');
+  if(!['en','fa','es','fr','de','ar','nl'].includes(language))fail('language');
   const u=new URL('https://'+language+'.wikipedia.org/w/api.php');u.search=new URLSearchParams({action:'query',generator:'search',gsrsearch:query.trim(),gsrlimit:'5',prop:'extracts',explaintext:'1',exintro:'1',exchars:'1200',exlimit:'max',format:'json',origin:'*'});return u.href;
  }
  if(engine==='crossref'){const u=new URL('https://api.crossref.org/works');u.search=new URLSearchParams({query:query.trim(),rows:'5',select:'DOI,title,author,published,type'});return u.href}
@@ -1897,7 +1942,7 @@ function researchRequest(engine,query,language='en'){
  }
  fail('provider');
 }
-const doiValue=value=>{const d=bounded(value,200);return /^10\.\d{4,9}\/\S+$/i.test(d)?d:''};
+const doiValue=value=>{const d=typeof value==='string'&&value.length<=200&&!/[\ud800-\udfff]/u.test(value)?value:'';return /^10\.\d{4,9}\/\S+$/i.test(d)?d:''};
 const doiUrl=doi=>'https://doi.org/'+encodeURI(doi).replace(/#/g,'%23').replace(/\?/g,'%3F');
 function results(engine,body,query,language='en',at=new Date().toISOString()){
  const out=[];if(engine==='wikipedia'){
@@ -1906,7 +1951,7 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   const pages=body?.query?.pages;if(!pages){if(body?.batchcomplete!==undefined||body?.query)return [];fail('provider-response')}
   if(typeof pages!=='object'||Array.isArray(pages))fail('provider-response');
   for(const page of Object.values(pages).sort((a,b)=>(Number.isFinite(a?.index)?a.index:Infinity)-(Number.isFinite(b?.index)?b.index:Infinity)).slice(0,5)){
-   if(!Number.isSafeInteger(page.pageid)||page.pageid<1||typeof page.title!=='string')continue;
+   if(!Number.isSafeInteger(page?.pageid)||page.pageid<1||typeof page.title!=='string')continue;
    const title=bounded(page.title,300),excerpt=bounded(page.extract,2400);if(!excerpt.trim())continue;
    out.push({engine,title,excerpt,url:'https://'+language+'.wikipedia.org/?curid='+page.pageid,kind:'encyclopedia-excerpt',query,at,license:'Wikipedia CC BY-SA; follow source for authors and terms'});
   }
@@ -1914,8 +1959,8 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   if(!Array.isArray(body?.message?.items))fail('provider-response');
   for(const item of body.message.items.slice(0,5)){
    const doi=doiValue(item?.DOI);if(!doi)continue;
-   const title=bounded(item.title?.[0],300);if(!title)continue;
-   const authors=Array.isArray(item.author)?item.author.slice(0,8).map(a=>bounded(a.given,60)+' '+bounded(a.family,80)).join('; '):'';
+   const title=Array.isArray(item.title)?bounded(item.title[0],300):'';if(!title.trim())continue;
+   const authors=Array.isArray(item.author)?item.author.slice(0,8).map(a=>(bounded(a?.given,60)+' '+bounded(a?.family,80)).trim()||bounded(a?.name,140)).filter(Boolean).join('; '):'';
    const year=item.published?.['date-parts']?.[0]?.[0];
    out.push({engine,title,excerpt:[title,authors,Number.isInteger(year)?String(year):'',bounded(item.type,80),'DOI: '+doi].filter(Boolean).join('\n'),url:doiUrl(doi),kind:'bibliographic-metadata-only',query,at,license:'Crossref metadata; full text and findings were not retrieved'});
   }
@@ -1923,7 +1968,7 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   if(!Array.isArray(body?.resultList?.result))fail('provider-response');
   for(const item of body.resultList.result.slice(0,5)){
    const title=bounded(item?.title,300),doi=doiValue(item?.doi);
-   const pmid=bounded(item?.pmid,20),pmcid=bounded(item?.pmcid,22);
+   const pmid=typeof item?.pmid==='string'?item.pmid:'',pmcid=typeof item?.pmcid==='string'?item.pmcid:'';
    const url=doi?doiUrl(doi):/^\d{1,12}$/.test(pmid)?'https://europepmc.org/article/MED/'+pmid:
     /^PMC\d{1,12}$/.test(pmcid)?'https://europepmc.org/article/PMC/'+pmcid:'';
    if(!title.trim()||!url)continue;
@@ -2040,6 +2085,19 @@ class Sandbox{
   });
  }
 }
+// JSON.parse alone collapses duplicate fields and rounds tiny nonzero numbers to zero.
+function ambiguousTest(source){
+ const objects=[];
+ for(const [token] of source.matchAll(/"(?:\\[\s\S]|[^"\\])*"(?:\s*:)?|[{}]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)){
+  if(token==='{')objects.push(new Set());
+  else if(token==='}')objects.pop();
+  else if(token.endsWith(':')){
+   const key=JSON.parse(token.slice(0,-1)),keys=objects.at(-1);
+   if(keys.has(key))return 'duplicate';
+   keys.add(key);
+  }else if(token[0]!=='"'&&Number(token)===0&&/[1-9]/.test(token.split(/[eE]/)[0]))return 'precision';
+ }
+}
 // Compare serialized JSON only. No evaluation, coercion or persistence.
 function checkOutput(actual,expected){
  if(!expected.trim())return {status:'unchecked'};
@@ -2047,6 +2105,8 @@ function checkOutput(actual,expected){
  let want,got;
  try{want=JSON.parse(expected)}catch{return {status:'invalid'}}
  try{got=JSON.parse(actual)}catch{return {status:'unreadable'}}
+ const ambiguous=ambiguousTest(expected)||ambiguousTest(actual);
+ if(ambiguous)return {status:ambiguous};
  const kind=x=>x===null?'null':Array.isArray(x)?'array':typeof x;
  function visit(a,b,path,depth){
   if(depth>64)return {status:'limit'};
@@ -2236,6 +2296,11 @@ const labels=Object.freeze({
  'Create archive':['Crear archivo','Créer une archive','Archiv erstellen','إنشاء أرشيف',"Archief maken"],
  'Encrypted backup':['Copia de seguridad cifrada','Sauvegarde chiffrée','Verschlüsselte Sicherung','نسخة احتياطية مشفّرة',"Versleutelde back-up"],
  'No matching conversations in this local session.':['No hay conversaciones coincidentes en esta sesión.','Aucune conversation correspondante dans cette session.','Keine passenden Unterhaltungen in dieser Sitzung.','لا توجد محادثات مطابقة في هذه الجلسة.',"Geen bijpassende gesprekken in deze lokale sessie."],
+ 'Continue':['Continúa','Continuez','Weiter','تابع','Ga verder'],
+ 'Length limit reached':['Límite de longitud alcanzado','Limite de longueur atteinte','Längenlimit erreicht','بلغ الرد حد الطول','Lengtelimiet bereikt'],
+ 'Draft continuation':['Preparar continuación','Préparer la suite','Fortsetzung vorbereiten','حضّر طلب المتابعة','Vervolg voorbereiden'],
+ 'Include the part to continue in your message.':['Incluye el fragmento que quieres continuar.','Ajoutez le passage à poursuivre.','Füge den Abschnitt zum Fortsetzen ein.','أضف الجزء الذي تريد متابعته إلى رسالتك.','Voeg het fragment toe waarop je wilt voortbouwen.'],
+ 'Doubling these priorities one at a time changes the lead or creates a tie':['Prioridades que cambian el resultado al duplicar su peso por separado','Critères qui changent le classement si on double leur poids séparément','Diese Kriterien verändern bei einzeln verdoppeltem Gewicht die Rangfolge','معايير تتغير النتيجة عند مضاعفة وزن كل منها على حدة','Deze criteria veranderen de uitslag als je ze afzonderlijk dubbel telt'],
  'No account needed.':['No necesitas una cuenta.','Aucun compte nécessaire.','Kein Konto erforderlich.','لا حاجة إلى حساب.',"Geen account nodig."],
 });
 function label(code,en,fa=en){
@@ -2299,6 +2364,29 @@ const guides={
   q=>`本地指南（不使用生成模型）\n\n对于“${q}”，请按你最看重的标准比较选项。什么信息会改变你的选择？`,
   q=>`本地指南（不使用生成模型）\n\n“${q}”的哪一部分不容易理解？试着用自己的话解释，再用一个例子检验。`]
 };
+// Only fixed hints enter the reviewed request. Never treat a hint as a tool call.
+function taskHint({explicitContinuation,normalized,asksForChoice},input,study=false){
+ if(study)return 'Study mode: teach one concept through a worked example and a short practice question. Give a full answer when asked.';
+ if(explicitContinuation(input))return 'Continue the last task in the same language and format without repeating completed parts. Ask for missing context if needed.';
+ const q=normalized(input.slice(0,1200)).trim();
+ if(/^(?:what (?:is|are|does)|who|define|explain)\b|^(?:چرا|تعریف|معنی)\s|(?:چیست|یعنی چه|چیه)[؟?]?$/u.test(q))return '';
+ if(/^(?:translate\b|ترجمه (?:کن|به)|traduis\b|traduce\b|übersetz|vertaal\b|ترجم)/u.test(q))
+  return 'Translate faithfully, preserving formatting, numbers and tone. Return only the translation unless asked otherwise.';
+ if(/^(?:revise|rewrite|shorten|بازنویسی|اصلاح کن|کوتاهتر|خودتو نقد|خودنقدی|réécris|reescribe|überarbeite|herschrijf|أعد صیاغ)/u.test(q))
+  return 'Deliver the revision itself. Preserve facts, voice and prior constraints. Fix specific defects without adding unsupported claims.';
+ if(/^(?:write (?:me )?(?:a |an )?(?:reply|letter|email)|draft (?:a |an )?(?:reply|letter|email)|ایمیل بنویس|یه ایمیل|نامه بنویس)/u.test(q))
+  return 'Write ready-to-use wording for the audience. Respect length and tone. Do not invent dates, promises or personal details.';
+ if(asksForChoice(q)||/^(?:welke optie|moet ik|devrais-je|quelle option|soll ich|welche option|debería|qué opción|هل أختار|أیهما)/u.test(q))return 'Compare feasible options against the stated priorities. Identify what could reverse the ranking and a small test. Leave the choice to the user.';
+ if(/\b(?:debug|refactor|write code|unit tests?|traceback)\b|برنامه نویسی|برنامهنویسی|کد بنویس|باگ|خطای کد/u.test(q))
+  return 'Prefer a minimal working fix and a boundary test. Distinguish expected from actually observed results.';
+ if(/\b(?:correlation|dataset|statistics|analyse data|analyze data|csv)\b|همبستگی|تحلیل داده|آمار/u.test(q))
+  return 'Use supplied values only. Check units, missing data and denominators. Distinguish association from causation.';
+ if(/\b(?:citation|research paper|references|evidence|doi)\b|منابع علمی|پژوهش|استناد/u.test(q))
+  return 'Connect each claim to supplied evidence. Identify gaps and contrary findings. Never invent references or imply a live search.';
+ if(/\b(?:write|compose|arrange|create|revise)\b.*\b(?:song|lyrics|orchestration|melody)\b|(?:آهنگ|ترانه|ارکستراسیون|ملودی).*(?:بساز|بنویس|تنظیم|اصلاح)/u.test(q))
+  return 'Respect the requested voice, instruments and form. Develop a recurring motif with variation. Give concrete musical or lyrical material.';
+ return '';
+}
 function guide(code,input,study=false,choice=false){
  if(!Object.hasOwn(guides,code))return null;
  const cue={es:/^(?:debería|qué opción|qué me conviene)|elegir entre|pros y contras/iu,fr:/^(?:devrais-je|quelle option)|choisir entre|avantages et inconvénients/iu,de:/^(?:soll ich|welche option)|vor- und nachteile|entscheiden zwischen/iu,ar:/^(?:هل ينبغي|هل أختار|أيهما|أي خيار)|مزايا وعيوب/u,
@@ -2338,7 +2426,7 @@ class Registry{
   this.#packs.set(code,pack);return pack;
  }
 }
-root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,browserLanguage,savedPreference,savePreference});
+root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,savedPreference,savePreference});
 })(globalThis);
 </script><script>/* A text-only Markdown subset for finished model replies. */
 (() => {
@@ -3272,6 +3360,7 @@ function finishAnswerProgress(notice=null,canOmitHistory=false){
 const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
 const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
+const cutReplies=new Set();
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
 function usePublicChat(){
  return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
@@ -3464,7 +3553,7 @@ directChatButton.onclick=()=>{
  $('send-model').click();
 };
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{directChatGrant=null});
-document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear()});
+document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear();cutReplies.clear()});
 function sendDirectChat(){
  if(pending?.destination==='public'||!directEligible()||!directChatAllowed())return false;
  $('send-model').click();return true;
@@ -3524,6 +3613,12 @@ function controls(){
  for(const id of ['use-memory','use-sources','astro-historical'])$(id).disabled=busy||Boolean(thread?.isolated);
  $('use-related-chats').disabled=busy||!thread||thread.temporary||thread.isolated;
  for(const id of ['export-thread-html','export-thread-word'])$(id).disabled=busy||!thread?.head;
+ const resume=$('messages').querySelector('[data-continue-answer]');
+ if(resume){
+  resume.hidden=!usePublicChat()||publicReplies.get(thread?.head)!==publicChatInfo.configuration_id||
+   $('studio-compose-mode')?.value!=='model';
+  resume.disabled=busy||attachmentLoading||hasChatDraft()||branchBase!==undefined;
+ }
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
@@ -3610,6 +3705,7 @@ function compareLocally(){
  rows.forEach(({criterion},i)=>priority.add(new Option(criterion.placeholder,String(i))));
  label.append(priority);
  const result=el('p','');result.setAttribute('role','status');result.id='pilot-comparison-result';
+ const swing=el('p','');swing.id='pilot-comparison-sensitivity';swing.dir='auto';
  const update=()=>{
   const titles=options.map(o=>o.value.trim()||o.placeholder);
   const totals=[0,0],base=[0,0];
@@ -3622,6 +3718,11 @@ function compareLocally(){
    });
   });
   const changed=Math.sign(base[0]-base[1])!==Math.sign(totals[0]-totals[1]);
+  const gap=base[0]-base[1];
+  const alternatives=rows.filter(({fields})=>Math.sign(gap+Number(fields[0].value)-Number(fields[1].value))!==Math.sign(gap))
+   .map(({criterion})=>criterion.value.trim()||criterion.placeholder);
+  swing.textContent=alternatives.length?w('Doubling these priorities one at a time changes the lead or creates a tie','دوبرابر کردن وزن هر یک از این معیارها، گزینهٔ پیشتاز یا وضعیت تساوی را تغییر می‌دهد')+' · '+alternatives.join(' / '):'';
+  swing.hidden=!alternatives.length;
   result.textContent=titles.map((title,i)=>title+' · '+totals[i]).join('   /   ')+
    (totals[0]===totals[1]?w(' — tied',' — برابر'):'')+
    (changed?w(' · The extra weight changes the ranking.',' · وزن اضافه رتبه‌بندی را عوض می‌کند.'):'');
@@ -3647,7 +3748,7 @@ function compareLocally(){
   rows[0].fields[0].value='5';rows[1].fields[1].value='5';rows[2].fields[1].value='4';
   priority.value='0';protect();update();priority.focus();
  };
- dialog.append(example,grid,label,result,el('p',w('Which score would you change if your assumptions were wrong?',
+ dialog.append(example,grid,label,result,swing,el('p',w('Which score would you change if your assumptions were wrong?',
  'اگر یکی از فرض‌هایت اشتباه باشد، کدام امتیاز را عوض می‌کنی؟')));
  dialog.addEventListener('input',update);dialog.addEventListener('change',update);update();show();
 }
@@ -3671,6 +3772,12 @@ function rateAnswer(origin){
  }
  save.onclick=()=>download(JSON.stringify(record),'merikation-feedback.json','application/json');
  dialog.append(save,el('p',w('Optional email to maryamnajafi4991@gmail.com reveals your address.','ایمیل اختیاری به maryamnajafi4991@gmail.com نشانی‌ات را نشان می‌دهد.')));show();
+}
+function readableAnswer(body){
+ const clone=body.cloneNode(true);
+ for(const button of clone.querySelectorAll('button'))button.remove();
+ for(const node of clone.querySelectorAll('li,th,td,tr,p,blockquote,pre,h1,h2,h3,h4,h5,h6'))node.append('\n');
+ return clone.textContent.trim();
 }
 function renderMessage(n){
  const item=el('article','');
@@ -3733,7 +3840,7 @@ function renderMessage(n){
   };
   const speak=el('button',t('speak'));
   speak.type='button';speak.dataset.chatSpeak='';
-  speak.onclick=()=>window.NexusSpeechPlayback?.start(body.innerText||n.text,speak);
+  speak.onclick=()=>window.NexusSpeechPlayback?.start(readableAnswer(body)||n.text,speak);
   const more=el('details',''),summary=el('summary',NexusLocales.label(language,'More','بیشتر'));
   more.className='chat-answer-more';
   const rate=el('button',pilotWords('Rate this task','ارزیابی این کار'));
@@ -3741,6 +3848,22 @@ function renderMessage(n){
   rate.onclick=()=>rateAnswer(n.origin);
   more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
   item.append(copy,more);
+  if(cutReplies.has(n.id)){
+   const cut=el('small',pilotWords('Length limit reached','پاسخ به سقف طول رسید'));
+   cut.className='help';item.append(cut);
+   if(chat()?.head===n.id&&!chat().archived){
+    const resume=el('button',pilotWords('Draft continuation','آماده‌کردن ادامه'));
+    resume.type='button';resume.className='secondary';resume.dataset.continueAnswer='';
+    resume.onclick=()=>{
+     if(busy||attachmentLoading||hasChatDraft()||branchBase!==undefined||chat()?.head!==n.id||
+        !usePublicChat()||publicReplies.get(n.id)!==publicChatInfo.configuration_id)return;
+     const field=$('message');
+     field.value=pilotWords('Continue','ادامه بده');
+     field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
+    };
+    item.append(resume);
+   }
+  }
  }
  return item;
 }
@@ -3939,7 +4062,7 @@ function installThread(next,transcriptTop){
  if(installed&&$('auto-speak').checked&&!document.hidden){
   const reply=$('messages').lastElementChild;
   const trigger=reply?.querySelector('[data-chat-speak]');
-  if(trigger)window.NexusSpeechPlayback?.start(reply.querySelector('.body').innerText,trigger,{passive:true});
+  if(trigger)window.NexusSpeechPlayback?.start(readableAnswer(reply.querySelector('.body')),trigger,{passive:true});
  }
  return installed;
 }
@@ -3962,7 +4085,7 @@ function unexpectedScript(question,reply){
 function preparePublicChat(regenerate,oneTap=false){
  if(!publicChatReady())return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
-    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))
+    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical'].some(id=>$(id).checked))
   return status('publicChatTextOnly');
  if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
   return status('publicChatTextOnly');
@@ -3977,28 +4100,56 @@ function preparePublicChat(regenerate,oneTap=false){
  const persian=answerLanguage==='auto'&&/[پچژگکی]/u.test(latest.text)&&
   (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
   /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
- const content=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance)+latest.text;
- const messages=[{role:'user',content}];
+ const study=$('study-mode').checked,hint=NexusLocales.taskHint(S,latest.text,study);
+ const languageHint=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance);
+ const current={role:'user',content:(hint?hint+'\n':'')+languageHint+latest.text};
+ const messages=[current];
  const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
- const bytes=()=>new TextEncoder().encode(JSON.stringify(body)).length;
- if(bytes()>info.max_input_bytes&&answerLanguage==='auto')messages[0].content=latest.text;
- if(bytes()>info.max_input_bytes)return status('publicChatTooLong');
+ const encoder=new TextEncoder();
+ const fits=()=>encoder.encode(JSON.stringify(body)).length<=info.max_input_bytes;
+ // Keep the latest request verbatim. Give a complete turn priority over optional style hints.
+ function fit(){
+  if(fits())return true;
+  const before=current.content;
+  current.content=(study?hint+'\n':'')+(answerLanguage==='auto'?'':style+'\n')+latest.text;
+  if(fits())return true;
+  current.content=before;return false;
+ }
+ if(!fit())return status('publicChatTooLong');
+ let partial=false;
  for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
   const [user,assistant]=turns.slice(i,i+2);
   if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
      !S.hasChatText(user.text)||!S.hasChatText(assistant.text)||
      publicReplies.get(assistant.id)!==info.configuration_id)break;
   messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
-  if(bytes()>info.max_input_bytes){messages.splice(0,2);break}
+  if(fits()||messages.length===3&&fit())continue;
+  // A large previous exchange can otherwise leave "continue" with no context.
+  // Show the exact partial request for review. Never slice out a credential warning.
+  if(messages.length===3&&S.explicitContinuation(latest.text)&&!S.inspectSecrets(messages).possible_secrets){
+   const q=Array.from(user.text),a=Array.from(assistant.text);
+   for(const size of [1600,800,400]){
+    messages[0].content=q.length>size?q.slice(0,size/2).join('')+' […] '+q.slice(-size/2).join(''):user.text;
+    messages[1].content=a.length>size?'[…] '+a.slice(-size).join(''):assistant.text;
+    if(fits()&&S.hasChatText(a.slice(-size).join(''))){partial=true;break}
+   }
+  }
+  if(!partial)messages.splice(0,2);
+  break;
+ }
+ if(S.explicitContinuation(latest.text)&&messages.length===1&&turns.length>1){
+  clearModelReview();controls();
+  $('status').textContent=pilotWords('Include the part to continue in your message.','بخشی را که می‌خواهی ادامه پیدا کند در پیام بگذار.');
+  return;
  }
  stop({refresh:false});
- pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate?directChatKey():null,thread,body,
+ pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial?directChatKey():null,thread,body,
   model:info.model,revision,projectId,threadId};
  showPrivacy(S.inspectSecrets(messages));
  // The composer already showed the public route. Avoid formatting and laying
  // out a hidden preview on the ordinary send path. Reuse all dispatch checks.
  if(oneTap&&directEligible())return dispatchModel();
- $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,messages},null,2);
+ $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,...(partial?{partial_history:true}:{}),messages},null,2);
  $('send-model').textContent=NexusLocales.label(language,'Send online','ارسال آنلاین');
  $('request-review').hidden=false;controls();
 }
@@ -4022,7 +4173,7 @@ function prepare(regenerate=false,withoutHistory=false,oneTap=false){
  const ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,
   relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,
   astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,
-  onDevice,withoutHistory,answerLanguage});
+  onDevice,withoutHistory,answerLanguage,guidanceFor:query=>NexusLocales.taskHint(S,query)});
  const canOmitHistory=onDevice&&!withoutHistory&&S.path(c).length-ctx.omitted_messages>1;
  if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');
  if(onDevice&&JSON.stringify(ctx.messages).length>6000){
@@ -4283,7 +4434,9 @@ async function dispatchModel(){
   }
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
+  if(publicReply&&out.truncated===true)cutReplies.add(next.head);
   const installed=installThread(next,transcriptTop);
+  if(!installed)cutReplies.delete(next.head);
   if(installed&&publicReply){
    if($('status').textContent===t('apply'))$('status').textContent='';
    publicReplies.set(next.head,request.body.configuration_id);
@@ -4716,7 +4869,8 @@ const checks={
  invalid:['Fix the expected JSON before comparing.','ابتدا JSON مورد انتظار را اصلاح کن.'],
  unreadable:['Return a JSON-compatible value.','مقداری قابل تبدیل به JSON برگردان.'],
  limit:['Use a smaller or less deeply nested test.','حجم یا عمق دادهٔ آزمون را کم کن.'],
- precision:['Compare large integers as strings. Check for overflow.','اعداد صحیح بزرگ را به شکل رشته مقایسه کن و سرریز را بررسی کن.'],
+ duplicate:['Use unique JSON keys in each object.','در هر شیء JSON هر کلید را فقط یک بار بنویس.'],
+ precision:['Check numeric range or compare exact digits as strings.','محدودهٔ اعداد را بررسی کن یا رقم‌های دقیق را به شکل رشته مقایسه کن.'],
  type:['Different data types','نوع داده متفاوت است'],
  value:['Different values','مقدار متفاوت است'],
  length:['Different array lengths','طول آرایه متفاوت است'],
@@ -5295,7 +5449,7 @@ function start(){
 }
 function render(){
  history.replaceChildren();
- const state=window.NexusStudioUI?.snapshot?.(),q=find.value.trim().toLocaleLowerCase();
+ const state=window.NexusStudioUI?.snapshot?.(),key=NexusStudio.searchKey,q=key(find.value);
  let n=0;
  // Inspect session state directly. The old hidden history pane may be filtered,
  // so it must not be the source of truth for the chat drawer.
@@ -5303,9 +5457,8 @@ function render(){
   for(const thread of [...(project.threads||[])].reverse()){
    if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
    const texts=thread.nodes||[];
-   const preview=(texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,72);
-   if(q&&![project.title,thread.title].some(x=>x.toLocaleLowerCase().includes(q))&&
-      !texts.some(x=>typeof x.text==='string'&&x.text.toLocaleLowerCase().includes(q)))continue;
+   const preview=Array.from((texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,144)).slice(0,72).join('');
+   if(q&&![project.title,thread.title].some(x=>key(x).includes(q))&&!texts.some(x=>key(x.text).includes(q)))continue;
    const b=make('',preview&&/^(New conversation|گفتگوی جدید)$/i.test(thread.title)?preview:thread.title);
    b.removeAttribute('id');b.className='nexus-zen-chat-result';
    const detail=document.createElement('small');
@@ -5430,13 +5583,14 @@ compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('m
 // Extract original sentences locally. No model, conversation history or network.
 function localHighlights(source){
  if(source.length>60000)return [];
- const sentences=source.split(/\n+|(?<=[.!?؟。！？])\s+/u).map(s=>s.trim()).filter(Boolean);
+ const sentences=source.split(/\n+|(?<=[.!?؟])\s+|(?<=[。！？])/u).map(s=>s.trim()).filter(Boolean);
  const seen=new Set(),freq=new Map(),rows=[];
+ const stop=new Set('the this that and for with from are was were have has about which would their they you در برای است این شده بود که های هایش اما یک به از را کرد میشود میکند'.split(' '));
  for(const text of sentences){
-  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'');
+  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,'').replace(/\p{M}/gu,'').replace(/\s+/gu,' ').replace(/[.?!؟。！？]+$/u,'');
   if(seen.has(key))continue;
   seen.add(key);
-  const terms=new Set(key.match(/[\p{L}\p{N}\u200c]{3,}/gu)||[]);
+  const terms=new Set((key.match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(term=>!stop.has(term)));
   for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
   rows.push({text,terms,index:rows.length});
  }
@@ -5452,7 +5606,10 @@ function localHighlights(source){
     const n=freq.get(term);
     if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
    }
-   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index);
+   const overlap=[...row.terms].filter(term=>covered.has(term)).length;
+   const novelty=1-overlap/Math.max(1,row.terms.size);
+   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index)+0.2*novelty;
+   if(/[\p{N}]|(?:^|\s)(?:however|therefore|because|but|اما|بنابراین|نتیجه|با این حال)(?:\s|،|,)/iu.test(row.text))score+=.3;
    if(score>high){high=score;best=row}
   }
   chosen.push(best);
@@ -6582,11 +6739,16 @@ document.getElementById('messages').after(panel);
 let current = null, trigger = null;
 function split(text) {
  const parts = [];
+ const segments = typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text):null;
  for (let offset = 0; offset < text.length;) {
   let end = Math.min(offset + 240, text.length);
   if (end < text.length) {
-   const separator = text.slice(offset, end).search(/\s+\S*$/);
-   if (separator >= 120) end = offset + separator + 1;
+   const windowText=text.slice(offset,end);
+   const sentence=[...windowText.matchAll(/[.?!؟。！…]\s|\n/gu)].at(-1)?.index;
+   const separator=sentence>=80?sentence:windowText.search(/\s+\S*$/);
+   if (separator >= 80) end = offset + separator + 1;
+   const boundary=segments?.containing(end)?.index;
+   if(boundary>offset)end=boundary;
    else if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
   }
   const part = text.slice(offset, end);
@@ -6667,8 +6829,13 @@ function start(text, origin, {passive=false}={}) {
   return;
  }
  document.dispatchEvent(new Event('nexus-studio-playback-start'));
- const preferred = document.documentElement.lang.toLowerCase().split('-')[0];
- const match = choices.findIndex(voice => voice.lang.toLowerCase().split('-')[0] === preferred);
+ const ui=document.documentElement.lang.toLowerCase().split('-')[0];
+ const sample=text.slice(0,1500);
+ const arabic=(sample.match(/\p{Script=Arabic}/gu)||[]).length;
+ const letters=(sample.match(/\p{L}/gu)||[]).length;
+ const preferred=arabic>=4&&arabic>letters/2?(/[پچژگکی]/u.test(sample)?'fa':'ar'):ui;
+ const find=code=>choices.findIndex(voice=>voice.lang.toLowerCase().split(/[-_]/)[0]===code);
+ const match=find(preferred)>=0?find(preferred):find(ui);
  choices.forEach((voice, index) => {
   const option = document.createElement('option');
   option.value = String(index);
@@ -7739,7 +7906,8 @@ function synthWave(note,phase,t,seconds){
  return value*envelope*decay;
 }
 function delayTick(){return new Promise(resolve=>setTimeout(resolve,0))}
-async function renderWav(score,{sampleRate=22050,sound='expressive',onProgress=()=>{},shouldAbort=()=>false}={}){
+async function renderWav(score,{sampleRate=22050,tuningHz=440,sound='expressive',onProgress=()=>{},shouldAbort=()=>false}={}){
+ if(![432,440].includes(tuningHz))fail('invalid-tuning');
  if(score?.schema!=='nexus.music.score.v1'||!SAMPLE_RATES.includes(sampleRate))fail('invalid-render-request');
  if(score.durationSeconds>350)fail('duration-over-budget');
  if(!['expressive','classic'].includes(sound))fail('unknown-sound-profile');
@@ -7761,7 +7929,7 @@ async function renderWav(score,{sampleRate=22050,sound='expressive',onProgress=(
   if(shouldAbort())fail('render-cancelled');
   const note=notes[n],start=Math.max(0,Math.floor(note.start*sampleRate));
   const total=Math.max(0,Math.min(frames-start,Math.ceil((note.duration+.14)*sampleRate)));
-  const freq=440*Math.pow(2,(note.pitch-69)/12),increment=TAU*freq/sampleRate;
+  const freq=tuningHz*Math.pow(2,(note.pitch-69)/12),increment=TAU*freq/sampleRate;
   // Saturate total gain gently; an occasional solo note must stay audible.
   const amp=(note.velocity/127)*(note.instrument==='daf'?.22:.17);
   const lg=Math.sqrt((1-note.pan)*.5)*amp,rg=Math.sqrt((1+note.pan)*.5)*amp;
@@ -7859,12 +8027,13 @@ function invalidate(){
  revision++;working=false;score=null;resetAudio();out(txt('ready'));
 }
 for(const node of $('music-card').querySelectorAll('select,input')){
- if(['music-quality','music-sound','music-problem','music-lock-motif'].includes(node.id))continue;
+ if(['music-quality','music-sound','music-tuning','music-problem','music-lock-motif'].includes(node.id))continue;
  node.addEventListener('change',invalidate);
 }
 function outputSettingsChanged(){
  revision++;working=false;resetAudio();out(txt(score?'built':'ready'));
 }
+$('music-tuning').addEventListener('change',outputSettingsChanged);
 $('music-quality').addEventListener('change',outputSettingsChanged);
 $('music-sound').addEventListener('change',outputSettingsChanged);
 function cleanFilename(){return ($('music-title').value.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'nexus-composition').slice(0,56).replace(/\s+/g,'-')}
@@ -7934,7 +8103,7 @@ $('music-render').addEventListener('click',async()=>{
  const start=++revision,active=score;working=true;resetAudio();buttons();
  try{
   const sr=Number($('music-quality').value);
-  const data=await Music.renderWav(active,{sampleRate:sr,sound:$('music-sound').value,
+  const data=await Music.renderWav(active,{sampleRate:sr,tuningHz:Number($('music-tuning').value),sound:$('music-sound').value,
    shouldAbort:()=>start!==revision,
    onProgress:p=>{if(start===revision){$('music-progress').value=Math.round(p*100);out(txt('rendering')+': '+Math.round(100*p)+'%')}}
   });
@@ -7942,6 +8111,7 @@ $('music-render').addEventListener('click',async()=>{
   const audio=Music.analyzeWav(data,active);
   const a=[
     fa()?'--- تحلیل واقعی سیگنال WAV ---':'--- Measured WAV diagnostics ---',
+    'A4 · '+$('music-tuning').value+' Hz',
     'Sound profile: '+$('music-sound').value,
     'Peak dBFS: '+audio.measured_peak_dbfs,
     'RMS dBFS: '+audio.measured_rms_dbfs,
@@ -8046,7 +8216,7 @@ const DOMAINS=[
  ['synth_pad',/(?:\b(?:synth|pad)\b|سینتی)/iu]
 ];
 const STYLES=[
- ['opera',/(?:\b(?:opera|operatic)\b|اپرا|اپرایی)/iu],
+ ['opera',/(?:\b(?:opera|operatic)\b|اپرایی|اپرا)/iu],
  ['rap',/(?:\b(?:rap|hip[\s-]?hop)\b|رپ|هیپ هاپ)/iu],
  ['pop',/(?:\bpop\b|پاپ)/iu],
  ['hypnotic',/(?:\b(?:hypnotic|trance|meditative)\b|هیپنوتیز|خلسه|مدیتیشن)/iu],
@@ -8081,7 +8251,8 @@ const FX=[
 function fail(code){throw Error(code)}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function int(n,a,b){return Number.isSafeInteger(n)&&n>=a&&n<=b}
-function normalize(s){return s.normalize('NFKC').toLowerCase().replace(/[،؛]/g,' ').trim()}
+function normalize(s){return s.normalize('NFKC').toLowerCase().replace(/[،؛]/g,' ').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+ .replace(/[۰-۹٠-٩]/g,d=>String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(d)%10)).trim()}
 function discover(source,patterns){return patterns.filter(([,regex])=>regex.test(source)).map(([key])=>key)}
 const STOP=/^(?:a|an|the|and|with|in|of|for|make|create|music|song|instrumental|voice|vocals|synthetic|vowel|choir|chorus|no|without|softly|music|instrument|orchestral|original|میخوام|می‌خوام|آهنگ|موسیقی|با|و|به|یک|از|بدون|بساز|آواز|صدای|صدا|ساز|گروه|کر|شکل|آهنگی|پر|ساخت|بکن|خواننده)$/iu;
 function parsePrompt(value){
@@ -8104,9 +8275,9 @@ function parsePrompt(value){
  if(forbidDrums){sanitized=sanitized.replace(/(?:\b(?:no|without)\s+(?:drums?|percussion)\b|بدون\s+(?:درام|ریتم|پرکاشن))/iu,' ');recognized.push('no-drums')}
  const drums=/(?:\b(?:drums?|percussion|beat)\b|درام|پرکاشن)/iu.test(sanitized);
  if(drums){sanitized=sanitized.replace(/(?:\b(?:drums?|percussion|beat)\b|درام|پرکاشن)/iu,' ');recognized.push('drums')}
- const tempo=raw.match(/(?:\b(\d{2,3})\s*bpm\b|\btempo\s*(\d{2,3})\b|تمپو\s*(\d{2,3}))/iu);
+ const tempo=raw.match(/(?:\b(\d{2,3})\s*bpm\b|\btempo\s*(\d{2,3})\b|تمپو\s*(\d{2,3})(?!\d))/iu);
  if(tempo){sanitized=sanitized.replace(tempo[0],' ');recognized.push('tempo')}
- const barsMatch=raw.match(/(?:\b(4|8|12|16|24)\s*bars?\b|(4|8|12|16|24)\s*میزان)/iu);
+ const barsMatch=raw.match(/(?:\b(4|8|12|16|24)\s*bars?\b|(?<!\d)(4|8|12|16|24)\s*میزان)/iu);
  if(barsMatch){sanitized=sanitized.replace(barsMatch[0],' ');recognized.push('bars')}
  const keysMatch=raw.match(/\b([a-g])\s*(#|♯|b|♭)?\s*(major|minor)\b/iu);
  if(keysMatch){sanitized=sanitized.replace(keysMatch[0],' ');recognized.push('key')}
@@ -8403,7 +8574,8 @@ function voiceSample(note,phase,t,seconds,freq,index,rate,spec){
  const presence=inst.family==='vowel'?({airy:.87,warm:.96,dark:.9,bright:1,soft:.73,powerful:1.18}[spec.tone]||1):1;
  return (sum*.82+breath+instability+percussive)*env*velocity*decay*presence*tremolo;
 }
-async function render(score,{sampleRate=22050,excludeSyntheticLead=false,onProgress=()=>{},shouldAbort=()=>false}={}){
+async function render(score,{sampleRate=22050,tuningHz=440,excludeSyntheticLead=false,onProgress=()=>{},shouldAbort=()=>false}={}){
+ if(![432,440].includes(tuningHz))fail('invalid-tuning');
  if(score?.schema!=='nexus.music.orchestra-score.v1'||![22050,44100].includes(sampleRate))fail('invalid-render-input');
  if(typeof excludeSyntheticLead!=='boolean')fail('invalid-lead-voice-flag');
  if(score.durationSeconds>120||score.notes.length>1800)fail('render-limit');
@@ -8415,7 +8587,7 @@ async function render(score,{sampleRate=22050,excludeSyntheticLead=false,onProgr
   if(shouldAbort())fail('render-cancelled');
   const n=playable[j],offset=Math.floor(n.startTick/TPQ*60/score.bpm*sampleRate),
    end=clamp(Math.floor((n.startTick+n.lengthTicks)/TPQ*60/score.bpm*sampleRate),0,frames);
-  const length=(end-offset)/sampleRate,frequency=440*2**((n.pitch-69)/12);
+  const length=(end-offset)/sampleRate,frequency=tuningHz*2**((n.pitch-69)/12);
   const power=.19,gl=power*Math.sqrt((1-n.pan)/2),gr=power*Math.sqrt((1+n.pan)/2);
   let phase=0,step=TAU*frequency/sampleRate;
   for(let k=offset;k<end;k++){
@@ -8623,6 +8795,7 @@ function buttons(){
  $('orchestra-cancel').disabled=!rendering;
  $('orchestra-dry-file').disabled=rendering;
  $('orchestra-dry-clear').disabled=rendering;
+ $('orchestra-tuning').disabled=rendering;
  $('orchestra-exclude-lead').disabled=rendering;
  $('orchestra-dry-download').disabled=rendering||!dryBytes;
  $('orchestra-together').disabled=!wav||!dryBytes||rendering;
@@ -8709,6 +8882,7 @@ $('orchestra-render').addEventListener('click',async()=>{
         'در حال تولید صدای مستقل و آفلاین روی همین دستگاه...');
  try{
   const data=await O.render(source,{sampleRate:dryInfo?.sampleRate||22050,
+   tuningHz:Number($('orchestra-tuning').value),
    excludeSyntheticLead:$('orchestra-exclude-lead').checked,
    shouldAbort:()=>id!==ticket,
    onProgress:x=>{if(id===ticket)$('orchestra-progress').value=Math.round(x*100)}});
@@ -8731,7 +8905,7 @@ $('orchestra-cancel').addEventListener('click',()=>{
    'ساخت صدا لغو شد؛ پارتیتور محفوظ است.');}
  buttons();
 });
-$('orchestra-exclude-lead').addEventListener('change',()=>{
+for(const id of ['orchestra-tuning','orchestra-exclude-lead'])$(id).addEventListener('change',()=>{
  if(rendering)return;
  clearWav();buttons();
  status('Backing choice changed. Re-render your score.',

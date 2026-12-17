@@ -339,6 +339,11 @@ console.log(JSON.stringify({status:'PASS',checks,scope:'synthetic-state-and-encr
  const {runInNewContext}=await import('node:vm');
  const js=readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8');
  const fragment=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
+ const excerpts=runInNewContext(fragment('function localHighlights(','const highlights=')+';localHighlights',{NexusStudio:S});
+ const lines=excerpts('روز اول. کارگاه شروع شد. اما ۱۲ نفر غایب بودند.');
+ assert.deepEqual([...lines],['اما ۱۲ نفر غایب بودند.']);
+ assert.equal(excerpts('星。月。花。').length,1);
+ assert.equal(excerpts('یک. يك! دو.').length,0);
  const prior=runInNewContext(fragment('function priorAnswer(','const previousAnswer=')+';priorAnswer');
  assert.equal(prior(S.path(branch),'original question'),null);
  assert.equal(prior(S.path(branch),'edited question'),'alternative answer');

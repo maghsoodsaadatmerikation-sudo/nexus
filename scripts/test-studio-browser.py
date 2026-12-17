@@ -406,6 +406,15 @@ window.addEventListener('load',async()=>{
   assert(!playback.hidden&&spoken.length===beforeLateVoice&&$('studio-playback-status').textContent.includes('No local'),
    'remote-only-browser-shows-unavailable-without-starting-audio');
   $('studio-playback-stop').click();voices=[remoteVoice,localPersian,localEnglish];
+  NexusSpeechPlayback.start('یک جملهٔ فارسی برای خواندن');
+  assert(spoken.at(-1).voice===localPersian,'persian-answer-uses-local-persian-voice-in-english-ui');
+  $('studio-playback-stop').click();
+  const cluster='a'.repeat(238)+'👩‍⚕️ب';
+  NexusSpeechPlayback.start(cluster);
+  const piece=spoken.at(-1);
+  piece.onend();
+  assert(piece.text==='a'.repeat(238)&&spoken.at(-1).text==='👩‍⚕️ب','playback-respects-emoji-boundary');
+  $('studio-playback-stop').click();
   const longSpeech='الف'+'🌙'.repeat(3500);
   const chunkStart=spoken.length;
   NexusSpeechPlayback.start(longSpeech);

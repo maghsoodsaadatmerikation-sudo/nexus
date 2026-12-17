@@ -47,12 +47,13 @@ function invalidate(){
  revision++;working=false;score=null;resetAudio();out(txt('ready'));
 }
 for(const node of $('music-card').querySelectorAll('select,input')){
- if(['music-quality','music-sound','music-problem','music-lock-motif'].includes(node.id))continue;
+ if(['music-quality','music-sound','music-tuning','music-problem','music-lock-motif'].includes(node.id))continue;
  node.addEventListener('change',invalidate);
 }
 function outputSettingsChanged(){
  revision++;working=false;resetAudio();out(txt(score?'built':'ready'));
 }
+$('music-tuning').addEventListener('change',outputSettingsChanged);
 $('music-quality').addEventListener('change',outputSettingsChanged);
 $('music-sound').addEventListener('change',outputSettingsChanged);
 function cleanFilename(){return ($('music-title').value.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'nexus-composition').slice(0,56).replace(/\s+/g,'-')}
@@ -122,7 +123,7 @@ $('music-render').addEventListener('click',async()=>{
  const start=++revision,active=score;working=true;resetAudio();buttons();
  try{
   const sr=Number($('music-quality').value);
-  const data=await Music.renderWav(active,{sampleRate:sr,sound:$('music-sound').value,
+  const data=await Music.renderWav(active,{sampleRate:sr,tuningHz:Number($('music-tuning').value),sound:$('music-sound').value,
    shouldAbort:()=>start!==revision,
    onProgress:p=>{if(start===revision){$('music-progress').value=Math.round(p*100);out(txt('rendering')+': '+Math.round(100*p)+'%')}}
   });
@@ -130,6 +131,7 @@ $('music-render').addEventListener('click',async()=>{
   const audio=Music.analyzeWav(data,active);
   const a=[
     fa()?'--- تحلیل واقعی سیگنال WAV ---':'--- Measured WAV diagnostics ---',
+    'A4 · '+$('music-tuning').value+' Hz',
     'Sound profile: '+$('music-sound').value,
     'Peak dBFS: '+audio.measured_peak_dbfs,
     'RMS dBFS: '+audio.measured_rms_dbfs,

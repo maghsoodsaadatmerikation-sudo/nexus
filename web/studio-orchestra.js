@@ -47,7 +47,7 @@ const DOMAINS=[
  ['synth_pad',/(?:\b(?:synth|pad)\b|سینتی)/iu]
 ];
 const STYLES=[
- ['opera',/(?:\b(?:opera|operatic)\b|اپرا|اپرایی)/iu],
+ ['opera',/(?:\b(?:opera|operatic)\b|اپرایی|اپرا)/iu],
  ['rap',/(?:\b(?:rap|hip[\s-]?hop)\b|رپ|هیپ هاپ)/iu],
  ['pop',/(?:\bpop\b|پاپ)/iu],
  ['hypnotic',/(?:\b(?:hypnotic|trance|meditative)\b|هیپنوتیز|خلسه|مدیتیشن)/iu],
@@ -82,7 +82,8 @@ const FX=[
 function fail(code){throw Error(code)}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function int(n,a,b){return Number.isSafeInteger(n)&&n>=a&&n<=b}
-function normalize(s){return s.normalize('NFKC').toLowerCase().replace(/[،؛]/g,' ').trim()}
+function normalize(s){return s.normalize('NFKC').toLowerCase().replace(/[،؛]/g,' ').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+ .replace(/[۰-۹٠-٩]/g,d=>String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(d)%10)).trim()}
 function discover(source,patterns){return patterns.filter(([,regex])=>regex.test(source)).map(([key])=>key)}
 const STOP=/^(?:a|an|the|and|with|in|of|for|make|create|music|song|instrumental|voice|vocals|synthetic|vowel|choir|chorus|no|without|softly|music|instrument|orchestral|original|میخوام|می‌خوام|آهنگ|موسیقی|با|و|به|یک|از|بدون|بساز|آواز|صدای|صدا|ساز|گروه|کر|شکل|آهنگی|پر|ساخت|بکن|خواننده)$/iu;
 function parsePrompt(value){
@@ -105,9 +106,9 @@ function parsePrompt(value){
  if(forbidDrums){sanitized=sanitized.replace(/(?:\b(?:no|without)\s+(?:drums?|percussion)\b|بدون\s+(?:درام|ریتم|پرکاشن))/iu,' ');recognized.push('no-drums')}
  const drums=/(?:\b(?:drums?|percussion|beat)\b|درام|پرکاشن)/iu.test(sanitized);
  if(drums){sanitized=sanitized.replace(/(?:\b(?:drums?|percussion|beat)\b|درام|پرکاشن)/iu,' ');recognized.push('drums')}
- const tempo=raw.match(/(?:\b(\d{2,3})\s*bpm\b|\btempo\s*(\d{2,3})\b|تمپو\s*(\d{2,3}))/iu);
+ const tempo=raw.match(/(?:\b(\d{2,3})\s*bpm\b|\btempo\s*(\d{2,3})\b|تمپو\s*(\d{2,3})(?!\d))/iu);
  if(tempo){sanitized=sanitized.replace(tempo[0],' ');recognized.push('tempo')}
- const barsMatch=raw.match(/(?:\b(4|8|12|16|24)\s*bars?\b|(4|8|12|16|24)\s*میزان)/iu);
+ const barsMatch=raw.match(/(?:\b(4|8|12|16|24)\s*bars?\b|(?<!\d)(4|8|12|16|24)\s*میزان)/iu);
  if(barsMatch){sanitized=sanitized.replace(barsMatch[0],' ');recognized.push('bars')}
  const keysMatch=raw.match(/\b([a-g])\s*(#|♯|b|♭)?\s*(major|minor)\b/iu);
  if(keysMatch){sanitized=sanitized.replace(keysMatch[0],' ');recognized.push('key')}
@@ -404,7 +405,8 @@ function voiceSample(note,phase,t,seconds,freq,index,rate,spec){
  const presence=inst.family==='vowel'?({airy:.87,warm:.96,dark:.9,bright:1,soft:.73,powerful:1.18}[spec.tone]||1):1;
  return (sum*.82+breath+instability+percussive)*env*velocity*decay*presence*tremolo;
 }
-async function render(score,{sampleRate=22050,excludeSyntheticLead=false,onProgress=()=>{},shouldAbort=()=>false}={}){
+async function render(score,{sampleRate=22050,tuningHz=440,excludeSyntheticLead=false,onProgress=()=>{},shouldAbort=()=>false}={}){
+ if(![432,440].includes(tuningHz))fail('invalid-tuning');
  if(score?.schema!=='nexus.music.orchestra-score.v1'||![22050,44100].includes(sampleRate))fail('invalid-render-input');
  if(typeof excludeSyntheticLead!=='boolean')fail('invalid-lead-voice-flag');
  if(score.durationSeconds>120||score.notes.length>1800)fail('render-limit');
@@ -416,7 +418,7 @@ async function render(score,{sampleRate=22050,excludeSyntheticLead=false,onProgr
   if(shouldAbort())fail('render-cancelled');
   const n=playable[j],offset=Math.floor(n.startTick/TPQ*60/score.bpm*sampleRate),
    end=clamp(Math.floor((n.startTick+n.lengthTicks)/TPQ*60/score.bpm*sampleRate),0,frames);
-  const length=(end-offset)/sampleRate,frequency=440*2**((n.pitch-69)/12);
+  const length=(end-offset)/sampleRate,frequency=tuningHz*2**((n.pitch-69)/12);
   const power=.19,gl=power*Math.sqrt((1-n.pan)/2),gr=power*Math.sqrt((1+n.pan)/2);
   let phase=0,step=TAU*frequency/sampleRate;
   for(let k=offset;k<end;k++){

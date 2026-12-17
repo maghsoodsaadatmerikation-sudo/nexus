@@ -172,7 +172,7 @@ class ReceiptTests(unittest.TestCase):
     def test_candidate_shell_matches_worker_pin_without_network(self):
         html = (ROOT / "web/offline-pilot.html").read_bytes()
         sw = (ROOT / "public/service-worker.js").read_text("utf-8")
-        candidate_hash = "45ae6cba733b94d1fc7f435acea7a0e67b58fa16af42fca65c96960fc8ac78ad"
+        candidate_hash = "b77a363d2a40c73b0e952a23b8fdfab21fa678a300695bf8d319d2b50f6515d7"
         self.assertEqual(hashlib.sha256(html).hexdigest(), candidate_hash)
         self.assertIn("const EXPECTED_SHA256='" + candidate_hash + "'", sw)
 

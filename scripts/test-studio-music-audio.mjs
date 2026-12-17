@@ -39,6 +39,21 @@ for(const [instrument,pitch] of Object.entries(instrumentPitches)){
  signatures.add(expressive.subarray(10000,16000).reduce((sum,b,i)=>(sum+((i+3)*b))>>>0,0));
 }
 ok(()=>assert(signatures.size>=5));
+// Measure A4 from rendered PCM, independently of the synthesis formula.
+for(const tuningHz of [432,440]){
+ const raw=await M.renderWav(score('piano',69),{tuningHz});
+ const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+ const power=f=>{
+  let re=0,im=0;
+  for(let i=4410;i<15435;i++){
+   const x=view.getInt16(44+4*i,true),angle=i*2*Math.PI*f/22050;
+   re+=x*Math.cos(angle);im+=x*Math.sin(angle);
+  }
+  return re*re+im*im;
+ };
+ ok(()=>assert(power(tuningHz)>100*power(tuningHz===432?440:432)));
+}
+await assert.rejects(M.renderWav(score('piano',69),{tuningHz:NaN}),/invalid-tuning/);checks++;
 const original=M.compose(M.DEFAULT);
 ok(()=>assert.equal(original.sections.length,7));
 ok(()=>assert.equal(original.review.audio_quality_evaluated,false));
