@@ -87,6 +87,19 @@ window.addEventListener('load',async()=>{
   $('studio-compose-model-check').click();
   await wait(()=>NexusStudioUI.modelAvailability().model===model);
   const before=snapshot(),draft='Unsent synthetic example question';
+  const key=(target,key,options={})=>target.dispatchEvent(new KeyboardEvent('keydown',
+   {key,bubbles:true,cancelable:true,...options}));
+  fill('message',draft);
+  for(const [name,options] of Object.entries({
+   composition:{ctrlKey:true,isComposing:true},legacyIME:{metaKey:true,keyCode:229},
+   newline:{ctrlKey:true,shiftKey:true}
+  })){
+   assert(key($('message'),'Enter',options)&&$('request-review').hidden&&
+    $('message').value===draft&&snapshot()===before,'ignore-enter-'+name);
+  }
+  key($('message'),'Enter',{ctrlKey:true,repeat:true});
+  assert($('request-review').hidden&&$('message').value===draft&&snapshot()===before,
+   'held-enter-does-not-dispatch');
   const attempt=async()=>{
    fill('message',draft);$('prepare').click();
    assert(!$('request-review').hidden&&!$('consent'),'fresh-reviewed-consent-required');
@@ -196,6 +209,13 @@ window.addEventListener('load',async()=>{
   assert(!$('studio-direct-chat-enable').hidden,'direct-followup-grant-visible-after-first-review');
   const initial=calls;$('studio-direct-chat-enable').click();await wait(()=>typeof release==='function');
   assert(calls===initial+1&&$('studio-compose-send').textContent==='Stop'&&NexusStudioUI.directChatAllowed()&&!$('studio-outgoing-turn').hidden,'first-grant-sends-one-visible-turn');
+  $('nexus-zen-menu').click();
+  assert(!$('nexus-zen-drawer').hidden,'drawer-open-during-answer');
+  key(document.activeElement,'Escape');
+  assert($('nexus-zen-drawer').hidden&&NexusStudioUI.uiStatus().answering,
+   'drawer-escape-preserves-pending-answer');
+  key($('message'),'Escape',{isComposing:true});
+  assert(NexusStudioUI.uiStatus().answering,'ime-escape-preserves-pending-answer');
   release();release=null;await wait(()=>!NexusStudioUI.uiStatus().answering);
   assert($('messages').textContent.includes('Synthetic inline reply')&&$('message').value===''&&$('studio-outgoing-turn').hidden,'complete-reply-commits-once-inline');
   const count=JSON.parse(snapshot()).projects[0].threads[0].nodes.length;

@@ -67,6 +67,13 @@ $('data-export-xlsx').onclick=()=>{
  try{download(NexusOfficeZip.writeAnalysisWorkbook([header,...rows]),'nexus-analysis-summary.xlsx')}
  catch{$('data-status').textContent=t('dataFailed')}
 };
-window.addEventListener('keydown',event=>{if(event.key==='Escape'){stop();return}if(!(event.ctrlKey||event.metaKey)||event.altKey)return;if(event.key==='Enter'&&event.target===$('message')){event.preventDefault();if(busy)return;(modelInfo?.configured?$('prepare'):$('guide')).click()}if(event.shiftKey&&event.key.toLowerCase()==='s'){event.preventDefault();if(!$('save').disabled)$('save').click()}});
+window.addEventListener('keydown',event=>{
+ // A dialog, drawer or input method may already own this keystroke.
+ if(event.defaultPrevented||event.isComposing||event.keyCode===229)return;
+ if(event.key==='Escape'){if(!event.repeat)stop();return}
+ if(!(event.ctrlKey||event.metaKey)||event.altKey)return;
+ if(event.key==='Enter'&&!event.shiftKey&&event.target===$('message')){event.preventDefault();if(busy||event.repeat)return;(modelInfo?.configured?$('prepare'):$('guide')).click()}
+ if(event.shiftKey&&event.key.toLowerCase()==='s'){event.preventDefault();if(!$('save').disabled)$('save').click()}
+});
 window.NexusQualityUI=Object.freeze({cancel,clear,render,refreshStatus:capabilities,hasTransientWork:()=>Boolean(file||analysis)});applyLanguage();
 })();
