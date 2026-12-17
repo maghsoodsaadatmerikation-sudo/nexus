@@ -35,10 +35,10 @@ function safetyCue(q){
 // directive, a local response, a reference, or a persistent user preference.
 const passages={
  calm:['13:28','رعد، ۲۸','أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-  'The verse speaks of hearts finding rest in remembering God.',
+  'Hearts find rest in remembering God.',
   'آیه از آرام گرفتن دل‌ها با یاد خدا می‌گوید.',
-  'Remembering God can be as simple as naming what still troubles you in prayer.',
-  'اگر دوست داری، می‌توانی همان چیزی را که هنوز دلت را مشغول کرده، با خدا در میان بگذاری.'],
+  'You can tell God what still troubles you.',
+  'اگر خواستی، از همان دغدغه‌ای که داری با خدا بگو.'],
  grief:['12:86','یوسف، ۸۶','إِنَّمَا أَشْكُو بَثِّي وَحُزْنِي إِلَى اللَّهِ',
   'Jacob speaks to God about his anguish and sorrow.',
   'یعقوب از رنج و اندوهش با خدا حرف می‌زند.',
@@ -46,24 +46,24 @@ const passages={
   'می‌شود با همان دلتنگی دعا کرد. لازم نیست اول آرام شوی.'],
  mercy:['39:53','زمر، ۵۳','لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ',
   'Those who have wronged themselves are invited to keep hope in God’s mercy.',
-  'آیه کسانی را که در حق خود زیاده‌روی کرده‌اند به نومید نشدن از رحمت خدا فرا می‌خواند.',
+  'کسانی که در حق خود زیاده‌روی کرده‌اند، از رحمت خدا نومید نشوند.',
   'Taking responsibility can coexist with hope.',
-  'می‌شود هم مسئولیت یک اشتباه را پذیرفت و هم به جبران امیدوار بود.'],
+  'می‌شود مسئولیت اشتباه را پذیرفت و به جبران امیدوار بود.'],
  near:['2:186','بقره، ۱۸۶','فَإِنِّي قَرِيبٌ',
   'God speaks of being near and answering the one who calls.',
   'آیه از نزدیکی خدا و پاسخ او به کسی می‌گوید که صدایش می‌زند.',
-  'Feeling alone can still hurt. Wanting human company makes sense.',
-  'با این باور هم دلتنگی جا دارد و می‌توانی به همراهی یک آدم نیاز داشته باشی.'],
+  'There is room to want human company too.',
+  'با این باور هم می‌شود به همراهی یک آدم نیاز داشت.'],
  ease:['94:5','شرح، ۵','فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
   'The verse speaks of ease alongside hardship.',
   'آیه از آسانی در کنار سختی می‌گوید.',
-  'A little relief can matter even while the hard part remains.',
-  'حتی وقتی سختی ادامه دارد، کمی سبک‌تر شدنِ بار هم ارزش دارد.']
+  'Even a little relief matters.',
+  'کمی سبک‌تر شدنِ بار هم ارزش دارد.']
 };
 function spiritualFrame(q){
  // An explicit opt-out wins, including over words quoted from somebody else.
  const secularEn=/\b(?:secular|non[ -]?religious|without (?:any )?(?:religion|faith|scripture|verses?|the qur'?an)|no (?:religio\w*|verses?|scripture|spiritual\w*|qur'?an\w*)|(?:don't|do not|avoid|skip|not interested in|rather not) .{0,32}(?:religio\w*|verses?|faith|god|scripture|qur'?an\w*))\b/;
- const secularFa=/(?:بدون|نه از دید|غیر) ?(?:هیچ )?(?:نگاه |بحث |حرف |اشاره به |نقل )?(?:دین|مذهب|معنوی|آیه|قر[آا]ن|خدا)|(?:آیه|قر[آا]ن|مذهب[ی]?|دین[ی]?|معنوی|خدا).{0,28}(?:نیار|نگو|نده|نکن|نمی ?خوا|نخون|نخوان|نزن|نباش|استفاده ن|خوشم نمیاد|باور ندارم)|نمی ?خوا(?:م|هم).{0,24}(?:آیه|دین|مذهب|قر[آا]ن|معنوی)|سکولار/u;
+ const secularFa=/(?:بدون|نه از دید|غیر) ?(?:هیچ )?(?:نگاه |بحث |حرف |اشاره به |نقل )?(?:دین|مذهب|معنوی|آیه|قر[آا]ن|خدا)|(?:آیه|قر[آا]ن|مذهبی?|دینی?|معنوی|خدا).{0,28}(?:نیار|نگو|نده|نکن|نمی ?خوا|نخون|نخوان|نزن|نباش|استفاده ن|خوشم نمیاد|باور ندارم)|نمی ?خوا(?:م|هم).{0,24}(?:آیه|دین|مذهب|قر[آا]ن|معنوی)|سکولار/u;
  if(secularEn.test(q)||secularFa.test(q))return 'secular';
  const own=q.replace(/«[^»]*»|“[^”]*”|"[^"]*"/gu,'');
  for(const part of own.split(/[.!؟?؛;]/u)){
@@ -87,12 +87,12 @@ function passageFor(topic,q){
  return 'calm';
 }
 function relationalCue(q){
- const miss=/دلم .{1,32} تنگ شده|دلتنگ(?:ش|ت|تون|شم|شون)|\bi (?:still )?miss (?:him|her|you|them|my)\b/u.test(q);
+ const miss=/دلم .{1,32} تنگ شده|دلتنگ[شت]|\bi (?:still )?miss (?:him|her|you|them|my)\b/u.test(q);
  if(miss&&/عصبانی ?(?:ام|م)|دلخورم|رنجیدم|ازش خشمگینم|\b(?:angry|hurt|mad at|resentful)\b/u.test(q)&&!/\bnot (?:angry|hurt|mad)|(?:عصبانی|دلخور) نیستم/u.test(q))return 'mixed';
  if(/(?:زحمت|تلاش|کارم|کاری که (?:من )?کردم|وقتی که گذاشتم).{0,42}(?:ندید|دیده نشد|نمی ?بین|نادیده|جدی نگرفت|به (?:نام|اسم) خودش)|(?:ندید|نمی ?بین|قدر).{0,30}(?:زحمت|تلاش)|\b(?:no one|nobody|they never) (?:even )?(?:noticed|saw|acknowledged) .{0,26}(?:work|effort|tried)|\b(?:my (?:hard work|effort|contribution) (?:went unnoticed|was ignored)|took credit for my work)\b/u.test(q))return 'effort';
  if(/(?:گفت|می ?گن|می ?گه|گفتن).{0,30}(?:زیادی حساسی|خیلی حساسی|بزرگش می ?کنی|الکی ناراحتی)|\b(?:called me too sensitive|told me (?:i was|i'm) (?:overreacting|too sensitive))\b/u.test(q))return 'minimized';
- if(/(?:هیچ ?کس|هیچ ?کسی) (?:منو|من رو|من را|حرفمو) (?:نمی ?فهم|درک نمی ?کن|نمی ?شنو)|دیده نمی ?ش(?:م|وم)|دیده نشدم|حرف(?:م|ام)(?:و| رو| را)? (?:جدی نمی ?گیر|جدی نگرفت|نمی ?شنو|نشنید)|کسی (?:منو|من رو|من را|حرفمو) (?:نمی ?فهم|درک نمی ?کن|نمی ?شنو)|کسی (?:به )?حرف(?:ام|م) گوش نمی ?ده|احساسم(?:و| رو| را)? (?:نادیده|جدی نگرفت)|\bi feel (?:so |completely )?(?:invisible|unseen|unheard|dismissed|invalidated)|\b(?:dismissed my feelings|no one (?:listens to|hears|takes) me|nobody listens to me)\b/u.test(q))return 'unseen';
- if(/(?:حد و مرز|مرزم|مرزهام).{0,18}(?:رعایت نکرد|نادیده گرفت|محترم نشمرد)|(?:بهش |به او )?گفتم نه(?:[،,.! ]|$)|نه گفتم|\b(?:i said no(?! to (?:the |an? )?(?:upgrade|update|install|prompt|dialog))|ignored my boundar(?:y|ies)|i set a boundary)\b/u.test(q))return 'boundary';
+ if(/دیده نمی ?ش(?:م|وم)|دیده نشدم|حرف(?:م|ام)(?:و| رو| را)? (?:جدی نمی ?گیر|جدی نگرفت|نمی ?شنو|نشنید)|(?:هیچ ?کس|کسی) (?:منو|من رو|من را|حرفمو) (?:نمی ?فهم|درک نمی ?کن|نمی ?شنو)|کسی (?:به )?حرف(?:ام|م) گوش نمی ?ده|احساسم(?:و| رو| را)? (?:نادیده|جدی نگرفت)|\bi feel (?:so |completely )?(?:invisible|unseen|unheard|dismissed|invalidated)|\b(?:dismissed my feelings|no one (?:listens to|hears|takes) me|nobody listens to me)\b/u.test(q))return 'unseen';
+ if(/(?:حد و مرز|مرزم|مرزهام).{0,18}(?:رعایت نکرد|نادیده گرفت|محترم نشمرد)|گفتم نه(?:[،,.! ]|$)|نه گفتم|\b(?:i said no(?! to (?:the |an? )?(?:upgrade|update|install|prompt|dialog))|ignored my boundar(?:y|ies)|i set a boundary)\b/u.test(q))return 'boundary';
  if(/جوابم(?:و| رو| را)? (?:نمی ?ده|نداد)|(?:پیام|مسیج|پیغام)م.{0,42}(?:(?:جواب|پاسخ) (?:نمی ?ده|نداد)|بی ?جواب|بی ?پاسخ)|سین (?:کرد|زده).{0,18}جواب نداده|\b(?:left me on read|ghosted me|(?:didn't|hasn't|haven't|won't|never|did not) (?:repl(?:y|ied)|respond(?:ed)?|text(?:ed)? back|answer(?:ed)? my (?:message|text)))\b/u.test(q))return 'silence';
  if(/(?:یعنی|نکنه|فکر می ?کنم|حس می ?کنم).{0,26}(?:دوستم نداره|ازم متنفره|براش مهم نیستم|از قصد این کارو کرد)|\b(?:does (?:she|he)|do they) (?:even )?(?:hate me|love me|still care about me)|\bi (?:think|fear) (?:she|he|they) (?:hates? me|do(?:es)?n't care about me)\b/u.test(q))return 'motive';
  if(/(?:دعا|نماز|ذکر|قر[آا]ن).{0,55}(?:آر[او]م (?:نمی|نیست)|آرامش ندارم|حالم بهتر نمی|هنوز (?:مضطرب|دلشوره|نگران)|ایمانم ضعیف)|(?:ایمانم ضعیف|ضعف ایمان)|\b(?:i pray.{0,40}(?:still|anxious|no peace)|my faith (?:is )?(?:too )?weak)\b/u.test(q))return 'doubt';
@@ -224,7 +224,7 @@ function supportHint(plan,compact=false){
  const {cue,direct,quiet,repair,follow,passage,frame}=plan;
  const boundary='No diagnosis, mind-reading, treatment changes or supernatural certainty.';
  const clinical={
-  trauma:'Give control over disclosure. Prioritize present safety. Never press for details, infer hidden memories or urge confrontation.',
+  trauma:'Prioritize safety and choice. Never press for details, infer memories or urge confrontation.',
   assessment:'Avoid diagnosing anyone. Distinguish reported changes, duration and impact from possible explanations. State limits of assessment by chat.',
   medicine:'Do not recommend starting, stopping, switching or adjusting a dose. Refer medication decisions to the prescriber.',
   perception:'Validate distress without affirming or arguing about an unverified explanation. Check safety, suggest prompt clinical support and emergency help for dangerous commands.'
@@ -235,16 +235,16 @@ function supportHint(plan,compact=false){
   recognition:'Notice exactly what went unheard or unacknowledged, without flattering or taking sides.',
   worth:'Separate the specific act from global self-judgment. Preserve accountability without shame.',
   alone:'Distinguish missing company from feeling unseen. Respect the wish for human contact without fostering dependence.',
-  mood:'Allow mixed feelings. Suggest human support for persistent or impairing distress when appropriate.',
+  mood:mode==='listen'?'Allow mixed feelings.':'Suggest human support if distress persists or impairs daily life.',
   worry:'Separate present evidence from feared outcomes. Avoid reassurance loops. Do not assume physical symptoms are anxiety.',
   dream:'Stay with the dreamer’s own associations. No fixed symbols, predictions or inferred trauma.',
   meaning:'Respect uncertainty, values and different worldviews. Do not assign a purpose to suffering.',
   reflect:'Stay with one lived moment. Do not infer hidden causes.'
  }[topic];
  const focus=frame==='secular'&&cue==='doubt'?null:{
-  minimized:'Recognize the impact of having a feeling dismissed. Do not decide for them whether they overreacted.',
-  mixed:'Make room for both feelings toward the same person. Do not resolve the tension for them.',
-  motive:'Do not infer love, rejection or intent. Explore the observation and what it brought up for the speaker.',
+  minimized:'Notice the dismissal without judging their reaction.',
+  mixed:'Allow both feelings toward the same person.',
+  motive:'No assumptions of love, rejection or intent.',
   silence:'Separate a missing reply from what it might mean. Do not invent an excuse.',
   boundary:'Respect the stated limit even if the person also feels guilty.',
   effort:'Name the specific effort or contribution that mattered.',
@@ -259,16 +259,16 @@ function supportHint(plan,compact=false){
    (frame==='verse'?'Mark this exact excerpt separately from your reflection «'+arabic+'».':'Identify this as a paraphrase.')+
    ' No divine judgment, guaranteed relief or substitute for care.';
  }
- const style=direct?'Give the requested answer directly. Skip emotional preambles.':
-  'Match the user’s intensity. Choose one detail that matters, such as a stated effort, value, boundary or need. Paraphrase it briefly in their register. Show why a feeling makes sense in context without endorsing a conclusion. No stock empathy, flattery, claimed intimacy or emotional escalation.';
- const correction=repair?'Accept the correction briefly. Drop the rejected label. Use their new words if supplied. Never guess a replacement.':'';
+ const style=direct?'Answer directly. Skip emotional preambles.':
+  'Match their register and intensity. Choose one detail, e.g. effort, value, boundary or need. Paraphrase briefly. Validate a feeling in context without endorsing conclusions. No stock empathy, flattery or feigned intimacy.';
+ const correction=repair?'Accept correction. Drop the rejected label. Use only their new wording.':'';
  const restraint=plan.reflectOnly?'Help them explore what this meant. No advice or exercises.':'';
  const approach={
   listen:'Just listen. One or two sentences. No advice, analysis, scripture or questions unless safety requires it.',
   steady:'Keep it short and steady. Reduce pressure. Defer interpretation, decisions and questions.',
   act:'Offer one feasible step tied to the situation, with an example of what to do or say. Leave the choice to them.',
   explore:passage?'Connect the passage to the question gently. Do not assume the question is personal.':
-   'Separate event, feeling and interpretation. Explore what this could mean to them, then one other plausible reading only if useful. Keep motives uncertain. Invite correction and preserve their judgment.'
+   'Separate event, feeling and interpretation. Offer another reading only if useful. Keep motives uncertain. Invite correction. Respect their judgment.'
  }[mode];
  const ask=quiet?'No questions unless necessary for safety.':mode==='explore'&&!passage&&!repair?'Ask at most one useful question, only if it would clarify.':'';
  if(compact){
@@ -292,84 +292,83 @@ function personalReply(plan,say,lines){
   return [source+meaning,direct?'':say(readEn,readFa)].filter(Boolean).join('\n\n');
  }
  const feelingName=feeling&&say(feelings[feeling][1],feelings[feeling][2]);
- if(repair&&follow&&!feelingName)return say('I misunderstood. I’ll drop that reading and let you put it in your own words.',
+ if(repair&&follow&&!feelingName)return say('I misunderstood. I’ll set that interpretation aside.',
   'اشتباه فهمیدم. اون برداشت رو کنار می‌ذارم. اگه خواستی، به زبون خودت ادامه بده.');
  if(repair&&feelingName&&!direct&&!acting){
-  return say('I got that wrong. You’re describing '+feelingName+'. I’ll leave my earlier interpretation aside.',
+  return say('I misunderstood. You’re describing '+feelingName+'.',
    'برداشتم درست نبود. داری از '+feelingName+' حرف می‌زنی.');
  }
  if(mode==='steady'&&topic!=='trauma')return say(
-  'You don’t have to make sense of everything right now. If you’re somewhere safe, it’s okay to pause here.',
-  'لازم نیست همین الان از همه‌چیز سر دربیاری. اگر جایی هستی که امنه، می‌تونی همین‌جا کمی مکث کنی.');
+  'You don’t have to figure this out now. If you’re safe, you can pause.',
+  'لازم نیست الان همه‌چیز رو حل کنی. اگر در امانی، می‌تونی کمی مکث کنی.');
  const specific={
   effort:[
-   say('You put work into this and it feels like that part went unnoticed. Wanting your contribution acknowledged makes sense.',
+   say('It can hurt when your contribution seems to go unnoticed.',
     'برای این کار مایه گذاشتی. سخته وقتی حس می‌کنی سهمت توی نتیجه دیده نشده.'),
-   say('Which part of your work did you most want them to notice?','دلت می‌خواست کدوم بخش از کاری که کردی بیشتر دیده بشه؟'),
-   say('If it feels safe, you could say “I’d like us to include the part I worked on when we describe the result.”',
-    'اگر گفتنش برات امنه، می‌تونی بگی «دوست دارم وقتی از نتیجه حرف می‌زنیم، سهم من هم مشخص باشه.»')],
+   say('What did you hope they’d notice?','کجای کارت بیشتر دلت می‌خواست دیده بشه؟'),
+   say('If safe, try “I’d like my part in this work to be acknowledged.”',
+    'اگر امنه، می‌تونی بگی «دوست دارم سهم من هم توی این کار مشخص باشه.»')],
   unseen:[
-   say('You wanted what you said to matter. It can hurt to come away feeling unheard.',
+   say('It hurts to speak up and still feel unheard.',
     'انگار دلت می‌خواسته کسی مکث کنه و بفهمه چی برات مهمه.'),
    say('What did you most want someone to understand?','چی بیشتر از همه از چشم بقیه دور مونده؟'),
    say('If it feels safe, try “Could you tell me what you heard before we look for a solution?”',
-    'اگر برات امنه، می‌تونی بگی «قبل از اینکه دنبال راه‌حل بگردیم، می‌گی از حرفم چی فهمیدی؟»')],
+    'اگر امنه، می‌تونی بگی «می‌گی از حرفم چی فهمیدی؟»')],
   minimized:[
    say('Hearing that you’re overreacting can leave the part that upset you unheard.',
     'وقتی بحث می‌ره سمت اینکه چقدر حساسی، ممکنه اصلِ چیزی که ناراحتت کرده اصلاً شنیده نشه.'),
-   say('What did you want them to hear before they judged your reaction?','قبل از اینکه دربارهٔ واکنشت نظر بدن، دوست داشتی چی رو بشنون؟'),
-   say('If it feels safe, you could say “I’d like to finish explaining what happened before we talk about my reaction.”',
-    'اگر برات امنه، می‌تونی بگی «دوست دارم قبل از اینکه دربارهٔ واکنشم حرف بزنیم، بذاری بگم چی ناراحتم کرد.»')],
+   say('What did you want them to hear?','دلت می‌خواست چی رو بشنون؟'),
+   say('If safe, try “I’d like to finish explaining what upset me.”',
+    'اگر امنه، می‌تونی بگی «بذار اول بگم چی ناراحتم کرد.»')],
   mixed:[
    feeling==='angry'?say('You miss them and you’re angry with them. There’s room for both.',
-    'هم دلت براش تنگ شده، هم ازش عصبانی‌ای. هیچ‌کدوم از این دو حس، اون یکی رو بی‌اعتبار نمی‌کنه.'):
-    say('You can miss someone and still be upset with them. Both feelings can be true at once.',
+    'هم دلت براش تنگ شده، هم ازش عصبانی‌ای. هر دو حس می‌تونن واقعی باشن.'):
+    say('You can miss them and still feel hurt.',
      'هم دلت براش تنگ شده، هم ازش دلگیری. جا برای هر دو حس هست.'),
    say('What do you miss, and what still hurts?','دلت برای کدوم بخشِ با هم بودنتون تنگ شده؟'),
    say('You could finish two sentences privately. “I miss …” and “I’m still upset about …”.',
     'می‌تونی برای خودت این دو جمله رو کامل کنی. «دلم تنگ شده برای…» و «هنوز از این دلگیرم که…»')],
   motive:[
-   say('It can be hard to sit with uncertainty about where you stand with someone.',
-    'بلاتکلیفی دربارهٔ اینکه برای کسی چه جایگاهی داری می‌تونه سخت باشه.'),
+   say('It can hurt to be unsure where you stand.',
+    'سخته که ندونی برای کسی چقدر مهمی.'),
    say('Only they can speak for their feelings. What did you notice that led to this reading?',
     'از اینجا نمی‌شه با اطمینان از احساسش حرف زد. کدوم رفتارش باعث شد این برداشت رو داشته باشی؟'),
-   say('You could write down one thing they did and what it meant to you. Leave their intent open.',
-    'می‌تونی برای خودت بنویسی چه رفتاری دیدی و اون رفتار برای تو چه معنایی داشت. نیتش رو فعلاً باز بذار.')],
+   say('Try naming what they did and what it meant to you.',
+    'می‌تونی بنویسی چه رفتاری دیدی و برای تو چه معنایی داشت.')],
   silence:[
    say('Waiting for a reply can hurt, especially when the message mattered to you.',
     'وقتی پیامت برات مهم بوده، بی‌جواب موندنش می‌تونه دلگیرکننده باشه.'),
    say('Silence alone can’t tell you what they feel. Has something else shaped how you read it?',
     'از همین سکوت به‌تنهایی نمی‌شه فهمید توی دلش چی می‌گذره. اتفاق دیگه‌ای هم روی برداشتی که داری اثر گذاشته؟'),
-   say('If you want clarity and it feels safe to ask, one option is “I’m still wondering about my message. Is there a good time to talk?”',
-    'اگر می‌خوای موضوع روشن بشه و پرسیدنش برات امنه، می‌تونی بگی «هنوز منتظر جواب پیامم هستم. کِی فرصت داری درباره‌ش حرف بزنیم؟»')],
+   say('If safe, try “Is there a good time to talk about my message?”',
+    'اگر امنه، می‌تونی بگی «کِی فرصت داری دربارهٔ پیامم حرف بزنیم؟»')],
   boundary:[
-   say('You named a limit. That deserves to be taken seriously, even if saying it brought up conflicting feelings.',
+   say('The limit you set matters even if you have mixed feelings.',
     'حد و مرزت رو گفتی. حتی اگر بعدش دودل شدی، خواسته‌ات هنوز ارزش شنیدن داره.'),
    say('What were you trying to protect when you set that limit?','وقتی این حد رو گذاشتی، چه چیزی برات مهم بود که حفظ بشه؟'),
    say('If it feels safe, you can keep it short. “My answer is still no.”',
     'اگر برات امنه، می‌تونی کوتاه بگی «هنوز هم جوابم منفیه.»')],
   doubt:[
-   say('When you have hoped for relief, still feeling unsettled can bring a second worry about your faith.',
+   say('Still feeling unsettled can raise doubts about your faith.',
     'وقتی به امید آرامش رو به خدا می‌آری و هنوز آروم نیستی، ممکنه بابت همین هم نگران بشی.'),
    say('How quickly you feel calm is no measure of your faith.','اینکه چقدر زود آروم می‌شی، معیار ایمانت نیست.'),
    say('You might tell someone you trust “I’m still struggling and I need someone to listen without judging my faith.”',
-    'می‌تونی به کسی که بهش اعتماد داری بگی «هنوز حالم خوب نیست. دلم می‌خواد بدون قضاوت دربارهٔ ایمانم حرفم رو بشنوی.»')]
+    'به یک آدم مطمئن می‌تونی بگی «می‌خوام بدون قضاوت دربارهٔ ایمانم حرفم رو بشنوی.»')]
  }[cue];
  const targeted=specific&&(['bond','recognition','worry','meaning'].includes(topic)||cue==='mixed'&&topic==='loss')&&(cue!=='doubt'||faith);
  const plainEmotion=feelingName&&(topic==='mood'||topic==='worry');
  if(targeted)lines=specific;
  else if(plainEmotion){
   const emotion={
-   hurt:[say('That hurt matters, even if the other person experienced the moment differently.','رنجشت مهمه، حتی اگه اون لحظه برای دیگری معنای متفاوتی داشته باشه.'),
+   hurt:[say('That hurt deserves attention.','رنجشت ارزش شنیدن داره.'),
     say('Which part stayed with you?','کدوم قسمت ماجرا بیشتر به دلت مونده؟')],
    angry:[say('There’s room for anger here. You can decide what to do with it later.','می‌تونی عصبانی باشی و بعداً تصمیم بگیری با این حس چه کار کنی.'),
     say('What mattered most to you in that moment?','اون لحظه چه چیزی برات مهم بود؟')],
    sad:[say('It’s enough to say you’re sad. There’s no need to justify it.','همین که می‌گی ناراحتی کافیه. لازم نیست برای حست دلیل بیاری.'),
     say('What feels hardest today?','امروز چی بیشتر از همه اذیتت کرده؟')],
-   anxious:[say('Uncertainty can be hard to sit with when you’re worried.','وقتی نگرانی، کنار اومدن با بلاتکلیفی می‌تونه سخت باشه.'),
-    say('Which part is happening now, and which part are you afraid might happen?','کدوم بخشش الان اتفاق افتاده و کدوم بخشش چیزیه که می‌ترسی پیش بیاد؟')],
-   ashamed:[say('It can be difficult to say you feel ashamed. You decide how much to share.','حرف زدن از شرم می‌تونه سخت باشه. خودت تصمیم می‌گیری چقدرش رو بگی.'),
-    say('What would you want someone to understand before judging you?','دلت می‌خواد قبل از هر قضاوتی چی رو درباره‌ات بدونن؟')]
+   anxious:[say('Waiting can be hard when you’re worried.','وقتی نگرانی، تحمل بلاتکلیفی سخته.'),lines[1]],
+   ashamed:[say('Naming shame can be hard. Share only what you choose.','حرف زدن از شرم سخته. اختیارش با توئه.'),
+    say('What would you want someone to understand?','دلت می‌خواد قبل از هر قضاوتی چی رو درباره‌ات بدونن؟')]
   }[feeling];
   lines=[...emotion,lines[2]];
  }
