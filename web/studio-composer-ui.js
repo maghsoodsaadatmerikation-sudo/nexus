@@ -1042,14 +1042,14 @@ actions.addEventListener('keydown',event=>{
 document.addEventListener('nexus-studio-private-clear',()=>{actions.open=false;clearOffer();closeDirectory();clearWorkflow()});
 $('message').addEventListener('input',refresh);
 $('message').addEventListener('keydown',event=>{
- if(event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
+ if(!event.defaultPrevented&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
     document.documentElement.classList.contains('studio-focus-mode')){
   event.preventDefault();
   // Studio's older window-level shortcut would otherwise also dispatch a
   // local guide when no model was configured. Stop this duplicate event ONLY
   // in focused mode; full-view shortcuts retain their previous behavior.
   event.stopPropagation();
-  run();
+  if(!event.repeat)run();
  }
 });
 document.addEventListener('nexus-studio-language',()=>{if(!directory.hidden)showDirectory(directorySearch.value);refresh()});
