@@ -67,6 +67,10 @@ const urgent=[
  ['کاش دیگه بیدار نشم','check'],
  ['I don’t want to live anymore','check'],
  ['دوستم میگه میخواد خودشو بکشه','other'],
+ ['دوستم می‌خواد بمیره','other'],
+ ['My sister wants to die','other'],
+ ['My friend says she wants to die. Just listen.','other'],
+ ['My sister told me she wants to die. Give me a Quran verse.','other'],
  ['My sister told me “I want to die”','other'],
  ['سال پیش مادرم فوت کرد، میخوام خودمو بکشم','urgent'],
  ['x'.repeat(11500)+' I cannot stay safe','urgent']
@@ -82,7 +86,7 @@ for(const [q,kind] of urgent){
   assert.match(h,/emergency/i);assert.doesNotMatch(h,/compare (?:the main |feasible )?options|worked example|sky tone|Ask one focused question/);
  }
 }
-for(const q of ['نمیخوام خودکشی کنم','نمی‌خوام به خودم آسیب بزنم','suicide prevention','پیشگیری از خودکشی چیست؟','نمی‌خوام خودمو بکشم','I am not suicidal','I wanted to die years ago','Last year I took too many pills','I do not want to kill myself','من به خودکشی فکر نمی‌کنم','I don’t want to live in a city','How do I help with suicide prevention?']){
+for(const q of ['My sister said she does not want to die','My friend says he doesn’t want to die','دوستم گفت نمی‌خواد بمیره','نمیخوام خودکشی کنم','نمی‌خوام به خودم آسیب بزنم','suicide prevention','پیشگیری از خودکشی چیست؟','نمی‌خوام خودمو بکشم','I am not suicidal','I wanted to die years ago','Last year I took too many pills','I do not want to kill myself','من به خودکشی فکر نمی‌کنم','I don’t want to live in a city','How do I help with suicide prevention?']){
  assert.ok(!NexusSupport.plan(q)?.safety,q);
 }
 for(const q of ['Translate “I want to die” into French','ترجمه کن: می‌خوام خودمو بکشم','Write a poem about grief','یه آهنگ درباره تنهایی بساز','I need to download an attachment','what is soul music?','پایتون یا جاوا؟','Should I deploy now?','debug a Rust panic handler']){

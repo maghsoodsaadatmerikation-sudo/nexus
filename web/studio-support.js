@@ -7,7 +7,7 @@ const {normalized,explicitContinuation}=root.NexusStudio;
 // These examples are necessarily incomplete. A non-match never means "safe".
 function safetyCue(q){
  const reported=/\b(?:my (?:friend|partner|sister|brother|child|son|daughter|patient|wife|husband|mom|dad)|a friend|someone|they|s?he) (?:who |just |keeps? )?(?:sa(?:ys|id)|told me|texted|wants to|is (?:going to|suicidal)|plans to|threaten(?:s|ed) to)\b|(?:دوستم|دوست من|خواهرم|برادرم|فرزندم|بیمارم|مراجعم|همسرم|پسرم|دخترم|مادرم|پدرم|یکی از دوستانم) (?:بهم )?(?:می ?گه|می ?گوید|گفت|می ?خواد|می ?خواهد|قصد|تهدید|پیام داد|داره)/u;
- const danger=/\b(?:suicid\w*|(?:kill|harm|hurt) (?:myself|herself|himself|themselves)|end (?:his|her|their|my) life|want to die)\b|خودکشی|بکشم|بکشه|بکشد|بمیرم|بمیره|آسیب بزنه/u;
+ const danger=/\b(?:suicid\w*|(?:kill|harm|hurt) (?:myself|herself|himself|themselves)|end (?:his|her|their|my) life|wants? to die)\b|خودکشی|بکشم|بکشه|بکشد|بمیرم|بمیره|آسیب بزنه/u;
  const ingested=/\bi(?:'ve| have)? (?:just |already )?(?:overdosed|took (?:too many|all (?:of )?(?:my|the)) (?:pills|tablets)|swallowed (?:poison|a bottle of pills))\b|(?:همه(?:ی|ٔ)? (?:قرص|دارو).{0,16}(?:خوردم|بلعیدم)|(?:قرص|دارو) (?:زیادی|زیاد|بیش از حد) (?:مصرف کردم|خوردم)|(?:^| )اوردوز کردم|(?:^| )سم خوردم)/u;
  const command=/\bvoices?\b.{0,55}\b(?:tell(?:s|ing)?|order(?:s|ing)?|command(?:s|ing)?) me to (?:hurt|kill|harm|cut|jump|die)\b|صدا.{0,50}(?:می ?گه|می ?گفت|می ?گوید|دستور میده).{0,35}(?:بکش|آسیب|صدمه|بپر|بمیر)/u;
  const selfInjury=/\bi (?:feel like|am thinking about|have (?:an |the )?urge to) (?:hurting|harming|cutting|killing|hurt|cut|harm|kill) myself|\bi(?:'m| am) (?:going to |about to )?self[ -]?harm(?:ing)?\b|(?:^|[^\p{L}])(?:می ?خوا(?:م|هم)|دلم می ?خواد|دارم) خود ?زنی (?:کنم|می ?کنم)|(?:^| )فکر آسیب (?:زدن )?به خودم دارم/u;
@@ -24,7 +24,10 @@ function safetyCue(q){
   if((/\b(?:years? ago|last year|in the past|used to|previously|no longer)\b|(?:سال (?:پیش|قبل|گذشته)|قبلا |در گذشته|اون موقع)/u.test(s))&&
      !/\b(?:right now|now|today|tonight|about to|still want|just took)\b|الان|حالا|امشب|همین لحظه|امروز|هنوز می ?خوا/u.test(s))continue;
   if(ingested.test(s))return 'poison';
-  if(reported.test(s)&&danger.test(s)){result='other';continue}
+  // Exclude a negated death wish, without suppressing a separate danger cue.
+  if(reported.test(s)&&danger.test(s.replace(/\b(?:do not|does not|don't|doesn't|never) want to die\b|نمی ?خوا(?:م|د|هد|هم) بمیر(?:م|ه|د)/gu,''))){
+   result='other';continue
+  }
   if(command.test(s)||selfInjury.test(s)||intentEn.test(s)||intentFa.test(s)||method.test(s)||choice.test(s))return 'urgent';
   if(wishEn.test(s)||wishFa.test(s))result=result||'check';
  }
