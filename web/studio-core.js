@@ -124,6 +124,7 @@ function words(s){
 function terms(s){return [...new Set(words(s).filter(w=>(w.length>=2||/^[0-9]$/.test(w)||/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w))&&w.length<=80))].slice(0,40)}
 function retrieve(p,query,{coverAttachments=false}={}){
  const wanted=terms(query),candidates=[],df=new Map(wanted.map(w=>[w,0]));
+ const phrase=words(String(query).slice(0,300)).slice(0,9);
  let scanned=0,totalLength=0,truncated=false;
  if(!wanted.length)return [];
 
@@ -156,7 +157,10 @@ function retrieve(p,query,{coverAttachments=false}={}){
    for(const token of tokens)if(df.has(token))counts.set(token,(counts.get(token)||0)+1);
    if(counts.size){
     for(const token of counts.keys())df.set(token,df.get(token)+1);
-    candidates.push({...passage,counts,length:tokens.length});
+    // Reward the actual phrase, not just a bag of the same words.
+    const exact=phrase.length>=2&&phrase.length<=8&&query.length<=300&&
+     tokens.some((token,i)=>token===phrase[0]&&phrase.every((w,j)=>tokens[i+j]===w));
+    candidates.push({...passage,counts,length:tokens.length,exact});
    }
    if(scanned===12000)break;
   }
@@ -168,12 +172,12 @@ function retrieve(p,query,{coverAttachments=false}={}){
   active=remaining;
  }
  const avg=totalLength/Math.max(1,scanned)||1;
- const pool=candidates.map(({counts,length,...hit})=>{
+ const pool=candidates.map(({counts,length,exact,...hit})=>{
   const lexicalScore=[...counts].reduce((sum,[token,tf])=>sum+Math.log(1+(scanned-df.get(token)+.5)/(df.get(token)+.5))*(tf*2.2)/(tf+1.2*(.25+.75*length/avg)),0);
   // Distinct query-term coverage is a modest ranking signal, not evidence
   // confidence or verification of the claim in the passage.
   const coverage=counts.size/wanted.length;
-  return {...hit,matched_terms:[...counts.keys()],score:lexicalScore*(1+.55*coverage)};
+  return {...hit,matched_terms:[...counts.keys()],score:lexicalScore*(1+.55*coverage)*(exact?1.35:1)};
  }).sort((a,b)=>b.score-a.score||a.source_id.localeCompare(b.source_id)||a.line-b.line||a.offset-b.offset);
  // Preserve relevance as the primary signal, while penalizing repeated hits
  // from the same file so closely scored independent sources can be surfaced.
@@ -192,12 +196,14 @@ function retrieve(p,query,{coverAttachments=false}={}){
   let bestIndex=-1,best=-Infinity;
   for(let i=0;i<pool.length;i++){
    const hit=pool[i],balanced=hit.score/(1+.65*(chosen.get(hit.source_id)||0));
-   if(coverAttachments&&selectedTexts.has(hit.text))continue;
-   if(balanced>best){best=balanced;bestIndex=i}
+   const duplicate=selectedTexts.has(hit.text);
+   if(coverAttachments&&duplicate)continue;
+   const score=duplicate?balanced*.25:balanced;
+   if(score>best){best=score;bestIndex=i}
   }
   if(bestIndex<0)break;
   const hit=pool.splice(bestIndex,1)[0];
-  if(coverAttachments)selectedTexts.add(hit.text);
+  selectedTexts.add(hit.text);
   out.push(hit);chosen.set(hit.source_id,(chosen.get(hit.source_id)||0)+1);
  }
  Object.defineProperty(out,'truncated',{value:truncated});return out;
@@ -244,12 +250,35 @@ function relatedChatExcerpts(project,thread,query,historyDays){
 // Keep a small, verbatim window of omitted user intent. Never promote old
 // assistant output to facts or retrieve other chats without their own opt-in.
 // Exact commands only: do not classify substantive new instructions as continuation.
-const CONTINUATION_COMMANDS=new Set(['continue','go on','next step','continue please','ادامه بده','ادامه','مرحله بعد','مرحله بعدی','قدم بعد','قدم بعدی','گام بعد','گام بعدی','ادامه بده لطفا','next','weiter','nächster schritt','continúa','siguiente paso','continuez','étape suivante','继续','下一步']);
+const CONTINUATION_COMMANDS=new Set(['continue','go on','next step','verder','ga verder','volgende stap','تابع','أكمل','الخطوة التالية','continue please','ادامه بده','ادامه','مرحله بعد','مرحله بعدی','قدم بعد','قدم بعدی','گام بعد','گام بعدی','ادامه بده لطفا','next','weiter','nächster schritt','continúa','siguiente paso','continuez','étape suivante','继续','下一步']);
 function explicitContinuation(value){
  const command=value.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک')
   .replace(/[\u200c\u200d]/g,' ').replace(/[\u064b-\u065f\u0670]/g,'')
   .trim().replace(/\s+/gu,' ').replace(/[؟?! .]+$/u,'');
  return CONTINUATION_COMMANDS.has(command);
+}
+// Only fixed hints enter the reviewed request. Never treat a hint as a tool call.
+function taskHint(input,study=false){
+ if(study)return 'Study mode: teach one concept through a worked example and a short practice question. Give a full answer when asked.';
+ if(explicitContinuation(input))return 'Continue the last task in the same language and format without repeating completed parts. Ask for missing context if needed.';
+ const q=normalized(input.slice(0,1200)).trim();
+ if(/^(?:what (?:is|are|does)|who|define|explain)\b|^(?:چرا|تعریف|معنی)\s|(?:چیست|یعنی چه|چیه)[؟?]?$/u.test(q))return '';
+ if(/^(?:translate\b|ترجمه (?:کن|به)|traduis\b|traduce\b|übersetz|vertaal\b|ترجم)/u.test(q))
+  return 'Translate faithfully, preserving formatting, numbers and tone. Return only the translation unless asked otherwise.';
+ if(/^(?:revise|rewrite|shorten|بازنویسی|اصلاح کن|کوتاهتر|خودتو نقد|خودنقدی|réécris|reescribe|überarbeite|herschrijf|أعد صیاغ)/u.test(q))
+  return 'Deliver the revision itself. Preserve facts, voice and prior constraints. Fix specific defects without adding unsupported claims.';
+ if(/^(?:write (?:me )?(?:a |an )?(?:reply|letter|email)|draft (?:a |an )?(?:reply|letter|email)|ایمیل بنویس|یه ایمیل|نامه بنویس)/u.test(q))
+  return 'Write ready-to-use wording for the audience. Respect length and tone. Do not invent dates, promises or personal details.';
+ if(asksForChoice(q)||/^(?:welke optie|moet ik|devrais-je|quelle option|soll ich|welche option|debería|qué opción|هل أختار|أیهما)/u.test(q))return 'Compare feasible options against the stated priorities. Identify what could reverse the ranking and a small test. Leave the choice to the user.';
+ if(/\b(?:debug|refactor|write code|unit tests?|traceback)\b|برنامه نویسی|برنامهنویسی|کد بنویس|باگ|خطای کد/u.test(q))
+  return 'Prefer a minimal working fix and a boundary test. Distinguish expected from actually observed results.';
+ if(/\b(?:correlation|dataset|statistics|analyse data|analyze data|csv)\b|همبستگی|تحلیل داده|آمار/u.test(q))
+  return 'Use supplied values only. Check units, missing data and denominators. Distinguish association from causation.';
+ if(/\b(?:citation|research paper|references|evidence|doi)\b|منابع علمی|پژوهش|استناد/u.test(q))
+  return 'Connect each claim to supplied evidence. Identify gaps and contrary findings. Never invent references or imply a live search.';
+ if(/\b(?:write|compose|arrange|create|revise)\b.*\b(?:song|lyrics|orchestration|melody)\b|(?:آهنگ|ترانه|ارکستراسیون|ملودی).*(?:بساز|بنویس|تنظیم|اصلاح)/u.test(q))
+  return 'Respect the requested voice, instruments and form. Develop a recurring motif with variation. Give concrete musical or lyrical material.';
+ return '';
 }
 function earlierUserIntent(omitted,query,continuationAnchor=null){
  const candidates=omitted.map((message,index)=>({message,turn:index+1}))
@@ -325,8 +354,7 @@ function safeProjectMemory(notes){
  return {notes:selected.map(x=>x.note),conflicts,duplicates,invalid:invalid.length};
 }
 function memoryMatchTokens(value){
- const searchable=foldDigits(normalized(value));
- return [...new Set((searchable.match(/[\p{L}\p{M}\p{N}]+/gu)||[])
+ return [...new Set(words(value)
   .filter(word=>(word.length>=2||/^[0-9]$/.test(word))&&word.length<=80))].slice(0,120);
 }
 // Select only relevant, already-reviewed notes for this project's latest user turn.
@@ -335,9 +363,9 @@ function rankProjectMemory(notes,query,limit=5){
  if(!Array.isArray(notes)||notes.length>30||typeof query!=='string'||query.length>24000||
     !Number.isInteger(limit)||limit<1||limit>10)fail('memory-ranking-input');
  // Ignore broad labels that do not identify a particular memory subject.
- // Keep this list deliberately small and English-only; meaningful terms in
- // other languages remain eligible for exact lexical matching.
- const genericTerms=new Set(['project','memory','context','item','items','thing','things','stuff','general','please','help','about']);
+ // Generic request fillers alone should never select a saved note.
+ const genericTerms=new Set(['project','memory','context','item','items','thing','things','stuff','general','please','help','about',
+  'برای','درباره','لطفا','پروژه','کمک','این','یک','های','که','از','را','به','در','کن','من','هم','میخواهم','میخوام','است']);
  const wantedTokens=memoryMatchTokens(query).filter(token=>!genericTerms.has(token)),wanted=new Set(wantedTokens);
  if(!wanted.size)return [];
  const rows=notes.map((note,index)=>{
@@ -377,6 +405,10 @@ function context(p,t,{memory=false,sources=false,relatedChats=false,historyDays,
  if(!onDevice)pieces.push({key:'response-guidance',priority:0,text:'MERIKATION AI response guidance: Handle the request directly. Continue the conversation and answer inline; do not replace text with files or tool menus. Be honest about artifact capability. For meaningful choices, use the user’s priorities and compare options, evidence, uncertainties and consequences. Say what could change the advice. The user decides.'});
  else if(asksForChoice(messages.at(-1).content))pieces.push({key:'response-guidance',priority:0,text:'For this choice, compare the main options using the user’s priorities and supplied facts. The user decides.'});
  const query=messages.at(-1).content;
+ if(!onDevice&&!study){
+  const hint=taskHint(query);
+  if(hint)pieces.push({key:'task-hint',priority:6,text:hint});
+ }
  const reviewedMemory=memory&&!t.isolated?safeProjectMemory(p.memories):{notes:[],conflicts:0,duplicates:0,invalid:0};
  const rankedMemory=memory&&!t.isolated?rankProjectMemory(reviewedMemory.notes,query):[];
  const selectedMemory=rankedMemory.map(item=>reviewedMemory.notes[item.index]);
@@ -476,7 +508,13 @@ function inspectSecrets(messages){
  }
  return Object.freeze({possible_secrets:found.size>0,categories:Object.freeze([...found])});
 }
-function search(v,query,includeArchived=false){const q=normalized(text(query,200)).trim();return v.projects.flatMap(p=>p.threads.filter(t=>!t.isolated&&(includeArchived||!t.archived)&&(!q||[p.title,t.title,...t.nodes.map(n=>n.text)].some(s=>normalized(s).includes(q)))).map(t=>({project:p.id,thread:t.id,title:t.title,project_title:p.title,archived:t.archived})))}
+function searchKey(s){return foldDigits(normalized(s)).replace(/\s+/gu,' ').trim()}
+function search(v,query,includeArchived=false){
+ const q=searchKey(text(query,200));
+ return v.projects.flatMap(p=>p.threads.filter(t=>!t.isolated&&(includeArchived||!t.archived)&&
+  (!q||searchKey(p.title).includes(q)||searchKey(t.title).includes(q)||t.nodes.some(n=>searchKey(n.text).includes(q))))
+  .map(t=>({project:p.id,thread:t.id,title:t.title,project_title:p.title,archived:t.archived})));
+}
 function asksForChoice(input){
  const text=normalized(input).trim().replace(/\s+/g,' ');
  const routine=/^(?:translate|summarize|define|what (?:is|are|does))\b|^(?:ترجمه|خلاصه|تعریف|معنی)(?:\s|[:：])/i.test(text);
@@ -487,12 +525,12 @@ function asksForChoice(input){
 }
 function guide(input,fa=false,{skyTone=true,now=Date.now(),study=false}={}){
  if(study){
-  const topic=input.slice(0,160);
+  const topic=Array.from(input).slice(0,160).join('');
   return fa
    ? 'راهنمای مطالعهٔ محلی\n\nبرای «'+topic+'»، کدام بخش برایت مبهم است؟ آنچه تا اینجا می‌دانی با زبان خودت توضیح بده. سپس یک مثال ساده پیدا کن و بگو چطور می‌توانی درستی توضیحت را بررسی کنی.'
    : 'Local study guide\n\nFor “'+topic+'”, which part is unclear? Explain what you already know in your own words. Then try a simple example and identify how you could check your explanation.';
  }
- const question=input.slice(0,160);
+ const question=Array.from(input).slice(0,160).join('');
  const tone=root.NexusSky?.presentation({enabled:skyTone,now});
  const lead=tone?.mode&&tone.mode!=='neutral'?root.NexusSky.opening(tone.mode,fa)+'\n\n':'';
  if(asksForChoice(input))return lead+(fa
@@ -598,5 +636,5 @@ class Vault{
   check();if(signal?.aborted)Object.assign(this,{key:null,salt:null,raw:null,data:null});else this.lock();
  },{signal})}
 }
-root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,hasChatText,context,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
+root.NexusStudio=Object.freeze({SCHEMA,MAX,MAX_SOURCES,MAX_SOURCE_BYTES,MAX_CHAT_ATTACHMENTS,state,retainHistory,empty,project,thread,readSources,path,append,hasChatText,taskHint,explicitContinuation,context,searchKey,search,retrieve,inspectSecrets,guide,asksForChoice,Vault,IndexedStore,UndoSlot,normalized,decrypt,copy,uid});
 })(globalThis);

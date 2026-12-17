@@ -250,7 +250,8 @@ function synthWave(note,phase,t,seconds){
  return value*envelope*decay;
 }
 function delayTick(){return new Promise(resolve=>setTimeout(resolve,0))}
-async function renderWav(score,{sampleRate=22050,sound='expressive',onProgress=()=>{},shouldAbort=()=>false}={}){
+async function renderWav(score,{sampleRate=22050,tuningHz=440,sound='expressive',onProgress=()=>{},shouldAbort=()=>false}={}){
+ if(![432,440].includes(tuningHz))fail('invalid-tuning');
  if(score?.schema!=='nexus.music.score.v1'||!SAMPLE_RATES.includes(sampleRate))fail('invalid-render-request');
  if(score.durationSeconds>350)fail('duration-over-budget');
  if(!['expressive','classic'].includes(sound))fail('unknown-sound-profile');
@@ -272,7 +273,7 @@ async function renderWav(score,{sampleRate=22050,sound='expressive',onProgress=(
   if(shouldAbort())fail('render-cancelled');
   const note=notes[n],start=Math.max(0,Math.floor(note.start*sampleRate));
   const total=Math.max(0,Math.min(frames-start,Math.ceil((note.duration+.14)*sampleRate)));
-  const freq=440*Math.pow(2,(note.pitch-69)/12),increment=TAU*freq/sampleRate;
+  const freq=tuningHz*Math.pow(2,(note.pitch-69)/12),increment=TAU*freq/sampleRate;
   // Saturate total gain gently; an occasional solo note must stay audible.
   const amp=(note.velocity/127)*(note.instrument==='daf'?.22:.17);
   const lg=Math.sqrt((1-note.pan)*.5)*amp,rg=Math.sqrt((1+note.pan)*.5)*amp;

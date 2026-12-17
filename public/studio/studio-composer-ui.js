@@ -380,7 +380,7 @@ function start(){
 }
 function render(){
  history.replaceChildren();
- const state=window.NexusStudioUI?.snapshot?.(),q=find.value.trim().toLocaleLowerCase();
+ const state=window.NexusStudioUI?.snapshot?.(),key=NexusStudio.searchKey,q=key(find.value);
  let n=0;
  // Inspect session state directly. The old hidden history pane may be filtered,
  // so it must not be the source of truth for the chat drawer.
@@ -388,9 +388,8 @@ function render(){
   for(const thread of [...(project.threads||[])].reverse()){
    if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
    const texts=thread.nodes||[];
-   const preview=(texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,72);
-   if(q&&![project.title,thread.title].some(x=>x.toLocaleLowerCase().includes(q))&&
-      !texts.some(x=>typeof x.text==='string'&&x.text.toLocaleLowerCase().includes(q)))continue;
+   const preview=Array.from((texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,144)).slice(0,72).join('');
+   if(q&&![project.title,thread.title].some(x=>key(x).includes(q))&&!texts.some(x=>key(x.text).includes(q)))continue;
    const b=make('',preview&&/^(New conversation|گفتگوی جدید)$/i.test(thread.title)?preview:thread.title);
    b.removeAttribute('id');b.className='nexus-zen-chat-result';
    const detail=document.createElement('small');
@@ -515,13 +514,14 @@ compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('m
 // Extract original sentences locally. No model, conversation history or network.
 function localHighlights(source){
  if(source.length>60000)return [];
- const sentences=source.split(/\n+|(?<=[.!?؟。！？])\s+/u).map(s=>s.trim()).filter(Boolean);
+ const sentences=source.split(/\n+|(?<=[.!?؟])\s+|(?<=[。！？])/u).map(s=>s.trim()).filter(Boolean);
  const seen=new Set(),freq=new Map(),rows=[];
+ const stop=new Set('the this that and for with from are was were have has about which would their they you در برای است این شده بود که های هایش اما یک به از را کرد میشود میکند'.split(' '));
  for(const text of sentences){
-  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'');
+  const key=NexusStudio.normalized(text).replace(/\p{M}/gu,'').replace(/\s+/gu,' ').replace(/[.?!؟。！？]+$/u,'');
   if(seen.has(key))continue;
   seen.add(key);
-  const terms=new Set(key.match(/[\p{L}\p{N}\u200c]{3,}/gu)||[]);
+  const terms=new Set((key.match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(term=>!stop.has(term)));
   for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
   rows.push({text,terms,index:rows.length});
  }
@@ -537,7 +537,10 @@ function localHighlights(source){
     const n=freq.get(term);
     if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
    }
-   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index);
+   const overlap=[...row.terms].filter(term=>covered.has(term)).length;
+   const novelty=1-overlap/Math.max(1,row.terms.size);
+   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index)+0.2*novelty;
+   if(/[\p{N}]|(?:^|\s)(?:however|therefore|because|but|اما|بنابراین|نتیجه|با این حال)(?:\s|،|,)/iu.test(row.text))score+=.3;
    if(score>high){high=score;best=row}
   }
   chosen.push(best);
@@ -1363,6 +1366,616 @@ document.addEventListener('nexus-studio-open-chat',()=>{
 });
 window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
+})();
+/* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
+(() => {'use strict';
+const $ = id => document.getElementById(id);
+if (!window.NexusStudioUI?.selection || !$('studio-compose') || !$('conversation-card')) return;
+const words = (en, persian) => NexusLocales.label(document.documentElement.lang,en,persian);
+const panel = document.createElement('details'); panel.id = 'studio-vision-panel';
+panel.className = 'studio-vision-panel';
+const title = document.createElement('summary');
+const help = document.createElement('p'); help.className = 'help';
+const connectionActions=document.createElement('div');connectionActions.className='row';
+const checkButton=document.createElement('button');checkButton.type='button';checkButton.className='secondary';checkButton.id='studio-vision-check';
+const settingsButton=document.createElement('button');settingsButton.type='button';settingsButton.className='secondary';settingsButton.id='studio-vision-settings';
+connectionActions.append(checkButton,settingsButton);
+const label = document.createElement('label');
+const picker = document.createElement('input'); picker.type = 'file'; picker.id = 'studio-vision-file';
+picker.accept = '.png,.jpg,.jpeg,image/png,image/jpeg';
+const preview = document.createElement('img'); preview.id = 'studio-vision-preview'; preview.alt = '';
+preview.hidden = true; preview.style.cssText = 'max-width:min(100%,430px);max-height:320px;object-fit:contain;margin:12px 0;border-radius:12px';
+const fileDetail = document.createElement('p'); fileDetail.className = 'help';
+const questionLabel = document.createElement('label');
+const question = document.createElement('textarea'); question.id = 'studio-vision-question'; question.maxLength = 4000;
+question.rows = 2;
+const reviewButton = document.createElement('button'); reviewButton.type = 'button'; reviewButton.id = 'studio-vision-review';
+const reviewBox = document.createElement('div'); reviewBox.id = 'studio-vision-review-box'; reviewBox.hidden = true;
+const reviewDetail = document.createElement('pre'); reviewDetail.id = 'studio-vision-request-detail';
+reviewDetail.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
+const sendButton = document.createElement('button'); sendButton.id = 'studio-vision-send';
+sendButton.type = 'button'; sendButton.disabled = true;
+reviewBox.append(reviewDetail, sendButton);
+const clearButton = document.createElement('button'); clearButton.type = 'button'; clearButton.className = 'secondary';
+clearButton.id = 'studio-vision-clear';
+const status = document.createElement('p'); status.id = 'studio-vision-status'; status.setAttribute('role','status');
+status.setAttribute('aria-live','polite'); status.className = 'help';
+label.append(picker); questionLabel.append(question);
+panel.append(title, help, connectionActions, label, preview, fileDetail, questionLabel, reviewButton, clearButton, reviewBox, status);
+$('studio-compose').after(panel);
+const quick = document.createElement('button'); quick.type = 'button'; quick.id = 'studio-vision-open';
+quick.className = 'secondary';
+$('nexus-zen-suggestions')?.append(quick);
+quick.addEventListener('click', () => {panel.open = true;picker.focus()});
+const MAX_IMAGE = 1500000, MAX_SIDE = 4096, MAX_PIXELS = 8000000;
+let epoch = 0, image = null, pending = null, controller = null, sending = false, reading = false;
+const msg = (en, persian) => {status.textContent = words(en,persian)};
+const fingerprint = () => {
+ const s = window.NexusStudioUI.selection();
+ return s ? {projectId:s.projectId,threadId:s.threadId,head:s.head,revision:s.revision,branchBase:s.branchBase} : null;
+};
+const same = (a,b) => Boolean(a&&b&&a.projectId===b.projectId&&a.threadId===b.threadId&&
+ a.head===b.head&&a.revision===b.revision&&a.branchBase===b.branchBase);
+const chosenOrigin = () => {
+ const u = new URL($('gateway').value.trim() || location.origin);
+ if ((u.protocol!=='https:' && !(u.protocol==='http:' && ['127.0.0.1','[::1]'].includes(u.hostname))) ||
+     u.username || u.password || u.search || u.hash || !['','/'].includes(u.pathname))
+   throw Error('gateway-url');
+ return u.origin;
+};
+function refresh(){
+ const blocked = sending || reading || window.NexusStudioUI.uiStatus().busy;
+ picker.disabled = blocked;
+ question.disabled = blocked;
+ checkButton.disabled = blocked;
+ reviewButton.disabled = blocked || !image || !question.value.trim();
+ clearButton.disabled = blocked;
+ sendButton.disabled = blocked || !pending;
+}
+function cancel(){
+ epoch++;
+ controller?.abort(); controller = null;
+ pending = null; reviewBox.hidden = true; sending = false;
+ refresh();
+}
+function clear(){
+ cancel();image = null;reading = false;question.value = '';picker.value = '';
+ preview.removeAttribute('src');preview.hidden = true;fileDetail.textContent = '';status.textContent = '';
+ refresh();document.dispatchEvent(new Event('nexus-studio-media-state'));
+}
+function relabel(){
+ title.textContent = words('Analyze an image with AI (optional)','تحلیل تصویر با هوش مصنوعی (اختیاری)');
+ help.textContent = words('Select one image and write a question. Your image stays on this device until you explicitly approve sending it to your configured model provider. An AI model is not bundled here.',
+ 'یک تصویر و سؤال انتخاب کن. تا پیش از تأیید صریح، تصویر روی دستگاه می‌ماند. مدل واقعی باید از قبل روی سرور پیکربندی شده باشد.');
+ label.firstChild && (label.firstChild.nodeType===3) && label.firstChild.remove();
+ label.insertBefore(document.createTextNode(words('Choose PNG or JPEG (up to 1.5 MB)','انتخاب PNG یا JPEG (تا ۱٫۵ مگابایت)')),picker);
+ questionLabel.firstChild && (questionLabel.firstChild.nodeType===3) && questionLabel.firstChild.remove();
+ questionLabel.insertBefore(document.createTextNode(words('Question about the image','پرسش دربارهٔ تصویر')),question);
+ question.placeholder = words('What is visible in this image?','در این تصویر چه دیده می‌شود؟');
+ checkButton.textContent = words('Check vision connection (no image sent)','بررسی اتصال بینایی (بدون ارسال تصویر)');
+ settingsButton.textContent = words('Model connection settings','تنظیمات اتصال مدل');
+ reviewButton.textContent = words('Review image and provider','بازبینی تصویر و ارائه‌دهنده');
+ clearButton.textContent = words('Remove image and clear','حذف تصویر و پاک‌سازی');
+ sendButton.textContent = words('Send image to provider','ارسال تصویر به ارائه‌دهنده');
+ quick.textContent = words('Image','تصویر');
+}
+const formatDigest = bytes => Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+function readAsDataURL(file){
+ return new Promise((resolve,reject)=>{
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = reader.onabort = () => reject(Error('read-failed'));
+  reader.readAsDataURL(file);
+ });
+}
+picker.addEventListener('change',async () => {
+ const f = picker.files?.[0];cancel();image = null;fileDetail.textContent = '';
+ preview.removeAttribute('src');preview.hidden = true;status.textContent = '';
+ if (!f) {refresh();return}
+ if (!['image/png','image/jpeg'].includes(f.type) || !f.size || f.size > MAX_IMAGE){
+  picker.value = '';msg('Please select a PNG/JPEG no larger than 1.5 MB.','فقط PNG/JPEG کوچک‌تر از ۱٫۵ مگابایت پذیرفته می‌شود.');refresh();return;
+ }
+ const current = ++epoch; reading = true;refresh();
+ try {
+  const [bytes,url] = await Promise.all([f.arrayBuffer(),readAsDataURL(f)]);
+  if (current!==epoch) return;
+  const b64 = String(url).split(',')[1];
+  if (!b64 || !String(url).startsWith('data:'+f.type+';base64,')) throw Error('invalid-image');
+  preview.src = String(url);await preview.decode();
+  if (current!==epoch) return;
+  const width = preview.naturalWidth, height = preview.naturalHeight;
+  if (!width || !height || width>MAX_SIDE || height>MAX_SIDE || width*height>MAX_PIXELS) throw Error('image-dimensions');
+  const digest = formatDigest(await crypto.subtle.digest('SHA-256',bytes));
+  if (current!==epoch) return;
+  image = {mime:f.type,base64:b64,bytes:f.size,width,height,digest,filename:f.name};
+  preview.hidden = false;
+  fileDetail.textContent = f.name + ' · ' + width + '×' + height + ' · ' + f.size + ' bytes · SHA-256: ' + digest;
+  msg('Image ready locally; no upload has happened.','تصویر روی دستگاه آماده است و هنوز ارسال نشده.');
+ } catch {
+  if(current===epoch){image=null;preview.removeAttribute('src');preview.hidden=true;picker.value='';
+   msg('Image could not be decoded safely.','تصویر به شکل ایمن قابل بازخوانی نیست.')}
+ } finally {if(current===epoch){reading=false;refresh();document.dispatchEvent(new Event('nexus-studio-media-state'))}}
+});
+clearButton.addEventListener('click',()=>{if(!clearButton.disabled){clear();msg('Image and question removed from this tab.','تصویر و پرسش از این تب پاک شدند.')}});
+settingsButton.addEventListener('click',()=>{
+ const settings=$('studio-model-settings');if(!settings)return;
+ if(document.documentElement.classList.contains('studio-focus-mode')&&
+    !document.documentElement.classList.contains('nexus-chat-options-open'))$('nexus-zen-more')?.click();
+ settings.open=true;settings.scrollIntoView({block:'nearest'});$('gateway').focus({preventScroll:true});
+});
+question.addEventListener('input',()=>{cancel();refresh()});
+checkButton.addEventListener('click',async()=>{
+ if(checkButton.disabled)return;
+ cancel();const current=++epoch;
+ let origin;
+ try{origin=chosenOrigin()}catch{
+  msg('Open Model connection settings and enter a valid HTTPS gateway.','تنظیمات اتصال مدل را باز کن و درگاه HTTPS معتبر وارد کن.');return;
+ }
+ const abort=new AbortController();controller=abort;
+ const timer=setTimeout(()=>abort.abort(),10000);
+ try{
+  const response=await fetch(origin+'/studio-api/vision-status',
+   {credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal});
+  if(!response.ok)throw Error('status-'+response.status);
+  const body=await response.text();if(body.length>8000)throw Error('status-too-large');
+  const info=JSON.parse(body);
+  if(current!==epoch)return;
+  if(info.authority!=='none'||typeof info.configured!=='boolean')throw Error('invalid-status');
+  if(!info.configured){
+   if(info.reason==='limit-reached')
+    msg('The vision attempt limit for this server process has been reached. Operator action is required; no image was sent.',
+     'سقف تلاش‌های تحلیل تصویر در این فرایند سرور تکمیل شده است. به اقدام اپراتور نیاز است؛ تصویری ارسال نشد.');
+   else if(info.reason==='limit-unconfigured')
+    msg('The operator has not configured a bounded vision request limit. No image was sent.',
+     'سقف محدود درخواست‌های بینایی توسط اپراتور پیکربندی نشده است. تصویری ارسال نشد.');
+   else
+    msg('Gateway reached. Vision is not enabled or no model is configured; no image was sent.',
+     'درگاه در دسترس است؛ مدل بینایی فعال یا پیکربندی نشده است. تصویری ارسال نشد.');
+  }else if(typeof info.model==='string'&&info.model.trim()&&typeof info.provider_host==='string'&&info.provider_host.trim()){
+   msg('Gateway reports '+info.model+' at '+info.provider_host+' configured. No image was sent; real vision quality is not verified.',
+    'درگاه پیکربندی مدل '+info.model+' را گزارش می‌کند. تصویری ارسال نشد و کیفیت تحلیل هنوز تأیید نشده است.');
+  }else throw Error('invalid-status');
+ }catch{
+  if(current===epoch)msg('Cannot check the gateway. Review its URL, availability and permitted browser origin. No image was sent.',
+   'بررسی درگاه ممکن نیست. آدرس، دسترسی و مجوز اتصال مرورگر را بررسی کن. تصویری ارسال نشد.');
+ }finally{clearTimeout(timer);if(current===epoch){controller=null;refresh()}}
+});
+reviewButton.addEventListener('click',async () => {
+ if(!image || reading || sending || !question.value.trim() || window.NexusStudioUI.uiStatus().busy)return;
+ cancel();
+ if(window.NexusStudioUI.uiStatus().archived){
+  msg('Open an active conversation first.','ابتدا یک گفتگوی فعال باز کن.');return;
+ }
+ if(!window.NexusStudioUI.uiStatus().threadReady && !window.NexusStudioUI.startConversation()){
+  msg('Start a conversation first.','ابتدا گفتگو را آغاز کن.');return;
+ }
+ if($('message').value.trim()){
+  msg('Keep the main message as a draft or clear it before saving the image answer.','پیام اصلی را به‌عنوان پیش‌نویس نگه دار یا پیش از ثبت پاسخ تصویر آن را پاک کن.');return;
+ }
+ const current = ++epoch;
+ const state = fingerprint(), origin = (()=>{try{return chosenOrigin()}catch{return null}})();
+ if(!origin){msg('Configure a secure model gateway first.','ابتدا درگاه مدل امن را تنظیم کن.');return}
+ const abort = new AbortController();controller=abort;
+ const timer = setTimeout(()=>abort.abort(),10000);
+ try {
+  const response = await fetch(origin+'/studio-api/vision-status',
+    {credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal});
+  if(!response.ok)throw Error('status-'+response.status);
+  const content = await response.text();if(content.length>8000)throw Error('status-too-large');
+  const info = JSON.parse(content);
+  if(current!==epoch || !same(state,fingerprint()))return;
+  if(!info.configured || !/^[a-f0-9]{64}$/.test(info.configuration_id) ||
+     typeof info.model!=='string' || typeof info.provider_host!=='string')
+    throw Error('vision-not-configured');
+  pending = {origin,selection:state,image,question:question.value.trim(),configuration_id:info.configuration_id,model:info.model};
+  reviewDetail.textContent =
+   words('Provider: ','ارائه‌دهنده: ')+info.provider_host+'\n'+
+   words('Model: ','مدل: ')+info.model+'\n'+
+   words('Gateway: ','درگاه: ')+origin+'\n'+
+   words('Question: ','سؤال: ')+pending.question+'\n'+
+   words('Image: ','تصویر: ')+image.filename+' ('+image.mime+', '+image.bytes+' bytes, '+image.width+'×'+image.height+')\n'+
+   'SHA-256: '+image.digest+'\n'+
+   words('The complete image, not just this preview, will be sent. No image bytes are saved to chat history.',
+    'کل دادهٔ تصویر ارسال می‌شود، نه فقط پیش‌نمایش. بایت‌های تصویر در تاریخچهٔ گفتگو ذخیره نمی‌شوند.');
+  reviewBox.hidden=false;
+  msg('Your image and question will be sent to the provider shown. Its retention policy may apply.','تصویر و سؤال به ارائه‌دهندهٔ نمایش‌داده‌شده ارسال می‌شوند و تابع سیاست نگه‌داری او هستند.');
+ }catch{
+  if(current===epoch)msg('Vision is unavailable. Check the configured provider; nothing was uploaded.',
+   'تحلیل تصویر در دسترس نیست. تنظیمات ارائه‌دهنده را بررسی کن؛ تصویری ارسال نشد.');
+ }finally{clearTimeout(timer);if(current===epoch){controller=null;refresh()}}
+});
+sendButton.addEventListener('click',async () => {
+ if(!pending || sending || window.NexusStudioUI.uiStatus().busy)return;
+ const task = pending;
+ if(!same(task.selection,fingerprint()) || task.image!==image || task.question!==question.value.trim() ||
+    task.origin!==chosenOrigin()){
+  cancel();msg('The reviewed context changed. Review again.','اطلاعات تغییر کرده؛ دوباره بازبینی کن.');return;
+ }
+ const current = ++epoch, abort = new AbortController();controller=abort;sending=true;
+ refresh();
+ const timer = setTimeout(()=>abort.abort(),50000);
+ try{
+  const response=await fetch(task.origin+'/studio-api/vision',{
+   method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+   headers:{'content-type':'application/json','authorization':'Bearer '+$('gateway-token').value},
+   body:JSON.stringify({consent:true,configuration_id:task.configuration_id,prompt:task.question,
+    mime_type:task.image.mime,image_base64:task.image.base64,max_output_tokens:1024}),
+   signal:abort.signal
+  });
+  if(!response.ok)throw Error('model-'+response.status);
+  const content=await response.text();if(content.length>30000)throw Error('reply-capacity');
+  const output=JSON.parse(content);
+  if(current!==epoch || !same(task.selection,fingerprint()))return;
+  if(output.origin!=='model' || output.modality!=='image-and-text' || output.authority!=='none' ||
+     output.model!==task.model || typeof output.text!=='string' || !output.text.trim() || output.text.length>24000)
+    throw Error('bad-vision-reply');
+  const prompt=task.question, answer=output.text, selection=task.selection;
+  // Revoke and erase raw image before updating text-only chat state.
+  clear();
+  if(window.NexusStudioUI.appendVisionResult({prompt,answer,selection})){
+   msg('Image analysis added to this temporary chat. Save the conversation explicitly if wanted.',
+       'تحلیل تصویر به گفتگوی موقت افزوده شد. در صورت نیاز گفتگو را جداگانه ذخیره کن.');
+   if(output.truncated)msg('The model reached its output limit.','پاسخ به سقف طول رسیده است.');
+  }else msg('The conversation changed, so the reply was not saved.','گفتگو تغییر کرده و پاسخ ذخیره نشد.');
+ }catch{
+  if(current===epoch)msg('Image request failed; the provider may have received it. Review again before retrying.',
+    'درخواست ناموفق بود؛ ممکن است تصویر به ارائه‌دهنده رسیده باشد. پیش از تلاش مجدد بازبینی کن.');
+ }finally{
+  clearTimeout(timer);
+  if(current===epoch){sending=false;controller=null;pending=null;reviewBox.hidden=true;refresh()}
+ }
+});
+document.addEventListener('nexus-studio-state',()=>{
+ const s=fingerprint();
+ if(pending && !same(s,pending.selection))cancel();
+ refresh();
+});
+document.addEventListener('nexus-studio-private-clear',clear);
+for(const id of ['gateway','gateway-token','model-engine']){
+ $(id)?.addEventListener('input',cancel);
+ $(id)?.addEventListener('change',cancel);
+}
+$('language').addEventListener('change',()=>queueMicrotask(relabel));
+relabel();refresh();
+window.NexusStudioVision=Object.freeze({clear,cancel,open:()=>{panel.open=true;picker.focus()},hasTransientWork:()=>Boolean(image||reading||sending)});
+})();
+/* Read completed answers through the browser's local voice service. */
+(() => {
+'use strict';
+const words = (en, fa) => document.documentElement.lang === 'fa' ? fa : en;
+const panel = document.createElement('section');
+panel.id = 'studio-playback';
+panel.className = 'message assistant';
+panel.hidden = true;
+const label = document.createElement('label');
+const voiceLabel = document.createElement('span');
+const voices = document.createElement('select');
+voices.id = 'studio-playback-voice';
+label.append(voiceLabel, voices);
+const makeButton = id => {
+ const control = document.createElement('button');
+ control.id = id;
+ control.type = 'button';
+ control.className = 'secondary';
+ return control;
+};
+const pause = makeButton('studio-playback-pause');
+const close = makeButton('studio-playback-stop');
+const status = document.createElement('p');
+status.id = 'studio-playback-status';
+status.setAttribute('role', 'status');
+panel.append(label, pause, close, status);
+document.getElementById('messages').after(panel);
+
+let current = null, trigger = null;
+function split(text) {
+ const parts = [];
+ const segments = typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text):null;
+ for (let offset = 0; offset < text.length;) {
+  let end = Math.min(offset + 240, text.length);
+  if (end < text.length) {
+   const windowText=text.slice(offset,end);
+   const sentence=[...windowText.matchAll(/[.?!؟。！…]\s|\n/gu)].at(-1)?.index;
+   const separator=sentence>=80?sentence:windowText.search(/\s+\S*$/);
+   if (separator >= 80) end = offset + separator + 1;
+   const boundary=segments?.containing(end)?.index;
+   if(boundary>offset)end=boundary;
+   else if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+  }
+  const part = text.slice(offset, end);
+  if (part.trim()) parts.push(part);
+  offset = end;
+ }
+ return parts;
+}
+
+function stop(restoreFocus = false) {
+ if (panel.hidden && !current) return;
+ const session = current;
+ const origin = trigger;
+ current = null;
+ trigger = null;
+ panel.hidden = true;
+ status.textContent = '';
+ voices.replaceChildren();
+ try { session?.engine.cancel(); } catch {}
+ if (restoreFocus && origin?.isConnected) {
+  const menu=origin.closest('details');if(menu)menu.open=true;
+  origin.focus({preventScroll:true});
+ }
+}
+function update(session, message) {
+ pause.disabled = !(session?.utterance || session?.paused);
+ voices.disabled = !session?.choices.length;
+ label.hidden = !session?.choices.length;
+ pause.textContent = session?.paused ? words('Resume', 'ادامهٔ پخش') : words('Pause', 'مکث');
+ status.textContent = message;
+}
+function failed(session) {
+ if (current !== session) return;
+ session.utterance = null;
+ session.paused = false;
+ try { session.engine.cancel(); } catch {}
+ update(session, words('Playback stopped. Choose a local voice or try again.', 'پخش متوقف شد. صدای محلی دیگری انتخاب کن یا دوباره تلاش کن.'));
+}
+function next(session) {
+ if (current !== session || session.paused) return;
+ if (session.index === session.parts.length) {
+  session.utterance = null;
+  update(session, words('Finished reading.', 'خواندن پاسخ تمام شد.'));
+  return;
+ }
+ try {
+  const voice = session.choices[Number(voices.value)];
+  if (voice?.localService !== true) throw Error('local-voice-unavailable');
+  const utterance = new window.SpeechSynthesisUtterance(session.parts[session.index]);
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  session.utterance = utterance;
+  utterance.onend = () => {
+   if (current !== session || session.utterance !== utterance) return;
+   session.utterance = null;
+   session.index++;
+   next(session);
+  };
+  utterance.onerror = () => { if (session.utterance === utterance) failed(session); };
+  update(session, words('Reading', 'در حال خواندن')+' · '+(session.index + 1)+'/'+session.parts.length);
+  session.engine.speak(utterance);
+ } catch { failed(session); }
+}
+function start(text, origin, {passive=false}={}) {
+ stop();
+ trigger = origin;
+ panel.hidden = false;
+ panel.setAttribute('aria-label', words('Answer playback', 'پخش پاسخ'));
+ voiceLabel.textContent = words('Local voice', 'صدای محلی');
+ close.textContent = words('Stop', 'توقف');
+ const engine = window.speechSynthesis;
+ let choices = [];
+ try { choices = engine?.getVoices().filter(voice => voice.localService === true).slice(0, 100) || []; } catch {}
+ const parts = split(text);
+ if (!choices.length || !parts.length || typeof window.SpeechSynthesisUtterance !== 'function') {
+  update(null, words('No local playback voice is available.', 'صدای محلی برای پخش در دسترس نیست.'));
+  if(!passive){panel.scrollIntoView({block:'nearest'});close.focus({preventScroll:true});}
+  return;
+ }
+ document.dispatchEvent(new Event('nexus-studio-playback-start'));
+ const ui=document.documentElement.lang.toLowerCase().split('-')[0];
+ const sample=text.slice(0,1500);
+ const arabic=(sample.match(/\p{Script=Arabic}/gu)||[]).length;
+ const letters=(sample.match(/\p{L}/gu)||[]).length;
+ const preferred=arabic>=4&&arabic>letters/2?(/[پچژگکی]/u.test(sample)?'fa':'ar'):ui;
+ const find=code=>choices.findIndex(voice=>voice.lang.toLowerCase().split(/[-_]/)[0]===code);
+ const match=find(preferred)>=0?find(preferred):find(ui);
+ choices.forEach((voice, index) => {
+  const option = document.createElement('option');
+  option.value = String(index);
+  option.textContent = voice.name + ' · ' + voice.lang;
+  voices.append(option);
+ });
+ voices.value = String(Math.max(0, match));
+ const session = {engine, choices, parts, index:0, paused:false, utterance:null};
+ current = session;
+ try { if(engine.paused)engine.resume(); next(session); } catch { failed(session); }
+ if(!passive){panel.scrollIntoView({block:'nearest'});(pause.disabled ? close : pause).focus({preventScroll:true});}
+}
+pause.onclick = () => {
+ const session = current;
+ if (!session) return;
+ try {
+  if (session.paused) {
+   session.paused = false;
+   session.engine.resume();
+   if (!session.utterance) next(session);
+   else update(session, words('Reading', 'در حال خواندن')+' · '+(session.index + 1)+'/'+session.parts.length);
+  } else {
+   session.paused = true;
+   session.engine.pause();
+   update(session, words('Paused.', 'پخش متوقف موقت است.'));
+  }
+ } catch { failed(session); }
+};
+voices.onchange = () => {
+ const session = current;
+ if (!session) return;
+ session.utterance = null;
+ session.paused = false;
+ session.index = 0;
+ try {
+  session.engine.cancel();
+  if(session.engine.paused)session.engine.resume();
+  next(session);
+ } catch { failed(session); }
+};
+close.onclick = () => stop(true);
+window.addEventListener('pagehide', () => stop());
+document.addEventListener('visibilitychange', () => { if(document.hidden)stop(); });
+globalThis.NexusSpeechPlayback = Object.freeze({start, stop});
+})();
+/* Speech goes to the browser's recognition service only after explicit opt-in. */
+(() => {
+'use strict';
+const message = document.getElementById('message');
+const actions = document.getElementById('nexus-zen-suggestions');
+const button = (id) => {
+  const element = document.createElement('button');
+  element.id = id;
+  element.type = 'button';
+  element.className = 'secondary';
+  return element;
+};
+const toggle = button('studio-voice-toggle');
+toggle.dataset.en = 'Dictate';
+toggle.dataset.fa = 'دیکته';
+toggle.setAttribute('aria-expanded', 'false');
+const panel = document.createElement('section');
+panel.id = 'studio-voice-panel';
+panel.hidden = true;
+toggle.setAttribute('aria-controls', panel.id);
+const note = document.createElement('p');
+const status = document.createElement('p');
+status.setAttribute('role', 'status');
+const start = button('studio-voice-start');
+const stop = button('studio-voice-stop');
+const close = button('studio-voice-close');
+panel.append(note, start, stop, close, status);
+document.getElementById('studio-compose').after(panel);
+actions.append(toggle);
+
+const words = (en, fa) => NexusLocales.label(document.documentElement.lang,en,fa);
+const recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+const ui = window.NexusStudioUI;
+let current = null;
+let context = null;
+function captureContext() {
+  const {projectId, threadId} = ui.selection();
+  return {projectId, threadId, draft: message.value, lang: document.documentElement.lang};
+}
+function contextStillOpen() {
+  const now = captureContext();
+  const state = ui.uiStatus();
+  return context && now.projectId === context.projectId && now.threadId === context.threadId &&
+    now.draft === context.draft && now.lang === context.lang && !state.busy && !state.archived;
+}
+function finish() {
+  const session = current;
+  current = null;
+  if (session) clearTimeout(session.timer);
+  start.disabled = !recognition();
+  stop.hidden = true;
+  stop.disabled = false;
+  return session;
+}
+function hide() {
+  const session = finish();
+  context = null;
+  status.textContent = '';
+  panel.hidden = true;
+  toggle.setAttribute('aria-expanded', 'false');
+  try { session?.engine.abort(); } catch {}
+}
+function show() {
+  const state = ui.uiStatus();
+  if (state.busy || state.archived) return;
+  context = captureContext();
+  note.textContent = words(
+    'Your browser may send microphone audio to its speech service. Review the text before sending it.',
+    'مرورگر ممکن است صدای میکروفون را به سرویس تشخیص گفتار خود بفرستد. متن را پیش از ارسال بازبینی کن.');
+  start.textContent = words('Allow microphone and start', 'اجازهٔ میکروفون و شروع');
+  stop.textContent = words('Finish dictation', 'پایان دیکته');
+  close.textContent = words('Close', 'بستن');
+  finish();
+  if (start.disabled) status.textContent = words('Dictation is unavailable in this browser.', 'دیکته در این مرورگر در دسترس نیست.');
+  panel.hidden = false;
+  toggle.setAttribute('aria-expanded', 'true');
+  (start.disabled ? close : start).focus();
+}
+toggle.onclick = () => panel.hidden ? show() : hide();
+close.onclick = () => { hide(); toggle.focus(); };
+panel.addEventListener('keydown', event => {
+  if (event.key === 'Escape') { event.preventDefault(); close.click(); }
+});
+start.onclick = () => {
+  const Engine = recognition();
+  if (!Engine || current || !contextStillOpen()) return;
+  const separator = /\S$/.test(message.value) ? ' ' : '';
+  const room = message.maxLength - message.value.length - separator.length;
+  if (room <= 0) {
+    status.textContent = words('The message is full.', 'کادر پیام پر است.');
+    return;
+  }
+  const fail = (session) => {
+    if (current !== session) return;
+    finish();
+    status.textContent = words('Dictation stopped. Check microphone permission and speech service availability.',
+      'دیکته متوقف شد. مجوز میکروفون و دسترسی به سرویس گفتار را بررسی کن.');
+    try { session.engine.abort(); } catch {}
+  };
+  let engine;
+  try { engine = new Engine(); } catch {
+    status.textContent = words('The speech service is unavailable.', 'سرویس گفتار در دسترس نیست.');
+    return;
+  }
+  const session = {engine, text:'', timer:null};
+  window.NexusSpeechPlayback?.stop();
+  current = session;
+  engine.lang = document.documentElement.lang === 'fa' ? 'fa-IR' : document.documentElement.lang;
+  engine.continuous = true;
+  engine.interimResults = false;
+  engine.onstart = () => {
+    if (current === session && contextStillOpen()) return;
+    if (current === session) hide();
+    else {
+      try { engine.abort(); } catch {}
+    }
+  };
+  engine.onresult = ({resultIndex, results}) => {
+    if (current !== session || !contextStillOpen()) return;
+    for (let i = resultIndex; i < results.length && session.text.length < room; i += 1) {
+      const text = results[i].isFinal ? results[i][0]?.transcript?.trim() : '';
+      if (text) session.text = [session.text, text].filter(Boolean).join(' ').slice(0, room);
+    }
+  };
+  engine.onerror = () => fail(session);
+  engine.onend = () => {
+    if (current !== session) return;
+    if (!contextStillOpen()) { hide(); return; }
+    finish();
+    // The textarea limit counts UTF-16 code units. Drop a trailing half-surrogate.
+    const text = session.text.replace(/[\uD800-\uDBFF]$/, '');
+    if (!text) {
+      status.textContent = words('No speech was transcribed.', 'گفتاری به متن تبدیل نشد.');
+      return;
+    }
+    message.value += separator + text;
+    hide();
+    message.dispatchEvent(new Event('input', {bubbles:true}));
+    message.focus();
+  };
+  start.disabled = true;
+  stop.hidden = false;
+  status.textContent = words('Listening…', 'در حال شنیدن…');
+  session.timer = setTimeout(() => stop.click(), 45000);
+  try { engine.start(); } catch { fail(session); }
+};
+stop.onclick = () => {
+  const session = current;
+  if (!session) return;
+  clearTimeout(session.timer);
+  stop.disabled = true;
+  session.timer = setTimeout(hide, 3000);
+  try { session.engine.stop(); } catch { hide(); }
+};
+for (const event of ['nexus-studio-private-clear', 'nexus-studio-chat-layout', 'nexus-studio-open-chat', 'nexus-studio-playback-start']) {
+  document.addEventListener(event, hide);
+}
+const cancelStale = () => { if (!panel.hidden && !contextStillOpen()) hide(); };
+message.addEventListener('input', cancelStale);
+document.addEventListener('nexus-studio-state', cancelStale);
+document.getElementById('language').addEventListener('change', hide);
+document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
+window.addEventListener('pagehide', hide);
+toggle.textContent = words(toggle.dataset.en, toggle.dataset.fa);
 })();
 (()=>{'use strict';
 const $=id=>document.getElementById(id);

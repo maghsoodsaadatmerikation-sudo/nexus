@@ -29,6 +29,7 @@ function buttons(){
  $('orchestra-cancel').disabled=!rendering;
  $('orchestra-dry-file').disabled=rendering;
  $('orchestra-dry-clear').disabled=rendering;
+ $('orchestra-tuning').disabled=rendering;
  $('orchestra-exclude-lead').disabled=rendering;
  $('orchestra-dry-download').disabled=rendering||!dryBytes;
  $('orchestra-together').disabled=!wav||!dryBytes||rendering;
@@ -115,6 +116,7 @@ $('orchestra-render').addEventListener('click',async()=>{
         'در حال تولید صدای مستقل و آفلاین روی همین دستگاه...');
  try{
   const data=await O.render(source,{sampleRate:dryInfo?.sampleRate||22050,
+   tuningHz:Number($('orchestra-tuning').value),
    excludeSyntheticLead:$('orchestra-exclude-lead').checked,
    shouldAbort:()=>id!==ticket,
    onProgress:x=>{if(id===ticket)$('orchestra-progress').value=Math.round(x*100)}});
@@ -137,7 +139,7 @@ $('orchestra-cancel').addEventListener('click',()=>{
    'ساخت صدا لغو شد؛ پارتیتور محفوظ است.');}
  buttons();
 });
-$('orchestra-exclude-lead').addEventListener('change',()=>{
+for(const id of ['orchestra-tuning','orchestra-exclude-lead'])$(id).addEventListener('change',()=>{
  if(rendering)return;
  clearWav();buttons();
  status('Backing choice changed. Re-render your score.',

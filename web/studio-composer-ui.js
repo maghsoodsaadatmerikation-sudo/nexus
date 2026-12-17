@@ -56,7 +56,7 @@ function start(){
 }
 function render(){
  history.replaceChildren();
- const state=window.NexusStudioUI?.snapshot?.(),q=find.value.trim().toLocaleLowerCase();
+ const state=window.NexusStudioUI?.snapshot?.(),key=NexusStudio.searchKey,q=key(find.value);
  let n=0;
  // Inspect session state directly. The old hidden history pane may be filtered,
  // so it must not be the source of truth for the chat drawer.
@@ -64,9 +64,8 @@ function render(){
   for(const thread of [...(project.threads||[])].reverse()){
    if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
    const texts=thread.nodes||[];
-   const preview=(texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,72);
-   if(q&&![project.title,thread.title].some(x=>x.toLocaleLowerCase().includes(q))&&
-      !texts.some(x=>typeof x.text==='string'&&x.text.toLocaleLowerCase().includes(q)))continue;
+   const preview=Array.from((texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,144)).slice(0,72).join('');
+   if(q&&![project.title,thread.title].some(x=>key(x).includes(q))&&!texts.some(x=>key(x.text).includes(q)))continue;
    const b=make('',preview&&/^(New conversation|گفتگوی جدید)$/i.test(thread.title)?preview:thread.title);
    b.removeAttribute('id');b.className='nexus-zen-chat-result';
    const detail=document.createElement('small');
@@ -191,13 +190,14 @@ compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('m
 // Extract original sentences locally. No model, conversation history or network.
 function localHighlights(source){
  if(source.length>60000)return [];
- const sentences=source.split(/\n+|(?<=[.!?؟。！？])\s+/u).map(s=>s.trim()).filter(Boolean);
+ const sentences=source.split(/\n+|(?<=[.!?؟])\s+|(?<=[。！？])/u).map(s=>s.trim()).filter(Boolean);
  const seen=new Set(),freq=new Map(),rows=[];
+ const stop=new Set('the this that and for with from are was were have has about which would their they you در برای است این شده بود که های هایش اما یک به از را کرد میشود میکند'.split(' '));
  for(const text of sentences){
-  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'');
+  const key=NexusStudio.normalized(text).replace(/\p{M}/gu,'').replace(/\s+/gu,' ').replace(/[.?!؟。！？]+$/u,'');
   if(seen.has(key))continue;
   seen.add(key);
-  const terms=new Set(key.match(/[\p{L}\p{N}\u200c]{3,}/gu)||[]);
+  const terms=new Set((key.match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(term=>!stop.has(term)));
   for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
   rows.push({text,terms,index:rows.length});
  }
@@ -213,7 +213,10 @@ function localHighlights(source){
     const n=freq.get(term);
     if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
    }
-   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index);
+   const overlap=[...row.terms].filter(term=>covered.has(term)).length;
+   const novelty=1-overlap/Math.max(1,row.terms.size);
+   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index)+0.2*novelty;
+   if(/[\p{N}]|(?:^|\s)(?:however|therefore|because|but|اما|بنابراین|نتیجه|با این حال)(?:\s|،|,)/iu.test(row.text))score+=.3;
    if(score>high){high=score;best=row}
   }
   chosen.push(best);

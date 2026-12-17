@@ -3,6 +3,14 @@ import '../web/studio-lab.js';
 const L=globalThis.NexusLab;let checks=0;const ok=f=>{f();checks++};
 for(const args of [['wikipedia','','en'],['wikipedia','topic','evil.example'],['unknown','topic','en'],['crossref','x'.repeat(251)]])ok(()=>assert.throws(()=>L.researchRequest(...args)));
 const u=new URL(L.researchRequest('wikipedia','x & origin=private','fa'));ok(()=>assert.equal(u.hostname,'fa.wikipedia.org'));ok(()=>assert.equal(u.searchParams.get('gsrsearch'),'x & origin=private'));ok(()=>assert.equal(u.searchParams.get('origin'),'*'));
+ok(()=>assert.equal(new URL(L.researchRequest('wikipedia','test','nl')).hostname,'nl.wikipedia.org'));
+const irregular={message:{items:[
+ {DOI:'10.1234/'+'x'.repeat(250),title:['Truncated DOI']},
+ {DOI:'10.1234/b',title:['Institutional authors'],author:[null,{name:'Example Group'}]},
+ {DOI:'10.1234/a',title:'Malformed'}
+]}};
+const vetted=L.results('crossref',irregular,'query');
+ok(()=>assert.equal(vetted.length,1));ok(()=>assert(vetted[0].excerpt.includes('Example Group')));
 const wiki={query:{pages:{1:{pageid:1,title:'<img src=x>',extract:'unverified excerpt'}}}};const w=L.results('wikipedia',wiki,'topic');ok(()=>assert.equal(w.length,1));ok(()=>assert.equal(w[0].url,'https://en.wikipedia.org/?curid=1'));ok(()=>assert(L.sourceText(w[0]).includes('Unverified source text')));ok(()=>assert.equal(L.results('wikipedia',{batchcomplete:''},'topic').length,0));ok(()=>assert.throws(()=>L.results('wikipedia',{error:{code:'bad'}},'topic')));
 const c=L.results('crossref',{message:{items:[{DOI:'10.1234/a?b#c',title:['Paper'],author:[{given:'A',family:'B'}],published:{'date-parts':[[2020]]},type:'journal-article'},{DOI:'javascript:bad',title:['bad']}] }},'topic');ok(()=>assert.equal(c.length,1));ok(()=>assert.equal(c[0].kind,'bibliographic-metadata-only'));ok(()=>assert(c[0].url.includes('%3F')&&c[0].url.includes('%23')));ok(()=>assert(!c[0].excerpt.includes('verified finding')));
 const pmcRequest=new URL(L.researchRequest('europepmc','sleep & secret=literal'));
@@ -72,6 +80,10 @@ ok(()=>assert.throws(()=>L.researchBrief(Array(6).fill(w[0]))));
 for(const v of [null,{type:'pie',labels:['a'],values:[1]},{type:'bar',labels:[],values:[]},{type:'line',labels:['a'],values:[NaN]},{type:'bar',labels:['a'],values:[Infinity]},{type:'bar',labels:['a'],values:[1e13]},{type:'line',labels:['a','b'],values:[1]}])ok(()=>assert.throws(()=>L.chart(v)));
 ok(()=>assert.deepEqual(L.chart({type:'bar',labels:['<script>'],values:[-2]}).values,[-2]));ok(()=>assert.equal(L.chart({type:'line',labels:['a'],values:[0],title:'Safe'}).title,'Safe'));
 for(const [actual,expected,status,path] of [
+ ['{"x":1}','{"x":0,"\\u0078":1}','duplicate'],
+ ['{"a":{"x":1,"x":2}}','{"a":{"x":2}}','duplicate'],
+ ['[{"x":1},{"x":2}]','[{"x":1},{"x":2}]','match'],
+ ['0','1e-999','precision'],['"1e-999"','"1e-999"','match'],
  ['1','','unchecked'],['1','{','invalid'],['[unserializable result]','{}','unreadable'],
  ['{"a":1,"b":2}','{"b":2,"a":1}','match'],
  ['{"values":[1,3]}','{"values":[1,2]}','value','$["values"][1]'],

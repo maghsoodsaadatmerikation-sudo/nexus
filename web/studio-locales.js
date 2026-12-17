@@ -112,6 +112,11 @@ const labels=Object.freeze({
  'Create archive':['Crear archivo','Créer une archive','Archiv erstellen','إنشاء أرشيف',"Archief maken"],
  'Encrypted backup':['Copia de seguridad cifrada','Sauvegarde chiffrée','Verschlüsselte Sicherung','نسخة احتياطية مشفّرة',"Versleutelde back-up"],
  'No matching conversations in this local session.':['No hay conversaciones coincidentes en esta sesión.','Aucune conversation correspondante dans cette session.','Keine passenden Unterhaltungen in dieser Sitzung.','لا توجد محادثات مطابقة في هذه الجلسة.',"Geen bijpassende gesprekken in deze lokale sessie."],
+ 'Continue':['Continúa','Continuez','Weiter','تابع','Ga verder'],
+ 'Length limit reached':['Límite de longitud alcanzado','Limite de longueur atteinte','Längenlimit erreicht','بلغ الرد حد الطول','Lengtelimiet bereikt'],
+ 'Draft continuation':['Preparar continuación','Préparer la suite','Fortsetzung vorbereiten','حضّر طلب المتابعة','Vervolg voorbereiden'],
+ 'Include the part to continue in your message.':['Incluye el fragmento que quieres continuar.','Ajoutez le passage à poursuivre.','Füge den Abschnitt zum Fortsetzen ein.','أضف الجزء الذي تريد متابعته إلى رسالتك.','Voeg het fragment toe waarop je wilt voortbouwen.'],
+ 'Doubling these priorities one at a time changes the lead or creates a tie':['Prioridades que cambian el resultado al duplicar su peso por separado','Critères qui changent le classement si on double leur poids séparément','Diese Kriterien verändern bei einzeln verdoppeltem Gewicht die Rangfolge','معايير تتغير النتيجة عند مضاعفة وزن كل منها على حدة','Deze criteria veranderen de uitslag als je ze afzonderlijk dubbel telt'],
  'No account needed.':['No necesitas una cuenta.','Aucun compte nécessaire.','Kein Konto erforderlich.','لا حاجة إلى حساب.',"Geen account nodig."],
 });
 function label(code,en,fa=en){

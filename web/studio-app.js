@@ -370,6 +370,7 @@ function finishAnswerProgress(notice=null,canOmitHistory=false){
 const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
 const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
+const cutReplies=new Set();
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
 function usePublicChat(){
  return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
@@ -562,7 +563,7 @@ directChatButton.onclick=()=>{
  $('send-model').click();
 };
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{directChatGrant=null});
-document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear()});
+document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear();cutReplies.clear()});
 function sendDirectChat(){
  if(pending?.destination==='public'||!directEligible()||!directChatAllowed())return false;
  $('send-model').click();return true;
@@ -622,6 +623,12 @@ function controls(){
  for(const id of ['use-memory','use-sources','astro-historical'])$(id).disabled=busy||Boolean(thread?.isolated);
  $('use-related-chats').disabled=busy||!thread||thread.temporary||thread.isolated;
  for(const id of ['export-thread-html','export-thread-word'])$(id).disabled=busy||!thread?.head;
+ const resume=$('messages').querySelector('[data-continue-answer]');
+ if(resume){
+  resume.hidden=!usePublicChat()||publicReplies.get(thread?.head)!==publicChatInfo.configuration_id||
+   $('studio-compose-mode')?.value!=='model';
+  resume.disabled=busy||attachmentLoading||hasChatDraft()||branchBase!==undefined;
+ }
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
@@ -708,6 +715,7 @@ function compareLocally(){
  rows.forEach(({criterion},i)=>priority.add(new Option(criterion.placeholder,String(i))));
  label.append(priority);
  const result=el('p','');result.setAttribute('role','status');result.id='pilot-comparison-result';
+ const swing=el('p','');swing.id='pilot-comparison-sensitivity';swing.dir='auto';
  const update=()=>{
   const titles=options.map(o=>o.value.trim()||o.placeholder);
   const totals=[0,0],base=[0,0];
@@ -720,6 +728,11 @@ function compareLocally(){
    });
   });
   const changed=Math.sign(base[0]-base[1])!==Math.sign(totals[0]-totals[1]);
+  const gap=base[0]-base[1];
+  const alternatives=rows.filter(({fields})=>Math.sign(gap+Number(fields[0].value)-Number(fields[1].value))!==Math.sign(gap))
+   .map(({criterion})=>criterion.value.trim()||criterion.placeholder);
+  swing.textContent=alternatives.length?w('Doubling these priorities one at a time changes the lead or creates a tie','دوبرابر کردن وزن هر یک از این معیارها، گزینهٔ پیشتاز یا وضعیت تساوی را تغییر می‌دهد')+' · '+alternatives.join(' / '):'';
+  swing.hidden=!alternatives.length;
   result.textContent=titles.map((title,i)=>title+' · '+totals[i]).join('   /   ')+
    (totals[0]===totals[1]?w(' — tied',' — برابر'):'')+
    (changed?w(' · The extra weight changes the ranking.',' · وزن اضافه رتبه‌بندی را عوض می‌کند.'):'');
@@ -745,7 +758,7 @@ function compareLocally(){
   rows[0].fields[0].value='5';rows[1].fields[1].value='5';rows[2].fields[1].value='4';
   priority.value='0';protect();update();priority.focus();
  };
- dialog.append(example,grid,label,result,el('p',w('Which score would you change if your assumptions were wrong?',
+ dialog.append(example,grid,label,result,swing,el('p',w('Which score would you change if your assumptions were wrong?',
  'اگر یکی از فرض‌هایت اشتباه باشد، کدام امتیاز را عوض می‌کنی؟')));
  dialog.addEventListener('input',update);dialog.addEventListener('change',update);update();show();
 }
@@ -769,6 +782,12 @@ function rateAnswer(origin){
  }
  save.onclick=()=>download(JSON.stringify(record),'merikation-feedback.json','application/json');
  dialog.append(save,el('p',w('Optional email to maryamnajafi4991@gmail.com reveals your address.','ایمیل اختیاری به maryamnajafi4991@gmail.com نشانی‌ات را نشان می‌دهد.')));show();
+}
+function readableAnswer(body){
+ const clone=body.cloneNode(true);
+ for(const button of clone.querySelectorAll('button'))button.remove();
+ for(const node of clone.querySelectorAll('li,th,td,tr,p,blockquote,pre,h1,h2,h3,h4,h5,h6'))node.append('\n');
+ return clone.textContent.trim();
 }
 function renderMessage(n){
  const item=el('article','');
@@ -831,7 +850,7 @@ function renderMessage(n){
   };
   const speak=el('button',t('speak'));
   speak.type='button';speak.dataset.chatSpeak='';
-  speak.onclick=()=>window.NexusSpeechPlayback?.start(body.innerText||n.text,speak);
+  speak.onclick=()=>window.NexusSpeechPlayback?.start(readableAnswer(body)||n.text,speak);
   const more=el('details',''),summary=el('summary',NexusLocales.label(language,'More','بیشتر'));
   more.className='chat-answer-more';
   const rate=el('button',pilotWords('Rate this task','ارزیابی این کار'));
@@ -839,6 +858,22 @@ function renderMessage(n){
   rate.onclick=()=>rateAnswer(n.origin);
   more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
   item.append(copy,more);
+  if(cutReplies.has(n.id)){
+   const cut=el('small',pilotWords('Length limit reached','پاسخ به سقف طول رسید'));
+   cut.className='help';item.append(cut);
+   if(chat()?.head===n.id&&!chat().archived){
+    const resume=el('button',pilotWords('Draft continuation','آماده‌کردن ادامه'));
+    resume.type='button';resume.className='secondary';resume.dataset.continueAnswer='';
+    resume.onclick=()=>{
+     if(busy||attachmentLoading||hasChatDraft()||branchBase!==undefined||chat()?.head!==n.id||
+        !usePublicChat()||publicReplies.get(n.id)!==publicChatInfo.configuration_id)return;
+     const field=$('message');
+     field.value=pilotWords('Continue','ادامه بده');
+     field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
+    };
+    item.append(resume);
+   }
+  }
  }
  return item;
 }
@@ -1037,7 +1072,7 @@ function installThread(next,transcriptTop){
  if(installed&&$('auto-speak').checked&&!document.hidden){
   const reply=$('messages').lastElementChild;
   const trigger=reply?.querySelector('[data-chat-speak]');
-  if(trigger)window.NexusSpeechPlayback?.start(reply.querySelector('.body').innerText,trigger,{passive:true});
+  if(trigger)window.NexusSpeechPlayback?.start(readableAnswer(reply.querySelector('.body')),trigger,{passive:true});
  }
  return installed;
 }
@@ -1060,7 +1095,7 @@ function unexpectedScript(question,reply){
 function preparePublicChat(regenerate,oneTap=false){
  if(!publicChatReady())return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
-    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))
+    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical'].some(id=>$(id).checked))
   return status('publicChatTextOnly');
  if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
   return status('publicChatTextOnly');
@@ -1075,28 +1110,56 @@ function preparePublicChat(regenerate,oneTap=false){
  const persian=answerLanguage==='auto'&&/[پچژگکی]/u.test(latest.text)&&
   (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
   /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
- const content=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance)+latest.text;
- const messages=[{role:'user',content}];
+ const study=$('study-mode').checked,hint=S.taskHint(latest.text,study);
+ const languageHint=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance);
+ const current={role:'user',content:(hint?hint+'\n':'')+languageHint+latest.text};
+ const messages=[current];
  const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
- const bytes=()=>new TextEncoder().encode(JSON.stringify(body)).length;
- if(bytes()>info.max_input_bytes&&answerLanguage==='auto')messages[0].content=latest.text;
- if(bytes()>info.max_input_bytes)return status('publicChatTooLong');
+ const encoder=new TextEncoder();
+ const fits=()=>encoder.encode(JSON.stringify(body)).length<=info.max_input_bytes;
+ // Keep the latest request verbatim. Give a complete turn priority over optional style hints.
+ function fit(){
+  if(fits())return true;
+  const before=current.content;
+  current.content=(study?hint+'\n':'')+(answerLanguage==='auto'?'':style+'\n')+latest.text;
+  if(fits())return true;
+  current.content=before;return false;
+ }
+ if(!fit())return status('publicChatTooLong');
+ let partial=false;
  for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
   const [user,assistant]=turns.slice(i,i+2);
   if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
      !S.hasChatText(user.text)||!S.hasChatText(assistant.text)||
      publicReplies.get(assistant.id)!==info.configuration_id)break;
   messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
-  if(bytes()>info.max_input_bytes){messages.splice(0,2);break}
+  if(fits()||messages.length===3&&fit())continue;
+  // A large previous exchange can otherwise leave "continue" with no context.
+  // Show the exact partial request for review. Never slice out a credential warning.
+  if(messages.length===3&&S.explicitContinuation(latest.text)&&!S.inspectSecrets(messages).possible_secrets){
+   const q=Array.from(user.text),a=Array.from(assistant.text);
+   for(const size of [1600,800,400]){
+    messages[0].content=q.length>size?q.slice(0,size/2).join('')+' […] '+q.slice(-size/2).join(''):user.text;
+    messages[1].content=a.length>size?'[…] '+a.slice(-size).join(''):assistant.text;
+    if(fits()&&S.hasChatText(a.slice(-size).join(''))){partial=true;break}
+   }
+  }
+  if(!partial)messages.splice(0,2);
+  break;
+ }
+ if(S.explicitContinuation(latest.text)&&messages.length===1&&turns.length>1){
+  clearModelReview();controls();
+  $('status').textContent=pilotWords('Include the part to continue in your message.','بخشی را که می‌خواهی ادامه پیدا کند در پیام بگذار.');
+  return;
  }
  stop({refresh:false});
- pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate?directChatKey():null,thread,body,
+ pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial?directChatKey():null,thread,body,
   model:info.model,revision,projectId,threadId};
  showPrivacy(S.inspectSecrets(messages));
  // The composer already showed the public route. Avoid formatting and laying
  // out a hidden preview on the ordinary send path. Reuse all dispatch checks.
  if(oneTap&&directEligible())return dispatchModel();
- $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,messages},null,2);
+ $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,...(partial?{partial_history:true}:{}),messages},null,2);
  $('send-model').textContent=NexusLocales.label(language,'Send online','ارسال آنلاین');
  $('request-review').hidden=false;controls();
 }
@@ -1381,7 +1444,9 @@ async function dispatchModel(){
   }
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
+  if(publicReply&&out.truncated===true)cutReplies.add(next.head);
   const installed=installThread(next,transcriptTop);
+  if(!installed)cutReplies.delete(next.head);
   if(installed&&publicReply){
    if($('status').textContent===t('apply'))$('status').textContent='';
    publicReplies.set(next.head,request.body.configuration_id);

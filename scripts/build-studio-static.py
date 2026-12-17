@@ -133,7 +133,7 @@ self.addEventListener('fetch',event=>{
 
 # These adjacent scripts share one integrity-checked request in public Studio.
 # Keep their original position and evaluation order from the standalone shell.
-COMPOSER_SOURCES = ('studio-quality-ui.js', 'studio-focus-ui.js', COMPOSER_MODULE)
+COMPOSER_SOURCES = ('studio-quality-ui.js', 'studio-focus-ui.js', COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')
 
 
 def composer_bundle():

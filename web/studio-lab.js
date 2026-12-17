@@ -5,7 +5,7 @@ const fail=x=>{throw Error(x)},bounded=(s,n)=>typeof s==='string'?s.slice(0,n):'
 function researchRequest(engine,query,language='en'){
  if(typeof query!=='string'||!query.trim()||query.length>250)fail('query');
  if(engine==='wikipedia'){
-  if(!['en','fa','es','fr','de','ar'].includes(language))fail('language');
+  if(!['en','fa','es','fr','de','ar','nl'].includes(language))fail('language');
   const u=new URL('https://'+language+'.wikipedia.org/w/api.php');u.search=new URLSearchParams({action:'query',generator:'search',gsrsearch:query.trim(),gsrlimit:'5',prop:'extracts',explaintext:'1',exintro:'1',exchars:'1200',exlimit:'max',format:'json',origin:'*'});return u.href;
  }
  if(engine==='crossref'){const u=new URL('https://api.crossref.org/works');u.search=new URLSearchParams({query:query.trim(),rows:'5',select:'DOI,title,author,published,type'});return u.href}
@@ -16,7 +16,7 @@ function researchRequest(engine,query,language='en'){
  }
  fail('provider');
 }
-const doiValue=value=>{const d=bounded(value,200);return /^10\.\d{4,9}\/\S+$/i.test(d)?d:''};
+const doiValue=value=>{const d=typeof value==='string'&&value.length<=200&&!/[\ud800-\udfff]/u.test(value)?value:'';return /^10\.\d{4,9}\/\S+$/i.test(d)?d:''};
 const doiUrl=doi=>'https://doi.org/'+encodeURI(doi).replace(/#/g,'%23').replace(/\?/g,'%3F');
 function results(engine,body,query,language='en',at=new Date().toISOString()){
  const out=[];if(engine==='wikipedia'){
@@ -25,7 +25,7 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   const pages=body?.query?.pages;if(!pages){if(body?.batchcomplete!==undefined||body?.query)return [];fail('provider-response')}
   if(typeof pages!=='object'||Array.isArray(pages))fail('provider-response');
   for(const page of Object.values(pages).sort((a,b)=>(Number.isFinite(a?.index)?a.index:Infinity)-(Number.isFinite(b?.index)?b.index:Infinity)).slice(0,5)){
-   if(!Number.isSafeInteger(page.pageid)||page.pageid<1||typeof page.title!=='string')continue;
+   if(!Number.isSafeInteger(page?.pageid)||page.pageid<1||typeof page.title!=='string')continue;
    const title=bounded(page.title,300),excerpt=bounded(page.extract,2400);if(!excerpt.trim())continue;
    out.push({engine,title,excerpt,url:'https://'+language+'.wikipedia.org/?curid='+page.pageid,kind:'encyclopedia-excerpt',query,at,license:'Wikipedia CC BY-SA; follow source for authors and terms'});
   }
@@ -33,8 +33,8 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   if(!Array.isArray(body?.message?.items))fail('provider-response');
   for(const item of body.message.items.slice(0,5)){
    const doi=doiValue(item?.DOI);if(!doi)continue;
-   const title=bounded(item.title?.[0],300);if(!title)continue;
-   const authors=Array.isArray(item.author)?item.author.slice(0,8).map(a=>bounded(a.given,60)+' '+bounded(a.family,80)).join('; '):'';
+   const title=Array.isArray(item.title)?bounded(item.title[0],300):'';if(!title.trim())continue;
+   const authors=Array.isArray(item.author)?item.author.slice(0,8).map(a=>(bounded(a?.given,60)+' '+bounded(a?.family,80)).trim()||bounded(a?.name,140)).filter(Boolean).join('; '):'';
    const year=item.published?.['date-parts']?.[0]?.[0];
    out.push({engine,title,excerpt:[title,authors,Number.isInteger(year)?String(year):'',bounded(item.type,80),'DOI: '+doi].filter(Boolean).join('\n'),url:doiUrl(doi),kind:'bibliographic-metadata-only',query,at,license:'Crossref metadata; full text and findings were not retrieved'});
   }
@@ -42,7 +42,7 @@ function results(engine,body,query,language='en',at=new Date().toISOString()){
   if(!Array.isArray(body?.resultList?.result))fail('provider-response');
   for(const item of body.resultList.result.slice(0,5)){
    const title=bounded(item?.title,300),doi=doiValue(item?.doi);
-   const pmid=bounded(item?.pmid,20),pmcid=bounded(item?.pmcid,22);
+   const pmid=typeof item?.pmid==='string'?item.pmid:'',pmcid=typeof item?.pmcid==='string'?item.pmcid:'';
    const url=doi?doiUrl(doi):/^\d{1,12}$/.test(pmid)?'https://europepmc.org/article/MED/'+pmid:
     /^PMC\d{1,12}$/.test(pmcid)?'https://europepmc.org/article/PMC/'+pmcid:'';
    if(!title.trim()||!url)continue;
@@ -159,6 +159,19 @@ class Sandbox{
   });
  }
 }
+// JSON.parse alone collapses duplicate fields and rounds tiny nonzero numbers to zero.
+function ambiguousTest(source){
+ const objects=[];
+ for(const [token] of source.matchAll(/"(?:\\[\s\S]|[^"\\])*"(?:\s*:)?|[{}]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)){
+  if(token==='{')objects.push(new Set());
+  else if(token==='}')objects.pop();
+  else if(token.endsWith(':')){
+   const key=JSON.parse(token.slice(0,-1)),keys=objects.at(-1);
+   if(keys.has(key))return 'duplicate';
+   keys.add(key);
+  }else if(token[0]!=='"'&&Number(token)===0&&/[1-9]/.test(token.split(/[eE]/)[0]))return 'precision';
+ }
+}
 // Compare serialized JSON only. No evaluation, coercion or persistence.
 function checkOutput(actual,expected){
  if(!expected.trim())return {status:'unchecked'};
@@ -166,6 +179,8 @@ function checkOutput(actual,expected){
  let want,got;
  try{want=JSON.parse(expected)}catch{return {status:'invalid'}}
  try{got=JSON.parse(actual)}catch{return {status:'unreadable'}}
+ const ambiguous=ambiguousTest(expected)||ambiguousTest(actual);
+ if(ambiguous)return {status:ambiguous};
  const kind=x=>x===null?'null':Array.isArray(x)?'array':typeof x;
  function visit(a,b,path,depth){
   if(depth>64)return {status:'limit'};

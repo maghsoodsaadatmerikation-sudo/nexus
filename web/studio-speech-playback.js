@@ -29,11 +29,16 @@ document.getElementById('messages').after(panel);
 let current = null, trigger = null;
 function split(text) {
  const parts = [];
+ const segments = typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text):null;
  for (let offset = 0; offset < text.length;) {
   let end = Math.min(offset + 240, text.length);
   if (end < text.length) {
-   const separator = text.slice(offset, end).search(/\s+\S*$/);
-   if (separator >= 120) end = offset + separator + 1;
+   const windowText=text.slice(offset,end);
+   const sentence=[...windowText.matchAll(/[.?!؟。！…]\s|\n/gu)].at(-1)?.index;
+   const separator=sentence>=80?sentence:windowText.search(/\s+\S*$/);
+   if (separator >= 80) end = offset + separator + 1;
+   const boundary=segments?.containing(end)?.index;
+   if(boundary>offset)end=boundary;
    else if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
   }
   const part = text.slice(offset, end);
@@ -114,8 +119,13 @@ function start(text, origin, {passive=false}={}) {
   return;
  }
  document.dispatchEvent(new Event('nexus-studio-playback-start'));
- const preferred = document.documentElement.lang.toLowerCase().split('-')[0];
- const match = choices.findIndex(voice => voice.lang.toLowerCase().split('-')[0] === preferred);
+ const ui=document.documentElement.lang.toLowerCase().split('-')[0];
+ const sample=text.slice(0,1500);
+ const arabic=(sample.match(/\p{Script=Arabic}/gu)||[]).length;
+ const letters=(sample.match(/\p{L}/gu)||[]).length;
+ const preferred=arabic>=4&&arabic>letters/2?(/[پچژگکی]/u.test(sample)?'fa':'ar'):ui;
+ const find=code=>choices.findIndex(voice=>voice.lang.toLowerCase().split(/[-_]/)[0]===code);
+ const match=find(preferred)>=0?find(preferred):find(ui);
  choices.forEach((voice, index) => {
   const option = document.createElement('option');
   option.value = String(index);
