@@ -13,6 +13,7 @@ LOCALES = dict(en="en_US", fa="fa_IR", ar="ar_EG", de="de_DE", fr="fr_FR", es="e
 COPY = json.loads((HERE / "copy.json").read_text())
 for lang, text in COPY.items():
     text["workReplies"] = replies.REPLIES[lang]["link"]
+CODE = json.loads((HERE / "code.json").read_text())
 CSS = (HERE / "site.css").read_text()
 JS = (HERE / "site.js").read_text()
 VERIFY = '<meta name="google-site-verification" content="TAXs7qS46oGsHUdMl_DR7e7pmQY07ETpA-bRehxRSfo" />'
@@ -69,6 +70,7 @@ def page(code, book):
     brand = '<b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b>'
     if book:
         brand = f'<a href="{home}">{brand}</a>'
+        title_lab, about, how, download, open_chat = map(escape, CODE[code])
         days = "".join(f'<li><label><input hidden type="checkbox" autocomplete="off">'
                        f'<span>{escape(line)}</span></label></li>' for line in t["days"])
 
@@ -78,7 +80,7 @@ def page(code, book):
 <output role="status" id="state-{name}"></output>'''
 
         content = f'''{text("libraryTitle", "h1")}<p>{description}</p>
-<div class="pills"><a href="#reply">{escape(t["replyTitle"])}</a><a href="#week">{escape(t["weekTitle"])}</a></div>
+<div class="pills"><a href="#reply">{escape(t["replyTitle"])}</a><a href="#week">{escape(t["weekTitle"])}</a><a href="#code">{title_lab}</a></div>
 {text("draft", "small")}{text("notice", "small")}
 <article id="reply">{text("replyTitle", "h2")}{text("replyText", "p")}{tools("reply")}{work}</article>
 <article id="week">{text("weekTitle", "h2")}{text("lead", "p")}
@@ -86,6 +88,12 @@ def page(code, book):
 {text("info", "small", ' id="storageNote"')}<output role="status" id="storageStatus"></output>
 <div class="top"><output role="status" id="total"></output><progress id="meter" aria-labelledby="total" max="7" value="0"></progress></div></div>
 <ol>{days}</ol>{tools("week")}</article>
+<article id="code"><h2>{title_lab}</h2><p>{about}</p><p>{how}</p>
+<div class="actions">
+<a id="code-project" class="btn primary" href="/examples/merikation-language-check.json" download="merikation-language-check.json">{download}</a>
+<a id="code-studio" class="btn" href="{CHAT}#lang={code}">{open_chat}</a>
+<button id="link-code" hidden>{escape(t["direct"])}</button></div>
+<output role="status" id="state-code"></output></article>
 <div class="pills">{local}<a href="{home}">{escape(t["demo"])}</a></div>'''
     else:
         options = "".join(f'<option value="{i-1}" data-text="{key}">{escape(t[key])}</option>'

@@ -148,7 +148,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/examples/">English</a> <a lang="fa" href="/fa/examples/">فارسی</a> <a lang="ar" href="/ar/examples/">العربية</a> <a lang="de" href="/de/examples/">Deutsch</a> <a lang="fr" href="/fr/examples/">Français</a> <a lang="es" href="/es/examples/">Español</a> <a lang="nl" href="/nl/examples/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">Version pilote</span> · <span data-text="free">Sans inscription</span></small>
 <h1 data-text="libraryTitle">Un refus poli et 7 jours de pratique de l’anglais</h1><p>Une réponse prête à envoyer et sept séances de 15 minutes pour parler anglais. Copiez ces modèles sans inscription et sans utiliser le chat.</p>
-<div class="pills"><a href="#reply">Décliner un projet avec tact</a><a href="#week">Sept soirées pour parler anglais</a></div>
+<div class="pills"><a href="#reply">Décliner un projet avec tact</a><a href="#week">Sept soirées pour parler anglais</a><a href="#code">Tester un fichier de traduction</a></div>
 <small data-text="draft">La demande est modifiable avant l’envoi.</small><small data-text="notice">Les outils locaux sont sans quota. Le chat partage un quota et transmet vos messages via OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">Décliner un projet avec tact</h2><p data-text="replyText">Merci d’avoir pensé à moi pour ce projet. Mon agenda est complet ce mois-ci, je dois donc décliner votre proposition.</p><div class="actions"><button hidden id="copy-reply">Copier le texte</button>
 <a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=fr&amp;example=reply">Adapter dans le chat</a><button hidden id="link-reply">Copier le lien de cet exemple</button></div>
@@ -160,6 +160,12 @@ noscript a{display:inline-block;padding:8px}
 <ol><li><label><input hidden type="checkbox" autocomplete="off"><span>Racontez votre matinée en une minute. Notez le nombre de pauses.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Décrivez des objets de votre chambre sans les nommer, puis en les nommant.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Commandez un repas. Jouez le rôle du client puis du serveur.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Racontez votre journée d’hier avec trois repères temporels.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Décrivez un trajet de mémoire, puis résumez-le.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Comparez deux cours et justifiez votre choix.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Reprenez la première tâche sans notes. Comparez le nombre de pauses et choisissez une expression à retravailler.</span></label></li></ol><div class="actions"><button hidden id="copy-week">Copier le texte</button>
 <a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=fr&amp;example=week">Adapter dans le chat</a><button hidden id="link-week">Copier le lien de cet exemple</button></div>
 <output role="status" id="state-week"></output></article>
+<article id="code"><h2>Tester un fichier de traduction</h2><p>Cet exemple JavaScript repère les libellés manquants, les textes vides et les variables oubliées. Les 12 tests se font dans le navigateur sans entamer le quota de chat. Vérifiez le sens séparément.</p><p>Téléchargez le projet. Dans le chat, choisissez + → Code and tests (Code et tests) → Ouvrir un projet. Sélectionnez le fichier JSON, relisez le code et choisissez « Appliquer », puis « Tester ».</p>
+<div class="actions">
+<a id="code-project" class="btn primary" href="/examples/merikation-language-check.json" download="merikation-language-check.json">Télécharger le JSON</a>
+<a id="code-studio" class="btn" href="https://nexus-studio-merikation.onrender.com/#lang=fr">Ouvrir le chat</a>
+<button id="link-code" hidden>Copier le lien de cet exemple</button></div>
+<output role="status" id="state-code"></output></article>
 <div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#fr">Comparer mes options</a><a href="/fr/">En direct ou en différé ?</a></div>
 <details><summary data-text="privacy">Que garde mon appareil ?</summary><p data-text="disclosure">La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Partager</button><button data-text="copy" hidden id="copy">Copier le lien</button>
@@ -203,7 +209,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
     location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
-      (['#week','#reply'].includes(location.hash) ? location.hash : ''));
+      (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
     button.hidden = false;
@@ -218,7 +224,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
       const url = home && location.hash === '#challenge' && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
@@ -229,7 +235,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
-    for (const id of ['week','reply']) {
+    for (const id of ['week','reply','code']) {
       copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
     }
     // The seven activities are translations of the same exercise. No account or timestamp.

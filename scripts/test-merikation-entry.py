@@ -96,7 +96,21 @@ with sync_playwright() as pw:
     assert page.input_value('#priority')=='-1'
    else:
     assert page.locator('#week li').count()==7
-    assert page.locator('article').count()==2
+    assert page.locator('article').count()==3
+    page.click('.pills a[href="#code"]')
+    assert page.get_attribute('#code-studio','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
+    page.click('#link-code')
+    expect(page.locator('#state-code')).not_to_have_text('')
+    assert page.evaluate('navigator.clipboard.readText()')==origin+suffix+'#code'
+    with page.expect_download() as downloading:
+     page.click('#code-project')
+    output=downloading.value
+    assert output.suggested_filename=='merikation-language-check.json'
+    project=json.loads(Path(output.path()).read_text())
+    assert project['format']=='merikation.code.v1' and len(json.loads(project['tests']))==12
+    assert json.loads(project['expected'])['count']==2
+    assert Path(output.path()).read_bytes()==Path('examples/merikation-language-check.json').read_bytes()
+    output.delete()
     for part in ('week','reply'):
      assert page.get_attribute('#'+part+' a','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+part
      page.click('#copy-'+part)
@@ -222,7 +236,7 @@ with sync_playwright() as pw:
   page.reload()
   expect(tasks.nth(1)).to_be_checked()
   assert page.get_attribute('#meter','value')=='2'
-  for section in ['week','reply']:
+  for section in ['week','reply','code']:
    page.click('#link-'+section)
    expect(page.locator('#state-'+section)).not_to_have_text('')
    assert page.evaluate('navigator.clipboard.readText()')==origin+route+'examples/#'+section

@@ -148,7 +148,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/examples/">English</a> <a lang="fa" href="/fa/examples/">فارسی</a> <a lang="ar" href="/ar/examples/">العربية</a> <a lang="de" href="/de/examples/">Deutsch</a> <a lang="fr" href="/fr/examples/">Français</a> <a lang="es" href="/es/examples/">Español</a> <a lang="nl" href="/nl/examples/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">Proefversie</span> · <span data-text="free">Geen account nodig</span></small>
 <h1 data-text="libraryTitle">Vriendelijk een project afwijzen en 7 dagen Engels oefenen</h1><p>Een kant-en-klaar antwoord en een weekplan voor elke dag 15 minuten Engels spreken. Kopieer beide voorbeelden zonder account of chat.</p>
-<div class="pills"><a href="#reply">Een project vriendelijk afwijzen</a><a href="#week">Zeven avonden Engels spreken</a></div>
+<div class="pills"><a href="#reply">Een project vriendelijk afwijzen</a><a href="#week">Zeven avonden Engels spreken</a><a href="#code">Een vertaalbestand testen</a></div>
 <small data-text="draft">Je kunt de vraag bewerken voordat je hem verstuurt.</small><small data-text="notice">Lokale hulpmiddelen hebben geen quotum. Online chat heeft een gedeelde limiet en stuurt berichten via OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">Een project vriendelijk afwijzen</h2><p data-text="replyText">Bedankt dat je voor dit project aan mij hebt gedacht. Mijn agenda zit deze maand vol, dus ik moet helaas afzeggen.</p><div class="actions"><button hidden id="copy-reply">Tekst kopiëren</button>
 <a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=reply">Aanpassen in de chat</a><button hidden id="link-reply">Link naar dit voorbeeld kopiëren</button></div>
@@ -160,6 +160,12 @@ noscript a{display:inline-block;padding:8px}
 <ol><li><label><input hidden type="checkbox" autocomplete="off"><span>Vertel een minuut lang over je ochtend. Schrijf het aantal pauzes op.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Beschrijf voorwerpen in je kamer eerst zonder en daarna met hun naam.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Bestel een maaltijd. Speel zowel de gast als de ober.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Vertel met drie tijdsaanduidingen wat je gisteren deed.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Beschrijf een route uit je hoofd. Vertel het daarna korter.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Vergelijk twee cursussen en leg je keuze uit.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>Herhaal de eerste oefening zonder aantekeningen. Vergelijk het aantal pauzes en kies een uitdrukking om verder te oefenen.</span></label></li></ol><div class="actions"><button hidden id="copy-week">Tekst kopiëren</button>
 <a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=week">Aanpassen in de chat</a><button hidden id="link-week">Link naar dit voorbeeld kopiëren</button></div>
 <output role="status" id="state-week"></output></article>
+<article id="code"><h2>Een vertaalbestand testen</h2><p>Dit JavaScript-voorbeeld vindt ontbrekende labels, lege teksten en vergeten variabelen. De 12 tests draaien in je browser zonder je chattegoed te gebruiken. Controleer de betekenis apart.</p><p>Download het project. Kies in de chat + → Code and tests (Code en tests) → Project openen. Kies het JSON-bestand, controleer de code en klik op ‘Toepassen’ en daarna op ‘Tests uitvoeren’.</p>
+<div class="actions">
+<a id="code-project" class="btn primary" href="/examples/merikation-language-check.json" download="merikation-language-check.json">JSON downloaden</a>
+<a id="code-studio" class="btn" href="https://nexus-studio-merikation.onrender.com/#lang=nl">Chat openen</a>
+<button id="link-code" hidden>Link naar dit voorbeeld kopiëren</button></div>
+<output role="status" id="state-code"></output></article>
 <div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#nl">Mijn opties vergelijken</a><a href="/nl/">Live of opgenomen?</a></div>
 <details><summary data-text="privacy">Wat blijft er op mijn apparaat?</summary><p data-text="disclosure">De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Delen</button><button data-text="copy" hidden id="copy">Link kopiëren</button>
@@ -203,7 +209,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
     location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
-      (['#week','#reply'].includes(location.hash) ? location.hash : ''));
+      (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
     button.hidden = false;
@@ -218,7 +224,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
       const url = home && location.hash === '#challenge' && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
@@ -229,7 +235,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
-    for (const id of ['week','reply']) {
+    for (const id of ['week','reply','code']) {
       copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
     }
     // The seven activities are translations of the same exercise. No account or timestamp.

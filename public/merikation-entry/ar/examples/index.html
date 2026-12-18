@@ -148,7 +148,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/examples/">English</a> <a lang="fa" href="/fa/examples/">فارسی</a> <a lang="ar" href="/ar/examples/">العربية</a> <a lang="de" href="/de/examples/">Deutsch</a> <a lang="fr" href="/fr/examples/">Français</a> <a lang="es" href="/es/examples/">Español</a> <a lang="nl" href="/nl/examples/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">نسخة تجريبية</span> · <span data-text="free">دون تسجيل</span></small>
 <h1 data-text="libraryTitle">ردّ مهذّب لرفض مشروع وخطة محادثة إنجليزية لسبعة أيام</h1><p>ردّ جاهز للاستخدام وأسبوع من تمارين المحادثة الإنجليزية في ١٥ دقيقة يوميًا. انسخ أيًّا منهما دون تسجيل أو استخدام المحادثة الآلية.</p>
-<div class="pills"><a href="#reply">كيف ترفض عرض مشروع بلطف؟</a><a href="#week">سبع أمسيات لممارسة الإنجليزية</a></div>
+<div class="pills"><a href="#reply">كيف ترفض عرض مشروع بلطف؟</a><a href="#week">سبع أمسيات لممارسة الإنجليزية</a><a href="#code">اختبار ملف الترجمة</a></div>
 <small data-text="draft">يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.</small><small data-text="notice">الأدوات المحلية بلا حصة. للمحادثة حصة مشتركة وتُرسل الرسائل عبر OpenRouter.</small>
 <article id="reply"><h2 data-text="replyTitle">كيف ترفض عرض مشروع بلطف؟</h2><p data-text="replyText">أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.</p><div class="actions"><button hidden id="copy-reply">نسخ النص</button>
 <a data-text="adapt" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=ar&amp;example=reply">خصّص في المحادثة</a><button hidden id="link-reply">انسخ رابط هذا المثال</button></div>
@@ -160,6 +160,12 @@ noscript a{display:inline-block;padding:8px}
 <ol><li><label><input hidden type="checkbox" autocomplete="off"><span>تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>اطلب وجبة ومثّل دور الزبون ودور النادل.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>اشرح طريقًا من الذاكرة ثم اختصر الشرح.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>قارن بين دورتين واذكر أيهما تختار ولماذا.</span></label></li><li><label><input hidden type="checkbox" autocomplete="off"><span>كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا.</span></label></li></ol><div class="actions"><button hidden id="copy-week">نسخ النص</button>
 <a data-text="adapt" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=ar&amp;example=week">خصّص في المحادثة</a><button hidden id="link-week">انسخ رابط هذا المثال</button></div>
 <output role="status" id="state-week"></output></article>
+<article id="code"><h2>اختبار ملف الترجمة</h2><p>يكشف مثال JavaScript هذا العبارات الناقصة والنصوص الفارغة والمتغيّرات المحذوفة. تُجرى ١٢ تجربة في متصفّحك دون استهلاك حصة المحادثة. راجع دقّة المعنى بشكل منفصل.</p><p>نزّل الملف وافتح المحادثة. اضغط على + واختر «Code and tests» (الكود والاختبارات) ثم «فتح مشروع». اختر ملف JSON وراجع الكود، ثم اضغط «نقل للمحرر» و«تشغيل الاختبارات».</p>
+<div class="actions">
+<a id="code-project" class="btn primary" href="/examples/merikation-language-check.json" download="merikation-language-check.json">تنزيل ملف JSON</a>
+<a id="code-studio" class="btn" href="https://nexus-studio-merikation.onrender.com/#lang=ar">فتح المحادثة</a>
+<button id="link-code" hidden>انسخ رابط هذا المثال</button></div>
+<output role="status" id="state-code"></output></article>
 <div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#ar">قارن بين خياريك</a><a href="/ar/">مباشر أم مسجّل؟</a></div>
 <details><summary data-text="privacy">ما الذي يبقى على جهازي؟</summary><p data-text="disclosure">تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">مشاركة</button><button data-text="copy" hidden id="copy">نسخ الرابط</button>
@@ -203,7 +209,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
     location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
-      (['#week','#reply'].includes(location.hash) ? location.hash : ''));
+      (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
     button.hidden = false;
@@ -218,7 +224,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     $('share').hidden = false;
     $('share').onclick = async () => {
       $('state').textContent = '';
-      const section = !home && ['#week','#reply'].includes(location.hash) ? location.hash : '';
+      const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
       const url = home && location.hash === '#challenge' && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
@@ -229,7 +235,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     const steps = t.days.map((line,i) => (i+1).toLocaleString(code) + '. ' + line);
     copier($('copy-reply'), $('state-reply'), t.replyText, t.done);
     copier($('copy-week'), $('state-week'), [t.weekTitle, t.lead, ...steps].join('\n'), t.done);
-    for (const id of ['week','reply']) {
+    for (const id of ['week','reply','code']) {
       copier($('link-' + id), $('state-' + id), clean + '#' + id, t.copied);
     }
     // The seven activities are translations of the same exercise. No account or timestamp.
