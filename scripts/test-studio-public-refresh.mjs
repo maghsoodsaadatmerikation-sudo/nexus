@@ -82,6 +82,63 @@ for(const [responses,expected] of [
 }
 console.log('Public refresh: 15 scenarios passed');
 
+// Exercise the actual early route selection before any public status receipt.
+{
+ const start=source.indexOf('function publicChatRouteSelected()');
+ const end=source.indexOf('let publicRefreshTimer=',start);
+ const settings={gateway:'','gateway-token':''};
+ let engine='gateway';
+ const env={location:{origin:'official'},PUBLIC_CHAT_SITE:'official',PUBLIC_CHAT_GATEWAY:'gateway',
+  publicChatChecking:false,publicChatInfo:null,publicChatObservation:'unknown',
+  selectedModelEngine:()=>engine,$:id=>({value:settings[id]})};
+ runInNewContext(source.slice(start,end),env);
+ const verify=(selected,checking,ready)=>{
+  const state=env.publicChatState();
+  assert.equal(state.selected,selected);
+  assert.equal(state.checking,checking);
+  assert.equal(state.ready,ready);
+ };
+ verify(true,false,false);
+ settings.gateway='gateway';env.publicChatChecking=true;verify(true,true,false);
+ env.publicChatObservation='configured';env.publicChatInfo={remaining_process_attempts:8};
+ verify(true,true,false);
+ env.publicChatChecking=false;verify(true,false,true);
+ env.publicChatInfo.remaining_process_attempts=0;verify(true,false,false);
+ env.publicChatInfo.remaining_process_attempts=8;env.publicChatInfo.provider_cooldown_seconds=20;
+ verify(true,false,false);
+ env.publicChatInfo.provider_cooldown_seconds=0;
+ settings['gateway-token']='owned';assert.equal(env.publicChatState().selected,false);
+ settings['gateway-token']='';settings.gateway='custom';assert.equal(env.publicChatState().selected,false);
+ settings.gateway='gateway';engine='device';assert.equal(env.publicChatState().selected,false);
+ engine='gateway';env.location.origin='offline';assert.equal(env.publicChatState().selected,false);
+}
+{
+ const composer=readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8');
+ const start=composer.indexOf('const publicState=window.NexusStudioUI.publicChatState();',composer.indexOf('function run('));
+ const end=composer.indexOf('if(needsModelSetup())',start);
+ assert.ok(start>=0&&end>start);
+ for(const message of ['Write a poem','یک شعر بنویس']){
+  for(const [checking,ready,mode,localSafety,expected] of [
+   [true,false,'model',false,['safety','refresh']],
+   [false,false,'model',false,['safety','blocked','refresh']],
+   [false,false,'model',true,['safety']],
+   [false,true,'model',false,['continue']],
+   [true,false,'guide',false,['continue']]
+  ]){
+   const calls=[];
+   const env={message,select:{value:mode},window:{NexusStudioUI:{
+    publicChatState:()=>({selected:true,checking,ready}),
+    showSafetyNote:input=>{assert.equal(input,message);calls.push('safety');return localSafety},
+    showPublicUnavailable:()=>calls.push('blocked')
+   }},refresh:()=>calls.push('refresh'),onward:()=>calls.push('continue')};
+   runInNewContext('(function(){'+composer.slice(start,end)+'onward()})()',env);
+   assert.deepEqual(calls,expected);
+  }
+ }
+}
+console.log('Online-first route and draft guard: 10 send cases plus route-state checks passed');
+
+
 // Exercise the exact request builder without opening a socket or spending chat quota.
 await import('../web/studio-core.js');
 await import('../web/studio-support.js');
@@ -212,3 +269,62 @@ const budgeted=prepare({query:'I feel unheard. Just listen. '+'x'.repeat(7450)})
 assert.match(budgeted.body.messages.at(-1).content,/Just listen/);
 assert.ok(Buffer.byteLength(JSON.stringify(budgeted.body))<=8192);
 console.log('PASS public listening and spiritual follow-ups require an included, complete exchange on this route');
+
+// Completeness is metadata, not a rewrite of the answer or proof of a
+// complete response when the field is missing. Exercise real encrypted storage.
+{
+ const project=S.project('Synthetic completeness');
+ let thread=S.append(S.thread('Test'),'user','یک نمونه کد بنویس','human');
+ const answer='پاسخ آزمایشی: const isFin';
+ const receipt={model_slot:'primary',model:'fixture/model:free',configuration_id:'b'.repeat(64)};
+ const legacy=S.append(thread,'assistant',answer,'model',undefined,[],receipt);
+ assert.equal(Object.hasOwn(S.path(legacy).at(-1),'model_truncated'),false);
+ const limited=S.append(thread,'assistant',answer,'model',undefined,[],receipt,true);
+ const limitedNode=S.path(limited).at(-1);
+ assert.equal(limitedNode.model_truncated,true);
+ assert.equal(limitedNode.text,answer);
+ assert.deepEqual(limitedNode.model_receipt,receipt);
+ project.threads=[limited,legacy];
+ // IDs must differ between separate conversations.
+ project.threads[1]={...legacy,id:S.uid()};
+ const snapshot={schema:S.SCHEMA,projects:[project]};
+ const restored=S.state(snapshot);
+ assert.deepEqual(S.path(restored.projects[0].threads[0]).at(-1),limitedNode);
+ assert.equal(Object.hasOwn(S.path(restored.projects[0].threads[1]).at(-1),'model_truncated'),false);
+ for(const invalid of [false,null,0,'true',{},[]]){
+  const corrupt=S.copy(snapshot);
+  corrupt.projects[0].threads[0].nodes.at(-1).model_truncated=invalid;
+  assert.throws(()=>S.state(corrupt),/model-truncated/);
+ }
+ const malformed=S.copy(snapshot);
+ malformed.projects[0].threads[0].nodes[0].model_truncated=true;
+ assert.throws(()=>S.state(malformed),/model-truncated/);
+ assert.throws(()=>S.append(thread,'assistant',answer,'guide',undefined,[],undefined,true),/model-truncated/);
+ assert.throws(()=>S.append(thread,'assistant',answer,'model',undefined,[],receipt,'true'),/model-truncated/);
+ let raw=null;
+ const store={read:async()=>raw,commit:async(expected,next,guard)=>{
+  assert.ok(guard());
+  assert.equal(expected,raw===null?null:JSON.parse(raw).revision);
+  raw=next;
+ }};
+ const vault=new S.Vault(store);
+ const pass='synthetic completeness only 2026';
+ await vault.create(pass);
+ await vault.save(snapshot);
+ assert.ok(!raw.includes(answer)&&!raw.includes('model_truncated'));
+ vault.lock();
+ const opened=await vault.unlock(pass);
+ assert.deepEqual(S.path(opened.projects[0].threads[0]).at(-1),limitedNode);
+ assert.equal(Object.hasOwn(S.path(opened.projects[0].threads[1]).at(-1),'model_truncated'),false);
+ vault.lock();
+ const labelCode=source.slice(source.indexOf('function incompleteReplyLabel()'),source.indexOf('// Local-only pilot controls.'));
+ for(const [language,label] of [['en','Incomplete answer (length limit reached)'],['fa','پاسخ ناقص (به سقف طول رسیده است)']]){
+  const env={language,NexusLocales:globalThis.NexusLocales,t:key=>key};
+  runInNewContext(labelCode,env);
+  assert.equal(env.incompleteReplyLabel(),label);
+  assert.ok(env.messageOriginLabel(limitedNode).endsWith(label));
+  assert.ok(!env.messageOriginLabel(S.path(legacy).at(-1)).includes(label));
+  assert.equal(env.withCompletenessLabel('Answer',limitedNode),'Answer · '+label);
+ }
+ console.log('PASS model-only completeness validation, encrypted archive round-trip, legacy compatibility, and export labels');
+}

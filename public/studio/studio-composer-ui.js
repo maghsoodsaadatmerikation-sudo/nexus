@@ -983,11 +983,20 @@ attach.onclick=()=>{files.open=true;actions.open=false;$('chat-file').focus();$(
 const study=$('study-mode').closest('label');
 const select=document.createElement('select');select.id='studio-compose-mode';
 select.add(new Option('','guide'));select.add(new Option('','model'));
+ const localGuideAction=document.createElement('button');
+ localGuideAction.type='button';localGuideAction.className='secondary';localGuideAction.id='studio-compose-local-guide';
+ localGuideAction.hidden=true;
+ localGuideAction.onclick=()=>{
+  if(localGuideAction.hidden||localGuideAction.disabled)return;
+  select.value=select.value==='guide'?'model':'guide';
+  select.dispatchEvent(new Event('change'));
+  actions.open=false;$('message').focus({preventScroll:true});
+ };
 const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
 const directRevoke=document.createElement('button');directRevoke.type='button';directRevoke.className='secondary';directRevoke.hidden=true;
 let reviewPublic=false;
 directRevoke.onclick=()=>{
- if(window.NexusStudioUI.modelAvailability().kind==='public')reviewPublic=!reviewPublic;
+ if(window.NexusStudioUI.publicChatState().selected)reviewPublic=!reviewPublic;
  window.NexusStudioUI.revokeDirectChat();
 };
 const save=document.createElement('button');save.type='button';save.id='studio-compose-save';save.className='secondary';
@@ -1068,7 +1077,7 @@ highlights.onclick=()=>{
  document.addEventListener('nexus-studio-private-clear',clear);
  dialog.append(close);document.body.append(dialog);dialog.showModal();
 };
-actionPanel.append(attach,toolsButton,compareLocal,labButton,highlights,study,directRevoke,save,storage,mode);
+actionPanel.append(attach,toolsButton,compareLocal,labButton,highlights,localGuideAction,study,directRevoke,save,storage,mode);
 const disclosure=document.createElement('p');
 disclosure.id='public-send-disclosure';disclosure.className='help';disclosure.hidden=true;
 const transferNotice=Object.freeze({
@@ -1639,7 +1648,7 @@ function keepLocalDraft(mode,availability,text,hasFiles){
  return mode==='guide'&&availability.kind==='public'&&(text.length>0||hasFiles);
 }
 function needsModelSetup(){
- if(select.value!=='model')return false;
+ if(select.value!=='model'||window.NexusStudioUI.publicChatState().selected)return false;
  const availability=window.NexusStudioUI.modelAvailability();
  return availability.kind==='device'?!availability.configured:
   availability.kind==='gateway'&&!$('gateway-token').value.trim();
@@ -1647,16 +1656,21 @@ function needsModelSetup(){
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
  if(!state)return;
+ const publicState=window.NexusStudioUI.publicChatState();
+ const publicRoute=publicState.selected;
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
  const availability=window.NexusStudioUI.modelAvailability();
+ // Public chat starts in online mode, including while its status is unknown.
+ // An explicitly selected local mode remains local; recovery never sends it.
+ if(publicRoute&&!chosenMode&&!temporaryModel)select.value='model';
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
- const retained=!chosenMode&&!temporaryModel&&canDefaultToModel&&
+ const retained=!publicRoute&&!chosenMode&&!temporaryModel&&canDefaultToModel&&
   keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
  if(!chosenMode&&!temporaryModel&&canDefaultToModel&&!retained)select.value='model';
  switchOnline.hidden=!retained||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
  switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
- const online=select.value==='model'&&availability.kind==='public';
+ const online=select.value==='model'&&publicRoute;
  readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
  disclosure.hidden=!online;
  previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
@@ -1694,12 +1708,23 @@ function refresh(){
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(state.answering)send.textContent=words('Stop','توقف');
- send.disabled=state.answering?false:!ready||!window.NexusStudio.hasChatText($('message').value);
+ // Keep the draft and the route visible during startup. Local emergency
+ // guidance and intentional local tool commands remain available.
+ const waiting=online&&publicState.checking&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt($('message').value);
+ if(waiting)send.textContent=words('Checking online…','در حال بررسی اتصال…');
+ send.disabled=state.answering?false:waiting||!ready||!window.NexusStudio.hasChatText($('message').value);
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
+ // The guide is an explicit offline choice in +. Show its source only while
+ // selected, so it is never mistaken for the initial AI reply route.
+ select.options[0].hidden=publicRoute&&select.value!=='guide';
+ localGuideAction.hidden=!publicRoute;
+ localGuideAction.disabled=state.busy||state.attachmentLoading||state.archived;
+ localGuideAction.textContent=select.value==='guide'?words('Use online chat','استفاده از گفتگوی آنلاین'):
+  words('Use local guide (not AI)','استفاده از راهنمای محلی (غیرمولد)');
  select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
-  availability.kind==='public'?words('Online · OpenRouter','آنلاین · OpenRouter'):
+  publicRoute?words('Online · OpenRouter','آنلاین · OpenRouter'):
   direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
@@ -1718,10 +1743,11 @@ function refresh(){
  modelCheck.disabled=state.busy||state.attachmentLoading;
  modelCheck.textContent=availability.kind==='device'?
   words('Check local model','بررسی مدل روی دستگاه'):
-  availability.kind==='public'?words('Check online chat','بررسی گفتگوی آنلاین'):
+  publicRoute?words('Check online chat','بررسی گفتگوی آنلاین'):
   words('Check gateway settings','بررسی تنظیمات درگاه');
- modelState.textContent=!model?'':availability.kind==='public'?
-  availability.remainingRequests>0?words('Online text chat via OpenRouter','گفتگوی متنی آنلاین از طریق OpenRouter'):
+ modelState.textContent=!model?'':publicRoute?
+  publicState.checking?words('Checking online chat…','در حال بررسی گفتگوی آنلاین…'):
+  publicState.ready?words('Online text chat via OpenRouter','گفتگوی متنی آنلاین از طریق OpenRouter'):
    words('Online chat is temporarily unavailable.','گفتگوی آنلاین موقتاً در دسترس نیست.'):
   availability.kind==='device'?
   (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
@@ -1750,7 +1776,7 @@ function refresh(){
  config.hidden=!model;
  config.disabled=state.busy;
  config.textContent=words('Model settings','تنظیمات مدل');
- privacy.textContent=model&&availability.kind==='public'?
+ privacy.textContent=model&&publicRoute?
   words('Send shares this message and recent online turns with OpenRouter.','با ارسال، این پیام و پیام‌های آنلاین اخیر همین گفتگو به OpenRouter می‌روند.'):
   model&&availability.kind==='device'?
   words('Text stays on this device during generation. Loading the model requires separate download consent.',
@@ -1794,6 +1820,12 @@ function run({routeTools=true}={}){
  const tool=routeTools?suggestion(message):null;
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
+ const publicState=window.NexusStudioUI.publicChatState();
+ if(select.value==='model'&&publicState.selected&&!publicState.ready){
+  if(window.NexusStudioUI.showSafetyNote(message))return;
+  if(!publicState.checking)window.NexusStudioUI.showPublicUnavailable();
+  refresh();return;
+ }
  if(needsModelSetup()){
   if(window.NexusStudioUI.showSafetyNote(message))return;
   if(!window.NexusStudioFocus?.openPanel('device-model-card')){
@@ -1846,7 +1878,7 @@ config.addEventListener('click',()=>{
 });
 modelCheck.addEventListener('click',()=>{
  if(modelCheck.disabled)return;
- if(window.NexusStudioUI.modelAvailability().kind==='public')void window.NexusStudioUI.checkPublicChat();
+ if(window.NexusStudioUI.publicChatState().selected)void window.NexusStudioUI.checkPublicChat();
  else $('check-model').click();
 });
 modelSelect.addEventListener('change',()=>{

@@ -114,6 +114,7 @@ const labels=Object.freeze({
  'Encrypted backup':['Copia de seguridad cifrada','Sauvegarde chiffrée','Verschlüsselte Sicherung','نسخة احتياطية مشفّرة',"Versleutelde back-up"],
  'No matching conversations in this local session.':['No hay conversaciones coincidentes en esta sesión.','Aucune conversation correspondante dans cette session.','Keine passenden Unterhaltungen in dieser Sitzung.','لا توجد محادثات مطابقة في هذه الجلسة.',"Geen bijpassende gesprekken in deze lokale sessie."],
  'Continue':['Continúa','Continuez','Weiter','تابع','Ga verder'],
+ 'Incomplete answer (length limit reached)':['Respuesta incompleta (límite de longitud alcanzado)','Réponse incomplète (limite de longueur atteinte)','Unvollständige Antwort (Längenlimit erreicht)','رد غير مكتمل (بلغ حد الطول)','Onvolledig antwoord (lengtelimiet bereikt)'],
  'Length limit reached':['Límite de longitud alcanzado','Limite de longueur atteinte','Längenlimit erreicht','بلغ الرد حد الطول','Lengtelimiet bereikt'],
  'Draft continuation':['Preparar continuación','Préparer la suite','Fortsetzung vorbereiten','حضّر طلب المتابعة','Vervolg voorbereiden'],
  'Include the part to continue in your message.':['Incluye el fragmento que quieres continuar.','Ajoutez le passage à poursuivre.','Füge den Abschnitt zum Fortsetzen ein.','أضف الجزء الذي تريد متابعته إلى رسالتك.','Voeg het fragment toe waarop je wilt voortbouwen.'],

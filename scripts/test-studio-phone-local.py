@@ -74,6 +74,14 @@ class StudioLocalTests(unittest.TestCase):
             self.assertNotIn(b"requests.post", shell)
             self.assertIn(b"def do_POST(self)", shell)
 
+    def test_zip_total_size_bound_is_still_enforced(self):
+        self.bundle()
+        self.assertLessEqual(self.zip.stat().st_size, kit.MAX_PHONE_ZIP)
+        with self.zip.open("ab") as output:
+            output.truncate(kit.MAX_PHONE_ZIP + 1)
+        with self.assertRaisesRegex(ValueError, "ZIP missing or too large"):
+            kit.verify(self.zip, exact_commit=COMMIT)
+
     def test_unsafe_revision_or_existing_output_blocks(self):
         for commit in ("main", "f" * 39, "", "C" * 40):
             with self.subTest(commit=commit):

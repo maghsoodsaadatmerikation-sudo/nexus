@@ -224,6 +224,13 @@ try{
  assert(installCheck==='pass','install-flow-'+installCheck);
  checks.push('install-prompt-single-use-and-privacy-link');
  assert(await js("NexusStudioFocus.isFocused()&&NexusStudioFocus.active()==='conversation-card'&&!document.getElementById('conversation-card').hidden&&document.getElementById('projects-card').hidden&&!document.getElementById('studio-focus-onboarding').hidden&&document.getElementById('studio-focus-nav').getAttribute('aria-label')==='Primary Studio navigation'"),'mobile-default-chat-not-focused');checks.push('chat-first-first-project-guidance');
+ // The new official origin is online-first even for the intercepted disabled route.
+ const onlineFirst=PUBLIC_MODE&&await js("Boolean(NexusStudioUI.publicChatState)");
+ if(onlineFirst){
+  assert(await js("NexusStudioCompose.mode()==='model'&&document.getElementById('studio-compose-mode').options[0].hidden&&document.getElementById('studio-compose-send').disabled"),'public-startup-online-model-and-hidden-guide');
+  // Exercise the existing offline witness after deliberate guide selection.
+  await js("document.getElementById('studio-compose-actions').open=true;document.getElementById('studio-compose-local-guide').click();true");
+ }
  assert(await js("Boolean(window.NexusStudioCompose)&&NexusStudioCompose.mode()==='guide'&&document.getElementById('studio-compose-send').disabled&&document.getElementById('studio-compose-privacy').textContent.includes('not generative AI')&&document.getElementById('studio-compose-storage').textContent.includes('No encrypted archive')"),'initial-honest-composer');
  assert(await js("(()=>{const h=document.getElementById('studio-compose-heading'),d=h.parentElement;const closed=!d.open;h.click();const opened=d.open;h.click();return closed&&opened&&!d.open&&h.textContent==='Response settings'})()"),'response-mode-default-disclosure');
  checks.push('composer-local-mode-honesty-before-project');
@@ -233,7 +240,7 @@ try{
   const bounds=mode.getBoundingClientRect();
   return !$('studio-compose-actions').open&&mode.parentElement===send.parentElement&&
    mode.getAttribute('aria-label')==='Choose how to respond'&&bounds.height>=44&&
-   mode.options[0].textContent.includes('not AI')&&mode.options[1].textContent==='AI model'&&
+   mode.options[0].textContent.includes('not AI')&&mode.options[1].textContent===${JSON.stringify(onlineFirst?'Online · OpenRouter':'AI model')}&&
    bounds.left>=0&&bounds.right<=innerWidth;
  })()`),'first-visit-response-picker-visible-without-opening-tools');
  checks.push('first-visit-mode-choice-is-inline');
@@ -253,6 +260,13 @@ try{
   $('studio-compose-mode').value='model';
   $('studio-compose-mode').dispatchEvent(new Event('change',{bubbles:true}));
   const send=$('studio-compose-send');
+  if(${JSON.stringify(onlineFirst)}){
+   send.click();
+   const safe=$('message').value===draft&&$('request-review').hidden&&
+    NexusStudioUI.snapshot().projects.length===0&&NexusDevice.worker===null;
+   NexusStudioFocus.openPanel('device-model-card');
+   return safe;
+  }
   if(send.textContent!=='Set up AI')return false;
   send.click();
   return NexusStudioFocus.active()==='device-model-card'&&!$('device-model-card').hidden&&

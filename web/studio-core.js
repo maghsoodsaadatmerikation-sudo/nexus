@@ -33,8 +33,12 @@ function state(v){
       fail('model-receipt');
      receipt={model_slot:value.model_slot,model:value.model,configuration_id:value.configuration_id};
     }
+    // Only an explicitly reported model length limit is retained. Older
+    // archives have no completeness metadata; absence is not proof of completeness.
+    if(n.model_truncated!==undefined&&(n.origin!=='model'||n.model_truncated!==true))fail('model-truncated');
     const out={id:n.id,parent:n.parent,role:n.role,origin:n.origin,text:text(n.text,24000,true),
-     ...(attached.length?{attached_files:attached}:{}),...(receipt?{model_receipt:receipt}:{})};
+     ...(attached.length?{attached_files:attached}:{}),...(receipt?{model_receipt:receipt}:{}),
+     ...(n.model_truncated===true?{model_truncated:true}:{})};
     seen.set(n.id,out);return out;
    });
    if(t.head!==null&&!seen.has(t.head))fail('head');
@@ -100,14 +104,16 @@ function path(t,head=t.head){const map=new Map(t.nodes.map(n=>[n.id,n])),out=[],
 function hasChatText(value){
  return typeof value==='string'&&/(?![\u115f\u1160\u3164\uffa0\u2800])[\p{L}\p{N}\p{P}\p{S}]/u.test(value);
 }
-function append(t,role,body,origin,parent=t.head,attachedFiles=[],modelReceipt=undefined){
+function append(t,role,body,origin,parent=t.head,attachedFiles=[],modelReceipt=undefined,modelTruncated=false){
  if(!hasChatText(body))fail('invalid-text');
  const labels=array(attachedFiles,MAX_CHAT_ATTACHMENTS).map(label=>text(label,160,true));
  if(role!=='user'&&labels.length)fail('attached-files-role');
  if(modelReceipt!==undefined&&origin!=='model')fail('model-receipt');
+ if(typeof modelTruncated!=='boolean'||(modelTruncated&&origin!=='model'))fail('model-truncated');
  const n={id:uid(),parent,role,text:text(body,24000,true),origin,
   ...(labels.length?{attached_files:labels}:{}),
-  ...(modelReceipt===undefined?{}:{model_receipt:modelReceipt})};
+  ...(modelReceipt===undefined?{}:{model_receipt:modelReceipt}),
+  ...(modelTruncated?{model_truncated:true}:{})};
  const updated={...copy(t),head:n.id,nodes:[...copy(t.nodes),n],last_activity:Date.now()};
  // Validate the complete graph before exposing the mutation.
  const p=project('validation');p.threads=[updated];state({schema:SCHEMA,projects:[p]});return updated;

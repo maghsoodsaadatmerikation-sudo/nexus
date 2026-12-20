@@ -291,8 +291,13 @@ def contents(commit):
     }
 
 
+# The online-first composer increased the exact uncompressed kit by a few KB.
+# Retain a fixed 2.81 MB ceiling, exact inventory, per-file caps and byte checks.
+MAX_PHONE_ZIP = 2_810_000
+
+
 def verify(zip_file, exact_commit=None):
-    if not zip_file.is_file() or zip_file.is_symlink() or zip_file.stat().st_size > 2_800_000:
+    if not zip_file.is_file() or zip_file.is_symlink() or zip_file.stat().st_size > MAX_PHONE_ZIP:
         raise ValueError("ZIP missing or too large")
     with zipfile.ZipFile(zip_file, "r", allowZip64=False) as archive:
         infos = archive.infolist()
