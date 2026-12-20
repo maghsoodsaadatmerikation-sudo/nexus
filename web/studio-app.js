@@ -413,7 +413,6 @@ function finishAnswerProgress(notice=null,canOmitHistory=false){
 const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
 const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
-const cutReplies=new Set();
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
 // The public composer must know its intended route before the first status
 // response. The empty initial gateway is filled by the public bootstrap.
@@ -639,7 +638,7 @@ directChatButton.onclick=()=>{
  $('send-model').click();
 };
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{directChatGrant=null});
-document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear();cutReplies.clear()});
+document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear()});
 function sendDirectChat(){
  if(pending?.destination==='public'||!directEligible()||!directChatAllowed())return false;
  $('send-model').click();return true;
@@ -744,11 +743,18 @@ function fillProfile(){$('instructions').value=p()?.instructions||'';$('memories
 function fillDoc(){$('editor').value=doc()?.versions.at(-1)?.text||'';renderVersions()}
 function renderVersions(){const d=doc();$('versions').replaceChildren(...(d?.versions||[]).map((v,i)=>option(v.id,(i+1)+' · '+v.at)));$('versions').value=d?.versions.at(-1)?.id||'';$('version-diff').textContent=''}
 let lastChatView;
+function incompleteReplyLabel(){
+ return NexusLocales.label(language,'Incomplete answer (length limit reached)','پاسخ ناقص (به سقف طول رسیده است)');
+}
+function withCompletenessLabel(label,n){
+ return n.model_truncated===true?label+' · '+incompleteReplyLabel():label;
+}
 function messageOriginLabel(n){
  const ordinary=t(n.origin==='human'?'human':n.origin==='model'?'model':'local');
  // Only receipts accepted from the reviewed gateway route are attributed.
- return n.origin==='model'&&n.model_receipt?
+ const route=n.origin==='model'&&n.model_receipt?
   ordinary+' · '+n.model_receipt.model+' ('+n.model_receipt.model_slot+')':ordinary;
+ return withCompletenessLabel(route,n);
 }
 // Local-only pilot controls. Dialog contents never enter a thread or model request.
 const pilotWords=(en,fa)=>NexusLocales.label(language,en,fa);
@@ -910,13 +916,13 @@ function renderMessage(n){
   exportAnswer.type='button';exportAnswer.className='secondary';exportAnswer.dataset.chatExport='';
   exportAnswer.onclick=()=>{
    if(!confirm(t('chatExportConfirm')))return;
-   const html=NexusReplyFormat.exportHtml(document,n.text,{title:t('chatExportTitle'),format:n.origin==='model'});
+   const html=NexusReplyFormat.exportHtml(document,n.text,{title:withCompletenessLabel(t('chatExportTitle'),n),format:n.origin==='model'});
    download(html,'nexus-answer.html','text/html;charset=utf-8');
    status('chatExportDone');
   };
   const exportWord=el('button',t('chatExportWord'));
   exportWord.type='button';exportWord.className='secondary';exportWord.dataset.chatWord='';
-  exportWord.onclick=()=>downloadWord(t('chatExportTitle'),n.text,'nexus-answer.docx');
+  exportWord.onclick=()=>downloadWord(withCompletenessLabel(t('chatExportTitle'),n),n.text,'nexus-answer.docx');
   const canvas=el('button',t('toCanvas'));
   canvas.disabled=busy;canvas.dataset.chatCanvas='';
   canvas.onclick=()=>{
@@ -934,15 +940,15 @@ function renderMessage(n){
   rate.onclick=()=>rateAnswer(n.origin);
   more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
   item.append(copy,more);
-  if(cutReplies.has(n.id)){
-   const cut=el('small',pilotWords('Length limit reached','پاسخ به سقف طول رسید'));
-   cut.className='help';item.append(cut);
+  if(n.model_truncated===true){
+   const cut=el('small',incompleteReplyLabel());
+   cut.className='help';cut.dataset.replyIncomplete='';item.append(cut);
    if(chat()?.head===n.id&&!chat().archived){
     const resume=el('button',pilotWords('Draft continuation','آماده‌کردن ادامه'));
     resume.type='button';resume.className='secondary';resume.dataset.continueAnswer='';
     resume.onclick=()=>{
      if(busy||attachmentLoading||hasChatDraft()||branchBase!==undefined||chat()?.head!==n.id||
-        !usePublicChat()||publicReplies.get(n.id)!==publicChatInfo.configuration_id)return;
+        $('studio-compose-mode').value!=='model'||!usePublicChat()||publicReplies.get(n.id)!==publicChatInfo.configuration_id)return;
      const field=$('message');
      field.value=pilotWords('Continue','ادامه بده');
      field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
@@ -1541,6 +1547,7 @@ async function dispatchModel(){
   if(timedOut)throw Error('gateway-timeout');
   if(!current())return;
   if(out.origin!=='model'||out.authority!=='none'||!S.hasChatText(out.text)||out.model!==(publicReply?request.model:modelInfo?.model))throw Error('model-response');
+  if(Object.hasOwn(out,'truncated')&&typeof out.truncated!=='boolean')throw Error('model-response');
   const gatewayReply=request.destination==='gateway';
   const expectedSlot=request.body.model_slot||'primary';
   const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
@@ -1559,7 +1566,7 @@ async function dispatchModel(){
   busy=false;
   const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
   // Validate before committing.
-  const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt);
+  const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt,out.truncated===true);
   if(publicReply&&request.checkPersian&&!request.regenerate&&
      unexpectedScript(S.path(request.thread).at(-1).text,out.text)){
    finishAnswerProgress('mixedScriptReply');
@@ -1569,15 +1576,13 @@ async function dispatchModel(){
   }
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
-  if(publicReply&&out.truncated===true)cutReplies.add(next.head);
   const installed=installThread(next,transcriptTop);
-  if(!installed)cutReplies.delete(next.head);
   if(installed&&publicReply){
    if($('status').textContent===t('apply'))$('status').textContent='';
    publicReplies.set(next.head,request.body.configuration_id);
   }
   if(!installed)finishAnswerProgress('failed');
-  if(installed&&out.truncated)$('status').textContent=language==='fa'?'پاسخ به سقف طول رسیده است.':'The response reached its length limit.';
+  if(installed&&out.truncated===true)$('status').textContent=incompleteReplyLabel();
  }catch(error){if(rev===revision){
   let reason=answerFailureLabel(error,request,timedOut);
   if(publicReply&&['gatewayBusy','gatewayUnauthorized','gatewayConfigurationChanged','gatewayUnavailable','routeMismatch'].includes(reason)){

@@ -269,3 +269,62 @@ const budgeted=prepare({query:'I feel unheard. Just listen. '+'x'.repeat(7450)})
 assert.match(budgeted.body.messages.at(-1).content,/Just listen/);
 assert.ok(Buffer.byteLength(JSON.stringify(budgeted.body))<=8192);
 console.log('PASS public listening and spiritual follow-ups require an included, complete exchange on this route');
+
+// Completeness is metadata, not a rewrite of the answer or proof of a
+// complete response when the field is missing. Exercise real encrypted storage.
+{
+ const project=S.project('Synthetic completeness');
+ let thread=S.append(S.thread('Test'),'user','یک نمونه کد بنویس','human');
+ const answer='پاسخ آزمایشی: const isFin';
+ const receipt={model_slot:'primary',model:'fixture/model:free',configuration_id:'b'.repeat(64)};
+ const legacy=S.append(thread,'assistant',answer,'model',undefined,[],receipt);
+ assert.equal(Object.hasOwn(S.path(legacy).at(-1),'model_truncated'),false);
+ const limited=S.append(thread,'assistant',answer,'model',undefined,[],receipt,true);
+ const limitedNode=S.path(limited).at(-1);
+ assert.equal(limitedNode.model_truncated,true);
+ assert.equal(limitedNode.text,answer);
+ assert.deepEqual(limitedNode.model_receipt,receipt);
+ project.threads=[limited,legacy];
+ // IDs must differ between separate conversations.
+ project.threads[1]={...legacy,id:S.uid()};
+ const snapshot={schema:S.SCHEMA,projects:[project]};
+ const restored=S.state(snapshot);
+ assert.deepEqual(S.path(restored.projects[0].threads[0]).at(-1),limitedNode);
+ assert.equal(Object.hasOwn(S.path(restored.projects[0].threads[1]).at(-1),'model_truncated'),false);
+ for(const invalid of [false,null,0,'true',{},[]]){
+  const corrupt=S.copy(snapshot);
+  corrupt.projects[0].threads[0].nodes.at(-1).model_truncated=invalid;
+  assert.throws(()=>S.state(corrupt),/model-truncated/);
+ }
+ const malformed=S.copy(snapshot);
+ malformed.projects[0].threads[0].nodes[0].model_truncated=true;
+ assert.throws(()=>S.state(malformed),/model-truncated/);
+ assert.throws(()=>S.append(thread,'assistant',answer,'guide',undefined,[],undefined,true),/model-truncated/);
+ assert.throws(()=>S.append(thread,'assistant',answer,'model',undefined,[],receipt,'true'),/model-truncated/);
+ let raw=null;
+ const store={read:async()=>raw,commit:async(expected,next,guard)=>{
+  assert.ok(guard());
+  assert.equal(expected,raw===null?null:JSON.parse(raw).revision);
+  raw=next;
+ }};
+ const vault=new S.Vault(store);
+ const pass='synthetic completeness only 2026';
+ await vault.create(pass);
+ await vault.save(snapshot);
+ assert.ok(!raw.includes(answer)&&!raw.includes('model_truncated'));
+ vault.lock();
+ const opened=await vault.unlock(pass);
+ assert.deepEqual(S.path(opened.projects[0].threads[0]).at(-1),limitedNode);
+ assert.equal(Object.hasOwn(S.path(opened.projects[0].threads[1]).at(-1),'model_truncated'),false);
+ vault.lock();
+ const labelCode=source.slice(source.indexOf('function incompleteReplyLabel()'),source.indexOf('// Local-only pilot controls.'));
+ for(const [language,label] of [['en','Incomplete answer (length limit reached)'],['fa','پاسخ ناقص (به سقف طول رسیده است)']]){
+  const env={language,NexusLocales:globalThis.NexusLocales,t:key=>key};
+  runInNewContext(labelCode,env);
+  assert.equal(env.incompleteReplyLabel(),label);
+  assert.ok(env.messageOriginLabel(limitedNode).endsWith(label));
+  assert.ok(!env.messageOriginLabel(S.path(legacy).at(-1)).includes(label));
+  assert.equal(env.withCompletenessLabel('Answer',limitedNode),'Answer · '+label);
+ }
+ console.log('PASS model-only completeness validation, encrypted archive round-trip, legacy compatibility, and export labels');
+}

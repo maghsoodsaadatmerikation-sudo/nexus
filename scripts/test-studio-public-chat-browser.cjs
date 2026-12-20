@@ -274,6 +274,9 @@ async function main() {
     assert.ok(sent()[0].messages[0].content.endsWith(first));
     assert.match(sent()[0].messages[0].content,/یکدستی خط فارسی/);
     assert.match(await id('messages').textContent(), /پاسخ آزمایشی در گفتگو/);
+    assert.equal(await page.locator('[data-reply-incomplete]').count(),1);
+    assert.match(await page.locator('[data-reply-incomplete]').textContent(),/پاسخ ناقص/);
+    assert.equal(await page.evaluate(()=>NexusStudioUI.activePath().at(-1).model_truncated),true);
     assert.equal(await draft.inputValue(), '');
     assert.equal(await page.locator('#messages .assistant .body p').last().getAttribute('dir'),'auto');
 
@@ -400,6 +403,60 @@ async function main() {
     await send.tap();
     await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===4);
     assert.ok((await id('messages').textContent()).includes('こんにちは'));
+    // A provider length limit keeps exact text plus a durable, separate marker.
+    // Malformed completeness metadata must not commit a reply.
+    const beforeLimited=sent().length,questionLimited='یک نمونهٔ کد کوتاه بنویس';
+    reply='نمونهٔ پاسخ آزمایشی: const isFin';
+    truncated='true';
+    await draft.fill(questionLimited);await send.tap();
+    await id('studio-answer-notice').waitFor({state:'visible'});
+    assert.equal(sent().length,beforeLimited+1);
+    assert.equal(await draft.inputValue(),questionLimited);
+    assert.equal(await page.locator('#messages .message').count(),4);
+    truncated=true;
+    await send.tap();
+    await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===6);
+    assert.equal(sent().length,beforeLimited+2);
+    assert.equal(await page.evaluate(()=>NexusStudioUI.activePath().at(-1).text),reply);
+    assert.equal(await page.locator('[data-reply-incomplete]').count(),1);
+    assert.equal(await page.evaluate(()=>NexusStudioUI.activePath().slice(0,-1).some(n=>Object.hasOwn(n,'model_truncated'))),false);
+    const warning='پاسخ ناقص (به سقف طول رسیده است)';
+    // Download the actual UI exports; the warning is in headings, not model text.
+    for(const [selector,filename] of [
+      ['[data-chat-export]','nexus-answer.html'],['[data-chat-word]','nexus-answer.docx'],
+      ['#export-thread','nexus-conversation.md'],['#export-thread-html','nexus-conversation.html'],
+      ['#export-thread-word','nexus-conversation.docx']
+    ]){
+      page.once('dialog',dialog=>dialog.accept());
+      const pendingDownload=page.waitForEvent('download');
+      await page.locator(selector).last().evaluate(el=>el.click());
+      const exported=await pendingDownload;
+      assert.equal(exported.suggestedFilename(),filename);
+      const bytes=require('node:fs').readFileSync(await exported.path());
+      assert.ok(bytes.includes(Buffer.from(warning)),filename+' missing incomplete-answer warning');
+      assert.ok(bytes.includes(Buffer.from(reply)),filename+' changed original reply text');
+      await exported.delete();
+    }
+    const pass='synthetic completeness archive 2026';
+    await page.evaluate(pass=>{
+      document.getElementById('passphrase').value=pass;
+      document.getElementById('repeat-passphrase').value=pass;
+      document.getElementById('create-vault').click();
+    },pass);
+    await page.waitForFunction(()=>NexusStudioUI.uiStatus().vaultUnlocked&&!NexusStudioUI.uiStatus().busy);
+    await id('save').evaluate(el=>el.click());
+    await page.waitForFunction(()=>!NexusStudioUI.uiStatus().dirty&&!NexusStudioUI.uiStatus().busy);
+    await id('lock').evaluate(el=>el.click());
+    await page.waitForFunction(()=>!NexusStudioUI.uiStatus().vaultUnlocked&&!NexusStudioUI.activePath().length);
+    await page.evaluate(pass=>{
+      document.getElementById('passphrase').value=pass;document.getElementById('unlock').click();
+    },pass);
+    await page.waitForFunction(()=>NexusStudioUI.uiStatus().vaultUnlocked&&NexusStudioUI.activePath().length===6);
+    assert.equal(await page.locator('[data-reply-incomplete]').textContent(),warning);
+    assert.equal(await page.evaluate(()=>NexusStudioUI.activePath().at(-1).text),reply);
+    assert.ok(await page.locator('[data-continue-answer]').isHidden());
+    assert.equal(sent().length,beforeLimited+2,'reopening must not submit or authorize continuation');
+    console.log('PASS incomplete-answer metadata, five exports, encrypted archive reopen and explicit continuation guard');
     console.log('PASS: offline/default route, mobile one-tap and optional review, direct follow-up, credential review, local material isolation, draft recovery and replenished quota');
   } finally {
     await browser.close();
