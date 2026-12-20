@@ -2,7 +2,7 @@ name: MERIKATION One-Time Public Chat Diagnosis
 # Diagnostic-only branch. Never merge this workflow into main.
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: [main]
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   synthetic-single-attempt:
-    if: github.head_ref == 'diagnose/public-chat-single-probe-20261220' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    if: github.head_ref == 'diagnose/public-chat-single-probe-20261220' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1 && github.event.before == '7dc7cee08756438589edaf010c7856836e33364f'
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
@@ -21,9 +21,10 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json, re, urllib.request, urllib.error
+          from decimal import Decimal
           ORIGIN = "https://nexus-studio-merikation.onrender.com"
           GATEWAY = "https://nexus-studio-connections.onrender.com"
-          MODEL = "baidu/ernie-5.5-flash-preview:free"
+          MODEL = None
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, *args, **kwargs):
                   return None
@@ -77,12 +78,35 @@ jobs:
                       v=obj.get(k)
                       if type(v) in (bool,int) or v is None:
                           state[k]=v
-                  state["expected_free_model"]=obj.get("model")==MODEL
+                  m=obj.get("model")
+                  state["active_free_model"]=m if isinstance(m,str) and re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+:free",m) and len(m)<=150 else None
               return state,obj
+          def catalog_zero(model):
+              if model is None:
+                  return False
+              try:
+                  req=urllib.request.Request("https://openrouter.ai/api/v1/models",headers={"Accept":"application/json","User-Agent":"MERIKATION-public-catalog-check/1"})
+                  with opener.open(req,timeout=25) as response:
+                      raw=response.read(8388609)
+                      if response.status!=200 or len(raw)>8388608:
+                          return False
+                      rows=json.loads(raw).get("data",[])
+                  matches=[m for m in rows if isinstance(m,dict) and m.get("id")==model]
+                  if len(matches)!=1 or not isinstance(matches[0].get("pricing"),dict):
+                      return False
+                  price=matches[0]["pricing"]
+                  def zero(v):
+                      return type(v) in (str,int) and Decimal(v).is_finite() and Decimal(v)==0
+                  return zero(price.get("prompt")) and zero(price.get("completion")) and ("request" not in price or zero(price["request"]))
+              except Exception:
+                  return False
           before,info=status()
+          MODEL=before.get("active_free_model")
+          catalog_confirmed=catalog_zero(MODEL)
           report={"scope":"one_synthetic_public_attempt","before":before,"post_attempted":False,
-                  "answer_delivered":False,"paid_fallback_authorized":False,"retry_performed":False}
-          if (before["http_status"]==200 and before["envelope_valid"] and isinstance(info,dict)
+                  "answer_delivered":False,"paid_fallback_authorized":False,"retry_performed":False,
+                  "catalog_zero_price_verified":catalog_confirmed}
+          if (catalog_confirmed and before["http_status"]==200 and before["envelope_valid"] and isinstance(info,dict)
               and info.get("configured") is True and info.get("model")==MODEL and info.get("provider_host")=="openrouter.ai"
               and info.get("authority")=="none" and info.get("reply_receipt_version")==1
               and info.get("max_output_tokens")==512 and info.get("provider_cooldown_seconds")==0
