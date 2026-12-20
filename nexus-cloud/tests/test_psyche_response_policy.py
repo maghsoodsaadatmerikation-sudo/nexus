@@ -157,6 +157,25 @@ class PsychePolicyTests(unittest.TestCase):
                        "state the remaining scope early", "never claim unfinished work is complete"):
             self.assertIn(phrase, guidance)
 
+    def test_public_cooldown_does_not_enter_queue_or_spend_attempt(self):
+        with patch.dict(os.environ, ENV, clear=True), TestClient(main.app) as client:
+            status = client.get("/studio-api/public/status").json()
+            client.app.state.adaptive_homeostasis.observe_public_retry_after(30)
+            before = client.get("/studio-api/public/status").json()
+            self.assertGreater(before["provider_cooldown_seconds"], 0)
+            with patch.object(model, "acquire_chat_slot",
+                              side_effect=AssertionError("cooldown must bypass the queue")) as acquire:
+                response = client.post("/studio-api/public/respond", headers={
+                    "Origin": model.PUBLIC_STUDIO_ORIGIN,
+                }, json={"consent": True, "configuration_id": status["configuration_id"],
+                         "messages": TURNS[0], "max_output_tokens": 128})
+                self.assertEqual(response.status_code, 503, response.text)
+                self.assertGreater(int(response.headers["Retry-After"]), 0)
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+                acquire.assert_not_called()
+            after = client.get("/studio-api/public/status").json()
+            self.assertEqual(before["remaining_process_attempts"], after["remaining_process_attempts"])
+
     def test_public_stale_policy_identity_spends_no_attempt(self):
         with patch.dict(os.environ, ENV, clear=True), TestClient(main.app) as client:
             settings = model.public_free_settings()
