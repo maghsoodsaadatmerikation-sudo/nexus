@@ -140,6 +140,19 @@ try{
 
  await rpc('Page.enable');await rpc('Network.enable');await rpc('Network.setCacheDisabled',{cacheDisabled:true});
  if(PUBLIC_MODE)await rpc('Fetch.enable',{patterns:[{urlPattern:PUBLIC_STATUS}]});
+ // Exercise the real packaged page with its composer network request blocked.
+ // No live provider calls, private data, or relaxation of asset verification.
+ if(!PUBLIC_MODE&&sourceHtml.includes('id="studio-public-boot"')){
+  stage='missing-composer-minimal-entry';
+  await rpc('Network.setBlockedURLs',{urls:[ORIGIN+composerModule]});
+  try{
+   await rpc('Page.navigate',{url:ORIGIN});
+   await poll(()=>retryJs("document.readyState==='complete'&&document.getElementById('studio-public-boot-status')?.textContent.includes('did not finish loading')"),15000,'missing-composer-failure-not-shown');
+   assert(await js("!document.documentElement.classList.contains('studio-public-ready')&&getComputedStyle(document.querySelector('body>main')).display==='none'&&document.getElementById('studio-public-boot').getBoundingClientRect().height>0&&document.getElementById('studio-public-boot-retry').getBoundingClientRect().height>0"),'failed-composer-exposed-advanced-workspace');
+   assert(startupGatewayRequests.length===0,'failed-composer-dispatched-gateway-request');
+   checks.push('missing-composer-keeps-public-entry-minimal');
+  }finally{await rpc('Network.setBlockedURLs',{urls:[]})}
+ }
  stage='bootstrap';await rpc('Page.navigate',{url:ORIGIN});
  await poll(()=>retryJs("document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'studio-not-rendered');
 
@@ -169,6 +182,10 @@ try{
   stage='bootstrap-after-fieldcheck';
   await rpc('Page.navigate',{url:ORIGIN});
   await poll(()=>retryJs("document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'studio-after-fieldcheck-not-rendered');
+ }
+ if(sourceHtml.includes('id="studio-public-boot"')){
+  assert(await js("document.documentElement.classList.contains('studio-public-ready')&&getComputedStyle(document.getElementById('studio-public-boot')).display==='none'&&document.getElementById('nexus-zen-bar').getBoundingClientRect().height>0&&document.getElementById('projects-card').getBoundingClientRect().height===0&&document.getElementById('vault-card').getBoundingClientRect().height===0&&document.getElementById('studio-model-settings').getBoundingClientRect().height===0"),'public-entry-not-chat-first');
+  checks.push('public-ready-reveals-chat-not-advanced-workspace');
  }
  assert(await js("document.documentElement.scrollWidth<=innerWidth+2"),'mobile-overflow');checks.push('responsive-studio-renders');
  stage='static-branding';
