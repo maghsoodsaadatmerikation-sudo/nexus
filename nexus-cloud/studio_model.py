@@ -1085,6 +1085,15 @@ def register(app):
         started = None
         outcome = "interrupted"
         queued = False
+        # A known public provider cooldown cannot admit work. Return before
+        # entering the bounded queue or holding a slot to read the request.
+        # Keep the existing post-validation cooldown check for races.
+        if public_free:
+            delay = request.app.state.adaptive_homeostasis.retry_after("public")
+            if delay:
+                tomography.reject(route, "cooldown")
+                raise HTTPException(503, "Selected model provider is temporarily unavailable",
+                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
         try:
             queued = await acquire_chat_slot(limiter, public_free)
         except (anyio.WouldBlock, TimeoutError):
