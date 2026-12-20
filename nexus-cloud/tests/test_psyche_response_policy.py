@@ -60,6 +60,19 @@ class PsychePolicyTests(unittest.TestCase):
         self.assertNotIn(model.PSYCHE_GUIDANCE, model.PUBLIC_CHAT_POLICY)
         self.assertLess(len(model.PUBLIC_CHAT_POLICY), len(model.POLICY) // 2)
 
+    def test_public_budget_guidance_is_reviewed_and_public_only(self):
+        public = model.public_free_settings(ENV)
+        private = model.read_model_settings(ENV)
+        for phrase in ("complete minimal deliverable", "small complete runnable example",
+                       "label the limited scope", "never imply omitted work is complete"):
+            self.assertIn(phrase, public.policy)
+            self.assertNotIn(phrase, private.policy)
+        earlier = replace(public, policy=public.policy.replace(
+            "Answer first; omit filler and repeated summaries. ", ""))
+        self.assertNotEqual(model.configuration_id(earlier), model.configuration_id(public))
+        self.assertEqual(model.PUBLIC_FREE_MAX_TOKENS, 512)
+        self.assertLess(len(model.PUBLIC_CHAT_POLICY), len(model.POLICY) // 2)
+
     def test_provider_payloads_keep_context_and_one_call_per_answer(self):
         for public in (True, False):
             for turns in TURNS:
