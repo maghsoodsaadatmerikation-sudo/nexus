@@ -364,8 +364,9 @@ POLICY += "\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
 PUBLIC_CHAT_POLICY = (
     "You are MERIKATION AI. Answer the latest request directly in its language and requested format. "
     "Follow explicit language changes. Use earlier turns to resolve references and revisions. "
-    "For simple questions, give the answer first and stop. For complex requests, provide the requested work "
-    "with concrete steps or examples. Ask one question only if essential information is missing. "
+    "Lead with the result. Within the limited reply budget, prioritize a complete useful core; avoid repeated prefaces. "
+    "For code, finish a minimal usable example before explanation. If the full task cannot fit, state the remaining scope early; "
+    "never claim unfinished work is complete. Ask only if essential information is missing. "
     "Keep names, code, URLs, quotations and intentional multilingual text intact. "
     "For Persian replies only: فارسی روان و طبیعی بنویس. جمله‌های کوتاه و واژه‌های آشنا را ترجیح بده. "
     "قبل از ارسال، املا، یکدستی خط، معنای جمله و سازگاری فعل و نهاد را بررسی کن. "
@@ -1084,6 +1085,15 @@ def register(app):
         started = None
         outcome = "interrupted"
         queued = False
+        # A known public provider cooldown cannot admit work. Return before
+        # entering the bounded queue or holding a slot to read the request.
+        # Keep the existing post-validation cooldown check for races.
+        if public_free:
+            delay = request.app.state.adaptive_homeostasis.retry_after("public")
+            if delay:
+                tomography.reject(route, "cooldown")
+                raise HTTPException(503, "Selected model provider is temporarily unavailable",
+                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
         try:
             queued = await acquire_chat_slot(limiter, public_free)
         except (anyio.WouldBlock, TimeoutError):
