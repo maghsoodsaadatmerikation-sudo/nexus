@@ -39,7 +39,12 @@ async function startupRouteRegression(browser, language, width) {
   });
   const page=await context.newPage();
   await page.goto(site+'/#lang='+language,{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.NexusStudioUI?.publicChatState().checking);
+  await page.waitForFunction(()=>document.documentElement.classList.contains('studio-public-ready')&&window.NexusStudioUI?.publicChatState().checking);
+  assert.ok(await page.locator('#studio-public-boot').isHidden());
+  assert.ok(await page.locator('#nexus-zen-bar').isVisible());
+  for(const id of ['projects-card','vault-card','studio-language-settings','studio-model-settings','storage-center'])
+   assert.ok(await page.locator('#'+id).isHidden(),'default chat exposes '+id);
+  assert.ok(await page.locator('nav.tool-nav').isHidden());
   const draft=page.locator('#message'),send=page.locator('#studio-compose-send'),mode=page.locator('#studio-compose-mode');
   const prompt=language==='fa'?'این یک پیش‌نویس فرضی است':'This is a fictional draft';
   await draft.fill(prompt);
@@ -71,9 +76,35 @@ async function startupRouteRegression(browser, language, width) {
  } finally {releaseStatus();await context.close()}
 }
 
+// A missing UI bundle must never expose the complex, partially initialized workspace.
+async function blockedComposerRegression(browser) {
+ const context=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'block'});
+ let statusRequests=0;
+ try {
+  await context.route('**/*',async route=>{
+   const request=route.request(),url=new URL(request.url());
+   if(url.origin===gateway){statusRequests++;return route.abort()}
+   if(url.origin!==site||request.method()!=='GET'||url.pathname==='/studio-composer-ui.js')return route.abort();
+   return route.fulfill({path:path.join(root,url.pathname==='/'?'index.html':url.pathname)});
+  });
+  const page=await context.newPage();
+  await page.goto(site,{waitUntil:'domcontentloaded'});
+  assert.ok(await page.locator('#studio-public-boot').isVisible());
+  assert.match(await page.locator('#studio-public-boot-status').textContent(),/did not finish loading/);
+  assert.ok(await page.locator('#studio-public-boot-retry').isVisible());
+  assert.ok(await page.locator('body>main').isHidden());
+  assert.ok(await page.locator('#projects-card').isHidden());
+  assert.ok(await page.locator('#studio-model-settings').isHidden());
+  assert.equal(statusRequests,0);
+  assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('studio-public-ready')),false);
+  console.log('PASS missing composer keeps public entry minimal without provider traffic');
+ } finally {await context.close()}
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath: process.env.NEXUS_PWA_CHROME});
   try {
+    await blockedComposerRegression(browser);
     for(const language of ['en','fa'])for(const width of [420,1280])
      await startupRouteRegression(browser,language,width);
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});

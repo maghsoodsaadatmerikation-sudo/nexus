@@ -53,6 +53,14 @@ BOOTSTRAP = r'''
 (()=>{'use strict';
 const $=id=>document.getElementById(id),base=new URL('./',location.href),prefix='nexus-studio-shell-v1-';
 const text=(en,fa)=>document.documentElement.lang==='fa'?fa:en;
+const chatReady=Boolean(window.NexusStudioUI&&window.NexusStudioFocus?.isFocused()&&window.NexusStudioCompose&&document.documentElement.classList.contains('nexus-zen-active')&&$('studio-compose-send')&&$('message'));
+if(!chatReady){
+ const status=$('studio-public-boot-status'),retry=$('studio-public-boot-retry');
+ status.textContent=text('Chat did not finish loading. Reload to try again. Your saved archive has not been erased.','گفتگو کامل بارگذاری نشد. دوباره بارگذاری کنید. آرشیو ذخیره‌شده پاک نشده است.');
+ if(base.origin==='https://nexus-studio-merikation.onrender.com')retry.href='./?fresh=1'+location.hash;
+ return;
+}
+document.documentElement.classList.add('studio-public-ready');
 const install=$('studio-install'),appState=$('studio-install-state');
 let pendingApp=null;
 addEventListener('beforeinstallprompt',event=>{
@@ -168,7 +176,8 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     # A language selected on the public landing page applies only to this visit.
     source=replace_exact(source, "NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))", "(/^#lang=(en|fa|ar|es|de|fr|nl)(?:&example=(?:course|reply|week))?$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language])))")
     source=replace_exact(source, '<title>', '<link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" href="./icons/nexus-192.png"><link rel="apple-touch-icon" href="./icons/nexus-192.png"><meta name="theme-color" content="#185e48">'+PUBLIC_METADATA+'<title>')
-    source=replace_exact(source, '</style>', '.studio-fa{display:none}html[lang="fa"] .studio-en{display:none}html[lang="fa"] .studio-fa{display:revert}</style>')
+    source=replace_exact(source, '</style>', '.studio-fa{display:none}html[lang="fa"] .studio-en{display:none}html[lang="fa"] .studio-fa{display:revert}html:not(.studio-public-ready)>body>main{display:none!important}html.studio-public-ready #studio-public-boot{display:none!important}#studio-public-boot{min-height:100vh;min-height:100dvh;display:grid;place-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#151920;color:#edf4f0}#studio-public-boot h1{font-size:1.45rem;margin:0 0 16px}#studio-public-boot p{max-width:28rem;line-height:1.6;margin:0 auto 16px}#studio-public-boot a{display:inline-block;color:#d8c8ff;padding:12px;min-height:44px}</style>')
+    source=replace_exact(source, '<body><main>', '<body><section id="studio-public-boot" aria-labelledby="studio-public-boot-title"><h1 id="studio-public-boot-title">MERIKATION AI</h1><p id="studio-public-boot-status" role="status">Opening chat… / در حال باز کردن گفتگو…</p><a id="studio-public-boot-retry" href="./">Reload / بارگذاری دوباره</a><noscript><p>JavaScript is required for chat. / برای گفتگو جاوااسکریپت لازم است.</p></noscript></section><main>')
     source=replace_exact(source, '</header>', '</header>'+PANEL)
     source=replace_exact(source, '</main>', PRIVACY+'</main>')
     source=replace_exact(source, 'value="2048"></details>', 'value="2048">'+device_panel+'</details>')
