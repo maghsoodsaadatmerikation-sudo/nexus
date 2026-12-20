@@ -36,20 +36,29 @@ TURNS = [
 
 class PsychePolicyTests(unittest.TestCase):
     def test_shared_scoped_policy_and_review_identity(self):
-        for policy in (model.POLICY, model.PUBLIC_CHAT_POLICY):
-            self.assertEqual(policy.count(model.PSYCHE_GUIDANCE), 1)
-            for requirement in (
+        variants = (
+            (model.read_model_settings(ENV), model.PSYCHE_GUIDANCE, (
                 "otherwise answer normally", "validate feelings without endorsing",
                 "Support mentalization", "Accept corrections", "Only if the user requests it",
                 "prioritize concise safety steps", "do not prescribe",
                 "loss of agency", "within the same answer",
-            ):
-                self.assertIn(requirement, model.PSYCHE_GUIDANCE)
-        for settings in (model.public_free_settings(ENV), model.read_model_settings(ENV)):
+            )),
+            (model.public_free_settings(ENV), model.PUBLIC_PSYCHE_GUIDANCE, (
+                "otherwise answer normally", "validate feelings, not unverified beliefs",
+                "(mentalization)", "Accept corrections", "only when requested",
+                "prioritize safety and urgent human help", "not diagnoses, prescriptions or medication changes",
+                "risk and agency", "Silently check",
+            )),
+        )
+        for settings, guidance, requirements in variants:
             self.assertIsNotNone(settings)
-            earlier = replace(settings, policy=settings.policy.replace(
-                "\n" + model.PSYCHE_GUIDANCE, ""))
+            self.assertEqual(settings.policy.count(guidance), 1)
+            for requirement in requirements:
+                self.assertIn(requirement, guidance)
+            earlier = replace(settings, policy=settings.policy.replace("\n" + guidance, ""))
             self.assertNotEqual(model.configuration_id(earlier), model.configuration_id(settings))
+        self.assertNotIn(model.PSYCHE_GUIDANCE, model.PUBLIC_CHAT_POLICY)
+        self.assertLess(len(model.PUBLIC_CHAT_POLICY), len(model.POLICY) // 2)
 
     def test_provider_payloads_keep_context_and_one_call_per_answer(self):
         for public in (True, False):
@@ -90,7 +99,8 @@ class PsychePolicyTests(unittest.TestCase):
                     payload = calls[0]
                     self.assertEqual(payload["messages"][1:], turns)
                     system = payload["messages"][0]["content"]
-                    self.assertEqual(system.count(model.PSYCHE_GUIDANCE), 1)
+                    guidance = model.PUBLIC_PSYCHE_GUIDANCE if public else model.PSYCHE_GUIDANCE
+                    self.assertEqual(system.count(guidance), 1)
                     self.assertNotIn("SYNTHETIC_", system)
                     self.assertNotIn("tools", payload)
                     if public:
@@ -109,7 +119,7 @@ class PsychePolicyTests(unittest.TestCase):
         with patch.dict(os.environ, ENV, clear=True), TestClient(main.app) as client:
             settings = model.public_free_settings()
             old_id = model.configuration_id(replace(settings, policy=settings.policy.replace(
-                "\n" + model.PSYCHE_GUIDANCE, "")))
+                "\n" + model.PUBLIC_PSYCHE_GUIDANCE, "")))
             calls = []
             def provider(request):
                 calls.append(request)

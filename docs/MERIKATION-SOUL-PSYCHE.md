@@ -6,8 +6,9 @@ The server-owned guidance in `nexus-cloud/studio_model.py` is part of both
 reviewed Studio chat policies. It applies to emotional, relational, existential
 and spiritual requests, without adding a mode selector, client-side classifier,
 hidden memory, an extra inference, new keys, tools, or a provider change.
-The public route retains its fixed reviewed policy, one-call design and existing
-zero-price constraints. The private route retains the existing bounded
+The public route uses a compact fixed version of the same principles, maintaining
+its existing policy-length guardrail, one-call design and zero-price constraints.
+The private route uses the expanded version and retains the existing bounded
 adaptive guidance. The configuration fingerprint changes with the policy, so
 stale reviewed requests must refresh the configuration before dispatch.
 
