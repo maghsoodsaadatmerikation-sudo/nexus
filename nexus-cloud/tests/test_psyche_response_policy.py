@@ -115,6 +115,48 @@ class PsychePolicyTests(unittest.TestCase):
                         self.assertEqual(payload["max_completion_tokens"], 128)
                         self.assertFalse(payload["store"])
 
+    def test_public_reply_budget_contract(self):
+        # A mocked length-limit response is evidence of transport behavior,
+        # not proof that this guidance prevents real model truncation.
+        calls = []
+        partial = "نمونه: const isFin"
+        def provider(request):
+            calls.append(json.loads(request.content))
+            return httpx.Response(200, json={
+                "model": ENV["NEXUS_PUBLIC_FREE_MODEL_ID"], "usage": {"cost": 0},
+                "choices": [{"message": {"content": partial}, "finish_reason": "length"}],
+            })
+
+        with patch.dict(os.environ, ENV, clear=True), TestClient(main.app) as client:
+            original = client.app.state.client
+            upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+            client.app.state.client = upstream
+            try:
+                status = client.get("/studio-api/public/status").json()
+                self.assertEqual(status["max_output_tokens"], 512)
+                response = client.post("/studio-api/public/respond", headers={
+                    "Origin": model.PUBLIC_STUDIO_ORIGIN,
+                }, json={"consent": True, "configuration_id": status["configuration_id"],
+                         "messages": [{"role": "user", "content": "یک نمونه کد کامل و توضیح بنویس"}],
+                         "max_output_tokens": 512})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["text"], partial)
+                self.assertIs(response.json()["truncated"], True)
+            finally:
+                client.portal.call(upstream.aclose)
+                client.app.state.client = original
+        self.assertEqual(len(calls), 1)
+        payload = calls[0]
+        self.assertEqual(payload["max_tokens"], 512)
+        self.assertEqual(payload["provider"], {
+            "max_price": {"prompt": 0, "completion": 0, "request": 0},
+            "allow_fallbacks": False,
+        })
+        guidance = payload["messages"][0]["content"]
+        for phrase in ("complete useful core", "finish a minimal usable example",
+                       "state the remaining scope early", "never claim unfinished work is complete"):
+            self.assertIn(phrase, guidance)
+
     def test_public_stale_policy_identity_spends_no_attempt(self):
         with patch.dict(os.environ, ENV, clear=True), TestClient(main.app) as client:
             settings = model.public_free_settings()
