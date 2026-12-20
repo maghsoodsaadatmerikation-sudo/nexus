@@ -3,6 +3,8 @@
 import argparse
 import json
 import re
+import socket
+import ssl
 import urllib.request
 import urllib.error
 import unittest
@@ -31,6 +33,25 @@ def fetch():
             raise ValueError("invalid response envelope")
         return (response.status, response.headers.get_all("Access-Control-Allow-Origin"),
                 response.headers.get("Cache-Control"), json.loads(raw))
+
+
+def failure_kind(error):
+    """Report only fixed categories, never exception strings, URLs or response bodies."""
+    if isinstance(error, urllib.error.HTTPError):
+        return "HTTP_ERROR"
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+    if isinstance(error, TimeoutError):
+        return "TIMEOUT"
+    if isinstance(error, socket.gaierror):
+        return "DNS_ERROR"
+    if isinstance(error, ssl.SSLError):
+        return "TLS_ERROR"
+    if isinstance(error, ConnectionError):
+        return "CONNECTION_ERROR"
+    if isinstance(error, (ValueError, TypeError, RecursionError)):
+        return "INVALID_RESPONSE"
+    return "TRANSPORT_ERROR"
 
 
 def observe(get=fetch):
@@ -73,8 +94,11 @@ def observe(get=fetch):
             return report
         report.update(status="REACHABLE_CONFIGURED" if remaining else "REACHABLE_QUOTA_EXHAUSTED",
                       remaining_process_attempts=remaining, retry_after_seconds=retry)
-    except (OSError, ValueError, TypeError, RecursionError):
-        pass
+    except (OSError, ValueError, TypeError, RecursionError) as error:
+        report["failure_kind"] = failure_kind(error)
+        if isinstance(error, urllib.error.HTTPError):
+            if type(error.code) is int and 100 <= error.code <= 599:
+                report["http_status"] = error.code
     return report
 
 
@@ -114,7 +138,36 @@ class Tests(unittest.TestCase):
     def test_failure_redacted(self):
         def fail():
             raise OSError("private exception")
-        self.assertNotIn("private", json.dumps(observe(fail)))
+        result = observe(fail)
+        self.assertNotIn("private", json.dumps(result))
+        self.assertEqual(result["failure_kind"], "TRANSPORT_ERROR")
+        self.assertEqual(result["status"], "UNREACHABLE_OR_INVALID")
+
+    def test_failure_categories(self):
+        cases = [
+            (TimeoutError("secret"), "TIMEOUT"),
+            (urllib.error.URLError(socket.gaierror("secret")), "DNS_ERROR"),
+            (urllib.error.URLError(ssl.SSLError("secret")), "TLS_ERROR"),
+            (ConnectionResetError("secret"), "CONNECTION_ERROR"),
+            (ValueError("secret"), "INVALID_RESPONSE"),
+            (urllib.error.URLError("secret"), "TRANSPORT_ERROR"),
+            (urllib.error.HTTPError("https://secret.invalid", 503, "secret", {}, None),
+             "HTTP_ERROR"),
+        ]
+        for error, expected in cases:
+            with self.subTest(category=expected):
+                def fail():
+                    raise error
+                result = observe(fail)
+                self.assertEqual(result["status"], "UNREACHABLE_OR_INVALID")
+                self.assertEqual(result["failure_kind"], expected)
+                self.assertFalse(result["inference_performed"])
+                self.assertFalse(result["provider_access_verified"])
+                self.assertNotIn("secret", json.dumps(result))
+                if expected == "HTTP_ERROR":
+                    self.assertEqual(result["http_status"], 503)
+                else:
+                    self.assertNotIn("http_status", result)
 
 
 def main():
