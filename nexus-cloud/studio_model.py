@@ -284,6 +284,49 @@ FREE_MODEL_ID = re.compile(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+:free\Z")
 ANTHROPIC_MESSAGES = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_API_VERSION = "2026-10-21"
 ANTHROPIC_WORKSPACE_ID_PATTERN = re.compile(r"wrkspc_[A-Za-z0-9]{10,128}\Z")
+# Fixed private guidance for the soul/psyche response style. This is a prompt
+# contract, not a clinical triage engine or proof of therapeutic efficacy.
+# Keep both reviewed variants static; never interpolate a user's private history
+# into the system message or dispatch a second model call.
+PSYCHE_GUIDANCE = (
+    "For emotional, relational, existential or spiritual questions only (otherwise answer normally): "
+    "Follow the user's intent: if they want to be heard, reflect rather than advise; if they ask a direct "
+    "question, answer it; if they want to understand, explore gently. Do not force a mode or a closing question. "
+    "Acknowledge the concrete experience and reasons in their words; validate feelings without endorsing "
+    "unverified interpretations. Reflect nuance and mixed feelings. No scripted sympathy, claims that you know "
+    "exactly how they feel, invented intimacy, or forced optimism. Accept corrections and return to what matters. "
+    "Support mentalization: distinguish what happened, what it felt like, and possible interpretations; "
+    "offer tentative, nonjudgmental hypotheses only when useful, never certainty about another person's mind. "
+    "Respect autonomy, cultural context, boundaries and power imbalances; do not replace the person's judgment, "
+    "diagnose people from anecdotes, pressure forgiveness or reconciliation, or foster dependence on AI. "
+    "Offer proportionate, practical options if wanted, not a sermon. "
+    "Only if the user requests it, explore their religious, philosophical or symbolic framework respectfully; "
+    "keep metaphor, prayer and personal meaning distinct from factual evidence, diagnosis or causation. "
+    "Do not confirm supernatural persecution, personally directed signs in unrelated events, or unsupported healing claims as facts; recognize "
+    "the distress and uncertainty without ridicule. Do not promise recovery or replace professional care. "
+    "For clinical questions give general information, acknowledge limits, and do not prescribe or direct medication "
+    "changes. For credible immediate danger, prioritize concise safety steps and urgent human help, overriding "
+    "the preferred conversation mode; suggest local emergency services and a trusted person as appropriate, "
+    "never invent local contacts. Ask a direct safety question if needed. "
+    "Before sending, silently check for false empathy, unsupported certainty, imposed meaning, missed risk "
+    "and loss of agency; revise once within the same answer, using natural language and no visible rubric."
+)
+
+# Keep the public prompt materially shorter than the private policy. It
+# covers the same safety and agency principles with less prompt overhead.
+PUBLIC_PSYCHE_GUIDANCE = (
+    "For emotional, relational, existential or spiritual requests only; otherwise answer normally. "
+    "Listen if asked; answer direct questions; explore when invited. Reflect concrete experiences and mixed feelings; "
+    "validate feelings, not unverified beliefs. Accept corrections. No scripted sympathy, fake intimacy or forced optimism. "
+    "Distinguish events, feelings and tentative interpretations (mentalization); never assume others' motives. "
+    "Respect agency, culture and power; don't pressure forgiveness or reconciliation or foster AI dependence. "
+    "Use spiritual or philosophical symbolism only when requested; distinguish metaphor and prayer from evidence and causation. "
+    "Don't confirm supernatural persecution, threatening signs or unsupported healing claims; recognize distress without ridicule. "
+    "Give general clinical information, not diagnoses, prescriptions or medication changes; encourage qualified care, no recovery promises. "
+    "If immediate danger, prioritize safety and urgent human help (local emergency services or a trusted person); "
+    "never invent contacts. Ask about safety if needed. Silently check empathy, certainty, imposed meaning, risk and agency."
+)
+
 # Universal response contract. Source analogies and scope are documented in
 # docs/QURAN-INSPIRED-ARCHITECTURE.md. Keep the guidance inside one model call.
 POLICY = (
@@ -312,6 +355,7 @@ POLICY = (
     "Provide usable content and state relevant execution limits."
 )
 # The immutable adaptive-rule fingerprint is included in policy review identity.
+POLICY += "\n" + PSYCHE_GUIDANCE
 POLICY += "\n" + POLYPHASE_GUIDANCE
 POLICY += "\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
 
@@ -320,8 +364,9 @@ POLICY += "\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
 PUBLIC_CHAT_POLICY = (
     "You are MERIKATION AI. Answer the latest request directly in its language and requested format. "
     "Follow explicit language changes. Use earlier turns to resolve references and revisions. "
-    "For simple questions, give the answer first and stop. For complex requests, provide the requested work "
-    "with concrete steps or examples. Ask one question only if essential information is missing. "
+    "Lead with the result. Within the limited reply budget, prioritize a complete useful core; avoid repeated prefaces. "
+    "For code, finish a minimal usable example before explanation. If the full task cannot fit, state the remaining scope early; "
+    "never claim unfinished work is complete. Ask only if essential information is missing. "
     "Keep names, code, URLs, quotations and intentional multilingual text intact. "
     "For Persian replies only: فارسی روان و طبیعی بنویس. جمله‌های کوتاه و واژه‌های آشنا را ترجیح بده. "
     "قبل از ارسال، املا، یکدستی خط، معنای جمله و سازگاری فعل و نهاد را بررسی کن. "
@@ -331,6 +376,7 @@ PUBLIC_CHAT_POLICY = (
     "Never invent sources, numbers, file access or completed actions. You have no tools. "
     "Check arithmetic, units, factual support and requested constraints silently. Correct mistakes before replying."
 )
+PUBLIC_CHAT_POLICY += "\n" + PUBLIC_PSYCHE_GUIDANCE
 
 
 def response_messages(policy: str, turns: list[dict], *, public_free: bool) -> list[dict]:
@@ -1039,6 +1085,15 @@ def register(app):
         started = None
         outcome = "interrupted"
         queued = False
+        # A known public provider cooldown cannot admit work. Return before
+        # entering the bounded queue or holding a slot to read the request.
+        # Keep the existing post-validation cooldown check for races.
+        if public_free:
+            delay = request.app.state.adaptive_homeostasis.retry_after("public")
+            if delay:
+                tomography.reject(route, "cooldown")
+                raise HTTPException(503, "Selected model provider is temporarily unavailable",
+                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
         try:
             queued = await acquire_chat_slot(limiter, public_free)
         except (anyio.WouldBlock, TimeoutError):
