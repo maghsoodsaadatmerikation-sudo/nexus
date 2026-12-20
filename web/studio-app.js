@@ -297,6 +297,9 @@ localSupport.onclick=()=>{
  if(localSupport.hidden)return;
  const mode=$('studio-compose-mode');
  mode.value='guide';mode.dispatchEvent(new Event('change'));
+ // The online-first guard deliberately leaves a first draft without a
+ // conversation. Only this explicit local action may create its local thread.
+ if(!chat()&&!startConversation())return;
  $('guide').click();
 };
 const transcript=$('studio-transcript');
