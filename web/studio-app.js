@@ -412,6 +412,18 @@ const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
 const cutReplies=new Set();
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
+// The public composer must know its intended route before the first status
+// response. The empty initial gateway is filled by the public bootstrap.
+function publicChatRouteSelected(){
+ return location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
+  !$('gateway-token').value.trim()&&($('gateway').value.trim()===PUBLIC_CHAT_GATEWAY||
+  (!$('gateway').value.trim()&&publicChatObservation==='unknown'));
+}
+function publicChatState(){
+ const selected=publicChatRouteSelected();
+ return {selected,checking:publicChatChecking,
+  ready:selected&&!publicChatChecking&&publicChatReady()};
+}
 function usePublicChat(){
  return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
   $('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
@@ -446,7 +458,7 @@ async function checkPublicChat(schedule=true){
  clearTimeout(publicRefreshTimer);publicRefreshTimer=null;
  cancelDeferredRefresh?.();cancelDeferredRefresh=null;
  publicChatChecking=true;
- refreshPublicChatFirstRun();
+ controls();
  try{
   // Retry only the read-only status request, within the original time limit.
   const signal=AbortSignal.timeout(75000);
@@ -1913,7 +1925,7 @@ function selectModelSlot(slot){
  controls();return true;
 }
 function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
-window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,activePath:()=>chat()&&!chat().isolated?S.path(chat()):[],snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,showSafetyNote,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,activePath:()=>chat()&&!chat().isolated?S.path(chat()):[],snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,publicChatState,isSafetyPrompt:input=>Boolean(NexusSupport.plan(input)?.safety),showPublicUnavailable:()=>{if(publicChatRouteSelected()&&!publicChatChecking&&!publicChatReady()&&!busy)publicChatBlocked(false)},checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,showSafetyNote,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){

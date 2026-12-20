@@ -11,9 +11,71 @@ const model = 'fixture/model:free';
 const configuration = 'a'.repeat(64);
 const root = path.resolve(__dirname, '../public/studio');
 
+// A held status response makes the startup race deterministic at every size.
+async function startupRouteRegression(browser, language, width) {
+ const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
+ let releaseStatus, submissions=0;
+ const held=new Promise(resolve=>{releaseStatus=resolve});
+ try {
+  await context.route('**/*',async route=>{
+   const request=route.request(),url=new URL(request.url());
+   if(url.origin===site&&request.method()==='GET')return route.fulfill({path:path.join(root,url.pathname==='/'?'index.html':url.pathname)});
+   if(url.origin!==gateway)return route.abort();
+   const headers={'access-control-allow-origin':site,'access-control-allow-headers':'content-type','access-control-allow-methods':'GET, POST, OPTIONS'};
+   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(url.pathname==='/studio-api/public/status'){
+    assert.equal(request.postData(),null);await held;
+    return route.fulfill({headers,json:{configured:true,authority:'none',slot:'primary',model,
+     provider_host:'openrouter.ai',configuration_id:configuration,reply_receipt_version:1,
+     max_input_bytes:8192,max_output_tokens:512,max_messages:9,remaining_process_attempts:8,
+     provider_cooldown_seconds:0,retry_after_seconds:0}});
+   }
+   if(url.pathname==='/studio-api/public/respond'&&request.method()==='POST'){
+    submissions++;
+    return route.fulfill({headers,json:{origin:'model',authority:'none',model,model_slot:'primary',
+     configuration_id:configuration,text:language==='fa'?'پاسخ آزمایشی':'Synthetic answer',truncated:false}});
+   }
+   return route.abort();
+  });
+  const page=await context.newPage();
+  await page.goto(site+'/#lang='+language,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.NexusStudioUI?.publicChatState().checking);
+  const draft=page.locator('#message'),send=page.locator('#studio-compose-send'),mode=page.locator('#studio-compose-mode');
+  const prompt=language==='fa'?'این یک پیش‌نویس فرضی است':'This is a fictional draft';
+  await draft.fill(prompt);
+  assert.equal(await mode.inputValue(),'model');
+  assert.ok(await mode.locator('option[value=guide]').evaluate(el=>el.hidden));
+  assert.ok(await send.isDisabled());
+  await draft.press('Enter');
+  assert.equal(await draft.inputValue(),prompt);
+  assert.equal(await page.locator('#messages .message').count(),0);
+  assert.equal(submissions,0);
+  // A deliberate offline selection stays offline even when the status arrives.
+  const plus=page.locator('#studio-compose-actions > summary'),local=page.locator('#studio-compose-local-guide');
+  await plus.click();await local.click();
+  assert.equal(await mode.inputValue(),'guide');
+  assert.equal(await draft.inputValue(),prompt);
+  releaseStatus();
+  await page.waitForFunction(()=>NexusStudioUI.publicChatState().ready);
+  assert.equal(await mode.inputValue(),'guide');
+  assert.equal(await draft.inputValue(),prompt);
+  assert.equal(submissions,0);
+  await plus.click();await local.click();
+  assert.equal(await mode.inputValue(),'model');
+  assert.equal(await draft.inputValue(),prompt);
+  assert.equal(submissions,0);
+  await send.click();
+  await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===2);
+  assert.equal(submissions,1);
+  console.log('PASS startup routing '+language+' '+width);
+ } finally {releaseStatus();await context.close()}
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath: process.env.NEXUS_PWA_CHROME});
   try {
+    for(const language of ['en','fa'])for(const width of [420,1280])
+     await startupRouteRegression(browser,language,width);
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});
     const calls = [];
     let truncated = false;
@@ -67,6 +129,15 @@ async function main() {
       await probe;
     };
     await open();
+    await draft.fill('پیش‌نویس هنگام بیدارشدن سرور');
+    assert.equal(await id('studio-compose-mode').inputValue(), 'model');
+    assert.ok(await id('studio-compose-mode').locator('option[value=guide]').evaluate(el=>el.hidden));
+    assert.ok(await send.isDisabled());
+    await draft.press('Enter');
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بیدارشدن سرور');
+    assert.equal(await page.locator('#messages .message').count(), 0);
+    assert.equal(sent().length,0);
+    await draft.fill('');
     await id('pilot-compare').tap();
     const modal=page.locator('dialog.pilot-dialog');
     assert.ok(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth));
@@ -95,7 +166,10 @@ async function main() {
     assert.deepEqual(calls, Array(2).fill({type:'status', body:null}));
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام راه‌اندازی');
     assert.equal(await localStatus(), 'gateway');
-    assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
+    assert.equal(await id('studio-compose-mode').inputValue(), 'model');
+    await send.tap();
+    assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام راه‌اندازی');
+    assert.equal(await page.locator('#messages .message').count(),0);
     assert.equal(sent().length, 0);
 
     const firstRun = id('studio-public-first-run');
@@ -117,9 +191,8 @@ async function main() {
     await firstRun.waitFor({state:'hidden'});
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
     assert.equal(sent().length, 0, 'new configuration never sends the retained draft');
-    assert.equal(await id('studio-compose-mode').inputValue(),'guide');
-    await id('studio-switch-online').tap();
-    assert.equal(sent().length,0,'a route selection is never a submission');
+    assert.equal(await id('studio-compose-mode').inputValue(),'model');
+    assert.equal(sent().length,0,'model readiness is never a submission');
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام بررسی اتصال');
     await id('public-send-disclosure').waitFor({state:'visible'});
     assert.match(await id('public-send-disclosure').textContent(), /OpenRouter/);
@@ -127,12 +200,11 @@ async function main() {
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public' &&
       NexusStudioUI.modelAvailability().providerCooldownSeconds === 3600);
-    assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
+    assert.equal(await id('studio-compose-mode').inputValue(), 'model');
     await firstRun.waitFor({state:'visible'});
     assert.ok(await id('studio-public-local-option').isVisible());
-    assert.ok(await id('public-send-disclosure').isHidden());
+    assert.ok(await id('public-send-disclosure').isVisible());
     await draft.fill('پیش‌نویس هنگام محدودیت موقت');
-    await id('studio-compose-mode').selectOption('model');
     await send.tap();
     assert.equal(sent().length, 0, 'cooldown must prevent sending despite remaining attempts');
     assert.equal(await draft.inputValue(), 'پیش‌نویس هنگام محدودیت موقت');
@@ -144,7 +216,7 @@ async function main() {
     remaining = 0;
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 0);
-    assert.equal(await id('studio-compose-mode').inputValue(), 'guide', 'an exhausted route must not become the default');
+    assert.equal(await id('studio-compose-mode').inputValue(), 'model', 'an exhausted route must not silently switch to the guide');
     await firstRun.waitFor({state:'visible'});
     await draft.fill('پیش‌نویس در انتظار سهمیه');
     assert.match(await firstRun.textContent(), /به وقت دستگاه/);
@@ -163,6 +235,11 @@ async function main() {
     await page.locator('#device-model-card .studio-return-to-message').tap();
     assert.equal(await draft.inputValue(), 'پیش‌نویس در انتظار سهمیه');
     assert.equal(sent().length, 0, 'opening device settings must not submit a draft');
+    await id('studio-compose-actions').locator(':scope > summary').tap();
+    await id('studio-compose-local-guide').tap();
+    assert.equal(await id('studio-compose-mode').inputValue(),'guide');
+    assert.equal(await draft.inputValue(),'پیش‌نویس در انتظار سهمیه');
+    assert.equal(sent().length,0);
     configured = false;
     await firstRunCheck.tap();
     await page.waitForFunction(() => !NexusStudioUI.modelAvailability().configured);
@@ -172,13 +249,15 @@ async function main() {
     await firstRunCheck.tap();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().remainingRequests === 8);
     assert.equal(await id('studio-compose-mode').inputValue(), 'guide');
-    assert.ok(await id('studio-switch-online').isVisible());
+    assert.ok(await id('public-send-disclosure').isHidden());
     assert.equal(await draft.inputValue(), 'پیش‌نویس در انتظار سهمیه');
     await open();
     await page.waitForFunction(() => NexusStudioUI.modelAvailability().kind === 'public');
     assert.equal(sent().length, 0);
     assert.ok(calls.every(call => call.body === null));
-    await id('studio-compose-mode').selectOption('guide');
+    await id('studio-compose-actions').locator(':scope > summary').tap();
+    await id('studio-compose-local-guide').tap();
+    assert.equal(await id('studio-compose-mode').inputValue(),'guide');
     await draft.fill('پیش‌نویس خصوصی همین گفتگو');
     await send.tap();
     await page.waitForFunction(() => document.querySelectorAll('#messages .message').length === 2);

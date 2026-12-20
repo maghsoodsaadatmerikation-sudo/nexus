@@ -82,6 +82,63 @@ for(const [responses,expected] of [
 }
 console.log('Public refresh: 15 scenarios passed');
 
+// Exercise the actual early route selection before any public status receipt.
+{
+ const start=source.indexOf('function publicChatRouteSelected()');
+ const end=source.indexOf('let publicRefreshTimer=',start);
+ const settings={gateway:'','gateway-token':''};
+ let engine='gateway';
+ const env={location:{origin:'official'},PUBLIC_CHAT_SITE:'official',PUBLIC_CHAT_GATEWAY:'gateway',
+  publicChatChecking:false,publicChatInfo:null,publicChatObservation:'unknown',
+  selectedModelEngine:()=>engine,$:id=>({value:settings[id]})};
+ runInNewContext(source.slice(start,end),env);
+ const verify=(selected,checking,ready)=>{
+  const state=env.publicChatState();
+  assert.equal(state.selected,selected);
+  assert.equal(state.checking,checking);
+  assert.equal(state.ready,ready);
+ };
+ verify(true,false,false);
+ settings.gateway='gateway';env.publicChatChecking=true;verify(true,true,false);
+ env.publicChatObservation='configured';env.publicChatInfo={remaining_process_attempts:8};
+ verify(true,true,false);
+ env.publicChatChecking=false;verify(true,false,true);
+ env.publicChatInfo.remaining_process_attempts=0;verify(true,false,false);
+ env.publicChatInfo.remaining_process_attempts=8;env.publicChatInfo.provider_cooldown_seconds=20;
+ verify(true,false,false);
+ env.publicChatInfo.provider_cooldown_seconds=0;
+ settings['gateway-token']='owned';assert.equal(env.publicChatState().selected,false);
+ settings['gateway-token']='';settings.gateway='custom';assert.equal(env.publicChatState().selected,false);
+ settings.gateway='gateway';engine='device';assert.equal(env.publicChatState().selected,false);
+ engine='gateway';env.location.origin='offline';assert.equal(env.publicChatState().selected,false);
+}
+{
+ const composer=readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8');
+ const start=composer.indexOf('const publicState=window.NexusStudioUI.publicChatState();',composer.indexOf('function run('));
+ const end=composer.indexOf('if(needsModelSetup())',start);
+ assert.ok(start>=0&&end>start);
+ for(const message of ['Write a poem','یک شعر بنویس']){
+  for(const [checking,ready,mode,localSafety,expected] of [
+   [true,false,'model',false,['safety','refresh']],
+   [false,false,'model',false,['safety','blocked','refresh']],
+   [false,false,'model',true,['safety']],
+   [false,true,'model',false,['continue']],
+   [true,false,'guide',false,['continue']]
+  ]){
+   const calls=[];
+   const env={message,select:{value:mode},window:{NexusStudioUI:{
+    publicChatState:()=>({selected:true,checking,ready}),
+    showSafetyNote:input=>{assert.equal(input,message);calls.push('safety');return localSafety},
+    showPublicUnavailable:()=>calls.push('blocked')
+   }},refresh:()=>calls.push('refresh'),onward:()=>calls.push('continue')};
+   runInNewContext('(function(){'+composer.slice(start,end)+'onward()})()',env);
+   assert.deepEqual(calls,expected);
+  }
+ }
+}
+console.log('Online-first route and draft guard: 10 send cases plus route-state checks passed');
+
+
 // Exercise the exact request builder without opening a socket or spending chat quota.
 await import('../web/studio-core.js');
 await import('../web/studio-support.js');
