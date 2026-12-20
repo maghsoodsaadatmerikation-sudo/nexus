@@ -11,6 +11,26 @@ SCRIPTS=("studio-core.js","assistant-live-memory.js","assistant-pocket.js","assi
 # Allow the shared encrypted recovery UI while keeping a strict portable size cap.
 MAX_BYTES=120_000
 
+# Omit only these reviewed full-line documentation comments from the portable
+# copy. Keep newline boundaries, source docs, executable code and the cap intact.
+POCKET_CORE_DOC_LINES=(
+    "    // Only an explicitly reported model length limit is retained. Older",
+    "    // archives have no completeness metadata; absence is not proof of completeness.",
+    "  // A checkpoint never overrides retention, a private thread, or a changed branch.",
+    "   // Older archives have no timestamps. Start their retention clock at first application.",
+    " // Check every file's metadata before starting any local reads.",
+    "// Match the gateway's base-character rule without changing the saved text.",
+    "// Apply only to new turns so older encrypted conversations remain readable.",
+)
+
+def pocket_core(content):
+    for line in POCKET_CORE_DOC_LINES:
+        marker="\n"+line+"\n"
+        if content.count(marker)!=1:
+            raise ValueError("unexpected pocket core documentation boundary")
+        content=content.replace(marker,"\n\n",1)
+    return content
+
 def build():
     html=(ROOT/"web/assistant-live.html").read_text(encoding="utf-8")
     old=''.join(f'<script src="/{name}"></script>' for name in SCRIPTS)
@@ -20,6 +40,8 @@ def build():
     hashes=[]
     for name in SCRIPTS:
         content=(ROOT/"web"/name).read_text(encoding="utf-8")
+        if name=="studio-core.js":
+            content=pocket_core(content)
         if name=="assistant-live.js":
             # The offline engine only returns local workflow results. Exclude
             # server-only model/research renderers, not storage, transport or safety checks.
