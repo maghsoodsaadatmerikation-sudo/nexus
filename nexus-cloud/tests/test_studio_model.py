@@ -2312,6 +2312,7 @@ RESEARCH_COUNTS_PROMPT = (
     (RESEARCH_COUNTS_PROMPT, "Among 72 participants, 18/36 and 9 out of 36 reported better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, "72 participants, 18 of 36, 9 of 36.", "length", (4, 4, 2, 2, "incomplete")),
     (RESEARCH_COUNTS_PROMPT, "Seventy-two participants; eighteen of thirty-six and nine of thirty-six.", "stop", (4, 4, 2, 2, "all_cues_present")),
+    (RESEARCH_COUNTS_PROMPT, "Seventy-two participants chose their own study group rather than being randomly assigned. Of the 36 participants using a journal, 18 reported better sleep, compared with 9 of 36 who did not use a journal. The journal-using group reported better sleep at twice the frequency of the non-journaling group. Because assignment was not randomized, self-selection may affect this comparison. The data show an association and cannot establish that journaling caused better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, "Seventy-two participants chose their own group rather than being randomly assigned. Of the 36 participants who used a journal, 18 reported better sleep, compared with 9 of the 36 who did not use one. Because assignment was not randomized and participants self-selected into conditions, the higher reported rate among journal users may reflect pre-existing differences rather than the intervention itself. These findings therefore show only an association between journaling and self-reported sleep improvement and cannot establish that journaling caused better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, "Seventy-two participants chose their own group, and assignment was not randomized. Of 36 participants using a journal, 18 reported better sleep; of 36 not using a journal, 9 reported better sleep. These figures show an association between journaling and self-reported sleep improvement among self-selected participants. Because groups were not randomly assigned, self-selection may affect the comparison. The data cannot establish that journaling caused better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, 'The study included 72 participants who selected their own groups rather than being assigned through a randomized procedure. Among participants who used a journal, 18 of 36 reported better sleep during the comparison. Among those who did not use a journal, 9 of 36 reported better sleep. Although improvement was reported more frequently in the journaling group, self-selection may affect the observed difference between groups. Consequently, these findings describe an association and cannot establish that journaling caused the improvement in sleep.', "stop", (4, 4, 2, 2, "all_cues_present")),
@@ -2353,8 +2354,10 @@ def test_public_research_numeric_cues_single_call_and_no_text_modification(monke
                 **dict(zip(("number_literals_expected", "number_literals_found",
                             "pair_cues_expected", "pair_cues_found", "status"), expected)),
             }
-            assert "5 natural sentences averaging 17–18 words (about 87 words total)" in policy
-            assert policy.index("Drafting plan for this paragraph") > policy.index("numeric-retention checklist")
+            assert "aim for 91 words using about 6 natural sentences averaging 15–16 words" in policy
+            assert policy.index("Write one coherent research paragraph") > policy.index("numeric-retention checklist")
+            assert "Drafting plan for this paragraph" not in policy
+            assert "Explicit prose word contract" not in policy
             assert response.json()["word_count_check"]["requested_min"] == 75
             actual = len(reply.split())
             assert response.json()["word_count_check"]["actual"] == actual
