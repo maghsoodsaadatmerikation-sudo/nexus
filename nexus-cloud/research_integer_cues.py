@@ -334,28 +334,38 @@ class ResearchDraftSelection:
     comparison: ResearchComparisonArithmetic | None = None
 
     def guidance(self) -> str:
+        # Keep a single drafting plan for this narrowly recognized paragraph
+        # type, rather than stacking competing midpoint and alternate hints.
         if self.comparison is not None:
-            # One concise, internally consistent drafting plan replaces the
-            # stack of generic prose/paragraph/draft instructions for this
-            # exact comparison task. The gateway still accepts a single draft.
-            return self.comparison.guidance(self.word_range) + (
-                " If you notice after drafting that the first paragraph is outside the requested range "
-                "and enough existing output budget remains, produce an independently complete revised paragraph, "
-                f"separated by exactly one standalone line {_ALTERNATE_DRAFT}. "
-                "Never continue or pad the first draft. No headings or labels."
+            plan = self.comparison.guidance(self.word_range)
+        else:
+            minimum, maximum = self.word_range.minimum, self.word_range.maximum
+            target = (minimum + 2 * maximum) // 3
+            # Longer interpretive paragraphs benefit from separate sentences
+            # for the observed comparison, source limitation and inference.
+            slots = 6 if target >= 85 else 5
+            low, remainder = divmod(target, slots)
+            high = low + bool(remainder)
+            per_sentence = str(low) if low == high else f"{low}–{high}"
+            plan = (
+                f"Write one coherent research paragraph of {minimum}–{maximum} whitespace-separated words; "
+                f"aim for {target} words using about {slots} natural sentences averaging {per_sentence} words. "
+                "Start with the study setup and assignment only as supplied. "
+                "Report the first group's original count and denominator in one sentence, "
+                "then the second group's count and denominator in its own sentence, without combining both results. "
+                "Explain the observed comparison only as supported by the notes and the requested analysis; "
+                "explain the stated limitations and what the evidence can and cannot establish. "
+                "If assignment, uncertainty or a limitation is not supplied, do not invent it. "
+                "Do not infer causation from association or add unrequested statistics, mechanisms or citations. "
+                f"Silently check that the paragraph has at least {minimum} words and at most {maximum}; "
+                "expand distinct source-supported explanations if too short, and remove repetition if too long. "
+                "Return prose, not a plan or word count."
             )
-        return (
-            "For this bounded research paragraph, prioritize the FIRST complete answer. "
-            f"Target {(self.word_range.minimum + self.word_range.maximum) // 2} words; "
-            f"do not finalize below {self.word_range.minimum} words. "
-            "Use separate natural sentences for study setup and assignment, each group's count with its denominator, "
-            "the comparison (and calculation only if requested), and the interpretation with the supplied limitations. "
-            "Before ending, silently check the full paragraph: expand distinct source-supported explanations if too short, "
-            "remove repetition if too long, and retain every count and uncertainty. "
-            "Only if there is enough budget AFTER a complete first paragraph, you may output two self-contained "
-            "alternative paragraphs in this same response, each independently satisfying the original request. "
-            f"Separate an optional second draft with exactly one standalone line {_ALTERNATE_DRAFT}. "
-            "No headings, labels, word-count announcements, filler, or invented information."
+        return plan + (
+            " If you notice after drafting that the first paragraph is outside the requested range "
+            "and enough existing output budget remains, produce an independently complete revised paragraph, "
+            f"separated by exactly one standalone line {_ALTERNATE_DRAFT}. "
+            "Never continue or pad the first draft. No headings or labels."
         )
 
     def select(self, text: str, truncated: bool) -> str:
@@ -396,5 +406,15 @@ def explicit_research_draft_selection(text: str, word_range: ProseWordRange | No
             or max_output_tokens < 4 * word_range.maximum + 32
             or _ALTERNATE_DRAFT.casefold() in text.casefold()
             or not word_range.paragraph_guidance(text, max_output_tokens)):
+        return None
+    instruction = unwrap_latest_user_instruction(text)
+    if instruction is None:
+        return None
+    # The optional frame is intended for a single paragraph with no heading.
+    # Do not impose it when the user explicitly asks for a title or heading.
+    marker = _MARKER.search(instruction)
+    request = instruction[:marker.start()] if marker else instruction
+    if re.search(r"\b(?:include|add|use|provide|give|start\s+with)\s+"
+                 r"(?:(?:a|an|the|one)\s+)?(?:heading|title|subheading)\b", request, re.I):
         return None
     return ResearchDraftSelection(word_range, cues, explicit_comparison_arithmetic(text, cues))

@@ -167,10 +167,10 @@ class ResearchIntegerCueTests(TestCase):
         self.assertEqual(plan.select(frame + second, False), second)
         self.assertEqual(plan.select(frame, False), "")
         self.assertEqual(plan.select(first + frame + second.replace("Among those", "\n\nAmong those"), False), first)
-        self.assertIn("two self-contained", plan.guidance())
-        self.assertIn("prioritize the FIRST complete answer", plan.guidance())
-        self.assertIn("do not finalize below 75 words", plan.guidance())
-        self.assertIn("AFTER a complete first paragraph", plan.guidance())
+        self.assertIn("independently complete revised paragraph", plan.guidance())
+        self.assertIn("aim for 91 words using about 6 natural sentences averaging 15–16 words", plan.guidance())
+        self.assertIn("at least 75 words and at most 100", plan.guidance())
+        self.assertIn("without combining both results", plan.guidance())
         self.assertNotIn("72", plan.guidance())
         self.assertIsNone(explicit_research_draft_selection(PROMPT, word_range, cues, 431))
         self.assertIsNone(explicit_research_draft_selection(PROMPT + frame, word_range, cues, 512))
@@ -195,6 +195,62 @@ class ResearchIntegerCueTests(TestCase):
                     "2 / 9 of the 36", "9 / the 36", "9 of some 36"):
             with self.subTest(bad=bad):
                 self.assertEqual(plan.check(f"72 people; 18 of 36 and {bad} reported.", False)["pair_cues_found"], 1)
+
+    def test_unified_research_plan_captured_818_and_different_counts(self):
+        from prose_word_contract import explicit_prose_word_range
+        from research_integer_cues import explicit_research_draft_selection
+        word_range = explicit_prose_word_range(PROMPT)
+        cues = explicit_research_integer_cues(PROMPT)
+        plan = explicit_research_draft_selection(PROMPT, word_range, cues, 512)
+        self.assertIsNone(plan.comparison)
+        hint = plan.guidance()
+        self.assertIn("aim for 91 words", hint)
+        self.assertIn("about 6 natural sentences", hint)
+        self.assertIn("without combining both results", hint)
+        self.assertIn("If assignment, uncertainty or a limitation is not supplied, do not invent it", hint)
+        self.assertNotIn("journaling", hint)
+        self.assertNotIn("72", hint)
+        captured = (
+            "Seventy-two participants chose their own study group rather than being randomly assigned. "
+            "Of the 36 participants using a journal, 18 reported better sleep, compared with 9 of 36 who did not use a journal. "
+            "The journal-using group reported better sleep at twice the frequency of the non-journaling group. "
+            "Because assignment was not randomized, self-selection may affect this comparison. "
+            "The data show an association and cannot establish that journaling caused better sleep."
+        )
+        self.assertEqual(len(captured.split()), 71)
+        self.assertEqual(word_range.check(captured, False)["status"], "below_minimum")
+        self.assertEqual(cues.check(captured, False)["status"], "all_cues_present")
+        valid = (
+            "The study included 72 participants who selected their own groups rather than being assigned through a randomized procedure. "
+            "Among participants who used a journal, 18 of 36 reported better sleep during the comparison. "
+            "Among those who did not use a journal, 9 of 36 reported better sleep. "
+            "Although improvement was reported more frequently in the journaling group, self-selection may affect the observed difference between groups. "
+            "Consequently, these findings describe an association and cannot establish that journaling caused the improvement in sleep."
+        )
+        boundary = "\n=== ALTERNATE DRAFT ===\n"
+        self.assertEqual(plan.select(captured, False), captured)
+        self.assertEqual(plan.select(captured + boundary + valid, False), valid)
+        self.assertEqual(plan.select(captured + boundary + valid.replace("9 of 36", "8 of 36"), False), captured)
+        self.assertEqual(plan.select(captured + boundary + valid, True), captured)
+        prompt = (
+            "Write a 70–90-word research paragraph. Preserve all counts. Notes: "
+            "65 volunteers chose groups themselves. 13 of 25 first-group volunteers completed the task; "
+            "12 of 40 second-group volunteers completed it. Assignment was not randomized."
+        )
+        other_range = explicit_prose_word_range(prompt)
+        other_cues = explicit_research_integer_cues(prompt)
+        other_plan = explicit_research_draft_selection(prompt, other_range, other_cues, 512)
+        self.assertIsNone(other_plan.comparison)
+        self.assertIn("aim for 83 words", other_plan.guidance())
+        self.assertIn("about 5 natural sentences", other_plan.guidance())
+        self.assertEqual(other_cues.pairs, (("13", "25"), ("12", "40")))
+        self.assertEqual(other_cues.check("65 volunteers; 13 of the 25 and 12 of 40 completed the task.", False)["status"],
+                         "all_cues_present")
+        self.assertNotIn("72", other_plan.guidance())
+        heading = prompt.replace("Preserve all counts.", "Preserve all counts. Include a heading.")
+        self.assertIsNone(explicit_research_draft_selection(heading, explicit_prose_word_range(heading),
+                          explicit_research_integer_cues(heading), 512))
+        self.assertIsNone(explicit_research_draft_selection(prompt, other_range, other_cues, 391))
 
     def test_exact_comparison_arithmetic_and_captured_816_regression(self):
         from prose_word_contract import explicit_prose_word_range
