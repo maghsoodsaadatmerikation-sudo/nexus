@@ -58,6 +58,44 @@ class ResearchIntegerCueTests(TestCase):
             with self.subTest(source=source):
                 self.assertIsNone(explicit_research_integer_cues(PREFIX + source))
 
+    def test_worded_integer_cues_and_pairs(self):
+        plan = explicit_research_integer_cues(PROMPT)
+        live_answer = (
+            "Seventy-two participants chose their own group rather than being randomly assigned. "
+            "Of the 36 participants who used a journal, 18 reported better sleep, compared with 9 of 36 who did not use a journal. "
+            "The 18 of 36 versus 9 of 36 comparison shows a higher rate among journal users, but self-selection may affect this difference. "
+            "Association does not establish causation; journal use is linked to self-reported better sleep without proving that journaling caused it."
+        )
+        self.assertEqual(plan.check(live_answer, False)["status"], "all_cues_present")
+        for reply in (
+            "Seventy two people; eighteen of thirty-six and nine out of thirty-six.",
+            "SEVENTY-TWO people; 18 of thirty-six and nine of 36.",
+        ):
+            with self.subTest(reply=reply):
+                self.assertEqual(plan.check(reply, False)["status"], "all_cues_present")
+        for wrong in ("seventy-two percent", "seventy two %", "one hundred and seventy-two",
+                      "seventy-two thousand", "seventy-two point five", "negative seventy-two",
+                      "seventy-two-thirds", "seventy-two hundred"):
+            with self.subTest(wrong=wrong):
+                result = plan.check(f"{wrong}; 18 of 36 and 9 of 36.", False)
+                self.assertEqual(result["number_literals_found"], 3)
+                self.assertEqual(result["status"], "missing_cues")
+        result = plan.check("72 people; eighteen of thirty-six / 100 and nine of thirty-six.", False)
+        self.assertEqual(result["pair_cues_found"], 1)
+
+    def test_explicit_experiment_counts_are_covered(self):
+        prompt = (
+            "Write a 60–80-word analytical paragraph summarizing the following fictional experiment. "
+            "Preserve all counts and calculate the difference in proportions. Notes: "
+            "40 seedlings were randomly assigned. 14 of 20 in treatment and 8 of 20 in control met the criterion."
+        )
+        plan = explicit_research_integer_cues(prompt)
+        self.assertEqual(plan.numbers, ("40", "14", "20", "8"))
+        self.assertEqual(plan.pairs, (("14", "20"), ("8", "20")))
+        result = plan.check("Forty seedlings; fourteen of twenty and eight of twenty met the criterion.", False)
+        self.assertEqual(result["status"], "all_cues_present")
+        self.assertEqual(result["number_literals_found"], 4)
+
     def test_known_browser_wrappers(self):
         wrapper = ("Use the language and script of the latest user request. Honor explicit language requests. "
                    "Avoid unrelated scripts. Preserve names, quotes and code. "

@@ -101,6 +101,17 @@ class ProseWordRange:
             return ""
         target = (self.minimum + self.maximum) // 2
         sentences = max(2, (target + 9) // 18)
+        # A calculation-heavy reply often ends immediately after giving the
+        # result. Reserve separate space for the evidence and its limits
+        # when the actual request explicitly asks for a comparison.
+        comparison = (
+            target >= 65
+            and re.search(r"\b(?:calculate|compute)\b", instruction, re.I)
+            and re.search(r"\b(?:difference|comparison|proportions?|percentage points)\b", instruction, re.I)
+            and re.search(r"\b(?:analytical|analysis|interpretation|experiment|research|study)\b", leading, re.I)
+        )
+        if comparison:
+            sentences = max(sentences, 5)
         lower, remainder = divmod(target, sentences)
         upper = lower + bool(remainder)
         per_sentence = str(lower) if lower == upper else f"{lower}–{upper}"
@@ -108,7 +119,11 @@ class ProseWordRange:
             f"Drafting plan for this paragraph, not a new output constraint: aim for {sentences} natural "
             f"sentences averaging {per_sentence} words (about {target} words total). "
             "Allocate distinct supplied facts and qualifications across the sentences before drafting. "
-            "If the draft is short, explain supported relationships or limitations more fully; if long, "
+            + ("For a group comparison, allocate separate space to setup, each group's observations, "
+               "the requested calculation and its interpretation, and the stated uncertainty or limits. "
+               f"Do not end immediately after the calculation; check that the final prose reaches at least {self.minimum} words. "
+               if comparison else "")
+            + "If the draft is short, explain supported relationships or limitations more fully; if long, "
             "remove repetition. Preserve all requested facts and format; never add filler or invented details. "
             "Return only the final prose, not the plan."
         )
