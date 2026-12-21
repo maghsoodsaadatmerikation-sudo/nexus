@@ -53,6 +53,7 @@ with sync_playwright() as pw:
  langs='en fa ar de fr es nl'.split()
  roots={code:('/' if code=='en' else '/'+code+'/') for code in langs}
  titles=set()
+ entry_copy=json.loads(Path('../../scripts/entry/copy.json').read_text())
  for code,route in roots.items():
   ctx=b.new_context(locale='en',viewport={'width':320,'height':720})
   ctx.grant_permissions(['clipboard-read','clipboard-write'])
@@ -82,6 +83,13 @@ with sync_playwright() as pw:
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(code,sub)
    assert page.evaluate('localStorage.length+sessionStorage.length')==0
    if not sub:
+    assert page.title()==entry_copy[code]['seo']+' | MERIKATION AI'
+    assert page.get_attribute('meta[name=description]','content')==entry_copy[code]['intro']
+    assert page.get_attribute('meta[property="og:description"]','content')==entry_copy[code]['intro']
+    expect(page.locator('p[data-text="intro"]')).to_have_text(entry_copy[code]['intro'])
+    expect(page.locator('nav a[data-chat]')).to_have_text(entry_copy[code]['chat'])
+    expect(page.locator('#notice')).to_have_text(entry_copy[code]['notice'])
+    assert page.get_attribute('nav a[data-chat]','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
     expect(page.locator('#demoPriority')).to_be_visible()
     assert page.get_attribute('#library','href')==route+'examples/'
     page.select_option('#demoPriority','0')
@@ -267,6 +275,9 @@ with sync_playwright() as pw:
   visitor.add_init_script("Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data}})")
   visitor.goto(url+'/?utm_source=sample&fbclid=demo&lang=xx')
   assert visitor.locator('html').get_attribute('lang')==code,code
+  assert visitor.title()==entry_copy[code]['seo']+' | MERIKATION AI'
+  expect(visitor.locator('nav a[data-chat]')).to_have_text(entry_copy[code]['chat'])
+  expect(visitor.locator('#notice')).to_have_text(entry_copy[code]['notice'])
   assert visitor.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
   assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
   for i,kind in enumerate(['course','reply','week']):
