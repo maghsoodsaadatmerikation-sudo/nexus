@@ -1192,8 +1192,11 @@ def test_public_free_response_receipt(monkeypatch, receipt, expected):
             assert response.headers["cache-control"] == "no-store"
         if expected != 200:
             assert "Synthetic private text" not in response.text
+            assert response.headers["x-merikation-upstream-category"] == "unverified_zero_cost_receipt"
+            assert response.headers["cache-control"] == "no-store"
         else:
             assert response.json()["text"] == "Synthetic private text"
+            assert "x-merikation-upstream-category" not in response.headers
         assert len(calls) == 1
         budget = client.app.state.public_free_budget
         assert budget.snapshot()[0] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
@@ -1961,3 +1964,83 @@ def test_private_rejection_has_no_public_diagnostic_header(monkeypatch):
         assert response.status_code == 502
         assert "x-merikation-upstream-category" not in response.headers
         assert client.app.state.adaptive_homeostasis.retry_after("public") == 0
+
+@pytest.mark.parametrize("choice,category", [
+    ({"message": {"content": None, "reasoning": "not for display"}, "finish_reason": "length"}, "answer_budget_exhausted"),
+    ({"message": {"content": "   "}, "finish_reason": "length"}, "answer_budget_exhausted"),
+    ({"message": {"content": None}, "finish_reason": "stop"}, "empty_text_answer"),
+    ({"message": {"content": ""}, "finish_reason": "stop"}, "empty_text_answer"),
+    ({"message": {"content": ["not for display"]}, "finish_reason": "stop"}, "invalid_text_answer"),
+    ({"message": {"content": "not for display", "tool_calls": [{"id": "secret"}]}, "finish_reason": "length"}, "invalid_text_answer"),
+    ({"message": {"content": None, "role": "user"}, "finish_reason": "length"}, "invalid_text_answer"),
+    ({"message": {"content": None}, "finish_reason": "unknown"}, "invalid_text_answer"),
+    (None, "invalid_text_answer"),
+])
+def test_public_buffered_rejection_reports_fixed_category_without_exposing_provider(monkeypatch, choice, category):
+    enable_public_free(monkeypatch)
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0}, "choices": [choice],
+        }, headers={"X-Merikation-Upstream-Category": "untrusted upstream diagnostic"})
+
+    with configured(monkeypatch, provider) as client:
+        body = {**public_body(client), "max_output_tokens": 512}
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 502
+        assert response.headers["x-merikation-upstream-category"] == category
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json() == {"detail": "Invalid text-only model response"}
+        assert "not for display" not in response.text
+        assert len(calls) == 1 and calls[0]["max_tokens"] == 512
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                        "allow_fallbacks": False}
+        status = client.get("/studio-api/public/status").json()
+        assert status["configured"] is True
+        assert status["remaining_process_attempts"] == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        assert not client.app.state.public_free_budget.receipt_fault()
+
+
+def test_private_buffered_rejection_keeps_generic_contract(monkeypatch):
+    with configured(monkeypatch, lambda _: httpx.Response(200, json={
+        "choices": [{"message": {"content": None, "reasoning": "not for display"},
+                     "finish_reason": "length"}],
+    })) as client:
+        response = client.post("/studio-api/respond", json=BODY, headers=AUTH)
+        assert response.status_code == 502
+        assert response.json() == {"detail": "Invalid text-only model response"}
+        assert "x-merikation-upstream-category" not in response.headers
+
+def test_lightning_free_direct_answer_uses_same_zero_price_guards(monkeypatch):
+    enable_public_free(monkeypatch)
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", "nvidia/nemotron-3.5-lightning:free")
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": "nvidia/nemotron-3.5-lightning:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": "پیام دریافت شد."}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        body = {**public_body(client), "max_output_tokens": 512}
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200 and response.json()["text"] == "پیام دریافت شد."
+        assert len(calls) == 1
+        assert calls[0]["reasoning"] == {"effort": "none", "exclude": True}
+        assert calls[0]["max_tokens"] == 512 and calls[0]["stream"] is False
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                        "allow_fallbacks": False}
+        # Only the exact public free route receives the new compatibility control.
+        for other_kind, other_model in [
+            ("openrouter-free", "example/test-model:free"),
+            ("generic", "nvidia/nemotron-3.5-lightning:free"),
+        ]:
+            other = model.provider_payload(other_model, [{"role": "user", "content": "test"}],
+                                           stream=False, max_output_tokens=128, adapter_name=other_kind)
+            assert "reasoning" not in other
