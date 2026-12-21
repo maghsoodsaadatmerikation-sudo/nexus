@@ -128,6 +128,27 @@ class ProseWordContractTests(unittest.TestCase):
                 if contract is not None:
                     self.assertEqual(contract.paragraph_guidance(prompt, 512), "")
 
+    def test_calculation_paragraph_has_separate_evidence_and_limits(self):
+        prompt = (
+            "Write a 60–80-word analytical paragraph summarizing the following fictional experiment. "
+            "Preserve all counts, calculate the observed difference in proportions in percentage points, "
+            "and distinguish observed results from statistical certainty. Use no heading. "
+            "Do not invent statistical significance, confidence intervals, citations, or mechanisms. "
+            "Notes: 40 seedlings were randomly assigned to two groups. 14 of 20 seedlings receiving treatment "
+            "and 8 of 20 receiving the control met the growth criterion. No uncertainty estimate was provided."
+        )
+        contract = explicit_prose_word_range(prompt)
+        plan = contract.paragraph_guidance(prompt, 512)
+        self.assertIn("5 natural sentences averaging 14 words (about 70 words total)", plan)
+        self.assertIn("each group's observations", plan)
+        self.assertIn("at least 60 words", plan)
+        self.assertNotIn("40 seedlings", plan)
+        self.assertEqual(contract.paragraph_guidance(prompt, 159), "")
+        no_calculation = prompt.replace("calculate the observed difference", "describe the observed difference")
+        generic = contract.paragraph_guidance(no_calculation, 512)
+        self.assertNotIn("Do not end immediately after the calculation", generic)
+        self.assertIn("4 natural sentences", generic)
+
     def test_bounded_numeric_only_hint(self):
         c = ProseWordRange(75, 100)
         self.assertIn("75 to 100 whitespace-separated words; target 87", c.guidance(512))

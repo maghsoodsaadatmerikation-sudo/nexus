@@ -2271,6 +2271,7 @@ RESEARCH_COUNTS_PROMPT = (
     (RESEARCH_COUNTS_PROMPT, "18 participants and 9 of 36 reported better sleep.", "stop", (4, 3, 2, 1, "missing_cues")),
     (RESEARCH_COUNTS_PROMPT, "Among 72 participants, 18/36 and 9 out of 36 reported better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, "72 participants, 18 of 36, 9 of 36.", "length", (4, 4, 2, 2, "incomplete")),
+    (RESEARCH_COUNTS_PROMPT, "Seventy-two participants; eighteen of thirty-six and nine of thirty-six.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, 'The study included 72 participants who selected their own groups rather than being assigned through a randomized procedure. Among participants who used a journal, 18 of 36 reported better sleep during the comparison. Among those who did not use a journal, 9 of 36 reported better sleep. Although improvement was reported more frequently in the journaling group, self-selection may affect the observed difference between groups. Consequently, these findings describe an association and cannot establish that journaling caused the improvement in sleep.', "stop", (4, 4, 2, 2, "all_cues_present")),
     ("Rewrite this academic request, preserve all counts. Notes: 72 participants, 18.5% improved.", "Synthetic response", "stop", None),
     ("Calculate seven times twelve minus nineteen; return only the integer.", "65", "stop", None),
@@ -2332,3 +2333,49 @@ def test_private_research_prompt_has_no_public_count_contract():
     assert "numeric-retention checklist" not in private_messages[0]["content"]
     assert "Explicit prose word contract" not in private_messages[0]["content"]
     assert "Drafting plan for this paragraph" not in private_messages[0]["content"]
+
+ 
+def test_public_analytical_comparison_plan_and_worded_counts_one_call(monkeypatch):
+    enable_public_free(monkeypatch)
+    calls = []
+    prompt = (
+        "Write a 60–80-word analytical paragraph summarizing the following fictional experiment. "
+        "Preserve all counts, calculate the observed difference in proportions in percentage points, "
+        "and distinguish observed results from statistical certainty. Use no heading. "
+        "Do not invent statistical significance, confidence intervals, citations, or mechanisms. "
+        "Notes: 40 seedlings were randomly assigned to two groups. 14 of 20 seedlings receiving treatment "
+        "and 8 of 20 receiving the control met the growth criterion. No uncertainty estimate was provided."
+    )
+    reply = (
+        "Forty seedlings were randomly assigned to two groups for comparison. "
+        "In the treatment group, fourteen of twenty seedlings met the growth criterion, representing seventy percent. "
+        "In the control group, eight of twenty seedlings met the same criterion, representing forty percent. "
+        "The observed difference was thirty percentage points in favor of treatment. "
+        "However, without an uncertainty estimate, the observed difference does not establish statistical certainty."
+    )
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": reply}, "finish_reason": "stop"}],
+        })
+    with configured(monkeypatch, provider) as client:
+        before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+        turns = [{"role": "user", "content": prompt}]
+        request = {**public_body(client), "messages": turns, "max_output_tokens": 512}
+        response = client.post("/studio-api/public/respond", json=request,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200 and response.json()["text"] == reply
+        assert len(calls) == 1 and calls[0]["messages"][1:] == turns
+        policy = calls[0]["messages"][0]["content"]
+        assert "5 natural sentences averaging 14 words (about 70 words total)" in policy
+        assert "Do not end immediately after the calculation" in policy
+        assert "14 of 20; 8 of 20" in policy
+        assert response.json()["word_count_check"]["status"] == "within_range"
+        assert response.json()["word_count_check"]["actual"] == len(reply.split())
+        assert response.json()["research_count_check"]["status"] == "all_cues_present"
+        assert response.json()["semantic_review_performed"] is False
+        assert calls[0]["max_tokens"] == 512
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                       "allow_fallbacks": False}
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
