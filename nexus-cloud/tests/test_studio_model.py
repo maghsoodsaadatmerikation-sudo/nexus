@@ -1890,3 +1890,74 @@ def test_chat_preserves_multilingual_text_across_deltas(value):
     output = [delta for part in parts for delta in stream.feed(chat_delta(part))]
     list(stream.feed(chat_delta("", "stop") + b"data: [DONE]\n\n"))
     assert stream.finished and "".join(output) == original
+
+
+@pytest.mark.parametrize("code,category,pause", [
+    (400, "request_rejected", 0),
+    (413, "request_rejected", 0),
+    (422, "request_rejected", 0),
+    (401, "authorization_rejected", 120),
+    (403, "permission_rejected", 0),
+    (402, "payment_required", 120),
+    (404, "route_not_found", 120),
+    (500, "provider_server_error", 30),
+    (502, "provider_server_error", 30),
+    (504, "provider_server_error", 30),
+    (418, "other_rejection", 0),
+    (302, "other_rejection", 0),
+])
+def test_public_upstream_rejection_is_bounded_and_classified(monkeypatch, code, category, pause):
+    from adaptive_homeostasis import AdaptiveHomeostasis
+    enable_public_free(monkeypatch)
+    now = [100.0]
+    calls = []
+
+    def provider(req):
+        calls.append(req)
+        assert req.headers["authorization"] == "Bearer isolated-public-demo-key"
+        payload = json.loads(req.content)
+        assert payload["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                       "allow_fallbacks": False}
+        # Untrusted body and headers must not become diagnostics or response data.
+        return httpx.Response(code, content=b"private-upstream-error-marker",
+                              headers={"X-Merikation-Upstream-Category": "untrusted-marker",
+                                       "Retry-After": "untrusted-marker"})
+
+    with configured(monkeypatch, provider) as client:
+        client.app.state.adaptive_homeostasis = AdaptiveHomeostasis(enabled=False, clock=lambda: now[0])
+        body = public_body(client)
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        endpoint = "/studio-api/public/respond"
+        before = client.app.state.public_free_budget.snapshot()[0]
+        first = client.post(endpoint, json=body, headers=origin)
+        assert first.status_code == 502
+        assert first.json() == {"detail": "Model provider rejected the request"}
+        assert first.headers["x-merikation-upstream-category"] == category
+        assert first.headers["cache-control"] == "no-store"
+        assert "marker" not in first.text and "marker" not in str(first.headers)
+        assert client.app.state.public_free_budget.snapshot()[0] == before - 1
+        assert len(calls) == 1
+        status = client.get("/studio-api/public/status").json()
+        assert status["provider_cooldown_seconds"] == pause
+        assert client.app.state.adaptive_homeostasis.retry_after("primary") == 0
+        if pause:
+            assert first.headers["retry-after"] == str(pause)
+            blocked = client.post(endpoint, json=body, headers=origin)
+            assert blocked.status_code == 503
+            assert client.app.state.public_free_budget.snapshot()[0] == before - 1
+            assert len(calls) == 1
+            now[0] += pause
+            assert client.get("/studio-api/public/status").json()["provider_cooldown_seconds"] == 0
+            assert len(calls) == 1
+        else:
+            assert "retry-after" not in first.headers
+            assert client.post(endpoint, json=body, headers=origin).status_code == 502
+            assert len(calls) == 2
+
+
+def test_private_rejection_has_no_public_diagnostic_header(monkeypatch):
+    with configured(monkeypatch, lambda _: httpx.Response(401)) as client:
+        response = client.post("/studio-api/respond", json=BODY, headers=AUTH)
+        assert response.status_code == 502
+        assert "x-merikation-upstream-category" not in response.headers
+        assert client.app.state.adaptive_homeostasis.retry_after("public") == 0
