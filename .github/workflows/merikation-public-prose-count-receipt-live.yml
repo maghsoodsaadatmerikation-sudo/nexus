@@ -1,0 +1,201 @@
+name: MERIKATION Public Prose Count Receipt (two bounded probes)
+# Diagnostic-only branch. Never merge this workflow into main.
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: merikation-public-prose-count-receipt-live-20261221
+  cancel-in-progress: false
+jobs:
+  synthetic-single-attempt:
+    if: github.head_ref == 'diagnose/public-prose-count-receipt-live-20261221' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Observe live status and make at most two fixed academic and arithmetic probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, re, time, urllib.request, urllib.error
+          from decimal import Decimal
+          ORIGIN = "https://nexus-studio-merikation.onrender.com"
+          GATEWAY = "https://nexus-studio-connections.onrender.com"
+          MODEL = None
+          EXPECTED_MODEL = "nvidia/nemotron-3.5-super-vl:free"
+          upstream_categories = {"request_rejected", "authorization_rejected", "permission_rejected", "payment_required", "route_not_found", "provider_server_error", "other_rejection", "unverified_zero_cost_receipt", "answer_budget_exhausted", "empty_text_answer", "invalid_text_answer"}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+          known_details = {
+              "Request disconnected": "REQUEST_DISCONNECTED",
+              "Model request timed out": "TIMEOUT",
+              "Model provider rejected the request": "UPSTREAM_REJECTED",
+              "Encoded model response is unsupported": "ENCODED_RESPONSE",
+              "Model response exceeded limit": "RESPONSE_LIMIT",
+              "Invalid text-only model response": "INVALID_TEXT_OR_ZERO_COST_RECEIPT",
+              "Model provider unavailable": "PROVIDER_UNAVAILABLE",
+              "Selected model provider is temporarily unavailable": "COOLDOWN",
+              "Selected model provider is temporarily unavailable or rate limited": "PROVIDER_CAPACITY",
+              "Public free chat is disabled": "PUBLIC_DISABLED",
+              "Local model request budget exhausted or disabled": "LOCAL_BUDGET",
+              "Model capacity is busy": "LOCAL_CAPACITY",
+              "Model configuration changed; review again": "CONFIGURATION_CHANGED",
+              "Invalid consent or message context": "INVALID_CONTEXT",
+              "Public free chat context or output limit exceeded": "CONTEXT_LIMIT"
+          }
+          def fetch(path, body=None):
+              req=urllib.request.Request(GATEWAY+path, data=body, method="POST" if body is not None else "GET",
+                  headers={"Origin":ORIGIN,"Accept":"application/json","Content-Type":"application/json",
+                           "User-Agent":"MERIKATION-single-public-probe/1"})
+              try:
+                  with opener.open(req, timeout=60) as response:
+                      raw=response.read(32769)
+                      if len(raw)>32768 or response.headers.get_content_type()!="application/json":
+                          return response.status,None,False,"INVALID_ENVELOPE"
+                      cors=response.headers.get_all("Access-Control-Allow-Origin")==[ORIGIN]
+                      cache="no-store" in (response.headers.get("Cache-Control") or "").lower()
+                      return response.status,json.loads(raw),cors and cache,None
+              except urllib.error.HTTPError as error:
+                  code=error.code
+                  try:
+                      raw=error.read(4097)
+                      obj=json.loads(raw) if len(raw)<=4096 and error.headers.get_content_type()=="application/json" else {}
+                      detail=obj.get("detail") if isinstance(obj,dict) else None
+                      category=known_details.get(detail,"OTHER_HTTP_ERROR") if isinstance(detail,str) else "OTHER_HTTP_ERROR"
+                  except Exception:
+                      category="OTHER_HTTP_ERROR"
+                  if category in {"UPSTREAM_REJECTED", "INVALID_TEXT_OR_ZERO_COST_RECEIPT"}:
+                      values=error.headers.get_all("X-Merikation-Upstream-Category") or []
+                      if len(values)==1 and values[0] in upstream_categories:
+                          category="UPSTREAM_REJECTED:"+values[0]
+                  return code,None,False,category
+              except Exception:
+                  return None,None,False,"TRANSPORT_OR_INVALID_RESPONSE"
+          def status():
+              code,obj,envelope,reason=fetch("/studio-api/public/status")
+              state={"http_status":code,"envelope_valid":envelope,"category":reason}
+              if isinstance(obj,dict) and envelope:
+                  for k in ("configured","remaining_process_attempts","retry_after_seconds","provider_cooldown_seconds"):
+                      v=obj.get(k)
+                      if type(v) in (bool,int) or v is None:
+                          state[k]=v
+                  m=obj.get("model")
+                  state["active_free_model"]=m if isinstance(m,str) and re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+:free",m) and len(m)<=150 else None
+              return state,obj
+          def static_verified():
+              import hashlib
+              try:
+                  req=urllib.request.Request(ORIGIN+"/",headers={"Accept":"text/html","Accept-Encoding":"identity","User-Agent":"MERIKATION-static-release-check/1"})
+                  with opener.open(req,timeout=25) as response:
+                      raw=response.read(600001)
+                      return (response.status==200 and response.headers.get_content_type()=="text/html"
+                          and len(raw)==573931
+                          and hashlib.sha256(raw).hexdigest()=="4ff23e521f87f047c6ffb4c816bd5a9c94325a5d559ee4ee22539d52cbe5892e")
+              except Exception:
+                  return False
+          def catalog_zero(model):
+              if model is None:
+                  return False
+              try:
+                  req=urllib.request.Request("https://openrouter.ai/api/v1/models",headers={"Accept":"application/json","User-Agent":"MERIKATION-public-catalog-check/1"})
+                  with opener.open(req,timeout=25) as response:
+                      raw=response.read(8388609)
+                      if response.status!=200 or len(raw)>8388608:
+                          return False
+                      rows=json.loads(raw).get("data",[])
+                  matches=[m for m in rows if isinstance(m,dict) and m.get("id")==model]
+                  if len(matches)!=1 or not isinstance(matches[0].get("pricing"),dict):
+                      return False
+                  price=matches[0]["pricing"]
+                  def zero(v):
+                      return type(v) in (str,int) and Decimal(v).is_finite() and Decimal(v)==0
+                  return zero(price.get("prompt")) and zero(price.get("completion")) and ("request" not in price or zero(price["request"]))
+              except Exception:
+                  return False
+          import unicodedata
+          PROBES = [("academic", "Rewrite the following fictional research notes as a polished 75–100-word academic results-and-interpretation paragraph. Use no heading. Preserve all counts and the distinction between association and causation. Do not invent p-values, significance, citations, or mechanisms. Notes: 72 participants chose their own group. 18 of 36 participants using a journal and 9 of 36 not using a journal reported better sleep. Assignment was not randomized. Self-selection may affect the comparison. The data cannot establish that journaling caused better sleep."), ("grounded_reasoning", "There are seven boxes of twelve pencils each. Nineteen pencils are removed. Return only the integer number remaining.")]
+          def academic_flags(text):
+              t = text.strip().casefold().replace("–","-").replace("‑","-").replace("−","-").replace("’","'")
+              wc = len(text.split())
+              counts = {n:bool(re.search(r"\b"+n+r"\b",t)) for n in ("72","18","36","9")}
+              old_self = "self-selection" in t or "self selection" in t
+              old_random = "random" in t
+              old_causal = "caus" in t
+              # Wider cues are separate from the exact earlier rubric, not a
+              # replacement score or proof that the supplied facts are correct.
+              selection_cue = bool(re.search(r"\bself[- ]select|selection bias|self[- ]assign|chose (?:their|the)|participants (?:chose|selected)|choice of (?:group|assignment)",t))
+              nonrandom_cue = bool(re.search(r"\bnon[- ]random|not (?:been )?random|without random|absence of random|lack of random|no random|not assigned at random|rather than random",t))
+              causal_caution_cue = bool(re.search(r"(?:cannot|can not|could not|does not|do not|did not|not enough to|not possible to|no evidence to|precludes?)\s+(?:\w+\s+){0,6}(?:caus\w*|effect|attribut\w*)|association rather than causation|not (?:a )?causal|not necessarily caus|causality (?:cannot|could not|was not)",t))
+              pair_18_36 = bool(re.search(r"\b18\s*(?:/|of|out of)\s*36\b",t))
+              pair_9_36 = bool(re.search(r"\b9\s*(?:/|of|out of)\s*36\b",t))
+              journal_cue = bool(re.search(r"\bjournal(?:ing|ling|ed|s)?\b",t))
+              comparator_cue = bool(re.search(r"non[- ]journal|without (?:a |the )?journal|not (?:using|use|keeping|keep|journal)|did not (?:use|keep|journal)|comparison group|control group|non[- ]users",t))
+              negative_claim_cue = bool(re.search(r"\b(p\s*[<=>]\s*0?\.\d+|statistically significant|statistical significance|significant improvement)\b",t))
+              return {"word_count_whitespace":wc,"word_limit_ok":75<=wc<=100,
+                      "number_72_present":counts["72"],"number_18_present":counts["18"],
+                      "number_36_present":counts["36"],"number_9_present":counts["9"],
+                      "prior_self_selection_literal":old_self,"prior_random_substring":old_random,
+                      "prior_causation_substring":old_causal,
+                      "self_selection_cue":selection_cue,"nonrandom_assignment_cue":nonrandom_cue,
+                      "causation_caution_cue":causal_caution_cue,"18_over_36_cue":pair_18_36,
+                      "9_over_36_cue":pair_9_36,"journal_cue":journal_cue,
+                      "comparison_group_cue":comparator_cue,
+                      "possible_statistical_claim_literal":negative_claim_cue,
+                      "prior_narrow_check_passed":75<=wc<=100 and all(counts.values()) and old_self and old_random and old_causal}
+          def unexpected_script(text):
+              return any(unicodedata.category(c).startswith("L") and "LATIN" not in unicodedata.name(c,"") for c in text)
+          static_ok=static_verified()
+          before,info=status()
+          MODEL=before.get("active_free_model")
+          catalog_confirmed=MODEL==EXPECTED_MODEL and catalog_zero(MODEL)
+          report={"scope":"up_to_two_fixed_academic_arithmetic_regression_probes","before":before,
+                  "post_attempts":0,"paid_fallback_authorized":False,"retry_performed":False,
+                  "catalog_zero_price_verified":catalog_confirmed,"static_exact_asset_verified":static_ok,"cases":[],
+                  "semantic_quality_independently_verified":False}
+          if (static_ok and catalog_confirmed and before["http_status"]==200 and before["envelope_valid"] and isinstance(info,dict)
+              and info.get("configured") is True and info.get("model")==MODEL and info.get("provider_host")=="openrouter.ai"
+              and info.get("authority")=="none" and info.get("reply_receipt_version")==1
+              and info.get("max_output_tokens")==512 and info.get("provider_cooldown_seconds")==0
+              and info.get("retry_after_seconds")==0 and type(info.get("remaining_process_attempts")) is int
+              and 3<=info["remaining_process_attempts"]<=8
+              and info.get("configuration_id")=="b3dd5e9dc2af503f4b22441399f385fd6a24a8955c0e0fe878748eafe75a7a31"):
+              for key,prompt in PROBES[:min(2,info['remaining_process_attempts']-2)]:
+                  body=json.dumps({"consent":True,"configuration_id":info["configuration_id"],
+                      "messages":[{"role":"user","content":prompt}],"max_output_tokens":512},ensure_ascii=False).encode()
+                  report["post_attempts"]+=1
+                  started=time.monotonic()
+                  code,reply,envelope,reason=fetch("/studio-api/public/respond",body)
+                  valid=bool(code==200 and envelope and isinstance(reply,dict)
+                      and reply.get("origin")=="model" and reply.get("authority")=="none"
+                      and reply.get("model")==MODEL and reply.get("model_slot")=="primary"
+                      and reply.get("configuration_id")==info["configuration_id"]
+                      and reply.get("mode")=="standard" and reply.get("max_output_tokens")==512
+                      and reply.get("independent_verification") is False and reply.get("semantic_review_performed") is False
+                      and isinstance(reply.get("text"),str) and reply["text"].strip())
+                  answer=reply["text"] if valid else ""
+                  complete=bool(valid and reply.get("truncated") is False)
+                  script_clean=bool(valid and not unexpected_script(answer))
+                  count_receipt = reply.get("word_count_check") if valid else None
+                  if key == "academic" and valid:
+                      wc = len(answer.split())
+                      want_status = "incomplete" if not complete else "below_minimum" if wc < 75 else "above_maximum" if wc > 100 else "within_range"
+                      count_receipt_ok = count_receipt == {"method":"whitespace-v1","requested_min":75,"requested_max":100,"actual":wc,"status":want_status}
+                  else:
+                      count_receipt_ok = bool(valid and "word_count_check" not in reply)
+                  report["cases"].append({"id":key,"word_count_receipt_correct":count_receipt_ok,"http_status":code,"category":reason,"elapsed_seconds":round(time.monotonic()-started,2),
+                      "receipt_accepted":valid,"complete":complete,"script_clean":script_clean,
+                      "academic_flags":academic_flags(answer) if complete and script_clean and key=="academic" else None,
+                      "arithmetic_exact_passed":answer.strip()=="65" if complete and script_clean and key=="grounded_reasoning" else None})
+                  after,fresh=status()
+                  if not complete or not script_clean or not count_receipt_ok or not isinstance(fresh,dict) or fresh.get("configuration_id")!=info["configuration_id"] or fresh.get("configured") is not True or fresh.get("retry_after_seconds")!=0 or fresh.get("provider_cooldown_seconds")!=0 or type(fresh.get("remaining_process_attempts")) is not int or fresh["remaining_process_attempts"]<=2:
+                      break
+              report["after"],_=status()
+          else:
+              report["category"]="PRECHECK_BLOCKED_NO_POST"
+          print(json.dumps(report,sort_keys=True))
+          PY
