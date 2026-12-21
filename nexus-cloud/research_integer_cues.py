@@ -7,6 +7,7 @@ wording can influence the single existing provider call.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 import re
 
 from prose_word_contract import ProseWordRange, unwrap_latest_user_instruction
@@ -198,6 +199,102 @@ def explicit_research_integer_cues(text: str) -> ResearchIntegerCues | None:
     return ResearchIntegerCues(numbers, pairs)
 
  
+# Only an explicitly requested observed difference of proportions. Do not
+# infer statistical tasks from an instruction embedded in the research notes.
+_COMPARISON_INSTRUCTION = re.compile(
+    r"\b(?:calculate|compute)\s+(?:the\s+)?(?:observed\s+)?"
+    r"difference\s+in\s+proportions\s+in\s+percentage\s+points\b", re.I
+)
+_POINT_CUE = re.compile(
+    r"(?<![\w.,+−-])([+−-]?(?:0|[1-9][0-9]{0,2})(?:\.[0-9]{1,2})?)"
+    r"[ \t-]+percentage[ \t-]+points?\b", re.I
+)
+
+
+def _exact_percentage(value: Fraction) -> str | None:
+    """Only exactly representable percentages (up to two decimal places)."""
+    scaled = value * 100
+    if scaled.denominator != 1:
+        return None
+    hundredths = int(scaled)
+    whole, remainder = divmod(abs(hundredths), 100)
+    number = str(whole) + (f".{remainder:02d}".rstrip("0") if remainder else "")
+    return ("-" if hundredths < 0 else "") + number
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchComparisonArithmetic:
+    first_pair: tuple[str, str]
+    second_pair: tuple[str, str]
+    first_percent: str
+    second_percent: str
+    signed_difference: str
+    absolute_difference: str
+
+    def guidance(self, word_range: ProseWordRange) -> str:
+        a, b = self.first_pair
+        c, d = self.second_pair
+        target = (word_range.minimum + word_range.maximum) // 2
+        return (
+            f"Exact arithmetic from the two source count pairs in source order: "
+            f"{a} of {b} = {self.first_percent}%; {c} of {d} = {self.second_percent}%. "
+            f"First proportion minus second = {self.signed_difference} percentage points "
+            f"(absolute gap {self.absolute_difference} percentage points). "
+            "These are descriptive calculations, not inferential statistics. Keep the original groups and direction. "
+            "Use the comparison only when both pairs refer to the requested outcome; otherwise explain the ambiguity. "
+            f"To reach about {target} words without filler, write the setup, one distinct sentence for each group's "
+            "count AND corresponding percentage, a separate sentence comparing the percentages and giving the "
+            "percentage-point gap and direction, then explain the stated uncertainty or limits. "
+            f"Silently check the full answer is at least {word_range.minimum} words and at most {word_range.maximum}; "
+            "no invented significance, effects, citations, or missing uncertainty estimates."
+        )
+
+    def has_point_cue(self, answer: str) -> bool:
+        # A lexical arithmetic guard on alternate selection, not a proof of
+        # semantic attribution or correct interpretation. Reject conflicting
+        # explicit gap magnitudes rather than promoting such an alternate.
+        normalized = _normalize_answer_cardinals(answer)
+        matches = list(_POINT_CUE.finditer(normalized))
+        expected = Fraction(self.absolute_difference)
+        signed = Fraction(self.signed_difference)
+        for match in matches:
+            token = match[1]
+            if _WORD_BLOCKER_BEFORE.search(normalized[max(0, match.start()-32):match.start()]):
+                return False
+            value = Fraction(token.replace("−", "-"))
+            if value != (signed if token.startswith(("+", "-", "−")) else expected):
+                return False
+        return bool(matches)
+
+
+def explicit_comparison_arithmetic(text: str, cues: ResearchIntegerCues) -> ResearchComparisonArithmetic | None:
+    """Bound arithmetic to exactly two distinct, directly stated count pairs."""
+    instruction = unwrap_latest_user_instruction(text)
+    if instruction is None or explicit_research_integer_cues(text) != cues or len(cues.pairs) != 2:
+        return None
+    markers = list(_MARKER.finditer(instruction))
+    if len(markers) != 1:
+        return None
+    request = instruction[:markers[0].start()]
+    if (not _COMPARISON_INSTRUCTION.search(request)
+            or re.search(r"\b(?:not|never|avoid)\s+(?:calculat(?:e|ing)|comput(?:e|ing)|"
+                         r"(?:includ|report|show)(?:e|ing)?\s+(?:the\s+)?(?:individual\s+)?(?:percentages|rates))\b",
+                         request, re.I)
+            or re.search(r"\b(?:only|just)\s+(?:the\s+)?(?:difference|gap|result)\b", request, re.I)):
+        return None
+    source = instruction[markers[0].end():]
+    # Duplicate pair occurrences or other numerical arrangements may be
+    # ambiguous. Reuse the conservative source parser and source-order matches.
+    if tuple(_PAIR_SOURCE.findall(source)) != cues.pairs:
+        return None
+    first, second = cues.pairs
+    p, q = (Fraction(int(n) * 100, int(d)) for n, d in (first, second))
+    values = tuple(_exact_percentage(v) for v in (p, q, p-q, abs(p-q)))
+    if any(v is None for v in values):
+        return None
+    return ResearchComparisonArithmetic(first, second, *values)
+
+
 _ALTERNATE_DRAFT = "=== ALTERNATE DRAFT ==="
 _DRAFT_BOUNDARY = re.compile(r"(?m)^[ \t]*=== ALTERNATE DRAFT ===[ \t]*\r?$")
 
@@ -207,6 +304,7 @@ class ResearchDraftSelection:
     """Pick a complete model-authored candidate; never write or pad prose."""
     word_range: ProseWordRange
     cues: ResearchIntegerCues
+    comparison: ResearchComparisonArithmetic | None = None
 
     def guidance(self) -> str:
         return (
@@ -221,6 +319,7 @@ class ResearchDraftSelection:
             "alternative paragraphs in this same response, each independently satisfying the original request. "
             f"Separate an optional second draft with exactly one standalone line {_ALTERNATE_DRAFT}. "
             "No headings, labels, word-count announcements, filler, or invented information."
+            + ("\n" + self.comparison.guidance(self.word_range) if self.comparison else "")
         )
 
     def select(self, text: str, truncated: bool) -> str:
@@ -240,7 +339,8 @@ class ResearchDraftSelection:
         def valid(candidate: str) -> bool:
             return (not re.search(r"\r?\n[ \t]*\r?\n", candidate)
                     and self.word_range.check(candidate, False)["status"] == "within_range"
-                    and self.cues.check(candidate, False)["status"] == "all_cues_present")
+                    and self.cues.check(candidate, False)["status"] == "all_cues_present"
+                    and (self.comparison is None or self.comparison.has_point_cue(candidate)))
         # Never trade a missing source cue for a compliant word count.
         if not valid(first) and valid(second):
             return second
@@ -259,4 +359,4 @@ def explicit_research_draft_selection(text: str, word_range: ProseWordRange | No
             or _ALTERNATE_DRAFT.casefold() in text.casefold()
             or not word_range.paragraph_guidance(text, max_output_tokens)):
         return None
-    return ResearchDraftSelection(word_range, cues)
+    return ResearchDraftSelection(word_range, cues, explicit_comparison_arithmetic(text, cues))
