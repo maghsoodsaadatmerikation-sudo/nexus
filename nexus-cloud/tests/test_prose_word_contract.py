@@ -91,6 +91,43 @@ class ProseWordContractTests(unittest.TestCase):
                 self.assertEqual(check["status"], expected)
                 self.assertEqual(check["method"], "whitespace-v1")
 
+    def test_paragraph_plan_allocates_midpoint_without_promoting_source(self):
+        prompt = (
+            "Rewrite the notes as a polished 75–100-word academic paragraph. Preserve all counts. "
+            "Notes: Private source marker. 72 participants provided 5 sentences each."
+        )
+        contract = explicit_prose_word_range(prompt)
+        plan = contract.paragraph_guidance(prompt, 512)
+        self.assertIn("5 natural sentences averaging 17–18 words (about 87 words total)", plan)
+        self.assertIn("not a new output constraint", plan)
+        self.assertIn("never add filler or invented details", plan)
+        self.assertNotIn("Private source marker", plan)
+        self.assertNotIn("72", plan)
+        self.assertEqual(contract.paragraph_guidance(prompt, 199), "")
+        self.assertTrue(contract.paragraph_guidance(prompt, 200))
+        wrapper = ("Use the language and script of the latest user request. Honor explicit language requests. "
+                   "Avoid unrelated scripts. Preserve names, quotes and code. "
+                   "Answer directly; follow explicit word counts and formats.\n\n")
+        self.assertEqual(contract.paragraph_guidance(wrapper + prompt, 512), plan)
+
+    def test_paragraph_plan_skips_conflicts_and_unsupported_ranges(self):
+        for prompt in (
+            "Write a 75–100-word paragraph. Use exactly two sentences.",
+            "Write a 75–100-word paragraph. Format it as bullet points.",
+            "Write a 75–100-word paragraph. Notes: first. Source: second.",
+            "Write a 75–100-word poem.",
+            "Write 75–100 words about a study.",
+            "Write a 90-word paragraph.",
+            "Write a 75–80-word paragraph.",
+            "Write a 5–20-word paragraph.",
+            "Write a 180–200-word paragraph.",
+            "Write a reply to the 75–100-word letter.",
+        ):
+            with self.subTest(prompt=prompt):
+                contract = explicit_prose_word_range(prompt)
+                if contract is not None:
+                    self.assertEqual(contract.paragraph_guidance(prompt, 512), "")
+
     def test_bounded_numeric_only_hint(self):
         c = ProseWordRange(75, 100)
         self.assertIn("75 to 100 whitespace-separated words; target 87", c.guidance(512))
