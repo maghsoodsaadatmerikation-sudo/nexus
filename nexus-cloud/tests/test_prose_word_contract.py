@@ -40,6 +40,32 @@ class ProseWordContractTests(unittest.TestCase):
             with self.subTest(prompt=prompt):
                 self.assertIsNone(explicit_prose_word_range(prompt))
 
+    def test_source_lengths_and_postfixed_limits_are_not_exact_contracts(self):
+        for prompt in (
+            "Write 100 words or fewer.",
+            "Write 100 words maximum.",
+            "Write 100 words or more.",
+            "Write a paragraph of 100 words at most.",
+            "Write 100 words approximately.",
+            "Summarize the first 100 words of the article.",
+            "Summarize the last 100 words.",
+            "Write a reply to the 100-word letter.",
+            "Write a review of a 100-word essay.",
+            "Write a response based on the 100-word passage.",
+            "Rewrite the 100-word source.",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertIsNone(explicit_prose_word_range(prompt))
+
+        for prompt in (
+            "Write a 100-word letter.",
+            "Write a reply in 100 words.",
+            "Rewrite this study as a polished 100-word paragraph.",
+            "Compose a paragraph of 100 words.",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(explicit_prose_word_range(prompt), ProseWordRange(100, 100))
+
     def test_supported_old_and_new_browser_wrappers(self):
         for hint in ("Answer directly, briefly unless detail is needed.",
                      "Answer directly; follow explicit word counts and formats."):
