@@ -40,6 +40,21 @@ _PAIR_ANSWER = re.compile(
 )
 
 
+# Denominator-first prose is common in academic English. Accept only a
+# clause-initial group description, comma, and standalone numerator. Never
+# search across another numeral, clause, or sentence to infer a relationship.
+_REVERSE_PAIR = re.compile(
+    r"(?:^|(?<=[.!?;]))[ \t\r\n]*(?:of|among)\s+(?:the\s+)?"
+    r"(?P<denominator>0|[1-9][0-9]{0,5})[ \t]+"
+    r"(?P<group>[A-Za-z]+(?:[-'][A-Za-z]+)*(?:[ \t]+[A-Za-z]+(?:[-'][A-Za-z]+)*){0,11})"
+    r"[ \t]*,[ \t]*(?P<numerator>0|[1-9][0-9]{0,5})"
+    r"(?![\w%]|[.,][0-9]|" + _PERCENT_SUFFIX + r")(?=[ \t]+[A-Za-z])",
+    re.I,
+)
+_REVERSE_NUMERATOR_CONTINUATION = re.compile(r"\s+(?:of|out\s+of|and|or|to|per)\b", re.I)
+_REVERSE_GROUP_COORDINATION = re.compile(r"\b(?:and|or|but|plus|minus|percent)\b", re.I)
+
+
 _PAIR_TRAILING_FRAGMENT = re.compile(r"\s*[/⁄]|" + _PERCENT_SUFFIX, re.I)
 
 
@@ -122,6 +137,17 @@ class ResearchIntegerCues:
             match.groups() for match in _PAIR_ANSWER.finditer(answer)
             if _standalone_pair(answer, match)
         }
+        for match in _REVERSE_PAIR.finditer(answer):
+            group = match["group"]
+            following = match.end()
+            while following < len(answer) and answer[following] in " \t":
+                following += 1
+            if (_WORD_RUN.search(group) or _REVERSE_GROUP_COORDINATION.search(group)
+                    or _REVERSE_NUMERATOR_CONTINUATION.match(answer, match.end())
+                    or _WORD_RUN.match(answer, following)
+                    or not _standalone_pair(answer, match)):
+                continue
+            observed_pairs.add((match["numerator"], match["denominator"]))
         number_hits = sum(n in observed for n in self.numbers)
         pair_hits = sum(pair in observed_pairs for pair in self.pairs)
         status = (
@@ -184,11 +210,17 @@ class ResearchDraftSelection:
 
     def guidance(self) -> str:
         return (
-            "For this bounded research paragraph only, use the same response budget to produce two self-contained "
-            "alternative paragraphs following the original request, each within the requested word range and retaining all source counts and limits. "
-            f"Separate them with exactly one standalone line {_ALTERNATE_DRAFT}. Do not label or number either paragraph. "
-            "If the budget is insufficient, produce one complete paragraph instead. Each draft must be independently usable; "
-            "do not divide facts between drafts, repeat a paragraph verbatim, or invent information."
+            "For this bounded research paragraph, prioritize the FIRST complete answer. "
+            f"Target {(self.word_range.minimum + self.word_range.maximum) // 2} words; "
+            f"do not finalize below {self.word_range.minimum} words. "
+            "Use separate natural sentences for study setup and assignment, each group's count with its denominator, "
+            "the comparison (and calculation only if requested), and the interpretation with the supplied limitations. "
+            "Before ending, silently check the full paragraph: expand distinct source-supported explanations if too short, "
+            "remove repetition if too long, and retain every count and uncertainty. "
+            "Only if there is enough budget AFTER a complete first paragraph, you may output two self-contained "
+            "alternative paragraphs in this same response, each independently satisfying the original request. "
+            f"Separate an optional second draft with exactly one standalone line {_ALTERNATE_DRAFT}. "
+            "No headings, labels, word-count announcements, filler, or invented information."
         )
 
     def select(self, text: str, truncated: bool) -> str:

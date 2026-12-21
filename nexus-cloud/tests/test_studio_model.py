@@ -1040,6 +1040,46 @@ def test_public_retry_after_saves_shared_attempts(monkeypatch, upstream_status, 
         assert client.app.state.adaptive_homeostasis.retry_after("primary") == 0
 
 
+@pytest.mark.parametrize("upstream_status", [503, 529])
+@pytest.mark.parametrize("retry_headers", [{}, {"Retry-After": "invalid"}, {"Retry-After": "0"}])
+@pytest.mark.parametrize("heuristic_enabled", [False, True])
+def test_public_headerless_unavailability_has_short_shared_pause(monkeypatch, upstream_status, retry_headers, heuristic_enabled):
+    from adaptive_homeostasis import AdaptiveHomeostasis
+    enable_public_free(monkeypatch)
+    now = [100.0]
+    calls = []
+
+    def provider(req):
+        calls.append(req)
+        return httpx.Response(upstream_status, headers=retry_headers)
+
+    with configured(monkeypatch, provider) as client:
+        client.app.state.adaptive_homeostasis = AdaptiveHomeostasis(
+            enabled=heuristic_enabled, clock=lambda: now[0])
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        body = public_body(client)
+        path = "/studio-api/public/respond"
+        first = client.post(path, json=body, headers=origin)
+        assert first.status_code == 503
+        assert first.headers["retry-after"] == "15"
+        status = client.get("/studio-api/public/status").json()
+        assert status["provider_cooldown_seconds"] == 15
+        remaining = status["remaining_process_attempts"]
+        assert remaining == model.PUBLIC_FREE_MAX_ATTEMPTS - 1
+        now[0] += 14
+        blocked = client.post(path, json=body, headers=origin)
+        assert blocked.status_code == 503 and blocked.headers["retry-after"] == "1"
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == remaining
+        assert len(calls) == 1
+        now[0] += 1
+        assert client.get("/studio-api/public/status").json()["provider_cooldown_seconds"] == 0
+        assert len(calls) == 1  # No automatic retry.
+        assert client.post(path, json=body, headers=origin).status_code == 503
+        assert len(calls) == 2
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == remaining - 1
+        assert client.app.state.adaptive_homeostasis.retry_after("primary") == 0
+
+
 @pytest.mark.parametrize("value", [0, -1, 3601, True, "120", None])
 def test_invalid_public_retry_after_never_creates_pause(value):
     from adaptive_homeostasis import AdaptiveHomeostasis
@@ -2272,6 +2312,7 @@ RESEARCH_COUNTS_PROMPT = (
     (RESEARCH_COUNTS_PROMPT, "Among 72 participants, 18/36 and 9 out of 36 reported better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, "72 participants, 18 of 36, 9 of 36.", "length", (4, 4, 2, 2, "incomplete")),
     (RESEARCH_COUNTS_PROMPT, "Seventy-two participants; eighteen of thirty-six and nine of thirty-six.", "stop", (4, 4, 2, 2, "all_cues_present")),
+    (RESEARCH_COUNTS_PROMPT, "Seventy-two participants chose their own group, and assignment was not randomized. Of 36 participants using a journal, 18 reported better sleep; of 36 not using a journal, 9 reported better sleep. These figures show an association between journaling and self-reported sleep improvement among self-selected participants. Because groups were not randomly assigned, self-selection may affect the comparison. The data cannot establish that journaling caused better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, 'The study included 72 participants who selected their own groups rather than being assigned through a randomized procedure. Among participants who used a journal, 18 of 36 reported better sleep during the comparison. Among those who did not use a journal, 9 of 36 reported better sleep. Although improvement was reported more frequently in the journaling group, self-selection may affect the observed difference between groups. Consequently, these findings describe an association and cannot establish that journaling caused the improvement in sleep.', "stop", (4, 4, 2, 2, "all_cues_present")),
     ("Rewrite this academic request, preserve all counts. Notes: 72 participants, 18.5% improved.", "Synthetic response", "stop", None),
     ("Calculate seven times twelve minus nineteen; return only the integer.", "65", "stop", None),
