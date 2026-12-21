@@ -34,6 +34,7 @@ from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
 from prose_word_contract import explicit_prose_word_range
+from research_integer_cues import explicit_research_integer_cues
 
 MAX_INPUT = 96000
 MAX_OUTPUT = 128000
@@ -394,6 +395,11 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
             guidance = word_range.guidance(max_output_tokens)
             if guidance:
                 policy += "\n" + guidance
+        research_cues = explicit_research_integer_cues(turns[-1]["content"])
+        if research_cues is not None:
+            guidance = research_cues.guidance(max_output_tokens)
+            if guidance:
+                policy += "\n" + guidance
     return [{"role": "system", "content": policy}, *turns]
 
 
@@ -680,7 +686,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
-        suffix += "\nprose-word-contract:whitespace-v1"
+        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-super-vl:free":
@@ -1217,6 +1223,8 @@ def register(app):
                                          public_free=public_free, max_output_tokens=data.max_output_tokens)
             word_range = (explicit_prose_word_range(data.messages[-1].content)
                           if public_free else None)
+            research_cues = (explicit_research_integer_cues(data.messages[-1].content)
+                             if public_free else None)
             headers = {"accept-encoding": "identity", **provider_headers(
                 c.adapter, c.provider_api_key, c.anthropic_workspace_id)}
             payload = provider_payload(c.model_id, messages, stream=stream,
@@ -1352,6 +1360,8 @@ def register(app):
             outcome = "truncated" if truncated else "complete"
             if word_range is not None:
                 receipt["word_count_check"] = word_range.check(content, truncated)
+            if research_cues is not None:
+                receipt["research_count_check"] = research_cues.check(content, truncated)
             return JSONResponse({"text": content, "origin": "model", "model": c.model_id,
                                  "mode": data.mode, "max_output_tokens": data.max_output_tokens,
                                  "truncated": truncated, "authority": "none", **receipt},

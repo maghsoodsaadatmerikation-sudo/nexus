@@ -172,3 +172,55 @@ synthetic gateway-browser test. Update that expectation to the explicit word
 count/format guidance, exercise both mismatch and in-range receipts in that
 same mandatory narrow/wide mock test, and clear ephemeral word-check metadata
 when private state is cleared. No provider traffic in that regression.
+
+
+## Source-count fidelity after #808 live verification
+
+[Diagnostic #809, run 50803345110](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/50803345110)
+used the authorized two fixed prompts on the exact promoted public site and
+gateway commit `3d5ec27e3ab964a268ee87497d3f6447f63184c0`. Catalog zero-price,
+static bytes, reviewed configuration, response receipts and completion passed.
+Academic: 66 whitespace words versus 75–100, correct below-minimum metadata;
+total-participant numeral 72 and the literal 18-of-36 pair cue absent;
+other narrow self-selection, nonrandom and causal-caution cues present.
+The academic rubric still failed; literal cues do not establish attribution
+or semantic fidelity. Arithmetic returned exactly 65. Two POSTs, no replay
+or paid fallback, local attempts 8 to 6. No raw live model answer logged.
+
+### Candidate bounded integer-source checklist
+
+For an explicit English research rewrite asking to retain counts, with a
+separate plain `Notes:` marker, extract only a bounded set of unsigned integer
+literals and explicit count-of-denominator pairs. The instruction's word
+target is excluded from that inventory. Skip ambiguous source markers,
+decimal, signed, percentage, date-like or otherwise unsupported formats,
+oversized sources, and other intents rather than claim partial coverage.
+Add only numeric literals plus fixed checklist wording to the same existing
+model call; preserve group attribution and limitations. No arbitrary source
+text is promoted to the system message. No model/key/budget change, padding,
+invented content or retries. Existing research caution and exact-answer
+format rules remain authoritative.
+
+For an accepted public response, `research_count_check` gives only counts of
+expected and present distinct numeral/pair cues and a lexical status; no
+literal inventory, raw answer, factual guarantee, or semantic review is
+reported in that metadata. A complete reply with missing cues displays a
+single localized note (combined with word-count mismatch if applicable).
+The original reply is untouched. Malformed metadata, within-cue responses,
+and truncation do not trigger this warning; private-state clear removes
+ephemeral warning IDs. A cue hit is not proof of correct group attribution,
+unit, statistical validity or absence of inventions. Numbers written solely
+in words or less explicit denominator syntax may not match the lexical check.
+Other languages/complex quantitative formats remain best effort.
+
+Local five existing and five new helper test groups and 18 selected mocked
+FastAPI/route and private isolation scenarios passed. JS and mandatory-browser
+witness syntax checked; actual real-browser and full adapter regression
+require exact-head CI. Rebuilt deterministic public shell/worker identity.
+Require separate owner approval for deployment and any later live prompts.
+
+First candidate CI caught the existing public HTML size gate: 575,300 bytes
+exceeded the strict 575,000-byte limit. Consolidate ephemeral warning state
+in the existing per-turn map and shorten the warning, retaining validation,
+combined display, and private clear. Rebuilt index: 574,761 bytes; no size
+limit increase or test weakening. Re-run the exact-head suite.
