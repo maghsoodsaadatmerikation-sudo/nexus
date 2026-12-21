@@ -580,6 +580,29 @@ def adapter():
     return os.getenv("NEXUS_MODEL_ADAPTER", "generic").strip()
 
 
+def public_rejection_action(status_code: int) -> tuple[str, int]:
+    """Return a fixed public error category and bounded admission pause.
+
+    Existing upstream capacity handling (429, 503, 529) stays separate.
+    Categories describe status, not proof of the provider's underlying cause.
+    Request-specific rejections must not block other users.
+    """
+    if status_code in (400, 413, 422):
+        return "request_rejected", 0
+    if status_code == 401:
+        return "authorization_rejected", 120
+    if status_code == 403:
+        # A provider may reject individual content, not the shared route.
+        return "permission_rejected", 0
+    if status_code == 402:
+        return "payment_required", 120
+    if status_code == 404:
+        return "route_not_found", 120
+    if 500 <= status_code <= 599:
+        return "provider_server_error", 30
+    return "other_rejection", 0
+
+
 def provider_payload(model_id: str, messages: list[dict], *, stream: bool,
                      max_output_tokens: int, mode: str = "standard",
                      adapter_name: str | None = None) -> dict:
@@ -1230,6 +1253,22 @@ def register(app):
                         )
                     if upstream.status_code != 200:
                         outcome = "provider_rejected"
+                        if public_free:
+                            # Only finite, locally assigned categories derived from
+                            # status codes. Never read or echo the upstream error
+                            # body, credentials, headers, or provider metadata.
+                            category, pause = public_rejection_action(upstream.status_code)
+                            response_headers = {
+                                "Cache-Control": "no-store",
+                                "X-Merikation-Upstream-Category": category,
+                            }
+                            if pause:
+                                # Bound shared pauses for route-wide failures.
+                                # No retry, refund, provider switch or paid fallback.
+                                homeostasis.observe_public_retry_after(pause)
+                                response_headers["Retry-After"] = str(homeostasis.retry_after("public"))
+                            raise HTTPException(502, "Model provider rejected the request",
+                                                headers=response_headers)
                         raise HTTPException(502, "Model provider rejected the request")
                     if upstream.headers.get("content-encoding", "identity").lower() != "identity":
                         outcome = "invalid_response"
