@@ -83,6 +83,44 @@ class ResearchIntegerCueTests(TestCase):
         result = plan.check("72 people; eighteen of thirty-six / 100 and nine of thirty-six.", False)
         self.assertEqual(result["pair_cues_found"], 1)
 
+    def test_captured_815_denominator_first_reply_is_not_a_missing_pair(self):
+        plan = explicit_research_integer_cues(PROMPT)
+        live = (
+            "Seventy-two participants chose their own group, and assignment was not randomized. "
+            "Of 36 participants using a journal, 18 reported better sleep; "
+            "of 36 not using a journal, 9 reported better sleep. "
+            "These figures show an association between journaling and self-reported sleep improvement among self-selected participants. "
+            "Because groups were not randomly assigned, self-selection may affect the comparison. "
+            "The data cannot establish that journaling caused better sleep."
+        )
+        self.assertEqual(len(live.split()), 65)
+        self.assertEqual(plan.check(live, False)["pair_cues_found"], 2)
+        self.assertEqual(plan.check(live, False)["status"], "all_cues_present")
+        self.assertEqual(plan.check(live, True)["status"], "incomplete")
+        self.assertEqual(plan.check(
+            "Seventy-two people. Among the thirty-six participants, eighteen reported better sleep; "
+            "of thirty-six non-users, nine reported better sleep.", False)["status"], "all_cues_present")
+
+    def test_reverse_pairs_do_not_bridge_unrelated_numeric_fragments(self):
+        plan = explicit_research_integer_cues(PROMPT)
+        for malformed in (
+            "Of 36 participants, 18 percent reported improvement",
+            "Of 36 participants, 18.5 reported improvement",
+            "Of 36 participants, 18 of 20 reported improvement",
+            "Of 36 participants, 18 million people reported improvement",
+            "Of 36 participants. 18 reported improvement",
+            "Of 36 participants and 5 staff, 18 reported improvement",
+            "Of 36 participants and staff, 18 reported improvement",
+            "Of 36 participants, 18 to 20 reported improvement",
+            "Of 36 participants, 18/20 reported improvement",
+            "Of 136 participants, 18 reported improvement",
+            "Of 36 participants, 118 reported improvement",
+        ):
+            with self.subTest(malformed=malformed):
+                reply = f"72 people. {malformed}; 9 of 36 reported improvement."
+                self.assertEqual(plan.check(reply, False)["pair_cues_found"], 1)
+                self.assertEqual(plan.check(reply, False)["status"], "missing_cues")
+
     def test_explicit_experiment_counts_are_covered(self):
         prompt = (
             "Write a 60–80-word analytical paragraph summarizing the following fictional experiment. "
@@ -130,6 +168,9 @@ class ResearchIntegerCueTests(TestCase):
         self.assertEqual(plan.select(frame, False), "")
         self.assertEqual(plan.select(first + frame + second.replace("Among those", "\n\nAmong those"), False), first)
         self.assertIn("two self-contained", plan.guidance())
+        self.assertIn("prioritize the FIRST complete answer", plan.guidance())
+        self.assertIn("do not finalize below 75 words", plan.guidance())
+        self.assertIn("AFTER a complete first paragraph", plan.guidance())
         self.assertNotIn("72", plan.guidance())
         self.assertIsNone(explicit_research_draft_selection(PROMPT, word_range, cues, 431))
         self.assertIsNone(explicit_research_draft_selection(PROMPT + frame, word_range, cues, 512))

@@ -48,6 +48,8 @@ PUBLIC_FREE_WINDOW_SECONDS = 24 * 60 * 60
 PUBLIC_FREE_MAX_INPUT = 8192
 PUBLIC_FREE_MAX_TOKENS = 512
 PUBLIC_FREE_MAX_MESSAGES = 9
+# Short shared capacity pause only when an upstream 503/529 gives no usable delay.
+PUBLIC_FREE_UNAVAILABLE_PAUSE_SECONDS = 15
 
 
 def strict_provider_json(raw: bytes) -> object:
@@ -696,7 +698,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
-        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v1"
+        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v2\nresearch-denominator-first:v1\npublic-unavailable-pause:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-super-vl:free":
@@ -1308,7 +1310,13 @@ def register(app):
                                 if public_free:
                                     homeostasis.observe_public_retry_after(int(delay))
                         if public_free:
-                            # Share the provider's explicit delay across users.
+                            # A headerless/invalid 503 or 529 can otherwise burn
+                            # the next user's scarce attempt immediately. Honor
+                            # positive provider delays; use a short local pause
+                            # only when there is no usable positive delay.
+                            if (upstream.status_code in {503, 529}
+                                    and not int(response_headers.get("Retry-After", "0"))):
+                                homeostasis.observe_public_retry_after(PUBLIC_FREE_UNAVAILABLE_PAUSE_SECONDS)
                             # No new admission consumes an attempt during it.
                             shared_delay = homeostasis.retry_after("public")
                             if shared_delay:
