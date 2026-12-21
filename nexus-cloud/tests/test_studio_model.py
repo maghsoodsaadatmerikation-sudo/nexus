@@ -2412,6 +2412,9 @@ def test_public_analytical_comparison_plan_and_worded_counts_one_call(monkeypatc
         assert "5 natural sentences averaging 14 words (about 70 words total)" in policy
         assert "Do not end immediately after the calculation" in policy
         assert "14 of 20; 8 of 20" in policy
+        assert "14 of 20 = 70%; 8 of 20 = 40%" in policy
+        assert "First proportion minus second = 30 percentage points" in policy
+        assert "count AND corresponding percentage" in policy
         assert response.json()["word_count_check"]["status"] == "within_range"
         assert response.json()["word_count_check"]["actual"] == len(reply.split())
         assert response.json()["research_count_check"]["status"] == "all_cues_present"

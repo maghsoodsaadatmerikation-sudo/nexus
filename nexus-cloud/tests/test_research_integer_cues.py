@@ -176,6 +176,87 @@ class ResearchIntegerCueTests(TestCase):
         self.assertIsNone(explicit_research_draft_selection(PROMPT + frame, word_range, cues, 512))
         self.assertIsNone(explicit_research_draft_selection(PROMPT, word_range, None, 512))
 
+    def test_exact_comparison_arithmetic_and_captured_816_regression(self):
+        from prose_word_contract import explicit_prose_word_range
+        from research_integer_cues import explicit_research_draft_selection
+        prompt = (
+            "Write a 60–80-word analytical paragraph summarizing the following fictional experiment. "
+            "Preserve all counts, calculate the observed difference in proportions in percentage points, "
+            "and distinguish observed results from statistical certainty. Use no heading. "
+            "Do not invent statistical significance, confidence intervals, citations, or mechanisms. "
+            "Notes: 40 seedlings were randomly assigned to two groups. 14 of 20 seedlings receiving treatment "
+            "and 8 of 20 receiving the control met the growth criterion. No uncertainty estimate was provided."
+        )
+        word_range = explicit_prose_word_range(prompt)
+        cues = explicit_research_integer_cues(prompt)
+        plan = explicit_research_draft_selection(prompt, word_range, cues, 512)
+        self.assertIsNotNone(plan.comparison)
+        hint = plan.guidance()
+        self.assertIn("14 of 20 = 70%; 8 of 20 = 40%", hint)
+        self.assertIn("First proportion minus second = 30 percentage points", hint)
+        self.assertIn("count AND corresponding percentage", hint)
+        self.assertIn("at least 60 words and at most 80", hint)
+        self.assertNotIn("seedlings receiving treatment", hint)
+        captured = (
+            "Forty seedlings were randomly assigned to treatment or control groups. "
+            "The treatment group showed 14 of 20 seedlings meeting the growth criterion, "
+            "while the control group showed 8 of 20. The observed difference is 30 percentage points. "
+            "This is only an observed result and does not establish statistical certainty, since no uncertainty estimate was provided."
+        )
+        compliant = (
+            "Forty seedlings were randomly assigned to two groups for comparison. "
+            "In the treatment group, fourteen of twenty seedlings met the growth criterion, representing seventy percent. "
+            "In the control group, eight of twenty seedlings met the same criterion, representing forty percent. "
+            "The observed difference was thirty percentage points in favor of treatment. "
+            "However, without an uncertainty estimate, the observed difference does not establish statistical certainty."
+        )
+        self.assertEqual(len(captured.split()), 55)
+        self.assertEqual(word_range.check(captured, False)["status"], "below_minimum")
+        self.assertTrue(plan.comparison.has_point_cue(captured))
+        self.assertTrue(plan.comparison.has_point_cue(compliant))
+        frame = "\n=== ALTERNATE DRAFT ===\n"
+        self.assertEqual(plan.select(captured + frame + compliant, False), compliant)
+        for wrong in (
+            compliant.replace("thirty percentage points", "forty percentage points"),
+            compliant.replace("thirty percentage points", "negative 30 percentage points"),
+            compliant.replace("thirty percentage points", "30 percent"),
+            compliant.replace("thirty percentage points", "30 percentage points or 31 percentage points"),
+            compliant.replace("thirty percentage points", "30.5 percentage points"),
+        ):
+            with self.subTest(wrong=wrong):
+                self.assertFalse(plan.comparison.has_point_cue(wrong))
+                self.assertEqual(plan.select(captured + frame + wrong, False), captured)
+        self.assertEqual(plan.select(captured, False), captured)
+        self.assertEqual(plan.select(captured + frame + compliant, True), captured)
+        self.assertIsNone(explicit_research_draft_selection(prompt, word_range, cues, 351))
+
+    def test_exact_comparison_scope_and_fraction_boundaries(self):
+        from research_integer_cues import explicit_comparison_arithmetic
+        prefix = (
+            "Write a 60–80-word analytical research paragraph. Preserve all counts. "
+            "Calculate the observed difference in proportions in percentage points. Notes: "
+        )
+        def plan(text):
+            cues = explicit_research_integer_cues(text)
+            return explicit_comparison_arithmetic(text, cues) if cues else None
+        a = plan(prefix + "1 of 8 improved in the first group; 3 of 4 improved in the second.")
+        self.assertEqual((a.first_percent, a.second_percent, a.signed_difference, a.absolute_difference),
+                         ("12.5", "75", "-62.5", "62.5"))
+        self.assertTrue(a.has_point_cue("62.5 percentage points"))
+        self.assertTrue(a.has_point_cue("-62.5 percentage points"))
+        self.assertFalse(a.has_point_cue("+62.5 percentage points"))
+        equal = plan(prefix + "1 of 2 improved in the first group; 2 of 4 improved in the second.")
+        self.assertEqual(equal.absolute_difference, "0")
+        self.assertTrue(equal.has_point_cue("zero percentage points"))
+        self.assertIsNone(plan(prefix + "1 of 3 improved; 2 of 3 improved."))
+        self.assertIsNone(plan(prefix + "1 of 2 improved; 2 of 4 improved; 1 of 2 improved."))
+        self.assertIsNone(plan(prefix + "1 of 2 improved; 2 of 4 improved; 3 of 5 improved."))
+        self.assertIsNone(plan(prefix.replace("Calculate", "Do not calculate") + "1 of 2 improved; 2 of 4 improved."))
+        self.assertIsNone(plan(prefix.replace("Calculate", "Describe") + "1 of 2 improved; 2 of 4 improved."))
+        self.assertIsNone(plan(prefix.replace("Notes:", "Do not report individual percentages. Notes:") +
+                               "1 of 2 improved; 2 of 4 improved."))
+        self.assertIsNone(plan(PROMPT))
+
     def test_known_browser_wrappers(self):
         wrapper = ("Use the language and script of the latest user request. Honor explicit language requests. "
                    "Avoid unrelated scripts. Preserve names, quotes and code. "
