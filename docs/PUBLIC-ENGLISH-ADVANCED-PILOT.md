@@ -166,3 +166,9 @@ was unavailable, so the added mock mobile browser regression requires CI.
 Rebuilt bundled HTML and offline package identity; require the full exact-head
 CI, then separately approved publication to existing free gateway and site.
 At most the approved synthetic live checks, no autonomous retries.
+
+First exact-head run caught a stale exact-string expectation in the mandatory
+synthetic gateway-browser test. Update that expectation to the explicit word
+count/format guidance, exercise both mismatch and in-range receipts in that
+same mandatory narrow/wide mock test, and clear ephemeral word-check metadata
+when private state is cleared. No provider traffic in that regression.

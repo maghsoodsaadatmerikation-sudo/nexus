@@ -639,7 +639,7 @@ directChatButton.onclick=()=>{
  $('send-model').click();
 };
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{directChatGrant=null});
-document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear()});
+document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear();publicReplyWordChecks.clear()});
 function sendDirectChat(){
  if(pending?.destination==='public'||!directEligible()||!directChatAllowed())return false;
  $('send-model').click();return true;

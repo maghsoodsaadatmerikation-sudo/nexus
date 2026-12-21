@@ -36,6 +36,18 @@ window.addEventListener('load',async()=>{
   if(address.endsWith('/studio-api/public/respond')){
    publicPosts++;
    if(mode==='public-down')return new Response(null,{status:503});
+   if(mode==='word-check'){
+    const body=JSON.parse(options.body),latest=body.messages.at(-1).content;
+    const min=latest.endsWith('Write 5–6 words about rain.')?5:3,max=min===5?6:3;
+    assert(body.consent===true&&body.max_output_tokens===512&&
+     body.configuration_id==='c'.repeat(64)&&
+     (min===5||latest.endsWith('Write exactly 3 words about rain.')),
+     'word-check-explicit-reviewed-single-request');
+    return Response.json({origin:'model',authority:'none',model:'synthetic/model:free',model_slot:'primary',
+     configuration_id:'c'.repeat(64),text:'Rain touches glass.',truncated:false,
+     word_count_check:{method:'whitespace-v1',requested_min:min,requested_max:max,actual:3,
+      status:min===5?'below_minimum':'within_range'}});
+   }
    if(!labDraft)throw Error('unexpected-public-inference');
    const body=JSON.parse(options.body);
    assert(body.messages.length===1&&body.messages[0].content.endsWith(labDraft)&&body.consent===true,
@@ -303,7 +315,7 @@ window.addEventListener('load',async()=>{
   recover.click();
   assert(!$('request-review').hidden&&publicPosts===0&&
    JSON.parse($('request-context').textContent).messages.at(-1).content===
-    'Use the language and script of the latest user request. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly, briefly unless detail is needed.\n\n'+publicDraft&&
+    'Use the language and script of the latest user request. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly; follow explicit word counts and formats.\n\n'+publicDraft&&
    $('message').value===publicDraft&&
    snapshot()===publicBefore,'public-retry-requires-a-fresh-review-without-sending');
   const note=$('studio-safety-note');
@@ -396,6 +408,28 @@ window.addEventListener('load',async()=>{
   const verse=NexusStudioUI.activePath().at(-1);
   assert(verse?.origin==='guide'&&verse.text.includes('یوسف، ۸۶')&&publicPosts===2&&
    $('studio-answer-notice').hidden&&supportAction.hidden,'local-verse-after-503-no-repost');
+  // The actual accepted public answer is not padded or rewritten; a host
+  // measurement is shown only when the explicit prose count mismatches.
+  $('lock').click();publicRemaining=8;mode='word-check';
+  await NexusStudioUI.checkPublicChat();
+  change('studio-compose-mode','model');
+  const beforeWords=publicPosts;
+  fill('message','Write 5–6 words about rain.');$('studio-compose-send').click();
+  await wait(()=>!NexusStudioUI.uiStatus().answering);
+  const mismatch=$('messages').querySelector('[data-reply-word-count-mismatch]');
+  assert(publicPosts===beforeWords+1&&mismatch&&
+   mismatch.textContent.includes('Word count: 3; requested 5–6')&&
+   NexusStudioUI.activePath().at(-1)?.text==='Rain touches glass.',
+   'word-count-mismatch-visible-without-rewriting-or-retry');
+  fill('message','Write exactly 3 words about rain.');$('studio-compose-send').click();
+  await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert(publicPosts===beforeWords+2&&
+   $('messages').querySelectorAll('[data-reply-word-count-mismatch]').length===1&&
+   NexusStudioUI.activePath().at(-1)?.text==='Rain touches glass.',
+   'in-range-word-count-keeps-reply-without-warning-or-retry');
+  $('lock').click();
+  assert(!$('messages').querySelector('[data-reply-word-count-mismatch]'),
+   'word-count-warning-clears-with-private-state');
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
    encrypted_archive_mutated:false,authority:'none'});
