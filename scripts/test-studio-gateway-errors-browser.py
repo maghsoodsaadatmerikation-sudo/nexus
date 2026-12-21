@@ -36,6 +36,22 @@ window.addEventListener('load',async()=>{
   if(address.endsWith('/studio-api/public/respond')){
    publicPosts++;
    if(mode==='public-down')return new Response(null,{status:503});
+   if(mode==='research-check'){
+    const body=JSON.parse(options.body),latest=body.messages.at(-1).content;
+    const complete=latest.endsWith('Notes: 72 participants; 18 of 36 and 9 of 36.'),
+     missing=latest.endsWith('Notes: 60 participants; 15 of 30 and 6 of 30.'),
+     malformed=latest.endsWith('Notes: 10 participants.');
+    assert(body.consent===true&&body.max_output_tokens===512&&
+     body.configuration_id==='c'.repeat(64)&&(complete||missing||malformed),
+     'research-check-explicit-reviewed-single-request');
+    return Response.json({origin:'model',authority:'none',model:'synthetic/model:free',model_slot:'primary',
+     configuration_id:'c'.repeat(64),text:complete?'72 participants: 18 of 36 and 9 of 36.':missing?'15 of 30 and 6 of 30.':'10 participants.',
+     truncated:false,research_count_check:{method:'research-integer-cues-v1',
+      number_literals_expected:malformed?1:4,number_literals_found:complete?4:malformed?2:3,
+      pair_cues_expected:malformed?0:2,pair_cues_found:malformed?0:2,
+      status:complete?'all_cues_present':'missing_cues'},
+     ...(missing?{word_count_check:{method:'whitespace-v1',requested_min:75,requested_max:100,actual:7,status:'below_minimum'}}:{})});
+   }
    if(mode==='word-check'){
     const body=JSON.parse(options.body),latest=body.messages.at(-1).content;
     const min=latest.endsWith('Write 5–6 words about rain.')?5:3,max=min===5?6:3;
@@ -430,6 +446,30 @@ window.addEventListener('load',async()=>{
   $('lock').click();
   assert(!$('messages').querySelector('[data-reply-word-count-mismatch]'),
    'word-count-warning-clears-with-private-state');
+  // Combined source-count/word-count warning, no rewriting or extra POST.
+  publicRemaining=8;mode='research-check';await NexusStudioUI.checkPublicChat();
+  change('studio-compose-mode','model');
+  const beforeResearch=publicPosts;
+  fill('message','Rewrite this academic study in 75–100 words. Preserve all counts. Notes: 60 participants; 15 of 30 and 6 of 30.');
+  $('studio-compose-send').click();await wait(()=>!NexusStudioUI.uiStatus().answering);
+  const combined=$('messages').querySelector('[data-reply-research-count-mismatch]');
+  assert(publicPosts===beforeResearch+1&&combined&&combined.hasAttribute('data-reply-word-count-mismatch')&&
+   combined.textContent.includes('Some source number cues may be missing')&&
+   NexusStudioUI.activePath().at(-1)?.text==='15 of 30 and 6 of 30.',
+   'research-mismatch-combines-warning-and-preserves-original-answer');
+  fill('message','Rewrite this academic study. Preserve all counts. Notes: 72 participants; 18 of 36 and 9 of 36.');
+  $('studio-compose-send').click();await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert(publicPosts===beforeResearch+2&&$('messages').querySelectorAll('[data-reply-research-count-mismatch]').length===1&&
+   NexusStudioUI.activePath().at(-1)?.text==='72 participants: 18 of 36 and 9 of 36.',
+   'research-complete-cues-do-not-produce-false-warning');
+  fill('message','Rewrite this academic study. Preserve all counts. Notes: 10 participants.');
+  $('studio-compose-send').click();await wait(()=>!NexusStudioUI.uiStatus().answering);
+  assert(publicPosts===beforeResearch+3&&$('messages').querySelectorAll('[data-reply-research-count-mismatch]').length===1&&
+   NexusStudioUI.activePath().at(-1)?.text==='10 participants.',
+   'invalid-research-receipt-cannot-create-warning');
+  $('lock').click();
+  assert(!$('messages').querySelector('[data-reply-research-count-mismatch]'),
+   'research-warning-clears-with-private-state');
   $('nexus-browser-result').textContent=JSON.stringify({
    status:'PASS',checks,width:innerWidth,remote_provider_calls:0,
    encrypted_archive_mutated:false,authority:'none'});

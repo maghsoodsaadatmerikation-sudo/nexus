@@ -77,13 +77,8 @@ class ProseWordRange:
         }
 
 
-def explicit_prose_word_range(text: str) -> ProseWordRange | None:
-    """Recognize leading English imperative plus one explicit exact/range count.
-
-    Quoted instructions, multiple counts, approximate/unbounded requests and
-    non-prose formats are deliberately not inferred. It is not a general
-    natural-language intent classifier.
-    """
+def unwrap_latest_user_instruction(text: str) -> str | None:
+    """Strip only the bounded, known public-browser wrapper."""
     prefixes = list(_BROWSER_PREFIX.finditer(text))
     if len(prefixes) > 1:
         return None
@@ -94,8 +89,18 @@ def explicit_prose_word_range(text: str) -> ProseWordRange | None:
         text = text[prefixes[0].end():]
     else:
         text = _FALLBACK_STYLE.sub("", text, count=1)
-    text = text.lstrip()
-    if not _IMPERATIVE.match(text):
+    return text.lstrip()
+
+
+def explicit_prose_word_range(text: str) -> ProseWordRange | None:
+    """Recognize leading English imperative plus one explicit exact/range count.
+
+    Quoted instructions, multiple counts, approximate/unbounded requests and
+    non-prose formats are deliberately not inferred. It is not a general
+    natural-language intent classifier.
+    """
+    text = unwrap_latest_user_instruction(text)
+    if text is None or not _IMPERATIVE.match(text):
         return None
     # Inspect the leading instruction only; never scan a quoted source passage.
     leading = re.split(r'[\n\r:.!?“”"\x60]', text[:500], maxsplit=1)[0]

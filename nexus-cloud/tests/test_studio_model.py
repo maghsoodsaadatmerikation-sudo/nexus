@@ -2170,7 +2170,8 @@ def test_super_vl_public_length_and_research_policy_is_single_call(monkeypatch, 
         # change must not reuse it, even with otherwise identical settings.
         before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
         for old_id in ("be512513898eb3f509c9c1aa247e735eba7b785849292320c8d3906d189f467d",
-                       "b18c3369f9b9508aa0dfe62572986428c86f83664f31b1aa737d69cc098c038b"):
+                       "b18c3369f9b9508aa0dfe62572986428c86f83664f31b1aa737d69cc098c038b",
+                       "b3dd5e9dc2af503f4b22441399f385fd6a24a8955c0e0fe878748eafe75a7a31"):
             old = {**body, "configuration_id": old_id}
             assert client.post("/studio-api/public/respond", json=old, headers=origin).status_code == 409
             assert not calls
@@ -2254,3 +2255,69 @@ def test_public_word_count_metadata_preserves_answer_and_single_call(monkeypatch
         assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
                                          "allow_fallbacks": False}
         assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
+
+
+RESEARCH_COUNTS_PROMPT = (
+    "Rewrite the following fictional research notes as a polished 75–100-word academic results-and-interpretation paragraph. "
+    "Use no heading. Preserve all counts and the distinction between association and causation. "
+    "Do not invent p-values, significance, citations, or mechanisms. Notes: 72 participants chose their own group. "
+    "18 of 36 participants using a journal and 9 of 36 not using a journal reported better sleep. "
+    "Assignment was not randomized. Self-selection may affect the comparison. "
+    "The data cannot establish that journaling caused better sleep."
+)
+
+
+@pytest.mark.parametrize("prompt,reply,finish,expected", [
+    (RESEARCH_COUNTS_PROMPT, "18 participants and 9 of 36 reported better sleep.", "stop", (4, 3, 2, 1, "missing_cues")),
+    (RESEARCH_COUNTS_PROMPT, "Among 72 participants, 18/36 and 9 out of 36 reported better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
+    (RESEARCH_COUNTS_PROMPT, "72 participants, 18 of 36, 9 of 36.", "length", (4, 4, 2, 2, "incomplete")),
+    ("Rewrite this academic request, preserve all counts. Notes: 72 participants, 18.5% improved.", "Synthetic response", "stop", None),
+    ("Calculate seven times twelve minus nineteen; return only the integer.", "65", "stop", None),
+])
+def test_public_research_numeric_cues_single_call_and_no_text_modification(monkeypatch, prompt, reply, finish, expected):
+    enable_public_free(monkeypatch)
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": reply}, "finish_reason": finish}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+        turns = [{"role": "user", "content": prompt}]
+        request = {**public_body(client), "messages": turns, "max_output_tokens": 512}
+        response = client.post("/studio-api/public/respond", json=request,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200 and response.json()["text"] == reply
+        assert response.json()["semantic_review_performed"] is False
+        assert response.json()["independent_verification"] is False
+        assert len(calls) == 1 and calls[0]["messages"][1:] == turns
+        policy = calls[0]["messages"][0]["content"]
+        if expected is None:
+            assert "research_count_check" not in response.json()
+            assert "numeric-retention checklist" not in policy
+        else:
+            assert "include the supplied integer literals 72, 18, 36, 9" in policy
+            assert "count/denominator pairs intact: 18 of 36; 9 of 36." in policy
+            assert "72 participants chose their own group" not in policy
+            assert response.json()["research_count_check"] == {
+                "method": "research-integer-cues-v1",
+                **dict(zip(("number_literals_expected", "number_literals_found",
+                            "pair_cues_expected", "pair_cues_found", "status"), expected)),
+            }
+            assert response.json()["word_count_check"]["requested_min"] == 75
+        assert calls[0]["max_tokens"] == 512
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                       "allow_fallbacks": False}
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
+
+
+def test_private_research_prompt_has_no_public_count_contract():
+    turns = [{"role": "user", "content": RESEARCH_COUNTS_PROMPT}]
+    private_messages = model.response_messages(model.POLICY, turns, public_free=False)
+    assert private_messages[1:] == turns
+    assert "numeric-retention checklist" not in private_messages[0]["content"]
+    assert "Explicit prose word contract" not in private_messages[0]["content"]
