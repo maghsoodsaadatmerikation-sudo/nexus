@@ -1,0 +1,68 @@
+name: MERIKATION One-Time Free Catalog Read-Only Diagnosis
+# Diagnostic-only. Never merge.
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  public-catalog-only:
+    if: github.head_ref == 'diagnose/free-catalog-20261221' && github.event.pull_request.head.repo.full_name == github.repository && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Read public model catalog only; no model inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, re, urllib.request, urllib.error
+          from decimal import Decimal
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          known=["baidu/ernie-5.5-flash-preview:free","nvidia/nemotron-3-ultra-550b-a55b:free","nvidia/nemotron-3.5-lightning-25b-a3b:free","google/gemma-4-31b-it:free","google/gemma-4-26b-a4b-it:free"]
+          report={"scope":"unauthenticated_public_catalog_only","model_requests":0}
+          def zero(v):
+              try: return type(v) in (str,int) and Decimal(v).is_finite() and Decimal(v)==0
+              except Exception: return False
+          try:
+              req=urllib.request.Request("https://openrouter.ai/api/v1/models",headers={"Accept":"application/json","User-Agent":"MERIKATION-catalog-readonly/1"})
+              with opener.open(req,timeout=30) as resp:
+                  raw=resp.read(16777217)
+                  report["http_status"]=resp.status
+                  report["body_size"]=len(raw)
+                  if len(raw)>16777216: raise ValueError("LIMIT")
+                  rows=json.loads(raw).get("data")
+                  if not isinstance(rows,list): raise ValueError("SHAPE")
+                  report["catalog_model_count"]=len(rows)
+                  available=[]
+                  def details(m):
+                      p=m.get("pricing")
+                      price_ok=isinstance(p,dict) and zero(p.get("prompt")) and zero(p.get("completion")) and ("request" not in p or zero(p["request"]))
+                      sp=m.get("supported_parameters")
+                      return {"id":m["id"],"zero_price_verified":price_ok,"max_tokens_supported":isinstance(sp,list) and "max_tokens" in sp,"context_length":m.get("context_length") if type(m.get("context_length")) is int else None}
+                  idx={}
+                  for m in rows:
+                      if not isinstance(m,dict): continue
+                      mid=m.get("id")
+                      if isinstance(mid,str) and len(mid)<=150 and re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+:free",mid):
+                          idx.setdefault(mid,[]).append(m)
+                  for mid, matches in sorted(idx.items()):
+                      if len(matches)==1:
+                          row=details(matches[0])
+                          if row["zero_price_verified"]: available.append(row)
+                  report["known"]=[{"id":mid,"matches":len(idx.get(mid,[])), "zero_price_verified":len(idx.get(mid,[]))==1 and details(idx[mid][0])["zero_price_verified"]} for mid in known]
+                  report["free_models"]=available[:60]
+                  report["total_zero_priced_free_ids"]=len(available)
+                  report["category"]="OK"
+          except urllib.error.HTTPError as e:
+              report.update(category="CATALOG_HTTP_FAILURE",http_status=e.code)
+          except ValueError:
+              report["category"]="CATALOG_INVALID_OR_LIMIT"
+          except Exception:
+              report["category"]="CATALOG_TRANSPORT_FAILURE"
+          print(json.dumps(report,sort_keys=True))
+          PY
