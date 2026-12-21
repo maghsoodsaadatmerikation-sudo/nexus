@@ -1604,10 +1604,12 @@ def test_paced_public_status_and_policy_receipt(monkeypatch):
         calls.append(payload)
         return httpx.Response(200, json={
             "model": "example/test-model:free", "usage": {"cost": 0},
-            "choices": [{"message": {"content": "پاسخ آزمایشی"}, "finish_reason": "stop"}],
+            "choices": [{"message": {"content": "This is a test response."}, "finish_reason": "stop"}],
         })
 
-    assert "فارسی روان" in model.PUBLIC_CHAT_POLICY
+    assert "natural, polished English by default" in model.PUBLIC_CHAT_POLICY
+    assert model.PUBLIC_CHAT_POLICY.isascii()
+    assert "Honor an explicit request for another output language" in model.PUBLIC_CHAT_POLICY
     assert len(model.PUBLIC_CHAT_POLICY) < len(model.POLICY) // 2
     with configured(monkeypatch, provider) as client:
         status = client.get("/studio-api/public/status").json()
@@ -1621,7 +1623,7 @@ def test_paced_public_status_and_policy_receipt(monkeypatch):
         endpoint = "/studio-api/public/respond"
         body["messages"][0]["content"] = "یک جمله بنویس"
         result = client.post(endpoint, json=body, headers=origin)
-        assert result.status_code == 200 and result.json()["text"] == "پاسخ آزمایشی"
+        assert result.status_code == 200 and result.json()["text"] == "This is a test response."
         assert calls[0]["messages"][1:] == body["messages"]
         monkeypatch.setattr(model, "PUBLIC_CHAT_POLICY", model.PUBLIC_CHAT_POLICY + " Changed.")
         assert client.post(endpoint, json=body, headers=origin).status_code == 409
@@ -2044,3 +2046,36 @@ def test_lightning_free_direct_answer_uses_same_zero_price_guards(monkeypatch):
             other = model.provider_payload(other_model, [{"role": "user", "content": "test"}],
                                            stream=False, max_output_tokens=128, adapter_name=other_kind)
             assert "reasoning" not in other
+
+@pytest.mark.parametrize("prompt,reply", [
+    ("Please copyedit this sentence: The report were sent.", "The report was sent."),
+    ("یک جمله درباره امید بنویس", "Hope can help us keep going when the outcome is uncertain."),
+    ("Translate the word hope into Persian.", "Hope means امید in Persian."),
+    ("Use the name José and the quotation «bonjour» exactly.", "José said «bonjour»."),
+])
+def test_public_english_first_preserves_requested_content_and_zero_price(monkeypatch, prompt, reply):
+    enable_public_free(monkeypatch)
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": reply}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        body = {**public_body(client), "messages": [{"role": "user", "content": prompt}], "max_output_tokens": 512}
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200 and response.json()["text"] == reply
+        assert len(calls) == 1
+        assert calls[0]["messages"] == [{"role": "system", "content": model.PUBLIC_CHAT_POLICY},
+                                         {"role": "user", "content": prompt}]
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                        "allow_fallbacks": False}
+        assert calls[0]["max_tokens"] == 512
+        assert "natural, polished English by default" in model.PUBLIC_CHAT_POLICY
+        assert "silently edit once" in model.PUBLIC_CHAT_POLICY
+        assert "Respect privacy and human judgment" in model.PUBLIC_CHAT_POLICY
+        assert "user's language" in model.POLICY  # Private multilingual contract unaffected.
