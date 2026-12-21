@@ -2138,3 +2138,62 @@ def test_bounded_reasoning_control_is_scoped_to_exact_free_id(kind, model_id, ex
             assert payload["max_tokens"] == limit
             assert payload["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
                                            "allow_fallbacks": False}
+
+
+@pytest.mark.parametrize("prompt,reply", [
+    ("Write 75–100 words using these invented study notes: 60 participants; "
+     "12 of 30 vs 6 of 30 improved; nonrandom allocation. No causal inference.",
+     "Synthetic academic draft"),
+    ("Write exactly 20 words for an email requesting a deadline extension.",
+     "Synthetic professional draft"),
+    ("Seven boxes of twelve pencils; remove nineteen. Return only the integer.",
+     "65"),
+])
+def test_super_vl_public_length_and_research_policy_is_single_call(monkeypatch, prompt, reply):
+    enable_public_free(monkeypatch)
+    model_id = "nvidia/nemotron-3.5-super-vl:free"
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", model_id)
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": model_id, "usage": {"cost": 0},
+            "choices": [{"message": {"content": reply}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        origin = {"Origin": model.PUBLIC_STUDIO_ORIGIN}
+        turns = [{"role": "user", "content": prompt}]
+        body = {**public_body(client), "messages": turns, "max_output_tokens": 512}
+        # Actual previously deployed direct-answer review identity; a policy
+        # change must not reuse it, even with otherwise identical settings.
+        old = {**body, "configuration_id": "be512513898eb3f509c9c1aa247e735eba7b785849292320c8d3906d189f467d"}
+        before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+        assert client.post("/studio-api/public/respond", json=old, headers=origin).status_code == 409
+        assert not calls
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before
+        response = client.post("/studio-api/public/respond", json=body, headers=origin)
+        assert response.status_code == 200 and response.json()["text"] == reply
+        assert response.json()["semantic_review_performed"] is False
+        assert response.json()["independent_verification"] is False
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
+        assert len(calls) == 1
+        payload = calls[0]
+        assert payload["messages"] == [{"role": "system", "content": model.PUBLIC_CHAT_POLICY}, *turns]
+        assert payload["model"] == model_id
+        assert payload["max_tokens"] == 512 and payload["stream"] is False
+        assert payload["reasoning"] == {"effort": "none", "exclude": True}
+        assert payload["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                       "allow_fallbacks": False}
+        policy = payload["messages"][0]["content"]
+        for phrase in ("Honor word counts and ranges over brevity", "aim mid-range",
+                       "silently check word count", "group counts, denominators, assignment and limits",
+                       "distinguish association from causation",
+                       "Never invent statistics, significance, citations or mechanisms",
+                       "complete useful core", "never claim unfinished work is complete"):
+            assert phrase in policy
+        assert len(policy) < len(model.POLICY) // 2
+        assert model.PUBLIC_PSYCHE_GUIDANCE in policy
+        assert model.PUBLIC_PSYCHE_GUIDANCE not in model.POLICY
+        assert "Honor word counts and ranges over brevity" not in model.POLICY

@@ -98,3 +98,43 @@ and five adapter/model combinations at 32/128/512 tokens. No network inference
 during these local checks. Exact-head CI and authorized live deployment and
 bounded comparison remain required. Do not autonomously retry or increase
 budget if the direct profile fails.
+
+## Academic fidelity failure breakdown (direct-answer live profile)
+
+After #803, [run 50793633503](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/50793633503)
+reported four complete HTTP 200 replies, 3/4 narrow content passes; the academic
+check failed. The owner authorized one repeat of that fixed synthetic question,
+not further automatic retries. [Diagnostic #805, run 50797555651](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/50797555651)
+on deployed commit `43cbd403c341a050e2e6b3b153c2e36620c971b6` verified exact direct-answer-v2 identity and
+zero-priced catalog. One accepted, complete HTTP 200 answer in 2.18 s;
+8 to 7 local attempts. The previous narrow rubric failed specifically because
+the response was **62 whitespace-counted words** (required 75–100).
+All four numeral flags, both fraction-pair cues, self-selection literal/cue,
+nonrandom and causation-caution cues, and journal/comparison cues were present.
+No statistical-claim literal was detected. No raw text recorded, so actual
+group attribution, factual accuracy, grammar and semantic quality remain
+unverified; these cues cannot prove them.
+
+### Candidate length and research fidelity policy
+
+The public single-call system contract explicitly prioritizes user-requested
+word counts and ranges over default brevity, targets mid-range and silently
+checks word count without padding. Preserve group counts, denominators,
+assignment and limitations; distinguish association from causation and never
+invent statistics, significance, citations or mechanisms. Remove the generic
+instruction to explain a mechanism even when the request forbids invented
+mechanisms. Keep exact short-answer formats, editing fidelity, budget and
+psyche safeguards. The resulting public policy remains shorter than half the
+private policy; no change to private policy, model ID, reasoning mode, 512-token
+limit, key, quota, provider fallback or cost guards. The changed policy hash
+invalidates the formerly live review identity before quota or dispatch.
+
+Local actual FastAPI TestClient with mocked HTTP transport: 14 selected
+contract scenarios passed (three new length/research/short-number cases,
+previous English and direct-answer checks), plus five psyche-policy unittest
+cases passed. These checks verify dispatch and preservation, not actual word
+count compliance by the model. Require exact-head CI and authorized live
+verification. Re-test the earlier fixed academic prompt with the same
+75–100-word rubric and the arithmetic exact integer; do not infer general
+academic quality or clinical adequacy from narrow checks. No autonomous
+retry, new key, paid routing or increase in resource ceilings.
