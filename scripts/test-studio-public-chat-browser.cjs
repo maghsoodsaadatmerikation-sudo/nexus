@@ -101,10 +101,56 @@ async function blockedComposerRegression(browser) {
  } finally {await context.close()}
 }
 
+
+async function wordRangeRegression(browser){
+ const context=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'block'});
+ const calls=[];
+ try{
+  await context.route('**/*',async route=>{
+   const request=route.request(),url=new URL(request.url());
+   if(url.origin===site&&request.method()==='GET')return route.fulfill({path:path.join(root,url.pathname==='/'?'index.html':url.pathname)});
+   if(url.origin!==gateway)return route.abort();
+   const headers={'access-control-allow-origin':site,'access-control-allow-headers':'content-type','access-control-allow-methods':'GET, POST, OPTIONS'};
+   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+   if(url.pathname==='/studio-api/public/status')return route.fulfill({headers,json:{configured:true,authority:'none',slot:'primary',model,
+    provider_host:'openrouter.ai',configuration_id:configuration,reply_receipt_version:1,
+    max_input_bytes:8192,max_output_tokens:512,max_messages:9,remaining_process_attempts:8-calls.length,
+    provider_cooldown_seconds:0,retry_after_seconds:0}});
+   if(url.pathname==='/studio-api/public/respond'&&request.method()==='POST'){
+    calls.push(request.postDataJSON());
+    const min=calls.length===1?5:3,max=calls.length===1?6:3;
+    return route.fulfill({headers,json:{origin:'model',authority:'none',model,model_slot:'primary',
+     configuration_id:configuration,text:'Rain touches glass.',truncated:false,
+     word_count_check:{method:'whitespace-v1',requested_min:min,requested_max:max,actual:3,
+      status:calls.length===1?'below_minimum':'within_range'}}});
+   }
+   return route.abort();
+  });
+  const page=await context.newPage();
+  await page.goto(site+'/#lang=en',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.NexusStudioUI?.publicChatState().ready);
+  const draft=page.locator('#message'),send=page.locator('#studio-compose-send');
+  await draft.fill('Write 5–6 words about rain.');await send.click();
+  const note=page.locator('[data-reply-word-count-mismatch]');
+  await note.waitFor({state:'visible'});
+  assert.match(await note.textContent(),/Word count: 3; requested 5–6/);
+  assert.equal(await page.evaluate(()=>NexusStudioUI.activePath().at(-1).text),'Rain touches glass.');
+  assert.equal(calls.length,1);
+  assert.ok(calls[0].messages.at(-1).content.includes('follow explicit word counts and formats'));
+  await draft.fill('Write exactly 3 words about rain.');await send.click();
+  await page.waitForFunction(()=>NexusStudioUI.activePath().length===4);
+  assert.equal(await note.count(),1);
+  assert.equal(await page.evaluate(()=>NexusStudioUI.activePath().at(-1).text),'Rain touches glass.');
+  assert.equal(calls.length,2);
+  console.log('PASS public word count mismatch preserves answer and makes no retry');
+ }finally{await context.close()}
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath: process.env.NEXUS_PWA_CHROME});
   try {
     await blockedComposerRegression(browser);
+    await wordRangeRegression(browser);
     for(const language of ['en','fa'])for(const width of [420,1280])
      await startupRouteRegression(browser,language,width);
     const context = await browser.newContext({...devices['Pixel 7'], serviceWorkers:'block'});

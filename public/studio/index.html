@@ -3312,6 +3312,7 @@ const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
 const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
+const publicReplyWordChecks=new Map(); // Ephemeral, server-measured mismatch; not model prose or archive data.
 // The public composer must know its intended route before the first status
 // response. The empty initial gateway is filled by the public bootstrap.
 function publicChatRouteSelected(){
@@ -3644,6 +3645,20 @@ let lastChatView;
 function incompleteReplyLabel(){
  return NexusLocales.label(language,'Incomplete answer (length limit reached)','پاسخ ناقص (به سقف طول رسیده است)');
 }
+function publicWordCountMismatch(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||value.method!=='whitespace-v1')return null;
+ const {requested_min:min,requested_max:max,actual,status}=value;
+ if(!Number.isInteger(min)||!Number.isInteger(max)||!Number.isInteger(actual)||
+    min<1||max<min||max>512||actual<0||actual>24000)return null;
+ if(!((status==='below_minimum'&&actual<min)||(status==='above_maximum'&&actual>max)))return null;
+ return {min,max,actual};
+}
+function wordCountMismatchLabel(check){
+ const range=check.min===check.max?String(check.min):check.min+'–'+check.max;
+ return NexusLocales.label(language,
+  'Word count: '+check.actual+'; requested '+range+'. Answer unchanged.',
+  'تعداد واژه‌ها: '+check.actual+'؛ درخواست: '+range+'. متن پاسخ تغییر نکرده است.');
+}
 function withCompletenessLabel(label,n){
  return n.model_truncated===true?label+' · '+incompleteReplyLabel():label;
 }
@@ -3838,6 +3853,11 @@ function renderMessage(n){
   rate.onclick=()=>rateAnswer(n.origin);
   more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
   item.append(copy,more);
+  const mismatch=publicReplyWordChecks.get(n.id);
+  if(mismatch&&n.model_truncated!==true){
+   const note=el('small',wordCountMismatchLabel(mismatch));
+   note.className='help';note.dataset.replyWordCountMismatch='';item.append(note);
+  }
   if(n.model_truncated===true){
    const cut=el('small',incompleteReplyLabel());
    cut.className='help';cut.dataset.replyIncomplete='';item.append(cut);
@@ -4088,7 +4108,7 @@ function preparePublicChat(regenerate,oneTap=false){
  const style=answerLanguage==='auto'?
   'Use the language and script of the latest user request.':
   'Answer language (BCP 47): '+answerLanguage+'.';
- const guidance=style+' Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly, briefly unless detail is needed.\n\n';
+ const guidance=style+' Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly; follow explicit word counts and formats.\n\n';
  const persian=answerLanguage==='auto'&&/[پچژگکی]/u.test(latest.text)&&
   (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
   /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
@@ -4474,7 +4494,10 @@ async function dispatchModel(){
   }
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
+  const mismatch=publicReply&&out.truncated!==true?publicWordCountMismatch(out.word_count_check):null;
+  if(mismatch)publicReplyWordChecks.set(next.head,mismatch);
   const installed=installThread(next,transcriptTop);
+  if(!installed&&mismatch)publicReplyWordChecks.delete(next.head);
   if(installed&&publicReply){
    if($('status').textContent===t('apply'))$('status').textContent='';
    publicReplies.set(next.head,request.body.configuration_id);

@@ -2168,11 +2168,13 @@ def test_super_vl_public_length_and_research_policy_is_single_call(monkeypatch, 
         body = {**public_body(client), "messages": turns, "max_output_tokens": 512}
         # Actual previously deployed direct-answer review identity; a policy
         # change must not reuse it, even with otherwise identical settings.
-        old = {**body, "configuration_id": "be512513898eb3f509c9c1aa247e735eba7b785849292320c8d3906d189f467d"}
         before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
-        assert client.post("/studio-api/public/respond", json=old, headers=origin).status_code == 409
-        assert not calls
-        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before
+        for old_id in ("be512513898eb3f509c9c1aa247e735eba7b785849292320c8d3906d189f467d",
+                       "b18c3369f9b9508aa0dfe62572986428c86f83664f31b1aa737d69cc098c038b"):
+            old = {**body, "configuration_id": old_id}
+            assert client.post("/studio-api/public/respond", json=old, headers=origin).status_code == 409
+            assert not calls
+            assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before
         response = client.post("/studio-api/public/respond", json=body, headers=origin)
         assert response.status_code == 200 and response.json()["text"] == reply
         assert response.json()["semantic_review_performed"] is False
@@ -2180,7 +2182,20 @@ def test_super_vl_public_length_and_research_policy_is_single_call(monkeypatch, 
         assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
         assert len(calls) == 1
         payload = calls[0]
-        assert payload["messages"] == [{"role": "system", "content": model.PUBLIC_CHAT_POLICY}, *turns]
+        assert payload["messages"][1:] == turns
+        assert payload["messages"][0]["role"] == "system"
+        if prompt.startswith("Write 75"):
+            assert "75 to 100 whitespace-separated words; target 87" in payload["messages"][0]["content"]
+            assert response.json()["word_count_check"] == {
+                "method": "whitespace-v1", "requested_min": 75, "requested_max": 100,
+                "actual": 3, "status": "below_minimum",
+            }
+        elif prompt.startswith("Write exactly"):
+            assert "20 to 20 whitespace-separated words; target 20" in payload["messages"][0]["content"]
+            assert response.json()["word_count_check"]["status"] == "below_minimum"
+        else:
+            assert payload["messages"][0]["content"] == model.PUBLIC_CHAT_POLICY
+            assert "word_count_check" not in response.json()
         assert payload["model"] == model_id
         assert payload["max_tokens"] == 512 and payload["stream"] is False
         assert payload["reasoning"] == {"effort": "none", "exclude": True}
@@ -2193,7 +2208,49 @@ def test_super_vl_public_length_and_research_policy_is_single_call(monkeypatch, 
                        "Never invent statistics, significance, citations or mechanisms",
                        "complete useful core", "never claim unfinished work is complete"):
             assert phrase in policy
-        assert len(policy) < len(model.POLICY) // 2
+        assert len(model.PUBLIC_CHAT_POLICY) < len(model.POLICY) // 2
         assert model.PUBLIC_PSYCHE_GUIDANCE in policy
         assert model.PUBLIC_PSYCHE_GUIDANCE not in model.POLICY
         assert "Honor word counts and ranges over brevity" not in model.POLICY
+
+
+@pytest.mark.parametrize("prompt,reply,finish,expected", [
+    ("Write 3–5 words about rain.", "Rain touches glass.", "stop", "within_range"),
+    ("Write 5–6 words about rain.", "Rain touches glass.", "stop", "below_minimum"),
+    ("Write exactly 2 words about rain.", "Rain touches glass.", "stop", "above_maximum"),
+    ("Write exactly 3 words about rain.", "Rain touches glass.", "length", "incomplete"),
+    ('Explain the quoted instruction: "Write 75–100 words."', "Rain touches glass.", "stop", None),
+])
+def test_public_word_count_metadata_preserves_answer_and_single_call(monkeypatch, prompt, reply, finish, expected):
+    enable_public_free(monkeypatch)
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": reply}, "finish_reason": finish}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+        turns = [{"role": "user", "content": prompt}]
+        request = {**public_body(client), "messages": turns, "max_output_tokens": 512}
+        response = client.post("/studio-api/public/respond", json=request,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200 and response.json()["text"] == reply
+        assert response.json()["truncated"] == (finish == "length")
+        assert response.json()["semantic_review_performed"] is False
+        assert response.json()["independent_verification"] is False
+        if expected is None:
+            assert "word_count_check" not in response.json()
+            assert calls[0]["messages"][0]["content"] == model.PUBLIC_CHAT_POLICY
+        else:
+            assert response.json()["word_count_check"]["actual"] == 3
+            assert response.json()["word_count_check"]["status"] == expected
+        assert len(calls) == 1
+        assert calls[0]["messages"][1:] == turns
+        assert calls[0]["max_tokens"] == 512
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                         "allow_fallbacks": False}
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
