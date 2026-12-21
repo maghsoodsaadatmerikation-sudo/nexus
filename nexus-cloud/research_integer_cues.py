@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
-from prose_word_contract import unwrap_latest_user_instruction
+from prose_word_contract import ProseWordRange, unwrap_latest_user_instruction
 
 
 VERSION = "research-integer-cues-v1"
@@ -170,3 +170,61 @@ def explicit_research_integer_cues(text: str) -> ResearchIntegerCues | None:
     if any(int(d) == 0 or int(n) > int(d) for n, d in pairs):
         return None
     return ResearchIntegerCues(numbers, pairs)
+
+ 
+_ALTERNATE_DRAFT = "=== ALTERNATE DRAFT ==="
+_DRAFT_BOUNDARY = re.compile(r"(?m)^[ \t]*=== ALTERNATE DRAFT ===[ \t]*\r?$")
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchDraftSelection:
+    """Pick a complete model-authored candidate; never write or pad prose."""
+    word_range: ProseWordRange
+    cues: ResearchIntegerCues
+
+    def guidance(self) -> str:
+        return (
+            "For this bounded research paragraph only, use the same response budget to produce two self-contained "
+            "alternative paragraphs following the original request, each within the requested word range and retaining all source counts and limits. "
+            f"Separate them with exactly one standalone line {_ALTERNATE_DRAFT}. Do not label or number either paragraph. "
+            "If the budget is insufficient, produce one complete paragraph instead. Each draft must be independently usable; "
+            "do not divide facts between drafts, repeat a paragraph verbatim, or invent information."
+        )
+
+    def select(self, text: str, truncated: bool) -> str:
+        parts = _DRAFT_BOUNDARY.split(text)
+        if len(parts) == 1:  # Provider returned one paragraph: no transformation.
+            return text
+        candidates = [part.strip() for part in parts if part.strip()]
+        if not candidates:
+            return ""
+        first = candidates[0]
+        # Never combine drafts or count the delimiter as user-facing prose.
+        # The first nonempty paragraph is the conservative default whenever
+        # the alternate frame is malformed or generation was cut off.
+        if len(parts) != 2 or len(candidates) != 2 or truncated:
+            return first
+        second = candidates[1]
+        def valid(candidate: str) -> bool:
+            return (not re.search(r"\r?\n[ \t]*\r?\n", candidate)
+                    and self.word_range.check(candidate, False)["status"] == "within_range"
+                    and self.cues.check(candidate, False)["status"] == "all_cues_present")
+        # Never trade a missing source cue for a compliant word count.
+        if not valid(first) and valid(second):
+            return second
+        return first
+
+
+def explicit_research_draft_selection(text: str, word_range: ProseWordRange | None,
+                                      cues: ResearchIntegerCues | None,
+                                      max_output_tokens: int) -> ResearchDraftSelection | None:
+    # Narrow opt-in by explicit source/paragraph contract only. The 4 tokens
+    # per max word allowance is a conservative planning heuristic for two
+    # English paragraphs, not a tokenizer guarantee or a cap increase.
+    if (word_range is None or cues is None or len(cues.pairs) != 2
+            or not 40 <= word_range.minimum < word_range.maximum <= 100
+            or max_output_tokens < 4 * word_range.maximum + 32
+            or _ALTERNATE_DRAFT.casefold() in text.casefold()
+            or not word_range.paragraph_guidance(text, max_output_tokens)):
+        return None
+    return ResearchDraftSelection(word_range, cues)
