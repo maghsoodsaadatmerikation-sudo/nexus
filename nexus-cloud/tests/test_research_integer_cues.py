@@ -41,6 +41,23 @@ class ResearchIntegerCueTests(TestCase):
         self.assertEqual(plan.check("72% participants, 18 of 36 and 9 of 36.", False)["number_literals_found"], 3)
         self.assertEqual(plan.check("72 people, 18 and 9 of 36.", True)["status"], "incomplete")
 
+    def test_percentages_and_composite_ratios_do_not_pass_integer_cues(self):
+        plan = explicit_research_integer_cues(PROMPT)
+        for percentage in ("72 %", "72 percent", "72 per cent", "72 ‰"):
+            with self.subTest(percentage=percentage):
+                result = plan.check(f"{percentage}; 18/36 and 9/36.", False)
+                self.assertEqual(result["number_literals_found"], 3)
+                self.assertEqual(result["status"], "missing_cues")
+        for chained_pair in ("18/36/100", "18 / 36 / 100", "2 / 18/36",
+                             "2/18 of 36", "18 of 36 / 100"):
+            with self.subTest(chained_pair=chained_pair):
+                result = plan.check(f"72 participants; {chained_pair}; 9 of 36.", False)
+                self.assertEqual(result["pair_cues_found"], 1)
+                self.assertEqual(result["status"], "missing_cues")
+        for source in ("72 % improved.", "72 percent improved.", "72 per cent improved."):
+            with self.subTest(source=source):
+                self.assertIsNone(explicit_research_integer_cues(PREFIX + source))
+
     def test_known_browser_wrappers(self):
         wrapper = ("Use the language and script of the latest user request. Honor explicit language requests. "
                    "Avoid unrelated scripts. Preserve names, quotes and code. "

@@ -38,6 +38,18 @@ _AMBIGUOUS = re.compile(
     r'under|over|maximum|minimum)\s+\d',
     re.IGNORECASE,
 )
+# A source length or a one-sided/approximate bound is not an exact output
+# requirement. Fail conservatively rather than adding a contradictory hint.
+_POSTFIX_BOUND = re.compile(
+    r"^\s*[,;]?\s*(?:or\s+(?:fewer|less|more)|at\s+(?:most|least)|"
+    r"max(?:imum)?|min(?:imum)?|approximately|roughly)\b|^\s*(?:about|around)\s*$", re.I
+)
+_SOURCE_LENGTH = re.compile(
+    r"\b(?:first|last|initial|opening|final|preceding|previous|next|following)\s*$|"
+    r"\b(?:to|of|from|on|about|for|using|based\s+on|given|with)\s+"
+    r"(?:the|this|that|these|those|a|an)\s*$|"
+    r"^(?:please\s+)?(?:rewrite|summari[sz]e)\s+(?:the|this|that|a|an)\s*$", re.I
+)
 _NON_PROSE = re.compile(r'\b(?:json|yaml|xml|code|codeblock|table|csv|bullet(?:ed|s)?|list)\b', re.IGNORECASE)
 
 
@@ -112,6 +124,9 @@ def explicit_prose_word_range(text: str) -> ProseWordRange | None:
     if len(matches) != 1:
         return None
     m = matches[0]
+    if (_SOURCE_LENGTH.search(leading[:m.start()])
+            or _POSTFIX_BOUND.match(leading[m.end():])):
+        return None
     minimum = int(m.group(1))
     maximum = int(m.group(2) or m.group(1))
     if not 1 <= minimum <= maximum <= MAX_WORDS:

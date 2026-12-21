@@ -24,7 +24,11 @@ _KEEP = re.compile(r"\b(?:preserve|retain|keep|include)\s+(?:all\s+)?(?:the\s+)?
 _MARKER = re.compile(r"\b(?:(?:research|study)\s+)?notes\s*:\s*", re.I)
 # Deliberately skip source passages with structured, signed, decimal, percent,
 # date-like or non-ASCII numbers rather than misclassifying their fragments.
-_NUMBER = re.compile(r"(?<![\w.,+−-])(?:0|[1-9][0-9]{0,5})(?![\w%]|[.,][0-9])")
+_PERCENT_SUFFIX = r"\s*(?:[%‰]|percent\b|per\s+cent\b)"
+_NUMBER = re.compile(
+    r"(?<![\w.,+−-])(?:0|[1-9][0-9]{0,5})(?![\w%]|[.,][0-9]|" + _PERCENT_SUFFIX + r")",
+    re.I,
+)
 _UNSUPPORTED_SOURCE = re.compile(r"(?:[0-9]\s*[%‰/\\:–—-]|[+−–—-]\s*[0-9]|[0-9][.,][0-9]|[<>≤≥]\s*[0-9]|[0-9]\s*[<>≤≥])")
 _PAIR_SOURCE = re.compile(
     r"(?<![\w.,+−-])((?:0|[1-9][0-9]{0,5}))\s+(?:out\s+of|of)\s+((?:0|[1-9][0-9]{0,5}))(?![\w%]|[.,][0-9])",
@@ -34,6 +38,19 @@ _PAIR_ANSWER = re.compile(
     r"(?<![\w.,+−-])((?:0|[1-9][0-9]{0,5}))(?:\s+(?:out\s+of|of)\s+|\s*/\s*)((?:0|[1-9][0-9]{0,5}))(?![\w%]|[.,][0-9])",
     re.I,
 )
+
+
+_PAIR_TRAILING_FRAGMENT = re.compile(r"\s*[/⁄]|" + _PERCENT_SUFFIX, re.I)
+
+
+def _standalone_pair(answer: str, match: re.Match[str]) -> bool:
+    # Inspect only the preceding whitespace run; do not rescan the entire
+    # answer for each match. A long provider response stays cheaply bounded.
+    left = match.start() - 1
+    while left >= 0 and answer[left].isspace():
+        left -= 1
+    return ((left < 0 or answer[left] not in "/⁄")
+            and not _PAIR_TRAILING_FRAGMENT.match(answer, match.end()))
 
 
 def _unique(values):
@@ -61,7 +78,12 @@ class ResearchIntegerCues:
 
     def check(self, answer: str, truncated: bool) -> dict:
         observed = set(_NUMBER.findall(answer))
-        observed_pairs = set(_PAIR_ANSWER.findall(answer))
+        # A two-part ratio must not be a fragment of a longer slash expression.
+        # Inspect the complete match and its neighbors, including spaced slashes.
+        observed_pairs = {
+            match.groups() for match in _PAIR_ANSWER.finditer(answer)
+            if _standalone_pair(answer, match)
+        }
         number_hits = sum(n in observed for n in self.numbers)
         pair_hits = sum(pair in observed_pairs for pair in self.pairs)
         status = (
