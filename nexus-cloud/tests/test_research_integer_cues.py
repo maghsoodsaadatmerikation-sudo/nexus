@@ -176,6 +176,26 @@ class ResearchIntegerCueTests(TestCase):
         self.assertIsNone(explicit_research_draft_selection(PROMPT + frame, word_range, cues, 512))
         self.assertIsNone(explicit_research_draft_selection(PROMPT, word_range, None, 512))
 
+    def test_captured_817_definite_denominator_is_recognized(self):
+        plan = explicit_research_integer_cues(PROMPT)
+        live = (
+            "Seventy-two participants chose their own group rather than being randomly assigned. "
+            "Of the 36 participants who used a journal, 18 reported better sleep, compared with 9 of the 36 who did not use one. "
+            "Because assignment was not randomized and participants self-selected into conditions, the higher reported rate "
+            "among journal users may reflect pre-existing differences rather than the intervention itself. "
+            "These findings therefore show only an association between journaling and self-reported sleep improvement "
+            "and cannot establish that journaling caused better sleep."
+        )
+        self.assertEqual(len(live.split()), 81)
+        self.assertEqual(plan.check(live, False)["status"], "all_cues_present")
+        self.assertEqual(plan.check(live, False)["pair_cues_found"], 2)
+        self.assertEqual(plan.check("72 people; eighteen out of the thirty-six and nine of the thirty-six.", False)["status"],
+                         "all_cues_present")
+        for bad in ("9 of the 136", "9 of the 36%", "9 of the 36.5", "9 of the 36 / 100",
+                    "2 / 9 of the 36", "9 / the 36", "9 of some 36"):
+            with self.subTest(bad=bad):
+                self.assertEqual(plan.check(f"72 people; 18 of 36 and {bad} reported.", False)["pair_cues_found"], 1)
+
     def test_exact_comparison_arithmetic_and_captured_816_regression(self):
         from prose_word_contract import explicit_prose_word_range
         from research_integer_cues import explicit_research_draft_selection
@@ -196,6 +216,10 @@ class ResearchIntegerCueTests(TestCase):
         self.assertIn("First proportion minus second = 30 percentage points", hint)
         self.assertIn("count AND corresponding percentage", hint)
         self.assertIn("at least 60 words and at most 80", hint)
+        self.assertIn("aim for 73 words", hint)
+        self.assertIn("averaging 14–15 words", hint)
+        self.assertIn("Do not combine the two group results into one sentence", hint)
+        self.assertNotIn("prioritize the FIRST", hint)
         self.assertNotIn("seedlings receiving treatment", hint)
         captured = (
             "Forty seedlings were randomly assigned to treatment or control groups. "
@@ -216,6 +240,23 @@ class ResearchIntegerCueTests(TestCase):
         self.assertTrue(plan.comparison.has_point_cue(compliant))
         frame = "\n=== ALTERNATE DRAFT ===\n"
         self.assertEqual(plan.select(captured + frame + compliant, False), compliant)
+        observed_817 = (
+            "Forty seedlings were randomly assigned to two groups. Fourteen of twenty treatment-group seedlings met the growth criterion, "
+            "giving 70 percent, while eight of twenty control-group seedlings met it, giving 40 percent. "
+            "The observed difference is 30 percentage points in favor of treatment. Because no uncertainty estimate was provided, "
+            "this descriptive result does not establish statistical certainty or inferential significance."
+        )
+        self.assertEqual(len(observed_817.split()), 59)
+        self.assertEqual(word_range.check(observed_817, False)["status"], "below_minimum")
+        self.assertTrue(plan.comparison.has_rate_cues(observed_817))
+        self.assertEqual(plan.select(observed_817 + frame + compliant, False), compliant)
+        for bad_rates in (
+            compliant.replace("seventy percent", "seventy-five percent"),
+            compliant.replace("forty percent", "a lower rate"),
+            compliant.replace("forty percent", "forty percent or fifty percent"),
+        ):
+            self.assertFalse(plan.comparison.has_rate_cues(bad_rates))
+            self.assertEqual(plan.select(observed_817 + frame + bad_rates, False), observed_817)
         for wrong in (
             compliant.replace("thirty percentage points", "forty percentage points"),
             compliant.replace("thirty percentage points", "negative 30 percentage points"),

@@ -393,23 +393,24 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
         policy = adapt_policy(policy, turns[-1]["content"], has_prior_answer=prior_answer)
     else:
         word_range = explicit_prose_word_range(turns[-1]["content"])
-        if word_range is not None:
+        research_cues = explicit_research_integer_cues(turns[-1]["content"])
+        selection = explicit_research_draft_selection(
+            turns[-1]["content"], word_range, research_cues, max_output_tokens)
+        exact_comparison = selection is not None and selection.comparison is not None
+        if word_range is not None and not exact_comparison:
             guidance = word_range.guidance(max_output_tokens)
             if guidance:
                 policy += "\n" + guidance
-        research_cues = explicit_research_integer_cues(turns[-1]["content"])
         if research_cues is not None:
             guidance = research_cues.guidance(max_output_tokens)
             if guidance:
                 policy += "\n" + guidance
         # The drafting plan comes last, after factual-retention instructions.
         # This is the same provider call; the accepted response stays intact.
-        if word_range is not None:
+        if word_range is not None and not exact_comparison:
             plan = word_range.paragraph_guidance(turns[-1]["content"], max_output_tokens)
             if plan:
                 policy += "\n" + plan
-        selection = explicit_research_draft_selection(
-            turns[-1]["content"], word_range, research_cues, max_output_tokens)
         if selection is not None:
             policy += "\n" + selection.guidance()
     return [{"role": "system", "content": policy}, *turns]
@@ -698,7 +699,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
-        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v3\nresearch-exact-comparison:v1\nresearch-denominator-first:v1\npublic-unavailable-pause:v1"
+        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v4\nresearch-exact-comparison:v2\nresearch-definite-denominator:v1\nresearch-denominator-first:v1\npublic-unavailable-pause:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-super-vl:free":

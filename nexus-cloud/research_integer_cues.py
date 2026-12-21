@@ -36,7 +36,7 @@ _PAIR_SOURCE = re.compile(
     re.I,
 )
 _PAIR_ANSWER = re.compile(
-    r"(?<![\w.,+−-])((?:0|[1-9][0-9]{0,5}))(?:\s+(?:out\s+of|of)\s+|\s*/\s*)((?:0|[1-9][0-9]{0,5}))(?![\w%]|[.,][0-9])",
+    r"(?<![\w.,+−-])((?:0|[1-9][0-9]{0,5}))(?:\s+(?:out\s+of|of)\s+(?:the\s+)?|\s*/\s*)((?:0|[1-9][0-9]{0,5}))(?![\w%]|[.,][0-9])",
     re.I,
 )
 
@@ -211,6 +211,12 @@ _POINT_CUE = re.compile(
 )
 
 
+_RATE_CUE = re.compile(
+    r"(?<![\w.,+−-])([+−-]?(?:0|[1-9][0-9]{0,2})(?:\.[0-9]{1,2})?)"
+    r"[ \t]*(?:%|percent\b|per[ \t]+cent\b)", re.I
+)
+
+
 def _exact_percentage(value: Fraction) -> str | None:
     """Only exactly representable percentages (up to two decimal places)."""
     scaled = value * 100
@@ -234,7 +240,12 @@ class ResearchComparisonArithmetic:
     def guidance(self, word_range: ProseWordRange) -> str:
         a, b = self.first_pair
         c, d = self.second_pair
-        target = (word_range.minimum + word_range.maximum) // 2
+        # Bias the internal plan toward the upper interior of the user's
+        # range. Five separate evidence sentences, not a counted list.
+        target = (word_range.minimum + 2 * word_range.maximum) // 3
+        low, rem = divmod(target, 5)
+        high = low + bool(rem)
+        sentence_words = str(low) if low == high else f"{low}–{high}"
         return (
             f"Exact arithmetic from the two source count pairs in source order: "
             f"{a} of {b} = {self.first_percent}%; {c} of {d} = {self.second_percent}%. "
@@ -242,12 +253,28 @@ class ResearchComparisonArithmetic:
             f"(absolute gap {self.absolute_difference} percentage points). "
             "These are descriptive calculations, not inferential statistics. Keep the original groups and direction. "
             "Use the comparison only when both pairs refer to the requested outcome; otherwise explain the ambiguity. "
-            f"To reach about {target} words without filler, write the setup, one distinct sentence for each group's "
-            "count AND corresponding percentage, a separate sentence comparing the percentages and giving the "
-            "percentage-point gap and direction, then explain the stated uncertainty or limits. "
+            f"Write one coherent paragraph of {word_range.minimum}–{word_range.maximum} whitespace-separated words; "
+            f"aim for {target} words by drafting about five natural sentences averaging {sentence_words} words. "
+            "Give study setup and assignment first; then give the first group's count AND corresponding percentage "
+            "in its own sentence, followed by the second group's count AND corresponding percentage in its own sentence. "
+            "Do not combine the two group results into one sentence. Use a separate sentence for the percentage-point gap "
+            "and its direction, and a final sentence explaining what the stated uncertainty or limitation permits or does not permit. "
             f"Silently check the full answer is at least {word_range.minimum} words and at most {word_range.maximum}; "
-            "no invented significance, effects, citations, or missing uncertainty estimates."
+            "expand distinct source-supported explanations, not filler. No invented significance, effects, citations, "
+            "or missing uncertainty estimates. Return prose, not a plan or word count."
         )
+
+    def has_rate_cues(self, answer: str) -> bool:
+        # Only promote a framed alternate with both expected rate magnitudes,
+        # without an explicitly conflicting rate. This cannot verify labels.
+        normalized = _normalize_answer_cardinals(answer)
+        expected = {Fraction(self.first_percent), Fraction(self.second_percent)}
+        observed = set()
+        for match in _RATE_CUE.finditer(normalized):
+            if _WORD_BLOCKER_BEFORE.search(normalized[max(0, match.start()-32):match.start()]):
+                return False
+            observed.add(Fraction(match[1].replace("−", "-")))
+        return observed == expected
 
     def has_point_cue(self, answer: str) -> bool:
         # A lexical arithmetic guard on alternate selection, not a proof of
@@ -307,6 +334,16 @@ class ResearchDraftSelection:
     comparison: ResearchComparisonArithmetic | None = None
 
     def guidance(self) -> str:
+        if self.comparison is not None:
+            # One concise, internally consistent drafting plan replaces the
+            # stack of generic prose/paragraph/draft instructions for this
+            # exact comparison task. The gateway still accepts a single draft.
+            return self.comparison.guidance(self.word_range) + (
+                " If you notice after drafting that the first paragraph is outside the requested range "
+                "and enough existing output budget remains, produce an independently complete revised paragraph, "
+                f"separated by exactly one standalone line {_ALTERNATE_DRAFT}. "
+                "Never continue or pad the first draft. No headings or labels."
+            )
         return (
             "For this bounded research paragraph, prioritize the FIRST complete answer. "
             f"Target {(self.word_range.minimum + self.word_range.maximum) // 2} words; "
@@ -319,7 +356,6 @@ class ResearchDraftSelection:
             "alternative paragraphs in this same response, each independently satisfying the original request. "
             f"Separate an optional second draft with exactly one standalone line {_ALTERNATE_DRAFT}. "
             "No headings, labels, word-count announcements, filler, or invented information."
-            + ("\n" + self.comparison.guidance(self.word_range) if self.comparison else "")
         )
 
     def select(self, text: str, truncated: bool) -> str:
@@ -340,7 +376,9 @@ class ResearchDraftSelection:
             return (not re.search(r"\r?\n[ \t]*\r?\n", candidate)
                     and self.word_range.check(candidate, False)["status"] == "within_range"
                     and self.cues.check(candidate, False)["status"] == "all_cues_present"
-                    and (self.comparison is None or self.comparison.has_point_cue(candidate)))
+                    and (self.comparison is None or (
+                        self.comparison.has_point_cue(candidate)
+                        and self.comparison.has_rate_cues(candidate))))
         # Never trade a missing source cue for a compliant word count.
         if not valid(first) and valid(second):
             return second
