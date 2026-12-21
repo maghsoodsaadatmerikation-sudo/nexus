@@ -62,3 +62,39 @@ Recheck at least the previous exact arithmetic question if the new reasoning
 profile is deployed: seven boxes of twelve pencils, nineteen removed; return
 the integer only (65). Do not equate any finite set of probes with native-level
 writing or independent validation. No deployment until CI and authorization.
+
+## Live regression after low effort (#802)
+
+Exact main `60553c11efbbf0ace89a7fa24b7d1d2c80de8139`, Render deploy
+`dep-dckdn9egekts7390bf90`, configuration ID
+`108e9544fdfb48bc0d8f1151fe2bdc6c3c538ee06027442d9017abace1891efc`.
+[Actions run 50791942691](https://github.com/maghsoodsaadatmerikation-sudo/nexus/actions/runs/50791942691)
+(job 156744082852) verified exact free model catalog, status and configuration.
+The first fixed academic prompt again failed: HTTP 502 /
+`answer_budget_exhausted`, 8.15 s, no accepted complete response.
+Stopped after one call, eight to seven local attempts. No retry, fallback,
+raw answer or new credential. Low effort did not resolve the observed bug.
+
+## Candidate direct visible-answer correction
+
+The same exact free Super VL route now requests `reasoning.effort=none` and
+`exclude=true` to avoid spending the unchanged 512-token completion cap on
+hidden reasoning. OpenRouter documents that effort none disables reasoning
+where supported, and exclusion alone does not reserve output tokens. The
+model's catalog description indicates optional reasoning. The actual free
+endpoint's compliance is still unproven. This is a scoped compatibility
+change, not a model change, not an increase to token or request limits, and
+not a guarantee of correct reasoning. Earlier Lightning direct mode answered
+an arithmetic prompt incorrectly, so the exact arithmetic regression is
+mandatory before calling the candidate successful.
+
+Both historical Super VL configurations (provider-default and low effort)
+are explicitly rejected with 409 before reserving quota or contacting the
+provider. The new fingerprint is `reasoning:direct-answer-v2`; other models,
+private route, policy, key, zero-price guards, quota, and fallback rules stay
+unchanged. Local actual FastAPI TestClient with mocked HTTP transport passed
+both Super VL stale-ID rejection and accepted response, Lightning compatibility,
+and five adapter/model combinations at 32/128/512 tokens. No network inference
+during these local checks. Exact-head CI and authorized live deployment and
+bounded comparison remain required. Do not autonomously retry or increase
+budget if the direct profile fails.

@@ -642,11 +642,11 @@ def provider_payload(model_id: str, messages: list[dict], *, stream: bool,
             # demo. Exact endpoint support and live success still require a test.
             payload["reasoning"] = {"effort": "none", "exclude": True}
         elif model_id == "nvidia/nemotron-3.5-super-vl:free":
-            # Default reasoning exhausted the public 512-token answer budget in
-            # a real academic-writing probe. Request low reasoning effort rather
-            # than disabling it; reserve more of the shared budget for prose.
-            # Provider enforcement and quality still require live verification.
-            payload["reasoning"] = {"effort": "low", "exclude": True}
+            # Both provider-default and low effort exhausted the public 512-token
+            # cap in real academic-writing probes (#801, #802). Request direct
+            # answers for this exact free model to prioritize visible output.
+            # Endpoint compatibility and arithmetic quality need live regression.
+            payload["reasoning"] = {"effort": "none", "exclude": True}
         return payload
     payload = {"model": model_id, "messages": messages, "stream": stream}
     if kind != "gemini":
@@ -672,7 +672,7 @@ def configuration_id(c):
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-super-vl:free":
-        suffix += "\nreasoning:low-effort-v1"
+        suffix += "\nreasoning:direct-answer-v2"
     if isinstance(c, ModelSettings) and c.slot != "primary":
         suffix += "\nmodel-slot:" + c.slot
         # A private HMAC tag invalidates reviewed routing when the selected
