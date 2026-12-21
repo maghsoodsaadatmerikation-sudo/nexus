@@ -34,7 +34,7 @@ from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
 from prose_word_contract import explicit_prose_word_range
-from research_integer_cues import explicit_research_integer_cues
+from research_integer_cues import explicit_research_integer_cues, explicit_research_draft_selection
 
 MAX_INPUT = 96000
 MAX_OUTPUT = 128000
@@ -406,6 +406,10 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
             plan = word_range.paragraph_guidance(turns[-1]["content"], max_output_tokens)
             if plan:
                 policy += "\n" + plan
+        selection = explicit_research_draft_selection(
+            turns[-1]["content"], word_range, research_cues, max_output_tokens)
+        if selection is not None:
+            policy += "\n" + selection.guidance()
     return [{"role": "system", "content": policy}, *turns]
 
 
@@ -692,7 +696,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
-        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1"
+        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-super-vl:free":
@@ -1363,6 +1367,17 @@ def register(app):
                 raise HTTPException(502, "Invalid text-only model response", headers={
                     "Cache-Control": "no-store", "X-Merikation-Upstream-Category": diagnostic,
                 } if public_free else None) from None
+            selection = explicit_research_draft_selection(
+                data.messages[-1].content, word_range, research_cues, data.max_output_tokens
+            ) if public_free else None
+            if selection is not None:
+                content = selection.select(content, truncated)
+                if not has_chat_text(content):
+                    outcome = "invalid_response"
+                    raise HTTPException(502, "Invalid text-only model response", headers={
+                        "Cache-Control": "no-store",
+                        "X-Merikation-Upstream-Category": "empty_text_answer",
+                    })
             outcome = "truncated" if truncated else "complete"
             if word_range is not None:
                 receipt["word_count_check"] = word_range.check(content, truncated)

@@ -96,6 +96,45 @@ class ResearchIntegerCueTests(TestCase):
         self.assertEqual(result["status"], "all_cues_present")
         self.assertEqual(result["number_literals_found"], 4)
 
+    def test_single_call_candidate_selection_preserves_a_complete_model_draft(self):
+        from prose_word_contract import explicit_prose_word_range
+        from research_integer_cues import explicit_research_draft_selection
+        word_range = explicit_prose_word_range(PROMPT)
+        cues = explicit_research_integer_cues(PROMPT)
+        plan = explicit_research_draft_selection(PROMPT, word_range, cues, 512)
+        self.assertIsNotNone(plan)
+        first = (
+            "Of the 72 participants who self-selected their groups, 18 of 36 journal users and 9 of 36 non-users reported better sleep. "
+            "Assignment was not randomized, so self-selection may influence the comparison. "
+            "Consequently, the data indicate an association between journaling and reported sleep quality but cannot establish causation."
+        )
+        second = (
+            "The study included 72 participants who selected their own groups rather than being assigned through a randomized procedure. "
+            "Among participants who used a journal, 18 of 36 reported better sleep during the comparison. "
+            "Among those who did not use a journal, 9 of 36 reported better sleep. "
+            "Although improvement was reported more frequently in the journaling group, self-selection may affect the observed difference between groups. "
+            "Consequently, these findings describe an association and cannot establish that journaling caused the improvement in sleep."
+        )
+        frame = "\n=== ALTERNATE DRAFT ===\n"
+        self.assertEqual(len(first.split()), 47)
+        self.assertTrue(75 <= len(second.split()) <= 100)
+        self.assertEqual(plan.select(first + frame + second, False), second)
+        self.assertEqual(plan.select(second + frame + first, False), second)
+        missing = second.replace("72", "70")
+        self.assertEqual(plan.select(first + frame + missing, False), first)
+        self.assertEqual(plan.select(first + frame + second, True), first)
+        self.assertEqual(plan.select(first + frame + second + frame + second, False), first)
+        self.assertEqual(plan.select(first, False), first)
+        self.assertEqual(plan.select(first + frame, False), first)
+        self.assertEqual(plan.select(frame + second, False), second)
+        self.assertEqual(plan.select(frame, False), "")
+        self.assertEqual(plan.select(first + frame + second.replace("Among those", "\n\nAmong those"), False), first)
+        self.assertIn("two self-contained", plan.guidance())
+        self.assertNotIn("72", plan.guidance())
+        self.assertIsNone(explicit_research_draft_selection(PROMPT, word_range, cues, 431))
+        self.assertIsNone(explicit_research_draft_selection(PROMPT + frame, word_range, cues, 512))
+        self.assertIsNone(explicit_research_draft_selection(PROMPT, word_range, None, 512))
+
     def test_known_browser_wrappers(self):
         wrapper = ("Use the language and script of the latest user request. Honor explicit language requests. "
                    "Avoid unrelated scripts. Preserve names, quotes and code. "

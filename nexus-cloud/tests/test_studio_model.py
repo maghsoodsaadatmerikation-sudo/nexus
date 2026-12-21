@@ -2379,3 +2379,46 @@ def test_public_analytical_comparison_plan_and_worded_counts_one_call(monkeypatc
         assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
                                        "allow_fallbacks": False}
         assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
+
+ 
+def test_public_research_candidate_selection_consumes_one_attempt(monkeypatch):
+    enable_public_free(monkeypatch)
+    calls = []
+    first = (
+        "Of the 72 participants who self-selected their groups, 18 of 36 journal users and 9 of 36 non-users reported better sleep. "
+        "Assignment was not randomized, so self-selection may influence the comparison. "
+        "Consequently, the data indicate an association between journaling and reported sleep quality but cannot establish causation."
+    )
+    selected = (
+        "The study included 72 participants who selected their own groups rather than being assigned through a randomized procedure. "
+        "Among participants who used a journal, 18 of 36 reported better sleep during the comparison. "
+        "Among those who did not use a journal, 9 of 36 reported better sleep. "
+        "Although improvement was reported more frequently in the journaling group, self-selection may affect the observed difference between groups. "
+        "Consequently, these findings describe an association and cannot establish that journaling caused the improvement in sleep."
+    )
+    framed = first + "\n=== ALTERNATE DRAFT ===\n" + selected
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": "example/test-model:free", "usage": {"cost": 0},
+            "choices": [{"message": {"content": framed}, "finish_reason": "stop"}],
+        })
+    with configured(monkeypatch, provider) as client:
+        before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+        turns = [{"role": "user", "content": RESEARCH_COUNTS_PROMPT}]
+        body = {**public_body(client), "messages": turns, "max_output_tokens": 512}
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200 and response.json()["text"] == selected
+        assert response.json()["word_count_check"]["status"] == "within_range"
+        assert response.json()["word_count_check"]["actual"] == len(selected.split())
+        assert response.json()["research_count_check"]["status"] == "all_cues_present"
+        assert response.json()["semantic_review_performed"] is False
+        assert response.json()["independent_verification"] is False
+        assert len(calls) == 1 and calls[0]["messages"][1:] == turns
+        assert "=== ALTERNATE DRAFT ===" in calls[0]["messages"][0]["content"]
+        assert calls[0]["max_tokens"] == 512
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                       "allow_fallbacks": False}
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before - 1
