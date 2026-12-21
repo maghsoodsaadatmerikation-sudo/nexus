@@ -218,3 +218,9 @@ FastAPI/route and private isolation scenarios passed. JS and mandatory-browser
 witness syntax checked; actual real-browser and full adapter regression
 require exact-head CI. Rebuilt deterministic public shell/worker identity.
 Require separate owner approval for deployment and any later live prompts.
+
+First candidate CI caught the existing public HTML size gate: 575,300 bytes
+exceeded the strict 575,000-byte limit. Consolidate ephemeral warning state
+in the existing per-turn map and shorten the warning, retaining validation,
+combined display, and private clear. Rebuilt index: 574,761 bytes; no size
+limit increase or test weakening. Re-run the exact-head suite.

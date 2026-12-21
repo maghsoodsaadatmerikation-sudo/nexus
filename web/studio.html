@@ -3526,8 +3526,7 @@ const PUBLIC_CHAT_SITE='https://nexus-studio-merikation.onrender.com';
 const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
-const publicReplyWordChecks=new Map(); // Ephemeral, server-measured mismatch; not model prose or archive data.
-const publicReplyResearchChecks=new Set(); // Only turn IDs with incomplete lexical source-count cues.
+const publicReplyChecks=new Map(); // Ephemeral warnings, not archive data.
 // The public composer must know its intended route before the first status
 // response. The empty initial gateway is filled by the public bootstrap.
 function publicChatRouteSelected(){
@@ -3752,7 +3751,7 @@ directChatButton.onclick=()=>{
  $('send-model').click();
 };
 for(const id of ['gateway','gateway-token'])$(id).addEventListener('input',()=>{directChatGrant=null});
-document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear();publicReplyWordChecks.clear();publicReplyResearchChecks.clear()});
+document.addEventListener('nexus-studio-private-clear',()=>{directChatGrant=null;publicReplies.clear();publicReplyChecks.clear()});
 function sendDirectChat(){
  if(pending?.destination==='public'||!directEligible()||!directChatAllowed())return false;
  $('send-model').click();return true;
@@ -3877,8 +3876,8 @@ function publicResearchCountMismatch(value){
 }
 function researchCountMismatchLabel(){
  return NexusLocales.label(language,
-  'Some source number cues may be missing; compare with your notes.',
-  'ممکن است برخی اعداد یا نسبت‌های متن اصلی جا افتاده باشند؛ با یادداشت‌هایتان مقایسه کنید.');
+  'Some source number cues may be missing. Check the notes.',
+  'ممکن است برخی اعداد یا نسبت‌ها جا افتاده باشند.');
 }
 function wordCountMismatchLabel(check){
  const range=check.min===check.max?String(check.min):check.min+'–'+check.max;
@@ -4080,12 +4079,12 @@ function renderMessage(n){
   rate.onclick=()=>rateAnswer(n.origin);
   more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
   item.append(copy,more);
-  const mismatch=publicReplyWordChecks.get(n.id),researchMismatch=publicReplyResearchChecks.has(n.id);
-  if((mismatch||researchMismatch)&&n.model_truncated!==true){
-   const note=el('small',[mismatch&&wordCountMismatchLabel(mismatch),researchMismatch&&researchCountMismatchLabel()].filter(Boolean).join(' '));
+  const check=publicReplyChecks.get(n.id);
+  if(check&&n.model_truncated!==true){
+   const note=el('small',[check.word&&wordCountMismatchLabel(check.word),check.research&&researchCountMismatchLabel()].filter(Boolean).join(' '));
    note.className='help';
-   if(mismatch)note.dataset.replyWordCountMismatch='';
-   if(researchMismatch)note.dataset.replyResearchCountMismatch='';
+   if(check.word)note.dataset.replyWordCountMismatch='';
+   if(check.research)note.dataset.replyResearchCountMismatch='';
    item.append(note);
   }
   if(n.model_truncated===true){
@@ -4724,13 +4723,12 @@ async function dispatchModel(){
   }
   const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
   finishAnswerProgress();
-  const mismatch=publicReply&&out.truncated!==true?publicWordCountMismatch(out.word_count_check):null;
-  const researchMismatch=publicReply&&out.truncated!==true&&publicResearchCountMismatch(out.research_count_check);
-  if(mismatch)publicReplyWordChecks.set(next.head,mismatch);
-  if(researchMismatch)publicReplyResearchChecks.add(next.head);
+  if(publicReply&&out.truncated!==true){
+   const word=publicWordCountMismatch(out.word_count_check),research=publicResearchCountMismatch(out.research_count_check);
+   if(word||research)publicReplyChecks.set(next.head,{word,research});
+  }
   const installed=installThread(next,transcriptTop);
-  if(!installed&&mismatch)publicReplyWordChecks.delete(next.head);
-  if(!installed&&researchMismatch)publicReplyResearchChecks.delete(next.head);
+  if(!installed)publicReplyChecks.delete(next.head);
   if(installed&&publicReply){
    if($('status').textContent===t('apply'))$('status').textContent='';
    publicReplies.set(next.head,request.body.configuration_id);
