@@ -72,6 +72,47 @@ class ProseWordRange:
             "If the answer cannot fit the output budget, follow the existing budget rule."
         )
 
+    def paragraph_guidance(self, text: str, max_output_tokens: int) -> str:
+        """A narrow, optional drafting plan, never another output constraint.
+
+        Only use it on a recognized, adequately funded prose paragraph range.
+        It allocates the existing midpoint across sentences; it neither
+        generates text nor authorizes another model call.
+        """
+        if not (40 <= self.minimum < self.maximum <= 180
+                and self.maximum - self.minimum >= 10
+                and max_output_tokens >= 2 * self.maximum):
+            return ""
+        instruction = unwrap_latest_user_instruction(text)
+        if instruction is None or explicit_prose_word_range(text) != self:
+            return ""
+        # If a distinct source marker exists, inspect only its instruction.
+        # Otherwise scan conservatively for conflicting sentence/format cues.
+        markers = list(re.finditer(r"\b(?:notes|source|passage)\s*:", instruction, re.I))
+        if len(markers) > 1:
+            return ""
+        instruction = instruction[:markers[0].start()] if markers else instruction
+        if len(instruction) > 1000:
+            return ""
+        leading = re.split(r'[\n\r:.!?“”"\x60]', instruction[:500], maxsplit=1)[0]
+        if (not re.search(r"\b(?:a|an|one|single)\s+[^.!?;:\n]{0,100}\bparagraph\b", leading, re.I)
+                or re.search(r"\b(?:sentences?|paragraphs|verse|poems?|lyrics|bullets?|lists?|tables?|json|code)\b",
+                             instruction, re.I)):
+            return ""
+        target = (self.minimum + self.maximum) // 2
+        sentences = max(2, (target + 9) // 18)
+        lower, remainder = divmod(target, sentences)
+        upper = lower + bool(remainder)
+        per_sentence = str(lower) if lower == upper else f"{lower}–{upper}"
+        return (
+            f"Drafting plan for this paragraph, not a new output constraint: aim for {sentences} natural "
+            f"sentences averaging {per_sentence} words (about {target} words total). "
+            "Allocate distinct supplied facts and qualifications across the sentences before drafting. "
+            "If the draft is short, explain supported relationships or limitations more fully; if long, "
+            "remove repetition. Preserve all requested facts and format; never add filler or invented details. "
+            "Return only the final prose, not the plan."
+        )
+
     def check(self, text: str, truncated: bool) -> dict:
         count = len(text.split())
         status = (

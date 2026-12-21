@@ -400,6 +400,12 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
             guidance = research_cues.guidance(max_output_tokens)
             if guidance:
                 policy += "\n" + guidance
+        # The drafting plan comes last, after factual-retention instructions.
+        # This is the same provider call; the accepted response stays intact.
+        if word_range is not None:
+            plan = word_range.paragraph_guidance(turns[-1]["content"], max_output_tokens)
+            if plan:
+                policy += "\n" + plan
     return [{"role": "system", "content": policy}, *turns]
 
 
@@ -686,7 +692,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
-        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2"
+        suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-super-vl:free":

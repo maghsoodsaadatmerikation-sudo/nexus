@@ -2271,6 +2271,7 @@ RESEARCH_COUNTS_PROMPT = (
     (RESEARCH_COUNTS_PROMPT, "18 participants and 9 of 36 reported better sleep.", "stop", (4, 3, 2, 1, "missing_cues")),
     (RESEARCH_COUNTS_PROMPT, "Among 72 participants, 18/36 and 9 out of 36 reported better sleep.", "stop", (4, 4, 2, 2, "all_cues_present")),
     (RESEARCH_COUNTS_PROMPT, "72 participants, 18 of 36, 9 of 36.", "length", (4, 4, 2, 2, "incomplete")),
+    (RESEARCH_COUNTS_PROMPT, 'The study included 72 participants who selected their own groups rather than being assigned through a randomized procedure. Among participants who used a journal, 18 of 36 reported better sleep during the comparison. Among those who did not use a journal, 9 of 36 reported better sleep. Although improvement was reported more frequently in the journaling group, self-selection may affect the observed difference between groups. Consequently, these findings describe an association and cannot establish that journaling caused the improvement in sleep.', "stop", (4, 4, 2, 2, "all_cues_present")),
     ("Rewrite this academic request, preserve all counts. Notes: 72 participants, 18.5% improved.", "Synthetic response", "stop", None),
     ("Calculate seven times twelve minus nineteen; return only the integer.", "65", "stop", None),
 ])
@@ -2299,6 +2300,7 @@ def test_public_research_numeric_cues_single_call_and_no_text_modification(monke
         if expected is None:
             assert "research_count_check" not in response.json()
             assert "numeric-retention checklist" not in policy
+            assert "Drafting plan for this paragraph" not in policy
         else:
             assert "include the supplied integer literals 72, 18, 36, 9" in policy
             assert "count/denominator pairs intact: 18 of 36; 9 of 36." in policy
@@ -2308,7 +2310,15 @@ def test_public_research_numeric_cues_single_call_and_no_text_modification(monke
                 **dict(zip(("number_literals_expected", "number_literals_found",
                             "pair_cues_expected", "pair_cues_found", "status"), expected)),
             }
+            assert "5 natural sentences averaging 17–18 words (about 87 words total)" in policy
+            assert policy.index("Drafting plan for this paragraph") > policy.index("numeric-retention checklist")
             assert response.json()["word_count_check"]["requested_min"] == 75
+            actual = len(reply.split())
+            assert response.json()["word_count_check"]["actual"] == actual
+            assert response.json()["word_count_check"]["status"] == (
+                "incomplete" if finish == "length" else
+                "below_minimum" if actual < 75 else "within_range"
+            )
         assert calls[0]["max_tokens"] == 512
         assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
                                        "allow_fallbacks": False}
@@ -2321,3 +2331,4 @@ def test_private_research_prompt_has_no_public_count_contract():
     assert private_messages[1:] == turns
     assert "numeric-retention checklist" not in private_messages[0]["content"]
     assert "Explicit prose word contract" not in private_messages[0]["content"]
+    assert "Drafting plan for this paragraph" not in private_messages[0]["content"]
