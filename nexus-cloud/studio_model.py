@@ -33,6 +33,7 @@ from durable_model_budget import (
 from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
+from prose_word_contract import explicit_prose_word_range
 
 MAX_INPUT = 96000
 MAX_OUTPUT = 128000
@@ -380,12 +381,19 @@ PUBLIC_CHAT_POLICY = (
 PUBLIC_CHAT_POLICY += "\n" + PUBLIC_PSYCHE_GUIDANCE
 
 
-def response_messages(policy: str, turns: list[dict], *, public_free: bool) -> list[dict]:
+def response_messages(policy: str, turns: list[dict], *, public_free: bool,
+                      max_output_tokens: int = PUBLIC_FREE_MAX_TOKENS) -> list[dict]:
     """Build provider input after context validation, also used by synthetic quality probes."""
     if not public_free:
         prior_answer = (len(turns) >= 3 and turns[-2]["role"] == "assistant"
                         and turns[-3]["role"] == "user")
         policy = adapt_policy(policy, turns[-1]["content"], has_prior_answer=prior_answer)
+    else:
+        word_range = explicit_prose_word_range(turns[-1]["content"])
+        if word_range is not None:
+            guidance = word_range.guidance(max_output_tokens)
+            if guidance:
+                policy += "\n" + guidance
     return [{"role": "system", "content": policy}, *turns]
 
 
@@ -671,6 +679,8 @@ def configuration_id(c):
             c[0], c[1], adapter(), streaming_enabled(), POLICY)
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
+    if kind == "openrouter-free":
+        suffix += "\nprose-word-contract:whitespace-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-super-vl:free":
@@ -1204,7 +1214,9 @@ def register(app):
             if data.mode != "standard" and c.adapter != "deepseek":
                 raise HTTPException(422, "Execution mode is unsupported by this adapter")
             messages = response_messages(c.policy, [m.model_dump() for m in data.messages],
-                                         public_free=public_free)
+                                         public_free=public_free, max_output_tokens=data.max_output_tokens)
+            word_range = (explicit_prose_word_range(data.messages[-1].content)
+                          if public_free else None)
             headers = {"accept-encoding": "identity", **provider_headers(
                 c.adapter, c.provider_api_key, c.anthropic_workspace_id)}
             payload = provider_payload(c.model_id, messages, stream=stream,
@@ -1338,6 +1350,8 @@ def register(app):
                     "Cache-Control": "no-store", "X-Merikation-Upstream-Category": diagnostic,
                 } if public_free else None) from None
             outcome = "truncated" if truncated else "complete"
+            if word_range is not None:
+                receipt["word_count_check"] = word_range.check(content, truncated)
             return JSONResponse({"text": content, "origin": "model", "model": c.model_id,
                                  "mode": data.mode, "max_output_tokens": data.max_output_tokens,
                                  "truncated": truncated, "authority": "none", **receipt},

@@ -1,0 +1,114 @@
+"""Conservative English prose length contract for the public single-call route.
+
+Only explicit bounded requests in the leading instruction are recognized.
+Never turn ambiguous source text into a system instruction. No inference,
+output rewriting, token-budget increase, or automatic retry.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+
+
+VERSION = "whitespace-v1"
+MAX_WORDS = 512
+
+# The public browser prepends this exact language guidance before the user's
+# literal request. Only strip this known wrapper, not arbitrary preambles.
+_BROWSER_PREFIX = re.compile(
+    r'(?:^|\n)(?:Use the language and script of the latest user request\.|'
+    r'Answer language \(BCP 47\): [A-Za-z0-9-]{1,35}\.)'
+    r' Honor explicit language requests\. Avoid unrelated scripts\. Preserve names, quotes and code\.'
+    r' (?:Answer directly, briefly unless detail is needed\.|Answer directly; follow explicit word counts and formats\.)\n\n'
+)
+_FALLBACK_STYLE = re.compile(r'^Answer language \(BCP 47\): [A-Za-z0-9-]{1,35}\.\n')
+_IMPERATIVE = re.compile(
+    r'^(?:please\s+)?(?:write|rewrite|draft|compose|summari[sz]e|produce|create|generate|answer|respond|provide)\b',
+    re.IGNORECASE,
+)
+_COUNT = re.compile(
+    r'(?<![\d.,])(-?\d{1,4})(?:\s*(?:[-–—]|to)\s*(-?\d{1,4}))?'
+    r'\s*(?:[-–—]\s*)?words?\b',
+    re.IGNORECASE,
+)
+# These forms are not a supported exact count or closed range.
+_AMBIGUOUS = re.compile(
+    r'\b(?:about|around|approximately|roughly|at\s+least|at\s+most|up\s+to|'
+    r'no\s+more\s+than|no\s+less\s+than|fewer\s+than|more\s+than|less\s+than|'
+    r'under|over|maximum|minimum)\s+\d',
+    re.IGNORECASE,
+)
+_NON_PROSE = re.compile(r'\b(?:json|yaml|xml|code|codeblock|table|csv|bullet(?:ed|s)?|list)\b', re.IGNORECASE)
+
+
+@dataclass(frozen=True, slots=True)
+class ProseWordRange:
+    minimum: int
+    maximum: int
+
+    def guidance(self, max_output_tokens: int) -> str:
+        # Resource ceiling remains authoritative. Never request an impossible
+        # minimum just because a client provided a large number.
+        if self.minimum > max_output_tokens:
+            return ""
+        target = min((self.minimum + self.maximum) // 2, max_output_tokens)
+        return (
+            f"Explicit prose word contract for the latest request: {self.minimum} to "
+            f"{self.maximum} whitespace-separated words; target {target}. "
+            "Plan enough source-grounded detail, check the word count silently before sending, "
+            "and return only the requested prose. Do not invent facts or pad. "
+            "If the answer cannot fit the output budget, follow the existing budget rule."
+        )
+
+    def check(self, text: str, truncated: bool) -> dict:
+        count = len(text.split())
+        status = (
+            "incomplete" if truncated else
+            "below_minimum" if count < self.minimum else
+            "above_maximum" if count > self.maximum else
+            "within_range"
+        )
+        return {
+            "method": VERSION,
+            "requested_min": self.minimum,
+            "requested_max": self.maximum,
+            "actual": count,
+            "status": status,
+        }
+
+
+def explicit_prose_word_range(text: str) -> ProseWordRange | None:
+    """Recognize leading English imperative plus one explicit exact/range count.
+
+    Quoted instructions, multiple counts, approximate/unbounded requests and
+    non-prose formats are deliberately not inferred. It is not a general
+    natural-language intent classifier.
+    """
+    prefixes = list(_BROWSER_PREFIX.finditer(text))
+    if len(prefixes) > 1:
+        return None
+    if prefixes:
+        # Bounded known browser hints; do not strip a wrapper deep inside a source.
+        if prefixes[0].start() > 2048:
+            return None
+        text = text[prefixes[0].end():]
+    else:
+        text = _FALLBACK_STYLE.sub("", text, count=1)
+    text = text.lstrip()
+    if not _IMPERATIVE.match(text):
+        return None
+    # Inspect the leading instruction only; never scan a quoted source passage.
+    leading = re.split(r'[\n\r:.!?“”"\x60]', text[:500], maxsplit=1)[0]
+    if _NON_PROSE.search(leading) or _AMBIGUOUS.search(leading):
+        return None
+    if re.match(r'^(?:please\s+)?(?:write|draft|compose|create)\s+about\b', leading, re.I):
+        return None
+    matches = list(_COUNT.finditer(leading))
+    if len(matches) != 1:
+        return None
+    m = matches[0]
+    minimum = int(m.group(1))
+    maximum = int(m.group(2) or m.group(1))
+    if not 1 <= minimum <= maximum <= MAX_WORDS:
+        return None
+    return ProseWordRange(minimum, maximum)

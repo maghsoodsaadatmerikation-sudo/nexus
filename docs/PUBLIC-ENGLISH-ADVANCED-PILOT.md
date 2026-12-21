@@ -138,3 +138,37 @@ verification. Re-test the earlier fixed academic prompt with the same
 75–100-word rubric and the arithmetic exact integer; do not infer general
 academic quality or clinical adequacy from narrow checks. No autonomous
 retry, new key, paid routing or increase in resource ceilings.
+
+
+## Deterministic prose word-count receipt (candidate after #806)
+
+The authorized #807 follow-up reported a complete academic answer of just 52
+whitespace-counted words against 75–100. The separate exact-arithmetic check
+returned 65 as requested. Prompt-only midpoint guidance did not resolve that
+word-length failure; do not treat it as a pass.
+
+This candidate recognizes only explicit leading English prose word bounds
+(or exact counts) within 1–512, including the known public browser wrapper.
+It appends numeric-only single-call guidance and checks the accepted response
+on the gateway with whitespace splitting. A host-derived response field
+`word_count_check` gives the requested bounds, actual count, and status
+(within, below, above, or incomplete). No rewriting, padding, retry, extra
+provider request, token/price increase, or private-route change. The public
+review identity changes. The browser removes conflicting default brevity and
+shows an ephemeral, localized mismatch note below the unchanged answer;
+truncated responses retain their existing incomplete indicator. The receipt
+is not an academic-quality guarantee, does not verify semantics, and is not
+a general multilingual word-count classifier. No raw live reply is retained.
+
+Local unit and mocked FastAPI checks passed (five unit groups and 19 selected
+contract scenarios); JS syntax checks passed. The local Chromium executable
+was unavailable, so the added mock mobile browser regression requires CI.
+Rebuilt bundled HTML and offline package identity; require the full exact-head
+CI, then separately approved publication to existing free gateway and site.
+At most the approved synthetic live checks, no autonomous retries.
+
+First exact-head run caught a stale exact-string expectation in the mandatory
+synthetic gateway-browser test. Update that expectation to the explicit word
+count/format guidance, exercise both mismatch and in-range receipts in that
+same mandatory narrow/wide mock test, and clear ephemeral word-check metadata
+when private state is cleared. No provider traffic in that regression.
