@@ -631,12 +631,18 @@ def provider_payload(model_id: str, messages: list[dict], *, stream: bool,
     if kind == "openrouter-free":
         if not FREE_MODEL_ID.fullmatch(model_id):
             raise ValueError("An explicit free model is required")
-        return {
+        payload = {
             "model": model_id, "messages": messages, "stream": stream,
             "max_tokens": max_output_tokens,
             "provider": {"max_price": {"prompt": 0, "completion": 0, "request": 0},
                          "allow_fallbacks": False},
         }
+        if model_id == "nvidia/nemotron-3.5-lightning:free":
+            # NVIDIA documents thinking-by-default and a shared reasoning/visible
+            # output budget. Ask OpenRouter for direct answers in this bounded
+            # demo. Exact endpoint support and live success still require a test.
+            payload["reasoning"] = {"effort": "none", "exclude": True}
+        return payload
     payload = {"model": model_id, "messages": messages, "stream": stream}
     if kind != "gemini":
         payload["store"] = False
@@ -658,6 +664,8 @@ def configuration_id(c):
             c[0], c[1], adapter(), streaming_enabled(), POLICY)
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
+    if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
+        suffix += "\nreasoning:direct-answer-v1"
     if isinstance(c, ModelSettings) and c.slot != "primary":
         suffix += "\nmodel-slot:" + c.slot
         # A private HMAC tag invalidates reviewed routing when the selected
@@ -727,6 +735,14 @@ def answer_utf16_units(content: str) -> int:
     return len(content.encode("utf-16-le")) // 2
 
 
+class BufferedAnswerError(ValueError):
+    """Fixed diagnostic category; never embed upstream content in exceptions."""
+
+    def __init__(self, category: str = "invalid_text_answer") -> None:
+        super().__init__("Invalid text-only model response")
+        self.category = category
+
+
 def accepted_buffered_answer(raw: bytes) -> tuple[str, bool]:
     """Apply the same text-only reply contract used by the public Studio endpoint.
 
@@ -739,20 +755,31 @@ def accepted_buffered_answer(raw: bytes) -> tuple[str, bool]:
         if not isinstance(choices, list) or len(choices) != 1:
             raise ValueError("ambiguous model choices")
         choice = choices[0]
+        if not isinstance(choice, dict):
+            raise ValueError("invalid model choice")
         message = choice["message"]
+        if not isinstance(message, dict):
+            raise ValueError("invalid model message")
         content = message["content"]
         finish_reason = choice.get("finish_reason")
-        if (not isinstance(content, str) or not has_chat_text(content)
-            or answer_utf16_units(content) > 24000
-            or message.get("role") not in {None, "assistant"}
+        if (message.get("role") not in {None, "assistant"}
             or message.get("tool_calls") or message.get("function_call")
             or finish_reason not in {"stop", "length"}):
+            raise ValueError("invalid text-only answer")
+        if content is None or (isinstance(content, str) and not has_chat_text(content)):
+            # An empty visible answer with length termination is evidence of
+            # exhaustion, not proof of how the provider spent its token budget.
+            raise BufferedAnswerError("answer_budget_exhausted" if finish_reason == "length"
+                                      else "empty_text_answer")
+        if not isinstance(content, str) or answer_utf16_units(content) > 24000:
             raise ValueError("invalid text-only answer")
         # JSON may contain escaped lone surrogates, which cannot be sent as UTF-8.
         content.encode("utf-8")
         return content, finish_reason == "length"
+    except BufferedAnswerError:
+        raise
     except (KeyError, IndexError, TypeError, ValueError, RecursionError):
-        raise ValueError("Invalid text-only model response") from None
+        raise BufferedAnswerError() from None
 
 
 def accepted_anthropic_answer(raw: bytes) -> tuple[str, bool]:
@@ -1278,20 +1305,29 @@ def register(app):
                             outcome = "invalid_response"
                             raise HTTPException(502, "Model response exceeded limit")
                         raw.extend(chunk)
+            # Zero-cost verification precedes parsing, and must remain fail-closed.
+            # Diagnostics describe only finite locally assigned rejection categories.
+            if public_free:
+                try:
+                    verify_public_free_receipt(bytes(raw), c.model_id)
+                except ValueError:
+                    budget.suspend_for_receipt_fault()
+                    outcome = "invalid_response"
+                    raise HTTPException(502, "Invalid text-only model response", headers={
+                        "Cache-Control": "no-store",
+                        "X-Merikation-Upstream-Category": "unverified_zero_cost_receipt",
+                    }) from None
             try:
-                if public_free:
-                    try:
-                        verify_public_free_receipt(bytes(raw), c.model_id)
-                    except ValueError:
-                        budget.suspend_for_receipt_fault()
-                        raise
                 content, truncated = (
                     accepted_anthropic_answer(bytes(raw)) if c.adapter == "anthropic"
                     else accepted_buffered_answer(bytes(raw))
                 )
-            except ValueError:
+            except ValueError as exc:
                 outcome = "invalid_response"
-                raise HTTPException(502, "Invalid text-only model response") from None
+                diagnostic = exc.category if isinstance(exc, BufferedAnswerError) else "invalid_text_answer"
+                raise HTTPException(502, "Invalid text-only model response", headers={
+                    "Cache-Control": "no-store", "X-Merikation-Upstream-Category": diagnostic,
+                } if public_free else None) from None
             outcome = "truncated" if truncated else "complete"
             return JSONResponse({"text": content, "origin": "model", "model": c.model_id,
                                  "mode": data.mode, "max_output_tokens": data.max_output_tokens,
