@@ -2079,3 +2079,61 @@ def test_public_english_first_preserves_requested_content_and_zero_price(monkeyp
         assert "silently edit once" in model.PUBLIC_CHAT_POLICY
         assert "Respect privacy and human judgment" in model.PUBLIC_CHAT_POLICY
         assert "user's language" in model.POLICY  # Private multilingual contract unaffected.
+
+
+def test_super_vl_bounded_reasoning_free_route_and_new_review_identity(monkeypatch):
+    enable_public_free(monkeypatch)
+    model_id = "nvidia/nemotron-3.5-super-vl:free"
+    monkeypatch.setenv("NEXUS_PUBLIC_FREE_MODEL_ID", model_id)
+    calls = []
+
+    def provider(req):
+        calls.append(json.loads(req.content))
+        return httpx.Response(200, json={
+            "model": model_id, "usage": {"cost": 0},
+            "choices": [{"message": {"content": "The data show an association, not causation."}, "finish_reason": "stop"}],
+        })
+
+    with configured(monkeypatch, provider) as client:
+        body = {**public_body(client), "max_output_tokens": 512}
+        # Reconstruct the prior provider-default review identity, not a hardcoded
+        # policy hash, so this test continues to check the reasoning change even
+        # when separate policy edits occur.
+        import hashlib
+        policy_hash = hashlib.sha256(model.PUBLIC_CHAT_POLICY.encode("utf-8")).hexdigest()
+        old_id = hashlib.sha256((model.OPENROUTER_CHAT_COMPLETIONS + "\n" + model_id
+                                 + "\nadapter:openrouter-free\npolicy-sha256:" + policy_hash).encode("utf-8")).hexdigest()
+        assert old_id != body["configuration_id"]
+        old = {**body, "configuration_id": old_id}
+        before = client.get("/studio-api/public/status").json()["remaining_process_attempts"]
+        rejected = client.post("/studio-api/public/respond", json=old,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert rejected.status_code == 409 and not calls
+        assert client.get("/studio-api/public/status").json()["remaining_process_attempts"] == before
+        response = client.post("/studio-api/public/respond", json=body,
+                               headers={"Origin": model.PUBLIC_STUDIO_ORIGIN})
+        assert response.status_code == 200 and response.json()["text"] == "The data show an association, not causation."
+        assert len(calls) == 1
+        assert calls[0]["model"] == model_id
+        assert calls[0]["reasoning"] == {"effort": "low", "exclude": True}
+        assert calls[0]["max_tokens"] == 512 and calls[0]["stream"] is False
+        assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                        "allow_fallbacks": False}
+
+
+@pytest.mark.parametrize("kind,model_id,expected", [
+    ("openrouter-free", "nvidia/nemotron-3.5-super-vl:free", {"effort": "low", "exclude": True}),
+    ("openrouter-free", "nvidia/nemotron-3.5-lightning:free", {"effort": "none", "exclude": True}),
+    ("openrouter-free", "example/other-model:free", None),
+    ("generic", "nvidia/nemotron-3.5-super-vl:free", None),
+    ("generic", "nvidia/nemotron-3.5-super-vl", None),
+])
+def test_bounded_reasoning_control_is_scoped_to_exact_free_id(kind, model_id, expected):
+    for limit in (32, 128, 512):
+        payload = model.provider_payload(model_id, [{"role": "user", "content": "test"}],
+                                         stream=False, max_output_tokens=limit, adapter_name=kind)
+        assert payload.get("reasoning") == expected
+        if kind == "openrouter-free":
+            assert payload["max_tokens"] == limit
+            assert payload["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
+                                           "allow_fallbacks": False}
