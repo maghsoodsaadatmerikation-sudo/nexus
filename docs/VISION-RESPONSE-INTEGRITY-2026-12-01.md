@@ -1,0 +1,3 @@
+# Vision response integrity
+
+The image-and-text gateway now snapshots the reviewed model endpoint, credential, adapter and policy together instead of re-reading live configuration during a request. It reuses the bounded text response parser, rejecting ambiguous multiple choices, incorrect roles, invalid Unicode and excess UTF-16 length. Truncation remains explicit. The tests use synthetic images and mocked providers; no personal images, external model requests or paid infrastructure. Vision still requires an explicitly enabled compatible model and a bounded operator quota. Actual visual interpretation quality, audio transcription and comprehensive document understanding are not established by this change.
