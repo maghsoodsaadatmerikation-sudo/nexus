@@ -1647,9 +1647,9 @@ def test_paced_public_status_and_policy_receipt(monkeypatch):
             "choices": [{"message": {"content": "This is a test response."}, "finish_reason": "stop"}],
         })
 
-    assert "natural, polished English by default" in model.PUBLIC_CHAT_POLICY
+    assert "English if unclear" in model.PUBLIC_CHAT_POLICY
     assert model.PUBLIC_CHAT_POLICY.isascii()
-    assert "Honor an explicit request for another output language" in model.PUBLIC_CHAT_POLICY
+    assert "Explicit output language wins" in model.PUBLIC_CHAT_POLICY
     assert len(model.PUBLIC_CHAT_POLICY) < len(model.POLICY) // 2
     with configured(monkeypatch, provider) as client:
         status = client.get("/studio-api/public/status").json()
@@ -2115,7 +2115,7 @@ def test_public_english_first_preserves_requested_content_and_zero_price(monkeyp
         assert calls[0]["provider"] == {"max_price": {"prompt": 0, "completion": 0, "request": 0},
                                         "allow_fallbacks": False}
         assert calls[0]["max_tokens"] == 512
-        assert "natural, polished English by default" in model.PUBLIC_CHAT_POLICY
+        assert "English if unclear" in model.PUBLIC_CHAT_POLICY
         assert "silently edit once" in model.PUBLIC_CHAT_POLICY
         assert "Respect privacy and human judgment" in model.PUBLIC_CHAT_POLICY
         assert "user's language" in model.POLICY  # Private multilingual contract unaffected.
