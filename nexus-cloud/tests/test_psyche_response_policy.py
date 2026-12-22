@@ -56,6 +56,8 @@ class PsychePolicyTests(unittest.TestCase):
                 self.assertIn("Explicit output language wins", instruction)
                 self.assertIn("Brief follow-ups inherit context", instruction)
                 self.assertIn("Ignore quotes/code for language", instruction)
+                self.assertIn("Persian: Persian words, no stray scripts", instruction)
+                self.assertIn("silently edit once for grammar, script", instruction)
                 self.assertIn("only the requested number, JSON or sentence", instruction)
                 self.assertEqual(instruction.count(model.PUBLIC_PSYCHE_GUIDANCE), 1)
         self.assertNotIn("Match request language", model.POLICY)
