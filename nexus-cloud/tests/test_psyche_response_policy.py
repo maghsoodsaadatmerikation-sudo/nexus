@@ -35,6 +35,31 @@ TURNS = [
 
 
 class PsychePolicyTests(unittest.TestCase):
+    def test_public_language_precedence_and_context_contract(self):
+        # The test checks the actual provider instruction and original turns,
+        # not whether a stochastic model obeys the language requirement.
+        probes = (
+            [{"role": "user", "content": "لطفاً یک جمله دربارهٔ باغ بنویس."}],
+            [{"role": "user", "content": "Translate into French: «درخت سبز است.»"}],
+            [{"role": "user", "content": "چرا این عبارت را نوشتی؟"},
+             {"role": "assistant", "content": "برای روشن‌تر شدن موضوع."},
+             {"role": "user", "content": "ادامه بده"}],
+            [{"role": "user", "content": "Explain this code: print('سلام')"}],
+        )
+        for turns in probes:
+            with self.subTest(prompt=turns[-1]["content"]):
+                result = model.response_messages(model.PUBLIC_CHAT_POLICY, turns, public_free=True)
+                self.assertEqual(result[1:], turns)
+                instruction = result[0]["content"]
+                self.assertIn("Match the language of the latest substantive user request", instruction)
+                self.assertIn("English if the language is ambiguous", instruction)
+                self.assertIn("An explicit output-language or translation request takes precedence", instruction)
+                self.assertIn("inherit the most recent clear conversation language", instruction)
+                self.assertIn("isolated quoted material, names, code or URLs", instruction)
+                self.assertIn("only the requested number, JSON or sentence", instruction)
+                self.assertEqual(instruction.count(model.PUBLIC_PSYCHE_GUIDANCE), 1)
+        self.assertNotIn("Match the language of the latest substantive user request", model.POLICY)
+
     def test_shared_scoped_policy_and_review_identity(self):
         variants = (
             (model.read_model_settings(ENV), model.PSYCHE_GUIDANCE, (
