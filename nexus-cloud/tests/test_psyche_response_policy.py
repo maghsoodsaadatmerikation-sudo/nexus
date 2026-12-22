@@ -51,14 +51,14 @@ class PsychePolicyTests(unittest.TestCase):
                 result = model.response_messages(model.PUBLIC_CHAT_POLICY, turns, public_free=True)
                 self.assertEqual(result[1:], turns)
                 instruction = result[0]["content"]
-                self.assertIn("Match the language of the latest substantive user request", instruction)
-                self.assertIn("English if the language is ambiguous", instruction)
-                self.assertIn("An explicit output-language or translation request takes precedence", instruction)
-                self.assertIn("inherit the most recent clear conversation language", instruction)
-                self.assertIn("isolated quoted material, names, code or URLs", instruction)
+                self.assertIn("Match request language", instruction)
+                self.assertIn("English if unclear", instruction)
+                self.assertIn("Explicit output language wins", instruction)
+                self.assertIn("Brief follow-ups inherit context", instruction)
+                self.assertIn("Ignore quotes/code for language", instruction)
                 self.assertIn("only the requested number, JSON or sentence", instruction)
                 self.assertEqual(instruction.count(model.PUBLIC_PSYCHE_GUIDANCE), 1)
-        self.assertNotIn("Match the language of the latest substantive user request", model.POLICY)
+        self.assertNotIn("Match request language", model.POLICY)
 
     def test_shared_scoped_policy_and_review_identity(self):
         variants = (
