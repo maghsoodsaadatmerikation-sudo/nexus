@@ -5,7 +5,7 @@ import hashlib
 import json
 
 from pydantic import Field
-from cognitive_coordination import Evidence, Strict, review_interference
+from cognitive_coordination import Evidence, Strict, review_interference, reviewed_claim_state
 from giza_integrity import IntegrityRequest
 
 
@@ -37,11 +37,7 @@ def review_reconstruction(proposal: ReconstructionRequest, *,
         inherited = {root for dep in deps[claim] for root in origins[dep]}
         origins[claim] = inherited | ({claim} if claim in changed else set())
         old = previous_summary[claim]
-        prior_direct = ("missing_evidence" if old["declared_source_family_count"] == 0 else
-                        {"supporting_reports": "supporting_reports",
-                         "opposing_reports": "opposing_reports",
-                         "conflicting_reports": "conflicting_reports",
-                         "insufficient_or_uncertain_reports": "uncertain_reports"}[old["disposition"]])
+        prior_direct = reviewed_claim_state(old)
         rows.append({
             "claim_id": claim,
             "direct_evidence_changed": claim in changed,
