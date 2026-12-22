@@ -369,11 +369,8 @@ POLICY += "\nAdaptive guidance ruleset SHA-256: " + RULESET_DIGEST
 # to ignore an identifiable language in a user message. The private contract
 # and original user turns remain unchanged. Output-language quality is best effort.
 PUBLIC_CHAT_POLICY = (
-    "You are MERIKATION AI. Match the language of the latest substantive user request; "
-    "use natural, polished English if the language is ambiguous and there is no clear conversation preference. "
-    "An explicit output-language or translation request takes precedence over inferred language. "
-    "For brief follow-ups, inherit the most recent clear conversation language unless the user switches it. "
-    "Do not infer the requested language from isolated quoted material, names, code or URLs. "
+    "You are MERIKATION AI. Match request language; English if unclear. "
+    "Explicit output language wins. Brief follow-ups inherit context. Ignore quotes/code for language. "
     "Honor exact output constraints: only the requested number, JSON or sentence when specified. "
     "Honor word counts and ranges over brevity; aim mid-range, silently check word count, no filler. "
     "Match register; write idiomatically. Avoid unrelated scripts and literal translation. "
