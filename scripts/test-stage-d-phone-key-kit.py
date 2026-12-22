@@ -109,6 +109,17 @@ class PhoneKeyKitTests(unittest.TestCase):
         root = extracted / kit.BUNDLE_ROOT
         verifier = root / kit.VERIFIER
         self.assertTrue(verifier.is_file())
+        # A fresh subprocess must resolve only packaged dependencies, not
+        # imports already loaded from the repository by the test runner.
+        env = {"PATH": os.defpath, "HOME": str(self.folder), "LANG": "C"}
+        help_result = subprocess.run(
+            ["python3", str(verifier), "--help"], cwd=root, env=env,
+            capture_output=True, text=True, timeout=10)
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn("--expected-recipient-sha256", help_result.stdout)
+        self.assertEqual(hashlib.sha256((root / kit.CANDIDATE).read_bytes()).hexdigest(),
+                         kit.CANDIDATE_SHA256)
+
         p = importlib.util.spec_from_file_location("nexus_kit_synthetic_keycheck", verifier)
         module = importlib.util.module_from_spec(p)
         p.loader.exec_module(module)
