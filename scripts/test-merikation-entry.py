@@ -540,4 +540,27 @@ with sync_playwright() as pw:
   blocked.locator('#cases select').first.select_option('pass')
   assert blocked.is_visible('#mail')
   blocked.close()
+ # Standalone showcase: no inference or automatic external calls, even with JavaScript enabled.
+ for width in (320, 390, 1280):
+  showcase=b.new_context(viewport={'width':width,'height':800},service_workers='block')
+  page=showcase.new_page()
+  sent=[];errors=[]
+  page.on('request',lambda r:sent.append(r.url))
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  response=page.goto(url+'/showcase/')
+  assert response.ok
+  expect(page.locator('h1')).to_have_text('AI that supports your judgment.')
+  assert page.locator('article').count()==3
+  assert [a.get_attribute('href') for a in page.locator('article a').all()]==['/start/#en','/replies/','/examples/#code']
+  assert page.locator('section[lang=fa]').get_attribute('dir')=='rtl'
+  assert page.locator('meta[name=robots]').get_attribute('content')=='noindex'
+  assert page.locator('script,form').count()==0
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+  assert page.evaluate('localStorage.length+sessionStorage.length')==0
+  assert not errors and all(r.startswith(url+'/') for r in sent),sent
+  for link in page.locator('a[href^="/"]').all():
+   path=link.get_attribute('href').split('#')[0]
+   assert page.request.get(url+path).ok,path
+  showcase.close()
+ print('PASS: standalone reviewer showcase, 320/390/1280px, local links, no external requests or storage')
  b.close()
