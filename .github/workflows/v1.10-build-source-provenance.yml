@@ -1,0 +1,114 @@
+name: NEXUS v1.10 Build Source Provenance Witness
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_sha:
+        description: Exact Git commit reported by the Railway deployment
+        required: true
+        type: string
+      railway_deployment_id:
+        description: Railway deployment ID being checked
+        required: true
+        type: string
+      reported_build_digest:
+        description: SHA-256 printed by the Railway image build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  verify-build-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Validate supplied deployment references
+        shell: bash
+        env:
+          TARGET_SHA: ${{ inputs.target_sha }}
+          DEPLOYMENT_ID: ${{ inputs.railway_deployment_id }}
+          REPORTED_DIGEST: ${{ inputs.reported_build_digest }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$DEPLOYMENT_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
+          [[ "$REPORTED_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+
+      - name: Checkout exact reported deployment commit
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ inputs.target_sha }}
+          persist-credentials: false
+
+      - name: Independently recompute Docker build source digest
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest="$(bash scripts/source-tree-digest.sh)"
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "Independently computed source digest: $digest"
+
+      - name: Record comparison evidence
+        if: ${{ always() }}
+        shell: bash
+        env:
+          TARGET_SHA: ${{ inputs.target_sha }}
+          DEPLOYMENT_ID: ${{ inputs.railway_deployment_id }}
+          REPORTED_DIGEST: ${{ inputs.reported_build_digest }}
+          COMPUTED_DIGEST: ${{ steps.source.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$COMPUTED_DIGEST" && "$COMPUTED_DIGEST" == "$REPORTED_DIGEST" ]]; then
+            MATCH=true
+            STATUS=PASS
+          else
+            MATCH=false
+            STATUS=FAIL
+          fi
+          jq -n \
+            --arg schema "nexus.build-source-provenance.v1" \
+            --arg status "$STATUS" \
+            --arg target_sha "$TARGET_SHA" \
+            --arg railway_deployment_id "$DEPLOYMENT_ID" \
+            --arg reported_build_digest "$REPORTED_DIGEST" \
+            --arg independently_computed_source_digest "$COMPUTED_DIGEST" \
+            --arg workflow_run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg authority "github_attested_comparison_of_operator_supplied_railway_metadata_and_independent_source_recomputation" \
+            --argjson digest_match "$MATCH" \
+            '{
+              schema: $schema,
+              status: $status,
+              target_sha: $target_sha,
+              railway_deployment_id: $railway_deployment_id,
+              reported_build_digest: $reported_build_digest,
+              independently_computed_source_digest: $independently_computed_source_digest,
+              digest_match: $digest_match,
+              workflow_run: $workflow_run,
+              authority: $authority,
+              claim_boundary: "The deployment ID, target commit, and reported build digest are operator-supplied inputs; this workflow independently recomputes the repository source digest but does not authenticate Railway deployment-to-image provenance or attest the running replica.",
+              production_mutation_performed: false
+            }' > build-source-provenance-evidence.json
+          cat build-source-provenance-evidence.json
+          if [[ "$MATCH" != true ]]; then
+            echo "Reported Railway build digest does not match the independently computed digest." >&2
+            exit 1
+          fi
+
+      - name: Attest matching comparison evidence
+        if: ${{ success() }}
+        uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d
+        with:
+          subject-path: build-source-provenance-evidence.json
+
+      - name: Upload comparison evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nexus-build-source-provenance-evidence
+          path: build-source-provenance-evidence.json
+          if-no-files-found: warn
