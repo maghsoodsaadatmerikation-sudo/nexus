@@ -1,0 +1,45 @@
+name: NEXUS Operational Readiness Controller
+
+on:
+  pull_request:
+    paths:
+      - "scripts/nexus-readiness.py"
+      - "tests/test_nexus_readiness.py"
+      - ".github/workflows/nexus-operational-readiness.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/nexus-readiness.py"
+      - "tests/test_nexus_readiness.py"
+      - ".github/workflows/nexus-operational-readiness.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-operational-readiness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readiness-controller-tests:
+    name: Test fail-closed readiness evaluator
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p 'test_nexus_readiness.py' -v
+      - name: Verify CLI blocks absent production evidence
+        run: |
+          printf '{}' > /tmp/nexus-empty-evidence.json
+          set +e
+          python scripts/nexus-readiness.py --evidence /tmp/nexus-empty-evidence.json
+          result=$?
+          set -e
+          test "$result" -eq 1
