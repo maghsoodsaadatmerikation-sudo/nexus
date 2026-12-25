@@ -21,3 +21,10 @@ class ExactArithmeticTests(unittest.TestCase):
     def test_zero(self):
         with self.assertRaises(ZeroDivisionError):
             calculate("۱÷۰")
+
+    def test_percent(self):
+        for expression, expected in [("25% of 80", 20), ("۲۵٪ از ۸۰", 20), ("0.1%", Fraction(1, 1000)), ("-5% of 20", -1), ("0% of 0", 0)]:
+            with self.subTest(expression=expression):
+                self.assertEqual(calculate(expression), expected)
+        for expression in ["25% of", "25%%", "25% of 80+1", "25% of 80 please"]:
+            self.assertIsNone(calculate(expression))
