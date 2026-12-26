@@ -44,14 +44,21 @@ _PUBLIC_BROWSER_PREFIX = re.compile(
     r"پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن\. نام‌ها، نقل‌قول‌ها و کد را حفظ کن\.\n\n)"
 )
 
+def unwrap_public_browser_request(expression, *, max_length=512):
+    """Strip at most one exact reviewed wrapper, never an arbitrary preamble."""
+    if isinstance(expression, str) and len(expression) <= max_length:
+        return _PUBLIC_BROWSER_PREFIX.sub("", expression, count=1)
+    return expression
+
+
 def exact_answer_guidance(expression, *, public_browser=False):
     """Server-owned answer hint for a standalone, fully parsed expression.
 
     Return None on unsupported input; never interpolate the raw expression.
     This grounds a model call, not a verification of its generated reply.
     """
-    if public_browser and isinstance(expression, str) and len(expression) <= 512:
-        expression = _PUBLIC_BROWSER_PREFIX.sub("", expression, count=1)
+    if public_browser:
+        expression = unwrap_public_browser_request(expression)
     try:
         result = calculate(expression)
     except ZeroDivisionError:
@@ -59,3 +66,4 @@ def exact_answer_guidance(expression, *, public_browser=False):
     if result is None:
         return None
     return f"Exact arithmetic result: {result}. Give this exact result (or an equivalent exact form); do not change it."
+
