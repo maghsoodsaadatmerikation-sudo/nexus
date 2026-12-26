@@ -1438,21 +1438,35 @@ return answerLanguage==='auto'?language:answerLanguage;
 }
 // Explicit notes stay on the selected path. Quote matching lines verbatim.
 function noteAnswer(path,fa){
-const q=path.at(-1).text.trim(),label=/^(?:text|متن)\s*[:：]\s*/i;
+const q=path.at(-1).text.trim(),label=/^(?:text|متن)\s*(\+?)[:：]\s*/i;
 const ask=/^(?:ask|پرسش|سوال|سؤال)\s*[:：]\s*/i;
 const source=label.test(q);
 const prove=/^(?:prove|اثبات)\s*[:：]\s*/i.exec(q)?.[0];
-if(!source&&!prove&&!ask.test(q))return;
+const question=/^(?:آیا |is it true that )/i.exec(q)?.[0];
+if(!source&&!prove&&!question&&!ask.test(q))return;
 const say=(en,faText)=>fa?faText:en;
-const note=path.slice(0,source?undefined:-1).reverse().find(n=>n.role==='user'&&label.test(n.text.trim()));
-const body=note?.text.trim().replace(label,'');
-if(!body)return say('Start with Text: …','ابتدا بنویس «متن: …»');
-if(source)return say('Ask: … searches this text. For A; A -> B try Prove: B.','جست‌وجو با «پرسش: …». برای «الف؛ الف → ب» بنویس «اثبات: ب».');
-if(prove){
-const rows=body.split(/[;؛\n]/).map(s=>s.trim()).filter(Boolean);
+let body='',base=false;
+for(let i=path.length-1;i>=0;i--){
+const n=path[i],s=n.role==='user'&&n.text.trim(),m=s&&label.exec(s);
+if(!m)continue;
+body=s.slice(m[0].length)+'\n'+body;
+if(body.length>24001)return say('Start a shorter Text:','متن کوتاه‌تر بده.');
+if(!m[1]){base=!!s.slice(m[0].length).trim();break}
+}
+if(!base||!body.trim())return question?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
+if(source)return say('Ask: … or Prove: … • Text+: If it rains, the path gets wet.','پرسش: … یا اثبات: … • متن+: اگر باران ببارد، زمین خیس می‌شود.');
+if(prove||question){
+const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
 const atom=s=>s&&s.length<=48&&/^[\p{L}\p{N}_ ‌]+$/u.test(s);
-const goal=q.replace(prove,'').trim(),known=new Map;
-const rules=rows.map(s=>s.split(/->|→/).map(x=>x.trim()));
+const natural=!/->|→/.test(body)&&rows.some(s=>/^if\s/i.test(s));
+const normal=s=>(natural?s.toLowerCase():s).trim().replace(/\s+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک');
+const goal=normal(q.slice((prove||question).length).replace(/[?؟.]$/,'')),known=new Map;
+const rules=rows.map(s=>{
+if(s.length>200)return [''];
+if(!/^(if|اگر)\s/i.test(s))return s.split(/->|→/).map(normal);
+const m=/^if\s+([^,]+),\s*(?:then\s+)?(.+)$/i.exec(s)||/^اگر\s+([^،,]+)[،,]\s*(?:آنگاه\s+)?(.+)$/.exec(s);
+return m&&!m.slice(1).some(x=>/^(?:if|then|اگر|آنگاه)(?:\s|$)/i.test(x.trim()))?m.slice(1).map(normal):[''];
+});
 if(!atom(goal)||!rows.length||rows.length>48||rules.some(r=>r.length>2||!r.every(atom)))return say('Use Text: A; A -> B','نمونه متن: الف؛ الف → ب');
 for(const [i,r] of rules.entries())if(r.length===1)known.set(r[0],[i]);
 for(const [x,path] of known)for(const [i,[a,b]] of rules.entries())if(b&&a===x&&!known.has(b))known.set(b,[...path,i]);

@@ -120,3 +120,36 @@ for(let mask=0;mask<512;mask++){
  }
 }
 assert.equal(graphs,1533);console.log("PASS 1533 shortest proof cases")
+ask('Text+: If it rains, the track gets wet.',/Start with Text/);
+ask('Text: It rains. If it rains, then the track gets wet.',/Text\+/);
+ask('Text+: If the track gets wet, practice stops.',/Text\+/);
+ask('Is it true that practice stops?',/^Proof from text\n\[1\] It rains\n\[2\] If it rains, then the track gets wet\n\[3\] If the track gets wet, practice stops$/);
+ask('Is it true that practice continues?',/^Not derived/);
+ask('Ask: practice stops',/If the track gets wet/);
+const branch=active;
+ask('Text: The track gets wet. If it rains, the track gets wet.',/Text\+/);
+ask('Is it true that it rains?',/^Not derived/);
+ask('Prove: practice stops',/^Not derived/);
+active=branch;
+ask('Prove: Practice stops.',/^Proof from text/);
+ask('متن: باران می‌بارد. اگر باران می‌بارد، زمین خیس می‌شود.',/متن\+/);
+ask('متن+: اگر زمین خیس می‌شود، آنگاه مسیر لغزنده است.',/متن\+/);
+ask('آیا مسیر لغزنده است؟',/^اثبات از متن\n\[1\] باران می‌بارد\n\[2\] اگر باران می‌بارد، زمین خیس می‌شود\n\[3\] اگر زمین خیس می‌شود، آنگاه مسیر لغزنده است$/);
+ask('آیا مسیر لغزنده نیست؟',/نتیجه به دست نیامد/);
+ask('متن: كتاب باز است. اگر کتاب باز است، نور هست.',/متن\+/);
+ask('آیا نور هست؟',/^اثبات/);
+ask('Text: A. If A then B.',/Text\+/);
+ask('Prove: B',/Use Text/);
+ask('Text: A. If A, then if B, C.',/Text\+/);
+ask('Prove: C',/Use Text/);
+ask('Text: It does not rain. If it rains, practice stops.',/Text\+/);
+ask('Is it true that practice stops?',/Not derived/);
+ask('Text: '+('a'.repeat(18000)),/Text\+/);
+ask('Text+: '+('b'.repeat(7000)),/shorter/);
+ask('Text: A',/Text\+/);
+ask('Prove: A',/Proof from text/);
+ask('Text: A; a -> B; If C, D',/Text\+/);
+ask('Prove: B',/Not derived/);
+ask('Text:',/Start with Text/);
+ask('Text+: A',/Start with Text/);
+ask('Prove: A',/Start with Text/);
