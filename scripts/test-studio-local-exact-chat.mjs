@@ -57,7 +57,7 @@ const button={},ctx={
  installThread:t=>{active=t;return true},status:x=>assert.fail(x),showSafetyNote:()=>assert.fail('unexpected failure')
 };
 vm.runInNewContext(code+guideCode+app.slice(app.indexOf("$('guide').onclick="),app.indexOf("$('prepare').onclick="))+
- '\nwindow.NexusStudioCompose={solveLocal}',ctx);
+ '\nwindow.NexusStudioCompose={solveLocal,localReference,noteAnswer}',ctx);
 function ask(input,pattern){
  draft=input;button.onclick();
  const reply=S.path(active).at(-1);
@@ -103,7 +103,7 @@ ask('Prove: A',/^Not derived/);
 active=S.thread('separate');
 ask('Prove: A',/Start with Text/);
 // Compare shortest proofs against repeated relaxation over every nonempty three-node graph.
-const solve=vm.runInNewContext(guideCode+";noteAnswer",{});
+const solve=vm.runInNewContext(code+";noteAnswer",{});
 let graphs=0
 for(let mask=0;mask<512;mask++){
  const facts=[],d=Array(3).fill(Infinity)
