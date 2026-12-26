@@ -878,8 +878,7 @@ function render(){
  history.replaceChildren();
  const state=window.NexusStudioUI?.snapshot?.(),key=NexusStudio.searchKey,q=key(find.value);
  let n=0;
- // Inspect session state directly. The old hidden history pane may be filtered,
- // so it must not be the source of truth for the chat drawer.
+ // Use session state, not the filtered history pane.
  for(const project of [...(state?.projects||[])].reverse()){
   for(const thread of [...(project.threads||[])].reverse()){
    if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
@@ -1018,7 +1017,7 @@ const labButton=document.createElement('button');labButton.type='button';labButt
 labButton.onclick=()=>{actions.open=false;window.NexusStudioFocus?.openPanel('code-card');$('code-suite').open=true};
 const compareLocal=document.createElement('button');compareLocal.type='button';compareLocal.className='secondary';
 compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('merikation-compare'))};
-// Extract original sentences locally. No model, conversation history or network.
+// Local extraction; no model, history or network.
 function localHighlights(source){
  if(source.length>60000)return [];
  const sentences=source.split(/\n+|(?<=[.!?؟])\s+|(?<=[。！？])/u).map(s=>s.trim()).filter(Boolean);
@@ -1089,7 +1088,7 @@ const transferNotice=Object.freeze({
  nl:'Bij verzenden ontvangt OpenRouter je tekst en recente online berichten.',
  ar:'عند الإرسال، يصل نصك ورسائلك الأخيرة عبر الإنترنت إلى OpenRouter.'
 });
-// Look only at the selected branch. Never treat a past answer as fresh inference.
+// Selected branch only; no fresh inference.
 function recoveryReader(){
  async function readBackup(raw,pass){
   const e=JSON.parse(raw),enc=new TextEncoder();
@@ -1198,8 +1197,7 @@ $('branch-notice').after(box);
 const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
 attach.after(suggestions);
 const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
-// One reviewed discovery catalog: command, UI destination, languages, prompt field, aliases.
-// Listing a capability never proves model or provider availability or grants execution.
+// Catalog discovery never authorizes execution.
 const routes=Object.freeze([
  ...($('device-model-card')?[['device','device-model-card','On-device AI','هوش مصنوعی روی دستگاه',null,'local-ai']]:[]),
  ['orchestra','orchestra-card','Orchestra & vocal','ارکستر و آواز','orchestra-prompt','vocal'],
@@ -1323,14 +1321,13 @@ function intent(value){
  * The connection dialog verifies actual provider permissions after a separate
  * user-triggered catalog load and requires explicit review before each action.
  */
-// Only a literal, fenced JavaScript body is eligible for a local editor handoff.
-// Descriptions such as "write code" are never converted into executable code.
+// Editor handoff only for literal fenced JS, never descriptions.
 function reviewedJavaScript(message){
  const source=/^(?:\/code|(?:please\s+)?run javascript)\s*:?\s*\r?\n```(?:javascript|js)\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(message.trim());
  if(!source||!source[1].trim()||source[1].length>100000)return null;
  return source[1];
 }
-// A proposal explains permissions before opening any separate tool review.
+// Explain permissions before review.
 function toolBoundary(command){
  switch(command){
  case 'device': return words(
@@ -1429,7 +1426,7 @@ function openReviewedSurface(result,message){
   input.value=result.query.slice(0,limit>0?limit:480);
   input.dispatchEvent(new Event('input',{bubbles:true}));
  }
- // Open is an editor handoff, never a run. Preserve an already written code draft.
+ // Handoff, not execution; preserve draft.
  if(panel==='code-card'){
   const snippet=reviewedJavaScript(message),code=$('code');
   if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
@@ -1556,8 +1553,7 @@ function reviewWorkflow(message){
  })),index:0,opened:false};
  showWorkflow();
 }
-// These UI events come from local tool controllers after an explicitly
-// consented action; they are not authorization tokens or signed attestations.
+// Consented local UI events are not authorization or attestation.
 document.addEventListener('nexus-studio-local-tool-lifecycle',event=>{
  if(!retainedWorkflow()||!workflowState.opened)return;
  const detail=event.detail;
@@ -1615,14 +1611,12 @@ function offerTool(message,result){
  proceed.textContent=select.value==='model'?words('Review as model message','بازبینی برای ارسال به مدل'):
   words('Continue with local guide','ادامه با راهنمای محلی');
  proceed.addEventListener('click',()=>{
-  // Bind continuation to this exact reviewed proposal, not a mutable
-  // suggestion slot that may have been invalidated by unrelated UI updates.
+  // Bind to the exact reviewed proposal.
   const current=$('message').value===message;
   clearOffer();
   const state=window.NexusStudioUI.uiStatus();
   if(!current||state.busy||state.archived)return;
-  // The local guide is an existing consent-checked action and requires
-  // a thread. Start it explicitly; never infer permission for a model.
+  // Start a thread for the local guide, never infer model consent.
   if(!state.threadReady&&!window.NexusStudioUI.startConversation()){
    refresh();return;
   }
@@ -1643,9 +1637,56 @@ function memoryCommand(value){
  const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
  return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
 }
-// A late status response must never move a local draft onto one-tap online send.
+// Late status must not send local drafts online.
 function keepLocalDraft(mode,availability,text,hasFiles){
  return mode==='guide'&&availability.kind==='public'&&(text.length>0||hasFiles);
+}
+function exactCalc(input){
+ if(typeof input!=='string'||Array.from(input).length>160)return null;
+ const x='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×÷',y='01234567890123456789.-*/';
+ const s=Array.from(input,c=>x.includes(c)?y[x.indexOf(c)]:c).join('').replace(/[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/gu,' ');
+ const n='([+-]?[0-9]{1,32}(?:\\.[0-9]{1,32})?)';
+ const m=new RegExp('^ *'+n+' *([+*/-]) *'+n+' *=? *(?![\\s\\S])').exec(s);
+ const p=m?null:new RegExp('^ *'+n+' *[%٪] *(?:(?:of|از) *'+n+')? *=? *(?![\\s\\S])').exec(s);
+ if(!m&&!p)return null;
+ const parse=v=>{const [i,f='']=v.split('.');return [BigInt(i+f),10n**BigInt(f.length)]};
+ const [a,b]=parse((m||p)[1]),[c,d]=parse(m?m[3]:p[2]??'1');
+ let u,v;
+ switch(m?.[2]){case '+':u=a*d+c*b;v=b*d;break;case '-':u=a*d-c*b;v=b*d;break;case '*':u=a*c;v=b*d;break;case '/':u=a*d;v=b*c;break;default:u=a*c;v=100n*b*d}
+ if(!v)return {kind:'undefined'};
+ if(v<0n){u=-u;v=-v}
+ let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];
+ u/=g;v/=g;return {kind:'exact',value:String(u)+(v===1n?'':'/'+v)};
+}
+let exactDraft=null;
+function exactOffer(input,state){
+ const ui=window.NexusStudioUI;
+ if((select.value!=='guide'&&(reviewPublic||!ui.publicChatState().selected))||
+ state.busy||state.answering||state.pendingReview||state.unsavedForms||state.unsavedLocalMedia||
+ state.archived||state.hasChatAttachments||state.attachmentLoading||
+ ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
+ const language=$('answer-language').value;
+ if(!['auto','en','fa'].includes(language))return null;
+ const result=exactCalc(input);if(!result||ui.isSafetyPrompt(input))return null;
+ const {projectId,threadId,head,branchBase}=ui.selection();
+ if(head!==null||branchBase!==undefined)return null;
+ const project=ui.snapshot().projects.find(p=>p.id===projectId);
+ if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
+ const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
+ return (fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation')+': '+(result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)');
+}
+function takeExact(input,thread){
+ if(exactDraft?.input!==input||thread.isolated||thread.nodes.length!==1)return null;
+ const {result}=exactDraft;exactDraft=null;return result;
+}
+function dispatchExact(input){
+ const ui=window.NexusStudioUI;
+ let result=exactOffer(input,ui.uiStatus());if(!result)return false;
+ if(!ui.uiStatus().threadReady&&!ui.startConversation())return true;
+ result=exactOffer(input,ui.uiStatus());if(!result)return true;
+ exactDraft={input:input.trim(),result};
+ try{$('guide').click()}finally{exactDraft=null}
+ return true;
 }
 function needsModelSetup(){
  if(select.value!=='model'||window.NexusStudioUI.publicChatState().selected)return false;
@@ -1660,8 +1701,7 @@ function refresh(){
  const publicRoute=publicState.selected;
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
  const availability=window.NexusStudioUI.modelAvailability();
- // Public chat starts in online mode, including while its status is unknown.
- // An explicitly selected local mode remains local; recovery never sends it.
+ // Default online; retain explicit local mode even on recovery.
  if(publicRoute&&!chosenMode&&!temporaryModel)select.value='model';
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
  const retained=!publicRoute&&!chosenMode&&!temporaryModel&&canDefaultToModel&&
@@ -1708,16 +1748,16 @@ function refresh(){
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(state.answering)send.textContent=words('Stop','توقف');
- // Keep the draft and the route visible during startup. Local emergency
- // guidance and intentional local tool commands remain available.
- const waiting=online&&publicState.checking&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt($('message').value);
+ // Startup preserves local guidance and intentional tool commands.
+ const exact=!memory&&!planning&&!privateChat&&!tool&&exactOffer($('message').value,state);
+ if(exact)send.textContent=words('Calculate locally','محاسبه روی دستگاه');
+ const waiting=!exact&&online&&publicState.checking&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt($('message').value);
  if(waiting)send.textContent=words('Checking online…','در حال بررسی اتصال…');
  send.disabled=state.answering?false:waiting||!ready||!window.NexusStudio.hasChatText($('message').value);
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
- // The guide is an explicit offline choice in +. Show its source only while
- // selected, so it is never mistaken for the initial AI reply route.
+ // Show guide source only when selected in +.
  select.options[0].hidden=publicRoute&&select.value!=='guide';
  localGuideAction.hidden=!publicRoute;
  localGuideAction.disabled=state.busy||state.attachmentLoading||state.archived;
@@ -1770,7 +1810,7 @@ function refresh(){
   words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
     availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
  save.textContent=state.vaultUnlocked?words('Save encrypted session','ذخیرهٔ رمزگذاری‌شدهٔ نشست'):words('Set up private archive','تنظیم آرشیو خصوصی');
- // Never bypass the existing noForms() gate, including unread chat drafts.
+ // Preserve noForms() and draft guards.
  const pendingDraft=Boolean($('message').value.trim());
  save.disabled=state.busy||(state.vaultUnlocked&&(state.unsavedForms||pendingDraft));
  config.hidden=!model;
@@ -1796,8 +1836,7 @@ function refresh(){
         'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
 }
 function run({routeTools=true}={}){
- // The send button can briefly lag a newly created first conversation.
- // Authoritative UI state and the draft, not a stale disabled flag, gate work.
+ // Gate on live state and draft, not a stale button.
  const state=window.NexusStudioUI.uiStatus();
  if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
     !window.NexusStudio.hasChatText($('message').value))return;
@@ -1816,10 +1855,11 @@ function run({routeTools=true}={}){
   if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
   return;
  }
- // A declined tool offer has no route. Match suggestion()'s null contract.
+ // Declined tool has no route.
  const tool=routeTools?suggestion(message):null;
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
+ if(dispatchExact(message)){refresh();return}
  const publicState=window.NexusStudioUI.publicChatState();
  if(select.value==='model'&&publicState.selected&&!publicState.ready){
   if(window.NexusStudioUI.showSafetyNote(message))return;
@@ -1902,9 +1942,7 @@ $('message').addEventListener('keydown',event=>{
  if(!event.defaultPrevented&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
     document.documentElement.classList.contains('studio-focus-mode')){
   event.preventDefault();
-  // Studio's older window-level shortcut would otherwise also dispatch a
-  // local guide when no model was configured. Stop this duplicate event ONLY
-  // in focused mode; full-view shortcuts retain their previous behavior.
+  // Suppress duplicate dispatch only in focused mode.
   event.stopPropagation();
   if(!event.repeat)run();
  }
@@ -1918,7 +1956,7 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={takeExact,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
 /* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */

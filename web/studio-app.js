@@ -222,8 +222,7 @@ function hasToolWork(){
   window.NexusTasksUI?.hasTransientWork?.()===true||
   window.NexusQualityUI?.hasTransientWork?.()===true;
 }
-// Single read-only source for the visible storage center and loss-of-work guards.
-// It deliberately exposes flags only, never prompt text, original vocal bytes or keys.
+// Storage/loss guards expose flags only, never prompts, vocals or keys.
 function storageSnapshot(){
  const drafts=Object.freeze({
   chat:hasChatDraft()||parkedDrafts.size>0||Boolean(pending),
@@ -297,15 +296,13 @@ localSupport.onclick=()=>{
  if(localSupport.hidden)return;
  const mode=$('studio-compose-mode');
  mode.value='guide';mode.dispatchEvent(new Event('change'));
- // The online-first guard deliberately leaves a first draft without a
- // conversation. Only this explicit local action may create its local thread.
+ // Create the first local thread only on explicit action.
  if(!chat()&&!startConversation())return;
  $('guide').click();
 };
 const transcript=$('studio-transcript');
 transcript.after(inlineNotice,suspectReply,recoverAnswer,localSupport);
-// A visible, local response before any network/setup checks, even with no quota.
-// Do not persist a risk flag, quote the draft, trigger audio, or call a service.
+// Local safety response before network; no persistence, quotation or audio.
 const safetyNote=el('div','');
 safetyNote.id='studio-safety-note';safetyNote.className='message assistant';
 safetyNote.tabIndex=-1;safetyNote.hidden=true;safetyNote.setAttribute('role','alert');
@@ -415,8 +412,7 @@ const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
 const publicReplyChecks=new Map(); // Ephemeral warnings, not archive data.
-// The public composer must know its intended route before the first status
-// response. The empty initial gateway is filled by the public bootstrap.
+// Select the public route before bootstrap fills the gateway.
 function publicChatRouteSelected(){
  return location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
   !$('gateway-token').value.trim()&&($('gateway').value.trim()===PUBLIC_CHAT_GATEWAY||
@@ -1089,8 +1085,7 @@ function resetConversation(id){
  directChatGrant=null;finishAnswerProgress();
  clearTrainingReview();
  window.NexusSpeechPlayback?.stop();
- // Private image input belongs to the thread where it was selected.
- // Only first-chat setup may preserve a selected image when there is no prior thread.
+ // Images stay with their selected thread, except first-chat setup.
  if(threadId!==null&&threadId!==id)window.NexusStudioVision?.clear?.();
  threadId=id;clearChatDraft();
  for(const key of [...chatOptions,'auto-speak'])$(key).checked=false;
@@ -1139,8 +1134,7 @@ async function operation(fn,success='apply'){
  try{await fn(rev,abort);if(rev===revision)status(success)}catch(error){if(rev===revision)status(error?.message==='archive-damaged'?'archiveDamaged':'failed')}
  finally{if(controller===abort)controller=null;if(rev===revision)busy=false;controls()}
 }
-// Create a local first conversation on the user's explicit action, retaining the typed draft.
-// No model request, archive write, or network activity happens here.
+// First chat retains draft; no model, archive write or network.
 function newThread(isolated=false){
  const thread=S.thread(t(isolated?'isolatedChat':'newChat'));
  if(data.history_days===0||isolated)thread.temporary=true;
@@ -1202,83 +1196,13 @@ function publicChatBlocked(regenerate){
  answerNotice={reason:'publicChatUnavailable',regenerate,canOmitHistory:false};
  clearModelReview();controls();status('publicChatUnavailable');
 }
-// Keep a suspect reply readable without silently rewriting the provider's words
-// or feeding corrupted text back into the next turn.
+// Preserve suspect provider text; exclude it from follow-up.
 function unexpectedScript(question,reply){
  const foreign=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Thai}\p{Script=Armenian}\p{Script=Georgian}]/u;
  if(!foreign.test(reply)||foreign.test(question)||
     /ترجمه|زبان|چینی|ژاپنی|کره‌ای|روسی|هندی|تایلندی|ارمنی|گرجی|الفبا|آوانویسی|translate|transliterate|script|multilingual/i.test(question))return false;
  const prose=reply.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|https?:\/\/\S+/gu,'');
  return /\p{Script=Arabic}/u.test(prose)&&foreign.test(prose);
-}
-const localExactTurn=(()=>{
-// Local exact calculation prototype. No model, network, floating point or eval.
-const digits = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×÷";
-const replacement = "01234567890123456789.-*/";
-const mapping = new Map(Array.from(digits, (c,i)=>[c,replacement[i]]));
-const ws = "[\\u0009-\\u000d\\u001c-\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*";
-const num = "[+-]?[0-9]{1,32}(?:\\.[0-9]{1,32})?";
-const arithmetic = new RegExp("^"+ws+"("+num+")"+ws+"([+*/-])"+ws+"("+num+")"+ws+"=?"+ws+"(?![\\s\\S])","u");
-const percentage = new RegExp("^"+ws+"("+num+")"+ws+"[%٪]"+ws+"(?:(?:of|از)"+ws+"("+num+"))?"+ws+"=?"+ws+"(?![\\s\\S])","u");
-function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b!==0n){const t=a%b;a=b;b=t;}return a;}
-function fraction(n,d){if(d===0n)return null;if(d<0n){n=-n;d=-d;}const g=gcd(n,d);return [n/g,d/g];}
-function parse(s){const sign=s[0]==="-"?-1n:1n;const parts=s.replace(/^[+-]/,"").split(".");const tail=parts[1]??"";return fraction(sign*BigInt(parts[0]+tail),10n**BigInt(tail.length));}
-function format(pair){if(pair===null)return {kind:"undefined"};const [n,d]=pair;return {kind:"exact",value:d===1n?String(n):String(n)+"/"+String(d)};}
-function calculate(input){
- if(typeof input!=="string"||Array.from(input).length>160)return null;
- const s=Array.from(input,c=>mapping.get(c)??c).join("");
- const pct=percentage.exec(s);
- if(pct){const [a,b]=parse(pct[1]);const [c,d]=pct[2]===undefined?[1n,1n]:parse(pct[2]);return format(fraction(a*c,b*d*100n));}
- const m=arithmetic.exec(s);if(!m)return null;
- const [a,b]=parse(m[1]),[c,d]=parse(m[3]);
- if(m[2]==="+")return format(fraction(a*d+c*b,b*d));
- if(m[2]==="-")return format(fraction(a*d-c*b,b*d));
- if(m[2]==="*")return format(fraction(a*c,b*d));
- return format(fraction(a*d,b*c));
-}
-const blockers=['busy','attachmentLoading','pendingReview','answering','profileDirty','hasAttachments','study','memory','sources','relatedChats','astrology','historical','safety','reviewPublic'];
-function localTurn(S,thread,input,ctx){
- if(!ctx||ctx.publicRoute!==true||ctx.branchBase!==undefined||
-    blockers.some(key=>ctx[key]!==false)||
-    !thread||thread.head!==null||thread.nodes.length!==0||
-    thread.archived!==false||thread.isolated===true)return null;
- if(ctx.language!=='fa'&&ctx.language!=='en'&&ctx.language!=='auto')return null;
- const result=calculate(input);
- if(!result)return null;
- const fa=ctx.language==='fa'||(ctx.language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
- const label=fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation';
- const value=result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)';
- const user=S.append(thread,'user',input.trim(),'human');
- return S.append(user,'assistant',label+': '+value,'guide');
-}
-
-return localTurn;
-})();
-// Local provenance is tab-scoped; never label it as a provider response.
-const localCalculationReplies=new Set();
-function tryLocalPublicCalculation(regenerate,oneTap){
- if(regenerate||!oneTap||!directChatKey()||forms())return false;
- const input=$('message').value;
- const thread=chat();
- const next=localExactTurn(S,thread,input,{
-  publicRoute:Boolean(usePublicChat()),language:answerLanguage,branchBase,busy,
-  attachmentLoading,pendingReview:Boolean(pending),answering:Boolean(activeAnswer),
-  profileDirty,hasAttachments:Boolean(hasChatMaterials()),
-  study:$('study-mode').checked,memory:$('use-memory').checked,
-  sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,
-  astrology:$('use-astrology').checked,historical:$('astro-historical').checked,
-  // Sky-tone is a local guide setting, never part of the public chat payload.
-  safety:Boolean(NexusSupport.plan(input)?.safety),
-  reviewPublic:!oneTap
- });
- if(!next)return false;
- // A failed archive mutation must not silently send the private local draft online.
- if(installThread(next)){
-  localCalculationReplies.add(next.head);
-  // Bounded ephemeral provenance, never persisted or exported.
-  if(localCalculationReplies.size>400)localCalculationReplies.delete(localCalculationReplies.values().next().value);
- }
- return true;
 }
 function preparePublicChat(regenerate,oneTap=false){
  if(!publicChatReady())return publicChatBlocked(regenerate);
@@ -1287,7 +1211,6 @@ function preparePublicChat(regenerate,oneTap=false){
   return status('publicChatTextOnly');
  if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
   return status('publicChatTextOnly');
- if(tryLocalPublicCalculation(regenerate,oneTap))return;
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
  if(!S.hasChatText(latest.text))return status('gatewayInvalidRequest');
  const info=publicChatInfo;
@@ -1316,19 +1239,15 @@ function preparePublicChat(regenerate,oneTap=false){
   current.content=before;return false;
  }
  if(!fit())return status('publicChatTooLong');
- let partial=false,localHistory=false;
+ let partial=false;
  for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
   const [user,assistant]=turns.slice(i,i+2);
   if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
-     !S.hasChatText(user.text)||!S.hasChatText(assistant.text))break;
-  const local=assistant.origin==='guide'&&localCalculationReplies.has(assistant.id);
-  if(!local&&publicReplies.get(assistant.id)!==info.configuration_id)break;
-  // Local results can enter an explicit review, never a one-tap provider dispatch.
-  if(local)localHistory=true;
+     !S.hasChatText(user.text)||!S.hasChatText(assistant.text)||
+     publicReplies.get(assistant.id)!==info.configuration_id)break;
   messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
   if(fits()||messages.length===3&&fit())continue;
-  // A large previous exchange can otherwise leave "continue" with no context.
-  // Show the exact partial request for review. Never slice out a credential warning.
+  // Review clipped context; never clip away a credential warning.
   if(messages.length===3&&S.explicitContinuation(latest.text)&&!S.inspectSecrets(messages).possible_secrets){
    const q=Array.from(user.text),a=Array.from(assistant.text);
    for(const size of [1600,800,400]){
@@ -1347,8 +1266,7 @@ function preparePublicChat(regenerate,oneTap=false){
  }
  // Do not infer a private topic from an unreviewed route or a clipped exchange.
  let safetyReview=Boolean(plan?.safety);
- // "Just listen" can stand alone or change the mode of an included turn.
- // In particular, never let that generic plan hide a safety follow-up.
+ // A generic listening plan must not mask a safety follow-up.
  if(!plan?.safety&&!partial&&messages.length>=3){
   const follow=NexusSupport.plan(latest.text,messages.at(-3).content);
   if(follow?.follow){
@@ -1368,11 +1286,10 @@ function preparePublicChat(regenerate,oneTap=false){
   }
  }
  stop({refresh:false});
- pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial&&!localHistory&&!safetyReview?directChatKey():null,thread,body,
+ pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial&&!safetyReview?directChatKey():null,thread,body,
   model:info.model,revision,projectId,threadId};
  showPrivacy(S.inspectSecrets(messages));
- // The composer already showed the public route. Avoid formatting and laying
- // out a hidden preview on the ordinary send path. Reuse all dispatch checks.
+ // Skip hidden preview layout, retain dispatch checks.
  if(oneTap&&directEligible())return dispatchModel();
  $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,...(partial?{partial_history:true}:{}),messages},null,2);
  $('send-model').textContent=NexusLocales.label(language,'Send online','ارسال آنلاین');
@@ -1525,6 +1442,7 @@ function localGuide(input,thread){
  // Never append a natal reading or sky-based opener to a support response.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
   return NexusSupport.reply(plan,supportFarsi(input));
+ const exact=window.NexusStudioCompose?.takeExact?.(input,thread);if(exact)return exact;
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
   S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});
  return reply+(!plan&&!thread.isolated&&$('use-astrology').checked?'\n\n'+NexusAstrology.reflection(p().astrology,code==='fa',{historical:$('astro-historical').checked}):'');
@@ -1601,8 +1519,7 @@ for(const id of ['message','gateway','gateway-token','use-memory','use-sources',
 $('send-model').onclick=dispatchModel;
 async function dispatchModel(){
  if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
- // A browser-offline signal is only a local hint, not a provider health check.
- // Do not block on-device inference or loopback gateways. Never queue/resend.
+ // Offline hint, not provider health; allow device/loopback, never replay.
  if(navigator.onLine===false&&pending.destination!=='device'&&
     (pending.destination==='public'||!['127.0.0.1','[::1]','localhost'].includes(new URL(gateway()).hostname))){
   const request=pending;
