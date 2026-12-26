@@ -81,3 +81,42 @@ ask('Ask: Rome?',/\[1\] Rome is in Italy/);
 ask('Text: '+('a '.repeat(4000)),/Ask:/);
 ask('Ask: a',/No clear/);
 safety=true;ask('Ask: Rome?',/^support$/);
+safety=false;
+ask('Text: B -> C; A -> B; A; C -> D',/Prove/);
+ask('Prove: D',/^Proof from text\n\[3\] A\n\[2\] A -> B\n\[1\] B -> C\n\[4\] C -> D$/);
+ask('Prove: A',/\[3\] A$/);
+ask('Prove: E',/^Not derived/);
+ask('Text: A -> B; B -> A',/Prove/);
+ask('Prove: A',/^Not derived/);
+ask('Text: B; A -> B',/Prove/);
+ask('Prove: A',/^Not derived/);
+ask('Text: A; A -> B; B -> C; A -> C',/Prove/);
+ask('Prove: C',/^Proof from text\n\[1\] A\n\[4\] A -> C$/);
+ask('Text: A; A -> B -> C',/Prove/);
+ask('Prove: C',/Use Text/);
+ask('Text: '+Array(49).fill('X').join(';'),/Prove/);
+ask('Prove: X',/Use Text/);
+ask('متن: باران؛ باران → خیسی زمین؛ خیسی زمین → لغزندگی',/اثبات/);
+ask('اثبات: لغزندگی',/^اثبات از متن\n\[1\] باران\n\[2\] باران → خیسی زمین\n\[3\] خیسی زمین → لغزندگی$/);
+ask('اثبات: برف',/نتیجه به دست نیامد/);
+ask('Prove: A',/^Not derived/);
+active=S.thread('separate');
+ask('Prove: A',/Start with Text/);
+// Compare shortest proofs against repeated relaxation over every nonempty three-node graph.
+const solve=vm.runInNewContext(guideCode+";noteAnswer",{});
+let graphs=0
+for(let mask=0;mask<512;mask++){
+ const facts=[],d=Array(3).fill(Infinity)
+ let k=0
+ for(let i=0;i<3;i++)if(mask&(1<<k++)){d[i]=0;facts.push(String(i))}
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j&&mask&(1<<k++))facts.push(i+' -> '+j)
+ if(!facts.length)continue
+ for(let n=0;n<3;n++)for(const r of facts)if(r.includes('->'))d[r.at(-1)]=Math.min(d[r.at(-1)],d[r[0]]+1)
+ for(let i=0;i<3;i++){
+ const result=solve([{role:'user',text:'Text: '+facts.join(';')},{role:'user',text:'Prove: '+i}],false)
+ if(!isFinite(d[i]))assert.equal(result,'Not derived.')
+ else {assert.equal(result.split('\n').length,d[i]+2);assert.equal(result.at(-1),String(i))}
+ graphs++
+ }
+}
+assert.equal(graphs,1533);console.log("PASS 1533 shortest proof cases")

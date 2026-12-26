@@ -3862,12 +3862,23 @@ function noteAnswer(path,fa){
 const q=path.at(-1).text.trim(),label=/^(?:text|متن)\s*[:：]\s*/i;
 const ask=/^(?:ask|پرسش|سوال|سؤال)\s*[:：]\s*/i;
 const source=label.test(q);
-if(!source&&!ask.test(q))return;
+const prove=/^(?:prove|اثبات)\s*[:：]\s*/i.exec(q)?.[0];
+if(!source&&!prove&&!ask.test(q))return;
 const say=(en,faText)=>fa?faText:en;
 const note=path.slice(0,source?undefined:-1).reverse().find(n=>n.role==='user'&&label.test(n.text.trim()));
 const body=note?.text.trim().replace(label,'');
 if(!body)return say('Start with Text: …','ابتدا بنویس «متن: …»');
-if(source)return say('Ask: … searches this text in this chat.','با «پرسش: …» در همین گفت‌وگو این متن را جست‌وجو کن.');
+if(source)return say('Ask: … searches this text. For A; A -> B try Prove: B.','جست‌وجو با «پرسش: …». برای «الف؛ الف → ب» بنویس «اثبات: ب».');
+if(prove){
+const rows=body.split(/[;؛\n]/).map(s=>s.trim()).filter(Boolean);
+const atom=s=>s&&s.length<=48&&/^[\p{L}\p{N}_ ‌]+$/u.test(s);
+const goal=q.replace(prove,'').trim(),known=new Map;
+const rules=rows.map(s=>s.split(/->|→/).map(x=>x.trim()));
+if(!atom(goal)||!rows.length||rows.length>48||rules.some(r=>r.length>2||!r.every(atom)))return say('Use Text: A; A -> B','نمونه متن: الف؛ الف → ب');
+for(const [i,r] of rules.entries())if(r.length===1)known.set(r[0],[i]);
+for(const [x,path] of known)for(const [i,[a,b]] of rules.entries())if(b&&a===x&&!known.has(b))known.set(b,[...path,i]);
+return known.has(goal)?say('Proof from text','اثبات از متن')+'\n'+known.get(goal).map(i=>'['+(i+1)+'] '+rows[i]).join('\n'):say('Not derived.','نتیجه به دست نیامد.');
+}
 const words=s=>new Set(s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu));
 const keys=words(q.replace(ask,''));
 for(const w of words('the a an is was are did do does what when who where how why of in to for on and at which از به را در و چه کی کجا چرا چگونه است بود شد می برای با که زمانی تاریخی'))keys.delete(w);
@@ -4892,7 +4903,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-AAgUFDbVUABENQJg6cgZansCVkMOIHhfEX7emqximy8="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-smvOrWYwfGpxGm/uI52ucmRGayVQm8Eo62D/GBne+Fs="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
 (() => {
 'use strict';
 const encoder = new TextEncoder();
