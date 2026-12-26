@@ -29,3 +29,33 @@ def calculate(expression):
     if op == "*":
         return a * b
     return a / b
+
+
+
+# Exact prefixes emitted by the existing public Studio composer. Never search
+# inside arbitrary preambles, sources, quotes, or study/context hints.
+_PUBLIC_BROWSER_PREFIX = re.compile(
+    r"\A(?:(?:Use the language and script of the latest user request\.|"
+    r"Answer language \(BCP 47\): [A-Za-z0-9-]{1,35}\.)"
+    r" Honor explicit language requests\. Avoid unrelated scripts\. Preserve names, quotes and code\."
+    r" Answer directly; follow explicit word counts and formats\.\n\n|"
+    r"Answer language \(BCP 47\): [A-Za-z0-9-]{1,35}\.\n|"
+    r"مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس\. از واژه‌های رایج فارسی استفاده کن\. "
+    r"پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن\. نام‌ها، نقل‌قول‌ها و کد را حفظ کن\.\n\n)"
+)
+
+def exact_answer_guidance(expression, *, public_browser=False):
+    """Server-owned answer hint for a standalone, fully parsed expression.
+
+    Return None on unsupported input; never interpolate the raw expression.
+    This grounds a model call, not a verification of its generated reply.
+    """
+    if public_browser and isinstance(expression, str) and len(expression) <= 512:
+        expression = _PUBLIC_BROWSER_PREFIX.sub("", expression, count=1)
+    try:
+        result = calculate(expression)
+    except ZeroDivisionError:
+        return "Exact arithmetic: division by zero is undefined. State that directly."
+    if result is None:
+        return None
+    return f"Exact arithmetic result: {result}. Give this exact result (or an equivalent exact form); do not change it."
