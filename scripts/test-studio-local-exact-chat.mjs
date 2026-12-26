@@ -203,3 +203,35 @@ for(let mask=1;mask<256;mask++){
  }
 }
 assert.equal(checks,1020);console.log('PASS 1020 signed inference cases');
+// Fresh local session, no notes and no provider.
+active=S.thread('offline reference');
+ask('دانش آفلاین',/پایتخت کانادا/);
+ask('پایتخت کانادا کجاست؟',/پایتخت کانادا، اتاوا است/);
+ask('What is the capital of Australia?',/Canberra is the capital of Australia/);
+ask('Where is the capital of the United States?',/Washington, D.C./);
+ask('Which country has Tokyo as its capital?',/Japan/);
+ask('تهران پایتخت کدام کشور است؟',/ایران/);
+ask('پايتخت تركيه چيه؟',/آنکارا/);
+ask('What is the capital of Atlantis?',/No matching capital/);
+ask('What is the capital of France and Japan?',/No matching capital/);
+ask('What was the capital of Iran in 1700?',/^generic$/);
+ask('عدد اتمی اکسیژن چند است؟',/اکسیژن \(O\) برابر 8/);
+ask('عنصر شماره ۲۶ چیست؟',/آهن \(Fe\)/);
+ask('عنصر با عدد اتمی ٧٩ کدام است؟',/طلا \(Au\)/);
+ask('What is the chemical symbol of sodium?',/Sodium \(Na\)/);
+ask('Atomic number of Co?',/Cobalt \(Co\).*27/);
+ask('Atomic number of CO?',/No matching element/);
+ask('Which element has atomic number 6?',/Carbon/);
+ask('Element 999',/No matching element/);
+ask('How many planets are in our solar system?',/8 planets.*Mercury.*Neptune/);
+ask('سومین سیاره از خورشید کدام است؟',/زمین$/);
+ask('نزدیک‌ترین سیاره به خورشید کدام است؟',/عطارد$/);
+ask('What is the largest planet in the solar system?',/Jupiter$/);
+ask('What is the seventh planet from the Sun?',/Uranus$/);
+ask('Text: The capital of Atlantis is Seaside.',/Text\+/);
+ask('Ask: Atlantis',/Seaside/);
+ask('What is the capital of Atlantis?',/No matching capital/);
+ctx.answerLanguage='fa';ask('Capital of Japan?',/توکیو/);
+ctx.answerLanguage='en';ask('پایتخت کانادا کجاست؟',/Ottawa/);
+ctx.answerLanguage='auto';
+safety=true;ask('Capital of Japan?',/^support$/);

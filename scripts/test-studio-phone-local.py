@@ -47,6 +47,9 @@ class StudioLocalTests(unittest.TestCase):
         self.assertTrue(kit.verify(self.zip, exact_commit=COMMIT))
         with zipfile.ZipFile(self.zip) as archive:
             names = archive.namelist()
+            for item in archive.infolist():
+                expected = zipfile.ZIP_DEFLATED if item.filename == kit.BUNDLE + "/index.html" else zipfile.ZIP_STORED
+                self.assertEqual(item.compress_type, expected)
             self.assertEqual(len(names), 25)
             self.assertIn(kit.BUNDLE + '/vendor/astronomy-2.1.19.min.js', names)
             self.assertEqual(
@@ -102,17 +105,35 @@ class StudioLocalTests(unittest.TestCase):
             for name, data in entries.items():
                 if name.endswith("/device-check.html"):
                     data += b"<script>UNREVIEWED</script>"
-                archive.writestr(name, data)
-        with self.assertRaises(ValueError):
+                archive.writestr(name, data, compress_type=kit.compression(name))
+        with self.assertRaisesRegex(ValueError, "content differs"):
             kit.verify(altered)
         with zipfile.ZipFile(altered, "w") as archive:
             for name, data in entries.items():
-                archive.writestr(name, data)
+                archive.writestr(name, data, compress_type=kit.compression(name))
             archive.writestr(kit.BUNDLE + "/secret/private-key.pem", b"synthetic")
         with self.assertRaises(ValueError):
             kit.verify(altered)
         with self.assertRaises(ValueError):
             kit.verify(self.zip, exact_commit="f" * 40)
+
+    def test_expanded_shell_and_compression_policy(self):
+        self.bundle()
+        with zipfile.ZipFile(self.zip) as archive:
+            entries = {i.filename: archive.read(i) for i in archive.infolist()}
+        for oversized in (False, True):
+            altered = self.root / "different.zip"
+            with zipfile.ZipFile(altered, "w") as archive:
+                for name, data in entries.items():
+                    method = kit.compression(name)
+                    if name == kit.BUNDLE + "/index.html":
+                        if oversized:
+                            data = b"x" * (kit.STUDIO_INDEX_LIMIT + 1)
+                        else:
+                            method = zipfile.ZIP_STORED
+                    archive.writestr(name, data, compress_type=method)
+            with self.assertRaises(ValueError):
+                kit.verify(altered)
 
     def run_server(self, location):
         # Disposable loopback port, no listening on external interfaces.
