@@ -127,11 +127,11 @@ class StudioLocalTests(unittest.TestCase):
                 for info, data in entries:
                     name = info.filename
                     method = kit.compression(name)
-                    if name == kit.BUNDLE + "/index.html":
-                        if oversized:
-                            data = b"x" * (kit.STUDIO_INDEX_LIMIT + 1)
-                        else:
-                            method = zipfile.ZIP_STORED
+                    if oversized and name == kit.BUNDLE + "/index.html":
+                        data = b"x" * (kit.STUDIO_INDEX_LIMIT + 1)
+                    elif not oversized and name == kit.BUNDLE + "/README.txt":
+                        # Isolate a wrong compression method without hitting the archive cap.
+                        method = zipfile.ZIP_DEFLATED
                     archive.writestr(info, data, compress_type=method)
             with self.assertRaisesRegex(ValueError, "unsafe ZIP entry" if oversized else "unsupported ZIP entry"):
                 kit.verify(altered)
