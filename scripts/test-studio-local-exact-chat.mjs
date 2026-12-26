@@ -22,10 +22,18 @@ function test(name,options={},expected=true){
  const handled=vm.runInContext('dispatchExact(input)',sandbox);
  assert.equal(handled,expected);
  assert.equal(local,expected?1:0);
- if(expected){assert.match(answer,/20$|1\/3$/);assert.equal(S.path(thread).at(-1).origin,'guide');assert.equal(S.path(thread).at(-1).model_receipt,undefined)}
+ if(expected){assert.match(answer,options.pattern??/20$|1\/3$/);assert.equal(S.path(thread).at(-1).origin,'guide');assert.equal(S.path(thread).at(-1).model_receipt,undefined)}
  if(expected){ctx.input='different draft';ctx.result='fake';assert.equal(vm.runInContext('commitLocalCalculation(input,result)',sandbox),false);assert.equal(local,1)}
  count++;console.log('PASS '+name);
 }
 test('offline gateway unavailable');test('gateway checking',{checking:true});test('online ready',{ready:true});test('first conversation',{threadReady:false});test('English fraction',{input:'1/3'});
 test('normal question',{input:'Tell me something'},false);test('review enabled',{review:true},false);test('other provider',{selected:false},false);test('study',{checked:'study-mode'},false);test('unsaved draft',{state:{unsavedForms:true}},false);test('attachments',{state:{hasChatAttachments:true}},false);test('existing history',{thread:S.append(S.thread('t'),'user','Hi','human')},false);test('project instructions',{instructions:'Please answer in German'},false);test('non supported language',{language:'de'},false);test('safety',{safety:true},false);test('branch edit',{branchBase:null},false);test('media pending',{state:{unsavedLocalMedia:true}},false);test('user-selected guide',{mode:'guide'});
+test('symbolic entailment offline',{input:'logic: A; A -> B |= B',pattern:/Entailed\.$/});
+test('Persian counterexample offline',{input:'منطق: A ⊨ B',pattern:/مثال نقض: A=1, B=0$/});
+test('inconsistent premises',{input:'logic: A; !A |= B',pattern:/Inconsistent premises\.$/});
+test('logic during startup',{input:'logic: |= A | !A',checking:true,threadReady:false,pattern:/Entailed\.$/});
+test('malformed symbolic request',{input:'logic: A |= B; C'},false);
+test('logic with review',{input:'logic: A |= A',review:true},false);
+test('logic with history',{input:'logic: A |= A',thread:S.append(S.thread('t'),'user','Hi','human')},false);
+test('logic with attachments',{input:'logic: A |= A',state:{hasChatAttachments:true}},false);
 console.log('Total '+count);

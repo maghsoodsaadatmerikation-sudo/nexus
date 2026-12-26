@@ -1658,6 +1658,44 @@ function exactCalc(input){
  let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];
  u/=g;v/=g;return {kind:'exact',value:String(u)+(v===1n?'':'/'+v)};
 }
+function localLogic(q){
+ if(typeof q!=='string'||q.length>512||/[\r\n]/.test(q))return null;
+ const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');
+ q=trim(q);const prefix=/^(logic:|منطق:)/.exec(q);if(!prefix)return null;
+ const parts=q.slice(prefix[0].length).replaceAll('⊨','|=').split('|=');
+ if(parts.length!==2)return null;
+ const premises=trim(parts[0])?parts[0].split(';'):[];
+ if(premises.length>8)return null;
+ try{
+  const tokens=[...premises,parts[1]].map(f=>{
+   f=trim(f.replace(/[¬∧∨→]/g,c=>({'¬':'!','∧':'&','∨':'|','→':'->'})[c]));
+   const re=/[ \t]*(->|[A-Z!&|()])/y,t=[];let i=0;
+   while(i<f.length){re.lastIndex=i;const m=re.exec(f);if(!m||t.length>=128)throw 0;t.push(m[1]);i=re.lastIndex}
+   return t;
+  });
+  const atoms=[...new Set(tokens.flat().filter(t=>/^[A-Z]$/.test(t)))].sort();
+  if(atoms.length>8)return null;
+  const rows=2**atoms.length,full=(1n<<BigInt(rows))-1n,masks=new Map();
+  atoms.forEach((a,i)=>{let b=0n;for(let j=0;j<rows;j++)if(j&(1<<(atoms.length-i-1)))b|=1n<<BigInt(j);masks.set(a,b)});
+  const values=tokens.map(t=>{
+   let i=0;const take=x=>t[i]===x?(i++,true):false;
+   function unary(d){
+    if(d>16)throw 0;
+    if(take('!'))return full^unary(d+1);
+    if(take('(')){const x=implies(d+1);if(!take(')'))throw 0;return x}
+    if(!masks.has(t[i]))throw 0;return masks.get(t[i++]);
+   }
+   function fold(d,op,next){let x=next(d);while(take(op))x=op==='&'?x&next(d):x|next(d);return x}
+   const and=d=>fold(d,'&',unary),or=d=>fold(d,'|',and);
+   function implies(d){const x=or(d);if(!take('->'))return x;if(d>=16)throw 0;return (full^x)|implies(d+1)}
+   const x=implies(0);if(i!==t.length)throw 0;return x;
+  });
+  const valid=values.slice(0,-1).reduce((a,b)=>a&b,full),bad=valid&(full^values.at(-1));
+  let count=0;for(let b=valid;b;b&=b-1n)count++;
+  let row=0;if(bad)while(!(bad&(1n<<BigInt(row))))row++;
+  return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
+ }catch{return null}
+}
 function exactOffer(input,state){
  const ui=window.NexusStudioUI;
  if((select.value!=='guide'&&(reviewPublic||!ui.publicChatState().selected))||
@@ -1666,12 +1704,17 @@ function exactOffer(input,state){
  ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
  const language=$('answer-language').value;
  if(!['auto','en','fa'].includes(language))return null;
- const result=exactCalc(input);if(!result||ui.isSafetyPrompt(input))return null;
+ const result=exactCalc(input),logic=result?null:localLogic(input);if((!result&&!logic)||ui.isSafetyPrompt(input))return null;
  const {projectId,threadId,head,branchBase}=ui.selection();
  if(head!==null||branchBase!==undefined)return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
+ if(logic){
+  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('منطق:'));
+  const prefix=f?'منطق نمادین روی دستگاه: ':'Local symbolic logic: ';
+  return prefix+(logic.status==='entailed'?(f?'نتیجه لازم می‌آید.':'Entailed.'):logic.status==='inconsistent_premises'?(f?'مقدمات ناسازگارند.':'Inconsistent premises.'):(f?'نتیجه لازم نمی‌آید. مثال نقض: ':'Not entailed. Counterexample: ')+logic.counterexample.map(([a,v])=>a+'='+Number(v)).join(', '));
+ }
  return (fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation')+': '+(result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)');
 }
 function dispatchExact(input){
