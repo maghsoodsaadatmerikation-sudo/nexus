@@ -34,6 +34,7 @@ from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
 from prose_word_contract import explicit_prose_word_range
+from exact_arithmetic import exact_answer_guidance
 from research_integer_cues import explicit_research_integer_cues, explicit_research_draft_selection
 
 MAX_INPUT = 96000
@@ -414,6 +415,12 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
                 policy += "\n" + plan
         if selection is not None:
             policy += "\n" + selection.guidance()
+    # Restrict deterministic grounding to a standalone expression. Earlier
+    # conversation may frame a numeric-looking follow-up as code or quoted text.
+    if len(turns) == 1 and turns[0]["role"] == "user":
+        arithmetic_hint = exact_answer_guidance(turns[0]["content"])
+        if arithmetic_hint is not None:
+            policy += "\n" + arithmetic_hint
     return [{"role": "system", "content": policy}, *turns]
 
 
