@@ -813,398 +813,398 @@ function memoryCommand(value){
  const parts=value.trim().slice(edit[0].length).split('=>');
  return {edit:true,remove:false,note:parts.length===2?parts[0].trim():'',replacement:parts.length===2?parts[1].trim():''};
  }
- const remove=/^(?:\/forget(?:\s+|$)|فراموش کن\s*[:：]\s*)/i.exec(value.trim());
- const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
- return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
+const remove=/^(?:\/forget(?:\s+|$)|فراموش کن\s*[:：]\s*)/i.exec(value.trim());
+const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
+return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
 }
 // Late status must not send local drafts online.
 function keepLocalDraft(mode,availability,text,hasFiles){
- return mode==='guide'&&availability.kind==='public'&&(text.length>0||hasFiles);
+return mode==='guide'&&availability.kind==='public'&&(text.length>0||hasFiles);
 }
 function exactCalc(input){
- if(typeof input!=='string'||Array.from(input).length>160)return null;
- const x='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×÷',y='01234567890123456789.-*/';
- const s=Array.from(input,c=>x.includes(c)?y[x.indexOf(c)]:c).join('').replace(/[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/gu,' ');
- const n='([+-]?[0-9]{1,32}(?:\\.[0-9]{1,32})?)';
- const m=new RegExp('^ *'+n+' *([+*/-]) *'+n+' *=? *(?![\\s\\S])').exec(s);
- const p=m?null:new RegExp('^ *'+n+' *[%٪] *(?:(?:of|از) *'+n+')? *=? *(?![\\s\\S])').exec(s);
- if(!m&&!p)return null;
- const parse=v=>{const [i,f='']=v.split('.');return [BigInt(i+f),10n**BigInt(f.length)]};
- const [a,b]=parse((m||p)[1]),[c,d]=parse(m?m[3]:p[2]??'1');
- let u,v;
- switch(m?.[2]){case '+':u=a*d+c*b;v=b*d;break;case '-':u=a*d-c*b;v=b*d;break;case '*':u=a*c;v=b*d;break;case '/':u=a*d;v=b*c;break;default:u=a*c;v=100n*b*d}
- if(!v)return {kind:'undefined'};
- const [r,t]=reduceFraction(u,v);return {kind:'exact',value:String(r)+(t===1n?'':'/'+t)};
+if(typeof input!=='string'||Array.from(input).length>160)return null;
+const x='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×÷',y='01234567890123456789.-*/';
+const s=Array.from(input,c=>x.includes(c)?y[x.indexOf(c)]:c).join('').replace(/[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/gu,' ');
+const n='([+-]?[0-9]{1,32}(?:\\.[0-9]{1,32})?)';
+const m=new RegExp('^ *'+n+' *([+*/-]) *'+n+' *=? *(?![\\s\\S])').exec(s);
+const p=m?null:new RegExp('^ *'+n+' *[%٪] *(?:(?:of|از) *'+n+')? *=? *(?![\\s\\S])').exec(s);
+if(!m&&!p)return null;
+const parse=v=>{const [i,f='']=v.split('.');return [BigInt(i+f),10n**BigInt(f.length)]};
+const [a,b]=parse((m||p)[1]),[c,d]=parse(m?m[3]:p[2]??'1');
+let u,v;
+switch(m?.[2]){case '+':u=a*d+c*b;v=b*d;break;case '-':u=a*d-c*b;v=b*d;break;case '*':u=a*c;v=b*d;break;case '/':u=a*d;v=b*c;break;default:u=a*c;v=100n*b*d}
+if(!v)return {kind:'undefined'};
+const [r,t]=reduceFraction(u,v);return {kind:'exact',value:String(r)+(t===1n?'':'/'+t)};
 }
 function reduceFraction(u,v){
- if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
+if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
 }
 function localAlgebra(q){
- if(typeof q!=='string'||q.length>256||/[\r\n]/.test(q))return null;
- const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');q=trim(q);
- const prefix=/^(algebra:|جبر:)/.exec(q);if(!prefix)return null;
- const x='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×',y='01234567890123456789.-*';
- const sides=Array.from(q.slice(prefix[0].length),c=>x.includes(c)?y[x.indexOf(c)]:c).join('').split('=');if(sides.length!==2)return null;
- const n='[0-9]{1,12}(?:\\.[0-9]{1,12}|/[0-9]{1,12})?',re=new RegExp('[ \\t]*(?:('+n+')[ \\t]*\\*?[ \\t]*x|(x)|('+n+'))[ \\t]*','y');
- const bounded=(a,b)=>{if(!b)throw 0;const r=reduceFraction(a,b),l=1n<<192n;if(r[0]<=-l||r[0]>=l||r[1]>=l)throw 0;return r};
- const add=([a,b],[c,d],sign=1n)=>bounded(a*d+sign*c*b,b*d);
- let seen=false;
- try{
- const values=sides.map(s=>{s=trim(s);let i=0,k=0,a=[0n,1n],b=[0n,1n];while(i<s.length){
-  const sign=/^[+-][ \t]*/.exec(s.slice(i));if(k&&!sign)throw 0;if(sign)i+=sign[0].length;
-  re.lastIndex=i;const m=re.exec(s);if(!m||k++>=16)throw 0;i=re.lastIndex;
-  const num=m[1]||m[3]||'1',[u,v]=num.split('/'),[w,f='']=u.split('.');
-  const z=bounded(BigInt(w+f)*(sign?.[0][0]==='-'?-1n:1n),v?BigInt(v):10n**BigInt(f.length));
-  if(m[3])b=add(b,z);else{seen=true;a=add(a,z)}
- }if(!k)throw 0;return [a,b]});
- if(!seen)return null;
- const [[a,b],[c,d]]=values,[u,v]=add(a,c,-1n),[w,t]=add(d,b,-1n);
- if(!u)return {status:w?'no_solution':'all_real',value:null};
- const [r,z]=bounded(w*v,t*u);return {status:'unique',value:String(r)+(z===1n?'':'/'+z)};
- }catch{return null}
+if(typeof q!=='string'||q.length>256||/[\r\n]/.test(q))return null;
+const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');q=trim(q);
+const prefix=/^(algebra:|جبر:)/.exec(q);if(!prefix)return null;
+const x='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×',y='01234567890123456789.-*';
+const sides=Array.from(q.slice(prefix[0].length),c=>x.includes(c)?y[x.indexOf(c)]:c).join('').split('=');if(sides.length!==2)return null;
+const n='[0-9]{1,12}(?:\\.[0-9]{1,12}|/[0-9]{1,12})?',re=new RegExp('[ \\t]*(?:('+n+')[ \\t]*\\*?[ \\t]*x|(x)|('+n+'))[ \\t]*','y');
+const bounded=(a,b)=>{if(!b)throw 0;const r=reduceFraction(a,b),l=1n<<192n;if(r[0]<=-l||r[0]>=l||r[1]>=l)throw 0;return r};
+const add=([a,b],[c,d],sign=1n)=>bounded(a*d+sign*c*b,b*d);
+let seen=false;
+try{
+const values=sides.map(s=>{s=trim(s);let i=0,k=0,a=[0n,1n],b=[0n,1n];while(i<s.length){
+const sign=/^[+-][ \t]*/.exec(s.slice(i));if(k&&!sign)throw 0;if(sign)i+=sign[0].length;
+re.lastIndex=i;const m=re.exec(s);if(!m||k++>=16)throw 0;i=re.lastIndex;
+const num=m[1]||m[3]||'1',[u,v]=num.split('/'),[w,f='']=u.split('.');
+const z=bounded(BigInt(w+f)*(sign?.[0][0]==='-'?-1n:1n),v?BigInt(v):10n**BigInt(f.length));
+if(m[3])b=add(b,z);else{seen=true;a=add(a,z)}
+}if(!k)throw 0;return [a,b]});
+if(!seen)return null;
+const [[a,b],[c,d]]=values,[u,v]=add(a,c,-1n),[w,t]=add(d,b,-1n);
+if(!u)return {status:w?'no_solution':'all_real',value:null};
+const [r,z]=bounded(w*v,t*u);return {status:'unique',value:String(r)+(z===1n?'':'/'+z)};
+}catch{return null}
 }
 function localLogic(q){
- if(typeof q!=='string'||q.length>512||/[\r\n]/.test(q))return null;
- const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');
- q=trim(q);const prefix=/^(logic:|منطق:)/.exec(q);if(!prefix)return null;
- const parts=q.slice(prefix[0].length).replaceAll('⊨','|=').split('|=');
- if(parts.length!==2)return null;
- const premises=trim(parts[0])?parts[0].split(';'):[];
- if(premises.length>8)return null;
- try{
- const tokens=[...premises,parts[1]].map(f=>{
-  f=trim(f.replace(/[¬∧∨→]/g,c=>({'¬':'!','∧':'&','∨':'|','→':'->'})[c]));
-  const re=/[ \t]*(->|[A-Z!&|()])/y,t=[];let i=0;
-  while(i<f.length){re.lastIndex=i;const m=re.exec(f);if(!m||t.length>=128)throw 0;t.push(m[1]);i=re.lastIndex}
-  return t;
- });
- const atoms=[...new Set(tokens.flat().filter(t=>/^[A-Z]$/.test(t)))].sort();
- if(atoms.length>8)return null;
- const rows=2**atoms.length,full=(1n<<BigInt(rows))-1n,masks=new Map();
- atoms.forEach((a,i)=>{let b=0n;for(let j=0;j<rows;j++)if(j&(1<<(atoms.length-i-1)))b|=1n<<BigInt(j);masks.set(a,b)});
- const values=tokens.map(t=>{
-  let i=0;const take=x=>t[i]===x?(i++,true):false;
-  function unary(d){
-  if(d>16)throw 0;
-  if(take('!'))return full^unary(d+1);
-  if(take('(')){const x=implies(d+1);if(!take(')'))throw 0;return x}
-  if(!masks.has(t[i]))throw 0;return masks.get(t[i++]);
-  }
-  function fold(d,op,next){let x=next(d);while(take(op))x=op==='&'?x&next(d):x|next(d);return x}
-  const and=d=>fold(d,'&',unary),or=d=>fold(d,'|',and);
-  function implies(d){const x=or(d);if(!take('->'))return x;if(d>=16)throw 0;return (full^x)|implies(d+1)}
-  const x=implies(0);if(i!==t.length)throw 0;return x;
- });
- const valid=values.slice(0,-1).reduce((a,b)=>a&b,full),bad=valid&(full^values.at(-1));
- let count=0;for(let b=valid;b;b&=b-1n)count++;
- let row=0;if(bad)while(!(bad&(1n<<BigInt(row))))row++;
- return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
- }catch{return null}
+if(typeof q!=='string'||q.length>512||/[\r\n]/.test(q))return null;
+const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');
+q=trim(q);const prefix=/^(logic:|منطق:)/.exec(q);if(!prefix)return null;
+const parts=q.slice(prefix[0].length).replaceAll('⊨','|=').split('|=');
+if(parts.length!==2)return null;
+const premises=trim(parts[0])?parts[0].split(';'):[];
+if(premises.length>8)return null;
+try{
+const tokens=[...premises,parts[1]].map(f=>{
+f=trim(f.replace(/[¬∧∨→]/g,c=>({'¬':'!','∧':'&','∨':'|','→':'->'})[c]));
+const re=/[ \t]*(->|[A-Z!&|()])/y,t=[];let i=0;
+while(i<f.length){re.lastIndex=i;const m=re.exec(f);if(!m||t.length>=128)throw 0;t.push(m[1]);i=re.lastIndex}
+return t;
+});
+const atoms=[...new Set(tokens.flat().filter(t=>/^[A-Z]$/.test(t)))].sort();
+if(atoms.length>8)return null;
+const rows=2**atoms.length,full=(1n<<BigInt(rows))-1n,masks=new Map();
+atoms.forEach((a,i)=>{let b=0n;for(let j=0;j<rows;j++)if(j&(1<<(atoms.length-i-1)))b|=1n<<BigInt(j);masks.set(a,b)});
+const values=tokens.map(t=>{
+let i=0;const take=x=>t[i]===x?(i++,true):false;
+function unary(d){
+if(d>16)throw 0;
+if(take('!'))return full^unary(d+1);
+if(take('(')){const x=implies(d+1);if(!take(')'))throw 0;return x}
+if(!masks.has(t[i]))throw 0;return masks.get(t[i++]);
+}
+function fold(d,op,next){let x=next(d);while(take(op))x=op==='&'?x&next(d):x|next(d);return x}
+const and=d=>fold(d,'&',unary),or=d=>fold(d,'|',and);
+function implies(d){const x=or(d);if(!take('->'))return x;if(d>=16)throw 0;return (full^x)|implies(d+1)}
+const x=implies(0);if(i!==t.length)throw 0;return x;
+});
+const valid=values.slice(0,-1).reduce((a,b)=>a&b,full),bad=valid&(full^values.at(-1));
+let count=0;for(let b=valid;b;b&=b-1n)count++;
+let row=0;if(bad)while(!(bad&(1n<<BigInt(row))))row++;
+return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
+}catch{return null}
 }
 function exactOffer(input,state){
- const ui=window.NexusStudioUI;
- if((select.value!=='guide'&&(reviewPublic||!ui.publicChatState().selected))||
- state.busy||state.answering||state.pendingReview||state.unsavedForms||state.unsavedLocalMedia||
- state.archived||state.hasChatAttachments||state.attachmentLoading||
- ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
- const language=$('answer-language').value;
- if(!['auto','en','fa'].includes(language))return null;
- const {projectId,threadId,head,branchBase}=ui.selection();
- if(head!==null||branchBase!==undefined)return null;
- const project=ui.snapshot().projects.find(p=>p.id===projectId);
- if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
- return solveLocal(input,language);
+const ui=window.NexusStudioUI;
+if((select.value!=='guide'&&(reviewPublic||!ui.publicChatState().selected))||
+state.busy||state.answering||state.pendingReview||state.unsavedForms||state.unsavedLocalMedia||
+state.archived||state.hasChatAttachments||state.attachmentLoading||
+['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
+const language=$('answer-language').value;
+if(!['auto','en','fa'].includes(language))return null;
+const {projectId,threadId,head,branchBase}=ui.selection();
+if(head!==null||branchBase!==undefined)return null;
+const project=ui.snapshot().projects.find(p=>p.id===projectId);
+if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
+return solveLocal(input,language);
 }
 function solveLocal(input,language){
- const ui=window.NexusStudioUI;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
- const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
- if(algebra){
- const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
- return (f?'جبر دقیق روی دستگاه: ':'Exact local algebra: ')+(algebra.status==='unique'?'x = '+algebra.value:algebra.status==='all_real'?(f?'هر x حقیقی جواب است.':'Every real x is a solution.'):(f?'بدون جواب حقیقی.':'No real solution.'));
- }
- if(logic){
- const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('منطق:'));
- const prefix=f?'منطق نمادین روی دستگاه: ':'Local symbolic logic: ';
- return prefix+(logic.status==='entailed'?(f?'نتیجه لازم می‌آید.':'Entailed.'):logic.status==='inconsistent_premises'?(f?'مقدمات ناسازگارند.':'Inconsistent premises.'):(f?'نتیجه لازم نمی‌آید. مثال نقض: ':'Not entailed. Counterexample: ')+logic.counterexample.map(([a,v])=>a+'='+Number(v)).join(', '));
- }
- return (fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation')+': '+(result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)');
+const ui=window.NexusStudioUI;
+const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
+const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
+if(algebra){
+const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
+return (f?'جبر دقیق روی دستگاه: ':'Exact local algebra: ')+(algebra.status==='unique'?'x = '+algebra.value:algebra.status==='all_real'?(f?'هر x حقیقی جواب است.':'Every real x is a solution.'):(f?'بدون جواب حقیقی.':'No real solution.'));
+}
+if(logic){
+const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('منطق:'));
+const prefix=f?'منطق نمادین روی دستگاه: ':'Local symbolic logic: ';
+return prefix+(logic.status==='entailed'?(f?'نتیجه لازم می‌آید.':'Entailed.'):logic.status==='inconsistent_premises'?(f?'مقدمات ناسازگارند.':'Inconsistent premises.'):(f?'نتیجه لازم نمی‌آید. مثال نقض: ':'Not entailed. Counterexample: ')+logic.counterexample.map(([a,v])=>a+'='+Number(v)).join(', '));
+}
+return (fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation')+': '+(result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)');
 }
 function dispatchExact(input){
- const ui=window.NexusStudioUI;
- let result=exactOffer(input,ui.uiStatus());if(!result)return false;
- if(!ui.uiStatus().threadReady&&!ui.startConversation())return true;
- result=exactOffer(input,ui.uiStatus());if(!result)return true;
- ui.commitLocalCalculation(input,result);
- return true;
+const ui=window.NexusStudioUI;
+let result=exactOffer(input,ui.uiStatus());if(!result)return false;
+if(!ui.uiStatus().threadReady&&!ui.startConversation())return true;
+result=exactOffer(input,ui.uiStatus());if(!result)return true;
+ui.commitLocalCalculation(input,result);
+return true;
 }
 function needsModelSetup(){
- if(select.value!=='model'||window.NexusStudioUI.publicChatState().selected)return false;
- const availability=window.NexusStudioUI.modelAvailability();
- return availability.kind==='device'?!availability.configured:
- availability.kind==='gateway'&&!$('gateway-token').value.trim();
+if(select.value!=='model'||window.NexusStudioUI.publicChatState().selected)return false;
+const availability=window.NexusStudioUI.modelAvailability();
+return availability.kind==='device'?!availability.configured:
+availability.kind==='gateway'&&!$('gateway-token').value.trim();
 }
 function refresh(){
- const state=window.NexusStudioUI.uiStatus();
- if(!state)return;
- const publicState=window.NexusStudioUI.publicChatState();
- const publicRoute=publicState.selected;
- if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
- const availability=window.NexusStudioUI.modelAvailability();
- // Default online; retain explicit local mode even on recovery.
- if(publicRoute&&!chosenMode&&!temporaryModel)select.value='model';
- const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
- const retained=!publicRoute&&!chosenMode&&!temporaryModel&&canDefaultToModel&&
- keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
- if(!chosenMode&&!temporaryModel&&canDefaultToModel&&!retained)select.value='model';
- switchOnline.hidden=!retained||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
- switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
- const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
- const online=select.value==='model'&&publicRoute;
- readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
- disclosure.hidden=!online;
- previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
- privacyHeading.textContent=words('Privacy and feedback','حریم خصوصی و بازخورد');
- dataNote.textContent=words(
- 'Render hosts this pilot. Online chat goes through OpenRouter to a model provider. Processing may occur abroad. Provider retention varies. Avoid sensitive data. Use review before sending in +. Clear local archives and downloaded copies separately. For access or deletion requests, contact the creator. To share optional ratings, email only the feedback JSON. Email reveals your address.',
- 'میزبان این نسخه Render است. چت آنلاین از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. پردازش ممکن است در کشورهای دیگر انجام شود و زمان نگهداری متفاوت است. اطلاعات حساس نفرست. بازبینی پیش از ارسال را از + فعال کن. آرشیو محلی و فایل‌های دانلودی را جداگانه پاک کن. برای درخواست دسترسی یا حذف با سازنده تماس بگیر. برای بازخورد اختیاری فقط فایل ارزیابی را ایمیل کن. نشانی ایمیلت دیده می‌شود.');
- const locale=document.documentElement.lang;
- const notice=Object.hasOwn(transferNotice,locale)?transferNotice[locale]:transferNotice.en;
- if(disclosure.textContent!==notice)disclosure.textContent=notice;
- directRevoke.hidden=!online&&!direct;
- directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
- words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
- if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
- if(workflowState&&!retainedWorkflow())clearWorkflow();
- const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
- $('message').placeholder=words('Write a message…','پیامت را بنویس…');
- actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
- actionToggle.title=actionToggle.getAttribute('aria-label');
- highlights.hidden=!$('message').value.trim()||state.busy;
- highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
- labButton.textContent=words('Code and tests','کد و آزمون‌ها');
- compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
- toolsButton.textContent=words('Tools','ابزارها');
- attach.textContent=words('Attach files','پیوست فایل');
- attach.disabled=state.busy||state.attachmentLoading||state.archived;
- $('stop').hidden=!state.busy||(state.answering&&window.NexusStudioFocus?.isFocused());
- heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response settings','تنظیمات پاسخ');
- box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
- select.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
- for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
- const privateChat=/^\/temporary$/i.test($('message').value.trim());
- const tool=suggestion($('message').value);
- const planning=isWorkflowRequest($('message').value);
- const memory=memoryCommand($('message').value);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
- if(state.answering)send.textContent=words('Stop','توقف');
- // Startup preserves local guidance and intentional tool commands.
- const exact=!memory&&!planning&&!privateChat&&!tool&&exactOffer($('message').value,state);
- if(exact)send.textContent=words('Calculate locally','محاسبه روی دستگاه');
- const waiting=!exact&&online&&publicState.checking&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt($('message').value);
- if(waiting)send.textContent=words('Checking online…','در حال بررسی اتصال…');
- send.disabled=state.answering?false:waiting||!ready||!window.NexusStudio.hasChatText($('message').value);
- send.setAttribute('aria-label',send.textContent);
- select.disabled=state.busy;
- select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
- // Show guide source only when selected in +.
- select.options[0].hidden=publicRoute&&select.value!=='guide';
- localGuideAction.hidden=!publicRoute;
- localGuideAction.disabled=state.busy||state.attachmentLoading||state.archived;
- localGuideAction.textContent=select.value==='guide'?words('Use online chat','استفاده از گفتگوی آنلاین'):
- words('Use local guide (not AI)','استفاده از راهنمای محلی (غیرمولد)');
- select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
- publicRoute?words('Online · OpenRouter','آنلاین · OpenRouter'):
- direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
- const available=window.NexusStudioUI.availableModelOptions?.()||[];
- const signature=JSON.stringify(available);
- if(signature!==lastModelChoices){
- lastModelChoices=signature;
- modelSelect.replaceChildren(...available.map(item=>{
-  const opt=document.createElement('option');opt.value=item.slot;
-  opt.textContent=item.model+' · '+item.providerHost;return opt;
- }));
- }
- modelSelectLabel.hidden=!model||available.length<2;
- modelSelectTitle.textContent=words('Model','مدل');
- modelSelect.value=availability.slot||'primary';
- modelSelect.disabled=state.busy||state.attachmentLoading;
- modelStrip.hidden=!model;
- modelCheck.disabled=state.busy||state.attachmentLoading;
- modelCheck.textContent=availability.kind==='device'?
- words('Check local model','بررسی مدل روی دستگاه'):
- publicRoute?words('Check online chat','بررسی گفتگوی آنلاین'):
- words('Check gateway settings','بررسی تنظیمات درگاه');
- modelState.textContent=!model?'':publicRoute?
- publicState.checking?words('Checking online chat…','در حال بررسی گفتگوی آنلاین…'):
- publicState.ready?words('Online text chat via OpenRouter','گفتگوی متنی آنلاین از طریق OpenRouter'):
-  words('Online chat is temporarily unavailable.','گفتگوی آنلاین موقتاً در دسترس نیست.'):
- availability.kind==='device'?
- (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
-  'روی دستگاه · '+availability.model+' · دقت محدود.'):
-  words('Load the on-device model to continue.',
-  'برای ادامه، مدل را روی دستگاه بارگذاری کن.')):
- !availability.checked?words('Gateway model not checked. Check settings before requesting an AI reply.',
-  'مدل درگاه هنوز بررسی نشده است. پیش از درخواست پاسخ، تنظیمات را بررسی کن.'):
- !availability.configured?words('No model configured at this gateway. Local guide is still available.',
-  'در این درگاه مدلی پیکربندی نشده است؛ راهنمای محلی همچنان در دسترس است.'):
- availability.localReadiness==='LOCAL_BUDGET_UNAVAILABLE'?
- words('Local request budget storage unavailable. Model requests are blocked; provider access unverified.',
-  'ذخیرهٔ سهمیهٔ محلی در دسترس نیست. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
- availability.localReadiness==='LOCAL_BUDGET_EXHAUSTED'?
- words('Local request budget exhausted. Model requests are blocked; provider access unverified.',
-  'سهمیهٔ محلی تمام شده است. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
- availability.localReadiness==='READY_TO_TEST'?
- words(availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' local attempt(s) remain. Ready to test configuration only; provider access, billing and quality unverified.',
-  availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' درخواست محلی باقی مانده است. فقط پیکربندی برای آزمایش آماده است؛ اتصال، هزینه و کیفیت تأیید نشده‌اند.'):
- words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
-  availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
- save.textContent=state.vaultUnlocked?words('Save encrypted session','ذخیرهٔ رمزگذاری‌شدهٔ نشست'):words('Set up private archive','تنظیم آرشیو خصوصی');
- // Preserve noForms() and draft guards.
- const pendingDraft=Boolean($('message').value.trim());
- save.disabled=state.busy||(state.vaultUnlocked&&(state.unsavedForms||pendingDraft));
- config.hidden=!model;
- config.disabled=state.busy;
- config.textContent=words('Model settings','تنظیمات مدل');
- privacy.textContent=model&&publicRoute?
- words('Send shares this message and recent online turns with OpenRouter.','با ارسال، این پیام و پیام‌های آنلاین اخیر همین گفتگو به OpenRouter می‌روند.'):
- model&&availability.kind==='device'?
- words('Text stays on this device during generation. Loading the model requires separate download consent.',
-    'متن هنگام تولید پاسخ روی همین دستگاه می‌ماند. بارگذاری مدل نیاز به تأیید جداگانهٔ دانلود دارد.'):
- model?
- words('The review shows what will be sent and where. The provider may charge for use.',
-    'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
- words('Local guide only — not generative AI. It cannot read attached files or contact a provider. Send “Text: …” then “Ask: …”.',
-    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد. اول «متن: …» و سپس «پرسش: …» را بفرست.');
- storage.textContent=state.vaultUnlocked?
- state.lossRisk?
-  words('Work is not fully saved. Drafts stay in this tab.',
-     'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها در همین برگه می‌مانند.'):
-  words('Encrypted archive unlocked. Use Save to retain changes; keep a separate encrypted backup.',
-     'آرشیو رمزگذاری‌شده باز است. برای نگهداری تغییرات ذخیره کن و پشتیبان رمزگذاری‌شدهٔ جدا داشته باش.'):
- words('No encrypted archive is unlocked. This work can be lost if the tab closes.',
-    'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
+const state=window.NexusStudioUI.uiStatus();
+if(!state)return;
+const publicState=window.NexusStudioUI.publicChatState();
+const publicRoute=publicState.selected;
+if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
+const availability=window.NexusStudioUI.modelAvailability();
+// Default online; retain explicit local mode even on recovery.
+if(publicRoute&&!chosenMode&&!temporaryModel)select.value='model';
+const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
+const retained=!publicRoute&&!chosenMode&&!temporaryModel&&canDefaultToModel&&
+keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
+if(!chosenMode&&!temporaryModel&&canDefaultToModel&&!retained)select.value='model';
+switchOnline.hidden=!retained||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
+switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
+const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
+const online=select.value==='model'&&publicRoute;
+readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
+disclosure.hidden=!online;
+previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
+privacyHeading.textContent=words('Privacy and feedback','حریم خصوصی و بازخورد');
+dataNote.textContent=words(
+'Render hosts this pilot. Online chat goes through OpenRouter to a model provider. Processing may occur abroad. Provider retention varies. Avoid sensitive data. Use review before sending in +. Clear local archives and downloaded copies separately. For access or deletion requests, contact the creator. To share optional ratings, email only the feedback JSON. Email reveals your address.',
+'میزبان این نسخه Render است. چت آنلاین از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. پردازش ممکن است در کشورهای دیگر انجام شود و زمان نگهداری متفاوت است. اطلاعات حساس نفرست. بازبینی پیش از ارسال را از + فعال کن. آرشیو محلی و فایل‌های دانلودی را جداگانه پاک کن. برای درخواست دسترسی یا حذف با سازنده تماس بگیر. برای بازخورد اختیاری فقط فایل ارزیابی را ایمیل کن. نشانی ایمیلت دیده می‌شود.');
+const locale=document.documentElement.lang;
+const notice=Object.hasOwn(transferNotice,locale)?transferNotice[locale]:transferNotice.en;
+if(disclosure.textContent!==notice)disclosure.textContent=notice;
+directRevoke.hidden=!online&&!direct;
+directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
+words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
+if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
+if(workflowState&&!retainedWorkflow())clearWorkflow();
+const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
+$('message').placeholder=words('Write a message…','پیامت را بنویس…');
+actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
+actionToggle.title=actionToggle.getAttribute('aria-label');
+highlights.hidden=!$('message').value.trim()||state.busy;
+highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
+labButton.textContent=words('Code and tests','کد و آزمون‌ها');
+compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
+toolsButton.textContent=words('Tools','ابزارها');
+attach.textContent=words('Attach files','پیوست فایل');
+attach.disabled=state.busy||state.attachmentLoading||state.archived;
+$('stop').hidden=!state.busy||(state.answering&&window.NexusStudioFocus?.isFocused());
+heading.textContent=model?words('AI model options','گزینه‌های مدل هوش مصنوعی'):words('Response settings','تنظیمات پاسخ');
+box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
+select.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
+for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
+const privateChat=/^\/temporary$/i.test($('message').value.trim());
+const tool=suggestion($('message').value);
+const planning=isWorkflowRequest($('message').value);
+const memory=memoryCommand($('message').value);
+send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
+if(state.answering)send.textContent=words('Stop','توقف');
+// Startup preserves local guidance and intentional tool commands.
+const exact=!memory&&!planning&&!privateChat&&!tool&&exactOffer($('message').value,state);
+if(exact)send.textContent=words('Calculate locally','محاسبه روی دستگاه');
+const waiting=!exact&&online&&publicState.checking&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt($('message').value);
+if(waiting)send.textContent=words('Checking online…','در حال بررسی اتصال…');
+send.disabled=state.answering?false:waiting||!ready||!window.NexusStudio.hasChatText($('message').value);
+send.setAttribute('aria-label',send.textContent);
+select.disabled=state.busy;
+select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
+// Show guide source only when selected in +.
+select.options[0].hidden=publicRoute&&select.value!=='guide';
+localGuideAction.hidden=!publicRoute;
+localGuideAction.disabled=state.busy||state.attachmentLoading||state.archived;
+localGuideAction.textContent=select.value==='guide'?words('Use online chat','استفاده از گفتگوی آنلاین'):
+words('Use local guide (not AI)','استفاده از راهنمای محلی (غیرمولد)');
+select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
+publicRoute?words('Online · OpenRouter','آنلاین · OpenRouter'):
+direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
+const available=window.NexusStudioUI.availableModelOptions?.()||[];
+const signature=JSON.stringify(available);
+if(signature!==lastModelChoices){
+lastModelChoices=signature;
+modelSelect.replaceChildren(...available.map(item=>{
+const opt=document.createElement('option');opt.value=item.slot;
+opt.textContent=item.model+' · '+item.providerHost;return opt;
+}));
+}
+modelSelectLabel.hidden=!model||available.length<2;
+modelSelectTitle.textContent=words('Model','مدل');
+modelSelect.value=availability.slot||'primary';
+modelSelect.disabled=state.busy||state.attachmentLoading;
+modelStrip.hidden=!model;
+modelCheck.disabled=state.busy||state.attachmentLoading;
+modelCheck.textContent=availability.kind==='device'?
+words('Check local model','بررسی مدل روی دستگاه'):
+publicRoute?words('Check online chat','بررسی گفتگوی آنلاین'):
+words('Check gateway settings','بررسی تنظیمات درگاه');
+modelState.textContent=!model?'':publicRoute?
+publicState.checking?words('Checking online chat…','در حال بررسی گفتگوی آنلاین…'):
+publicState.ready?words('Online text chat via OpenRouter','گفتگوی متنی آنلاین از طریق OpenRouter'):
+words('Online chat is temporarily unavailable.','گفتگوی آنلاین موقتاً در دسترس نیست.'):
+availability.kind==='device'?
+(availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
+'روی دستگاه · '+availability.model+' · دقت محدود.'):
+words('Load the on-device model to continue.',
+'برای ادامه، مدل را روی دستگاه بارگذاری کن.')):
+!availability.checked?words('Gateway model not checked. Check settings before requesting an AI reply.',
+'مدل درگاه هنوز بررسی نشده است. پیش از درخواست پاسخ، تنظیمات را بررسی کن.'):
+!availability.configured?words('No model configured at this gateway. Local guide is still available.',
+'در این درگاه مدلی پیکربندی نشده است؛ راهنمای محلی همچنان در دسترس است.'):
+availability.localReadiness==='LOCAL_BUDGET_UNAVAILABLE'?
+words('Local request budget storage unavailable. Model requests are blocked; provider access unverified.',
+'ذخیرهٔ سهمیهٔ محلی در دسترس نیست. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
+availability.localReadiness==='LOCAL_BUDGET_EXHAUSTED'?
+words('Local request budget exhausted. Model requests are blocked; provider access unverified.',
+'سهمیهٔ محلی تمام شده است. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
+availability.localReadiness==='READY_TO_TEST'?
+words(availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' local attempt(s) remain. Ready to test configuration only; provider access, billing and quality unverified.',
+availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' درخواست محلی باقی مانده است. فقط پیکربندی برای آزمایش آماده است؛ اتصال، هزینه و کیفیت تأیید نشده‌اند.'):
+words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
+availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
+save.textContent=state.vaultUnlocked?words('Save encrypted session','ذخیرهٔ رمزگذاری‌شدهٔ نشست'):words('Set up private archive','تنظیم آرشیو خصوصی');
+// Preserve noForms() and draft guards.
+const pendingDraft=Boolean($('message').value.trim());
+save.disabled=state.busy||(state.vaultUnlocked&&(state.unsavedForms||pendingDraft));
+config.hidden=!model;
+config.disabled=state.busy;
+config.textContent=words('Model settings','تنظیمات مدل');
+privacy.textContent=model&&publicRoute?
+words('Send shares this message and recent online turns with OpenRouter.','با ارسال، این پیام و پیام‌های آنلاین اخیر همین گفتگو به OpenRouter می‌روند.'):
+model&&availability.kind==='device'?
+words('Text stays on this device during generation. Loading the model requires separate download consent.',
+'متن هنگام تولید پاسخ روی همین دستگاه می‌ماند. بارگذاری مدل نیاز به تأیید جداگانهٔ دانلود دارد.'):
+model?
+words('The review shows what will be sent and where. The provider may charge for use.',
+'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
+words('Local guide only — not generative AI. It cannot read attached files or contact a provider. Send “Text: …” then “Ask: …”.',
+'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد. اول «متن: …» و سپس «پرسش: …» را بفرست.');
+storage.textContent=state.vaultUnlocked?
+state.lossRisk?
+words('Work is not fully saved. Drafts stay in this tab.',
+'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها در همین برگه می‌مانند.'):
+words('Encrypted archive unlocked. Use Save to retain changes; keep a separate encrypted backup.',
+'آرشیو رمزگذاری‌شده باز است. برای نگهداری تغییرات ذخیره کن و پشتیبان رمزگذاری‌شدهٔ جدا داشته باش.'):
+words('No encrypted archive is unlocked. This work can be lost if the tab closes.',
+'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
 }
 function run({routeTools=true}={}){
- // Gate on live state and draft, not a stale button.
- const state=window.NexusStudioUI.uiStatus();
- if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
-  !window.NexusStudio.hasChatText($('message').value))return;
- const message=$('message').value;
- const note=memoryCommand(message);
- if(note!==null){
- clearOffer();closeDirectory();
- if(window.NexusStudioUI.stageMemoryNote?.(note.note,note.remove,note.replacement??null)){
-  window.NexusStudioFocus?.openPanel('profile-card');
-  $('status').textContent=words('Memory draft only. Review and Apply preferences; save separately.','فقط پیش‌نویس حافظه است. بازبینی و اعمال ترجیحات؛ ذخیره جداگانه.');
- }else $('status').textContent=note.edit?words('Use /replace-memory exact old note => new note. One unique match is required.','اصلاح حافظه: متن دقیق قدیمی => متن جدید. یک تطابق یکتا لازم است.'):note.remove?words('Removal unavailable. Use one exact, unique saved note in a regular project with no pending draft.','حذف ممکن نیست. متن دقیق یک یادداشت یکتا را در پروژه عادی و بدون پیش‌نویس وارد کن.'):words('Memory draft unavailable. Select a regular project, finish existing drafts, and use one line (1–500 characters).','پیش‌نویس حافظه ممکن نیست. پروژه عادی را انتخاب کن، پیش‌نویس‌های قبلی را تکمیل کن و یک خط (۱ تا ۵۰۰ نویسه) بنویس.');
- refresh();return;
- }
- if(isWorkflowRequest(message)){reviewWorkflow(message);return}
- if(/^\/temporary$/i.test(message.trim())){
- if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
- return;
- }
- // Declined tool has no route.
- const tool=routeTools?suggestion(message):null;
- if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
- if(tool){closeDirectory();offerTool(message,tool);return}
- if(dispatchExact(message)){refresh();return}
- const publicState=window.NexusStudioUI.publicChatState();
- if(select.value==='model'&&publicState.selected&&!publicState.ready){
- if(window.NexusStudioUI.showSafetyNote(message))return;
- if(!publicState.checking)window.NexusStudioUI.showPublicUnavailable();
- refresh();return;
- }
- if(needsModelSetup()){
- if(window.NexusStudioUI.showSafetyNote(message))return;
- if(!window.NexusStudioFocus?.openPanel('device-model-card')){
-  config.click();$('gateway-token').focus();
- }
- return;
- }
- if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
- window.NexusStudioUI.showSafetyNote(message);refresh();return;
- }
- running=true;
- try{
- if(select.value==='model'){
-  const publicSend=!reviewPublic&&window.NexusStudioUI.modelAvailability().kind==='public';
-  if(publicSend)window.NexusStudioUI.sendPublicText();
-  else $('prepare').click();
-  const safety=$('studio-safety-note');
-  if(safety&&!safety.hidden){
-  actions.open=false;safety.focus({preventScroll:true});safety.scrollIntoView({block:'nearest'});return;
-  }
-  if(!$('request-review').hidden){
-  if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
-  if(window.NexusStudioUI.sendDirectChat?.())return;
-  actions.open=false;
-  const reviewHeading=$('request-review').querySelector('h3');
-  if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
-  $('request-review').scrollIntoView({block:'nearest'});
-  }else if(window.NexusStudioUI.modelAvailability().kind!=='public'){actions.open=true;mode.open=true;select.focus()}
- }else{
-  $('guide').click(); // Existing source/attachment validation; never a network call.
-  $('message').focus({preventScroll:true});
- }
- }finally{running=false;refresh()}
+// Gate on live state and draft, not a stale button.
+const state=window.NexusStudioUI.uiStatus();
+if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
+!window.NexusStudio.hasChatText($('message').value))return;
+const message=$('message').value;
+const note=memoryCommand(message);
+if(note!==null){
+clearOffer();closeDirectory();
+if(window.NexusStudioUI.stageMemoryNote?.(note.note,note.remove,note.replacement??null)){
+window.NexusStudioFocus?.openPanel('profile-card');
+$('status').textContent=words('Memory draft only. Review and Apply preferences; save separately.','فقط پیش‌نویس حافظه است. بازبینی و اعمال ترجیحات؛ ذخیره جداگانه.');
+}else $('status').textContent=note.edit?words('Use /replace-memory exact old note => new note. One unique match is required.','اصلاح حافظه: متن دقیق قدیمی => متن جدید. یک تطابق یکتا لازم است.'):note.remove?words('Removal unavailable. Use one exact, unique saved note in a regular project with no pending draft.','حذف ممکن نیست. متن دقیق یک یادداشت یکتا را در پروژه عادی و بدون پیش‌نویس وارد کن.'):words('Memory draft unavailable. Select a regular project, finish existing drafts, and use one line (1–500 characters).','پیش‌نویس حافظه ممکن نیست. پروژه عادی را انتخاب کن، پیش‌نویس‌های قبلی را تکمیل کن و یک خط (۱ تا ۵۰۰ نویسه) بنویس.');
+refresh();return;
+}
+if(isWorkflowRequest(message)){reviewWorkflow(message);return}
+if(/^\/temporary$/i.test(message.trim())){
+if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
+return;
+}
+// Declined tool has no route.
+const tool=routeTools?suggestion(message):null;
+if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
+if(tool){closeDirectory();offerTool(message,tool);return}
+if(dispatchExact(message)){refresh();return}
+const publicState=window.NexusStudioUI.publicChatState();
+if(select.value==='model'&&publicState.selected&&!publicState.ready){
+if(window.NexusStudioUI.showSafetyNote(message))return;
+if(!publicState.checking)window.NexusStudioUI.showPublicUnavailable();
+refresh();return;
+}
+if(needsModelSetup()){
+if(window.NexusStudioUI.showSafetyNote(message))return;
+if(!window.NexusStudioFocus?.openPanel('device-model-card')){
+config.click();$('gateway-token').focus();
+}
+return;
+}
+if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
+window.NexusStudioUI.showSafetyNote(message);refresh();return;
+}
+running=true;
+try{
+if(select.value==='model'){
+const publicSend=!reviewPublic&&window.NexusStudioUI.modelAvailability().kind==='public';
+if(publicSend)window.NexusStudioUI.sendPublicText();
+else $('prepare').click();
+const safety=$('studio-safety-note');
+if(safety&&!safety.hidden){
+actions.open=false;safety.focus({preventScroll:true});safety.scrollIntoView({block:'nearest'});return;
+}
+if(!$('request-review').hidden){
+if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
+if(window.NexusStudioUI.sendDirectChat?.())return;
+actions.open=false;
+const reviewHeading=$('request-review').querySelector('h3');
+if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
+$('request-review').scrollIntoView({block:'nearest'});
+}else if(window.NexusStudioUI.modelAvailability().kind!=='public'){actions.open=true;mode.open=true;select.focus()}
+}else{
+$('guide').click(); // Existing source/attachment validation; never a network call.
+$('message').focus({preventScroll:true});
+}
+}finally{running=false;refresh()}
 }
 send.addEventListener('click',()=>{if(window.NexusStudioUI.uiStatus().answering){$('stop').click();return}run()});
 save.addEventListener('click',()=>{
- const state=window.NexusStudioUI.uiStatus();
- if(!state||state.busy||save.disabled)return;
- actions.open=false;
- if(!state.vaultUnlocked){window.NexusStudioFocus?.openPanel('vault-card');$('passphrase').focus({preventScroll:true});return}
- $('save').click(); // Existing noForms() gate, vault encryption and user feedback.
- refresh();
+const state=window.NexusStudioUI.uiStatus();
+if(!state||state.busy||save.disabled)return;
+actions.open=false;
+if(!state.vaultUnlocked){window.NexusStudioFocus?.openPanel('vault-card');$('passphrase').focus({preventScroll:true});return}
+$('save').click(); // Existing noForms() gate, vault encryption and user feedback.
+refresh();
 });
 config.addEventListener('click',()=>{
- document.dispatchEvent(new Event('nexus-studio-show-chat-options'));
- const settings=$('studio-model-settings');if(!settings)return;
- settings.open=true;
- settings.scrollIntoView({block:'nearest'});
- settings.querySelector('summary')?.focus({preventScroll:true});
+document.dispatchEvent(new Event('nexus-studio-show-chat-options'));
+const settings=$('studio-model-settings');if(!settings)return;
+settings.open=true;
+settings.scrollIntoView({block:'nearest'});
+settings.querySelector('summary')?.focus({preventScroll:true});
 });
 modelCheck.addEventListener('click',()=>{
- if(modelCheck.disabled)return;
- if(window.NexusStudioUI.publicChatState().selected)void window.NexusStudioUI.checkPublicChat();
- else $('check-model').click();
+if(modelCheck.disabled)return;
+if(window.NexusStudioUI.publicChatState().selected)void window.NexusStudioUI.checkPublicChat();
+else $('check-model').click();
 });
 modelSelect.addEventListener('change',()=>{
- if(!window.NexusStudioUI.selectModelSlot?.(modelSelect.value))refresh();
- else {clearOffer();closeDirectory();refresh()}
+if(!window.NexusStudioUI.selectModelSlot?.(modelSelect.value))refresh();
+else {clearOffer();closeDirectory();refresh()}
 });
 select.addEventListener('change',()=>{
- chosenMode=true;temporaryModel=false;clearOffer();closeDirectory();
- if(select.value!=='model')window.NexusStudioUI.revokeDirectChat?.();
- window.NexusStudioUI.revokeModelReview?.();
- refresh();
+chosenMode=true;temporaryModel=false;clearOffer();closeDirectory();
+if(select.value!=='model')window.NexusStudioUI.revokeDirectChat?.();
+window.NexusStudioUI.revokeModelReview?.();
+refresh();
 });
 suggestions.addEventListener('click',()=>{actions.open=false});
 document.addEventListener('click',event=>{if(actions.open&&!box.contains(event.target))actions.open=false});
 actions.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&actions.open){event.preventDefault();actions.open=false;actionToggle.focus()}
+if(event.key==='Escape'&&actions.open){event.preventDefault();actions.open=false;actionToggle.focus()}
 });
 document.addEventListener('nexus-studio-private-clear',()=>{actions.open=false;clearOffer();closeDirectory();clearWorkflow()});
 $('message').addEventListener('input',refresh);
 $('message').addEventListener('keydown',event=>{
- if(!event.defaultPrevented&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
-  document.documentElement.classList.contains('studio-focus-mode')){
- event.preventDefault();
- // Suppress duplicate dispatch only in focused mode.
- event.stopPropagation();
- if(!event.repeat)run();
- }
+if(!event.defaultPrevented&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
+document.documentElement.classList.contains('studio-focus-mode')){
+event.preventDefault();
+// Suppress duplicate dispatch only in focused mode.
+event.stopPropagation();
+if(!event.repeat)run();
+}
 });
 document.addEventListener('nexus-studio-language',()=>{if(!directory.hidden)showDirectory(directorySearch.value);refresh()});
 document.addEventListener('nexus-studio-state',refresh);
 document.addEventListener('nexus-studio-chat-layout',refresh);
 document.addEventListener('nexus-studio-open-chat',()=>{
- clearOffer();closeDirectory();
- if(select.value==='guide'){temporaryModel=true;select.value='model'}
- $('chat-file-panel').open=true;refresh();
- $('message').focus({preventScroll:true});
+clearOffer();closeDirectory();
+if(select.value==='guide'){temporaryModel=true;select.value='model'}
+$('chat-file-panel').open=true;refresh();
+$('message').focus({preventScroll:true});
 });
 window.NexusStudioCompose={solveLocal,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
