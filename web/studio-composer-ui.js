@@ -38,8 +38,8 @@ const settingsControls=['studio-language-settings','studio-install-card','studio
 });
 function placeSettings(){
  for(const {element,anchor,target} of settingsControls){
-  if(focus.isFocused())target.insertBefore(element,target===settings?privacy:null);
-  else anchor.after(element);
+ if(focus.isFocused())target.insertBefore(element,target===settings?privacy:null);
+ else anchor.after(element);
  }
 }
 placeSettings();document.addEventListener('nexus-studio-chat-layout',placeSettings);
@@ -60,25 +60,25 @@ function render(){
  let n=0;
  // Use session state, not the filtered history pane.
  for(const project of [...(state?.projects||[])].reverse()){
-  for(const thread of [...(project.threads||[])].reverse()){
-   if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
-   const texts=thread.nodes||[];
-   const preview=Array.from((texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,144)).slice(0,72).join('');
-   if(q&&![project.title,thread.title].some(x=>key(x).includes(q))&&!texts.some(x=>key(x.text).includes(q)))continue;
-   const b=make('',preview&&/^(New conversation|گفتگوی جدید)$/i.test(thread.title)?preview:thread.title);
-   b.removeAttribute('id');b.className='nexus-zen-chat-result';
-   const detail=document.createElement('small');
-   detail.textContent=project.title+(thread.archived?' · '+tr('Archived','آرشیوشده'):'');
-   if(window.NexusStudioUI?.hasParkedDraft?.(project.id,thread.id))detail.textContent+=' · '+tr('Draft','پیش‌نویس');
-   b.append(detail);
-   const selection=window.NexusStudioUI?.selection?.();
-   b.setAttribute('aria-current',thread.id===selection?.threadId&&project.id===selection?.projectId?'page':'false');
-   b.addEventListener('click',()=>{
-    if(window.NexusStudioUI?.openConversation?.(project.id,thread.id))go('conversation-card');
-   });
-   history.append(b);n++;if(n>=80)break;
-  }
-  if(n>=80)break;
+ for(const thread of [...(project.threads||[])].reverse()){
+  if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
+  const texts=thread.nodes||[];
+  const preview=Array.from((texts.find(x=>x.role==='user')?.text||'').replace(/\s+/g,' ').trim().slice(0,144)).slice(0,72).join('');
+  if(q&&![project.title,thread.title].some(x=>key(x).includes(q))&&!texts.some(x=>key(x.text).includes(q)))continue;
+  const b=make('',preview&&/^(New conversation|گفتگوی جدید)$/i.test(thread.title)?preview:thread.title);
+  b.removeAttribute('id');b.className='nexus-zen-chat-result';
+  const detail=document.createElement('small');
+  detail.textContent=project.title+(thread.archived?' · '+tr('Archived','آرشیوشده'):'');
+  if(window.NexusStudioUI?.hasParkedDraft?.(project.id,thread.id))detail.textContent+=' · '+tr('Draft','پیش‌نویس');
+  b.append(detail);
+  const selection=window.NexusStudioUI?.selection?.();
+  b.setAttribute('aria-current',thread.id===selection?.threadId&&project.id===selection?.projectId?'page':'false');
+  b.addEventListener('click',()=>{
+  if(window.NexusStudioUI?.openConversation?.(project.id,thread.id))go('conversation-card');
+  });
+  history.append(b);n++;if(n>=80)break;
+ }
+ if(n>=80)break;
  }
  if(!n){const p=document.createElement('p');p.className='help';p.textContent=tr('No matching conversations in this local session.','گفتگوی مطابقی در این نشست محلی نیست.');history.append(p)}
  else if(n>=80){const p=document.createElement('p');p.className='help';p.textContent=tr('Showing 80 conversations. Narrow the search to find more.','۸۰ گفتگو نمایش داده شده؛ برای یافتن موارد بیشتر جست‌وجو را دقیق‌تر کن.');history.append(p)}
@@ -88,7 +88,7 @@ function refreshSafety(){
  if(!s)return;
  const unsaved=Boolean(s.lossRisk||s.dirty||s.unsavedForms||s.unsavedLocalMedia);
  safety.textContent=unsaved?tr('Unsaved changes','تغییرات ذخیره‌نشده'):
-  s.vaultUnlocked?tr('Archive unlocked','آرشیو باز است'):tr('Temporary · not saved','موقت · ذخیره‌نشده');
+ s.vaultUnlocked?tr('Archive unlocked','آرشیو باز است'):tr('Temporary · not saved','موقت · ذخیره‌نشده');
  safety.dataset.unsaved=String(unsaved);
  newChat.style.visibility=s.threadReady||unsaved?'':'hidden';
  home.setAttribute('aria-label',tr('Back to chat: ','بازگشت به گفتگو: ')+safety.textContent);
@@ -166,10 +166,10 @@ select.add(new Option('','guide'));select.add(new Option('','model'));
  localGuideAction.type='button';localGuideAction.className='secondary';localGuideAction.id='studio-compose-local-guide';
  localGuideAction.hidden=true;
  localGuideAction.onclick=()=>{
-  if(localGuideAction.hidden||localGuideAction.disabled)return;
-  select.value=select.value==='guide'?'model':'guide';
-  select.dispatchEvent(new Event('change'));
-  actions.open=false;$('message').focus({preventScroll:true});
+ if(localGuideAction.hidden||localGuideAction.disabled)return;
+ select.value=select.value==='guide'?'model':'guide';
+ select.dispatchEvent(new Event('change'));
+ actions.open=false;$('message').focus({preventScroll:true});
  };
 const send=document.createElement('button');send.type='button';send.id='studio-compose-send';
 const directRevoke=document.createElement('button');directRevoke.type='button';directRevoke.className='secondary';directRevoke.hidden=true;
@@ -204,33 +204,33 @@ function localHighlights(source){
  const seen=new Set(),freq=new Map(),rows=[];
  const stop=new Set('the this that and for with from are was were have has about which would their they you در برای است این شده بود که های هایش اما یک به از را کرد میشود میکند'.split(' '));
  for(const text of sentences){
-  const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,'').replace(/\p{M}/gu,'').replace(/\s+/gu,' ').replace(/[.?!؟。！？]+$/u,'');
-  if(seen.has(key))continue;
-  seen.add(key);
-  const terms=new Set((key.match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(term=>!stop.has(term)));
-  for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
-  rows.push({text,terms,index:rows.length});
+ const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,'').replace(/\p{M}/gu,'').replace(/\s+/gu,' ').replace(/[.?!؟。！？]+$/u,'');
+ if(seen.has(key))continue;
+ seen.add(key);
+ const terms=new Set((key.match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(term=>!stop.has(term)));
+ for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
+ rows.push({text,terms,index:rows.length});
  }
  if(rows.length<3)return [];
  const covered=new Set(),chosen=[];
  const count=Math.min(3,Math.ceil(rows.length/3));
  for(let k=0;k<count;k++){
-  let best=null,high=-Infinity;
-  for(const row of rows){
-   if(chosen.includes(row))continue;
-   let score=0;
-   for(const term of row.terms){
-    const n=freq.get(term);
-    if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
-   }
-   const overlap=[...row.terms].filter(term=>covered.has(term)).length;
-   const novelty=1-overlap/Math.max(1,row.terms.size);
-   score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index)+0.2*novelty;
-   if(/[\p{N}]|(?:^|\s)(?:however|therefore|because|but|اما|بنابراین|نتیجه|با این حال)(?:\s|،|,)/iu.test(row.text))score+=.3;
-   if(score>high){high=score;best=row}
+ let best=null,high=-Infinity;
+ for(const row of rows){
+  if(chosen.includes(row))continue;
+  let score=0;
+  for(const term of row.terms){
+  const n=freq.get(term);
+  if(n<rows.length)score+=covered.has(term)?-0.5:Math.log(n);
   }
-  chosen.push(best);
-  for(const term of best.terms)covered.add(term);
+  const overlap=[...row.terms].filter(term=>covered.has(term)).length;
+  const novelty=1-overlap/Math.max(1,row.terms.size);
+  score=score/Math.sqrt(row.terms.size||1)+0.05/(1+row.index)+0.2*novelty;
+  if(/[\p{N}]|(?:^|\s)(?:however|therefore|because|but|اما|بنابراین|نتیجه|با این حال)(?:\s|،|,)/iu.test(row.text))score+=.3;
+  if(score>high){high=score;best=row}
+ }
+ chosen.push(best);
+ for(const term of best.terms)covered.add(term);
  }
  return chosen.sort((a,b)=>a.index-b.index).map(row=>row.text);
 }
@@ -243,11 +243,11 @@ highlights.onclick=()=>{
  dialog.setAttribute('aria-label',highlights.textContent);
  const note=document.createElement('p');
  note.textContent=source.length>60000?words('Use up to 60,000 characters.','حداکثر ۶۰ هزار نویسه وارد کن.'):
-  lines.length?words('Original excerpts selected on this device. Check the full text for context.','این جمله‌ها روی دستگاه از متن اصلی انتخاب شدند. برای درک زمینه، متن کامل را هم بخوان.'):
-  words('Write at least three different sentences or lines in the message box.','حداقل سه جمله یا سطر متفاوت در کادر پیام بنویس.');
+ lines.length?words('Original excerpts selected on this device. Check the full text for context.','این جمله‌ها روی دستگاه از متن اصلی انتخاب شدند. برای درک زمینه، متن کامل را هم بخوان.'):
+ words('Write at least three different sentences or lines in the message box.','حداقل سه جمله یا سطر متفاوت در کادر پیام بنویس.');
  dialog.append(note);
  for(const line of lines){
-  const p=document.createElement('p');p.dir='auto';p.style.overflowWrap='anywhere';p.textContent=line;dialog.append(p);
+ const p=document.createElement('p');p.dir='auto';p.style.overflowWrap='anywhere';p.textContent=line;dialog.append(p);
  }
  const close=document.createElement('button');close.type='button';close.textContent=words('Close','بستن');
  const clear=()=>{dialog.remove();document.removeEventListener('nexus-studio-private-clear',clear)};
@@ -271,18 +271,18 @@ const transferNotice=Object.freeze({
 // Selected branch only; no fresh inference.
 function recoveryReader(){
  async function readBackup(raw,pass){
-  const e=JSON.parse(raw),enc=new TextEncoder();
-  const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
-  if(e.schema!=='nexus.studio.v1'||e.iterations!==310000||decode(e.iv).length!==12||
-     decode(e.salt).length!==16||!pass||pass.length>512)throw Error();
-  const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(e.salt),iterations:e.iterations},
-   material,{name:'AES-GCM',length:256},false,['decrypt']);
-  const additionalData=enc.encode([e.schema,e.iterations,e.revision,e.salt].join('|'));
-  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(e.iv),additionalData},key,decode(e.ciphertext));
-  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
-  if(data.schema!==e.schema||!Array.isArray(data.projects))throw Error();
-  return data;
+ const e=JSON.parse(raw),enc=new TextEncoder();
+ const decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+ if(e.schema!=='nexus.studio.v1'||e.iterations!==310000||decode(e.iv).length!==12||
+   decode(e.salt).length!==16||!pass||pass.length>512)throw Error();
+ const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:decode(e.salt),iterations:e.iterations},
+  material,{name:'AES-GCM',length:256},false,['decrypt']);
+ const additionalData=enc.encode([e.schema,e.iterations,e.revision,e.salt].join('|'));
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(e.iv),additionalData},key,decode(e.ciphertext));
+ const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(plain));
+ if(data.schema!==e.schema||!Array.isArray(data.projects))throw Error();
+ return data;
  }
  const get=id=>document.getElementById(id);
  let epoch=0;
@@ -290,13 +290,13 @@ function recoveryReader(){
  get('clear').onclick=clear;
  window.addEventListener('pagehide',clear);
  get('read').onclick=async()=>{
-  const id=++epoch,file=get('file').files[0],pass=get('pass').value;
-  get('pass').value='';get('result').textContent='…';
-  try{
-   if(!file||file.size>6291456)throw Error();
-   const data=await readBackup(await file.text(),pass);
-   if(id===epoch)get('result').textContent=JSON.stringify(data,null,2);
-  }catch{if(id===epoch)get('result').textContent='Check the file, passphrase and browser support. فایل، رمز و پشتیبانی مرورگر را بررسی کن.'}
+ const id=++epoch,file=get('file').files[0],pass=get('pass').value;
+ get('pass').value='';get('result').textContent='…';
+ try{
+  if(!file||file.size>6291456)throw Error();
+  const data=await readBackup(await file.text(),pass);
+  if(id===epoch)get('result').textContent=JSON.stringify(data,null,2);
+ }catch{if(id===epoch)get('result').textContent='Check the file, passphrase and browser support. فایل، رمز و پشتیبانی مرورگر را بررسی کن.'}
  };
 }
 function readerPage(){
@@ -320,9 +320,9 @@ function priorAnswer(path,input){
  const prompt=input.trim();
  if(!prompt)return null;
  for(let i=path.length-1;i>0;i--){
-  const q=path[i-1],a=path[i];
-  if(q.role==='user'&&q.text.trim()===prompt&&!q.attached_files?.length&&
-     a.role==='assistant'&&a.origin==='model')return a.text;
+ const q=path[i-1],a=path[i];
+ if(q.role==='user'&&q.text.trim()===prompt&&!q.attached_files?.length&&
+   a.role==='assistant'&&a.origin==='model')return a.text;
  }
  return null;
 }
@@ -332,7 +332,7 @@ previousAnswer.hidden=true;previousAnswer.className='secondary';
 function findEarlier(){
  const ui=window.NexusStudioUI,state=ui.uiStatus(),selection=ui.selection();
  if(state.busy||state.hasChatAttachments||state.attachmentLoading||state.archived||
-    selection.branchBase!==undefined||!selection.threadId||!$('message').value.trim())return null;
+  selection.branchBase!==undefined||!selection.threadId||!$('message').value.trim())return null;
  return priorAnswer(ui.activePath(),$('message').value);
 }
 let lookup;
@@ -400,7 +400,7 @@ const routes=Object.freeze([
 ].map(row=>Object.freeze(row)));
 const catalog=Object.freeze(routes.filter(row=>row[0]!=='tools').map(
  row=>Object.freeze({command:row[0],en:row[2],fa:row[3],
-  kind:row[1]==='studio-connections'?'connection-review':'local-review'})));
+ kind:row[1]==='studio-connections'?'connection-review':'local-review'})));
 const directory=document.createElement('section');directory.id='studio-capability-directory';
 directory.hidden=true;directory.setAttribute('aria-label','Available capabilities');
 const directoryTitle=document.createElement('strong'),directoryNote=document.createElement('p'),
@@ -414,8 +414,8 @@ function filterDirectory(){
  const terms=searchText(directorySearch.value).split(' ').filter(Boolean);
  let count=0;
  for(const button of directoryItems.children){
-  button.hidden=!terms.every(term=>button.dataset.search.includes(term));
-  if(!button.hidden)count++;
+ button.hidden=!terms.every(term=>button.dataset.search.includes(term));
+ if(!button.hidden)count++;
  }
  emptyResults.hidden=count!==0;
 }
@@ -434,29 +434,29 @@ function showDirectory(query=''){
  directory.setAttribute('aria-label',words('Available capabilities','قابلیت‌های در دسترس'));
  directoryTitle.textContent=words('MERIKATION AI capabilities','قابلیت‌های مریکیشن');
  directoryNote.textContent=words('Choose a command to fill the chat. Nothing runs until you review and approve it.',
-  'یک فرمان را برای درج در گفتگو انتخاب کن. تا بازبینی و تأیید، هیچ کاری اجرا نمی‌شود.');
+ 'یک فرمان را برای درج در گفتگو انتخاب کن. تا بازبینی و تأیید، هیچ کاری اجرا نمی‌شود.');
  directoryClose.textContent=words('Close','بستن');
  directorySearch.placeholder=words('Find a capability','جست‌وجوی قابلیت');
  directorySearch.setAttribute('aria-label',directorySearch.placeholder);
  emptyResults.textContent=words('No matching capabilities.','قابلیتی با این عبارت پیدا نشد.');
  for(const item of catalog){
-  const b=document.createElement('button');b.type='button';b.className='secondary';
-  b.textContent='/'+item.command+' · '+words(item.en,item.fa)+' · '+
-   (item.kind==='connection-review'?words('Connection review','بازبینی اتصال'):words('Tool review','بازبینی ابزار'));
-  const [,panel,,,,aliases]=routes.find(row=>row[0]===item.command);
-  b.dataset.search=searchText(['/'+item.command,item.en,item.fa,aliases,window.NexusStudioFocus?.searchHints?.(panel)].join(' '));
-  b.onclick=()=>{
-   const draft=$('message').value.trim();
-   if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)){
-    const result=intent('/'+item.command);
-    if(result)openReviewedSurface(result,draft);
-    closeDirectory();return;
-   }
-   $('message').value='/'+item.command+' ';
-   $('message').dispatchEvent(new Event('input',{bubbles:true}));
-   closeDirectory();$('message').focus();
-  };
-  directoryItems.append(b);
+ const b=document.createElement('button');b.type='button';b.className='secondary';
+ b.textContent='/'+item.command+' · '+words(item.en,item.fa)+' · '+
+  (item.kind==='connection-review'?words('Connection review','بازبینی اتصال'):words('Tool review','بازبینی ابزار'));
+ const [,panel,,,,aliases]=routes.find(row=>row[0]===item.command);
+ b.dataset.search=searchText(['/'+item.command,item.en,item.fa,aliases,window.NexusStudioFocus?.searchHints?.(panel)].join(' '));
+ b.onclick=()=>{
+  const draft=$('message').value.trim();
+  if(draft&&!/^\/(tools|help|capabilities)$/i.test(draft)){
+  const result=intent('/'+item.command);
+  if(result)openReviewedSurface(result,draft);
+  closeDirectory();return;
+  }
+  $('message').value='/'+item.command+' ';
+  $('message').dispatchEvent(new Event('input',{bubbles:true}));
+  closeDirectory();$('message').focus();
+ };
+ directoryItems.append(b);
  }
  directorySearch.value=query;filterDirectory();directorySearch.focus();
 }
@@ -465,9 +465,9 @@ function intent(value){
  const message=value.trim();
  const slash=/^\/([a-z-]+)(?:\s|$)/i.exec(message);
  if(slash){
-  const command=slash[1].toLowerCase();
-  const route=routes.find(x=>x[0]===command||(x[5]||'').split(' ').includes(command));
-  return route?{route,query:message.slice(slash[0].length).trim()}:null;
+ const command=slash[1].toLowerCase();
+ const route=routes.find(x=>x[0]===command||(x[5]||'').split(' ').includes(command));
+ return route?{route,query:message.slice(slash[0].length).trim()}:null;
  }
  const search=explicitResearch.exec(message);
  if(search)return {route:routes.find(row=>row[0]==='research'),query:search[1]};
@@ -477,21 +477,21 @@ function intent(value){
  const s=message.slice(0,340).toLocaleLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ');
  if(!/(بساز|ساخت|تولید|طراحی|بنویس|تنظیم|compose|create|make|generate|write|analy[sz]e|search|find|draw|run|open|launch|list|show|check|اجرا|بررسی|تحلیل|نمایش|نشان\s*بده|وضعیت|باز\s*کن|بازکردن|برو\s+به|جست\s*و\s*جو)/i.test(s))return null;
  const kind=/(github|گیت\s*هاب|گیتهاب|pull requests?|درخواست(?:‌|\s)*ادغام)/i.test(s)?'github':
-  /(render|رندر|deployment|deploy)/i.test(s)?'render':
-  /(ارکستر|گروه کر|وکال|orchestra|choir|vocal)/i.test(s)?'orchestra':
-  /(آهنگ|اهنگ|موسیقی|ملودی|music|song|melody)/i.test(s)?'music':
-  /(چارت تولد|طالع|astrology|transit)/i.test(s)?'astrology':
-  /(نمودار|chart|graph)/i.test(s)?'chart':
-  /(کدنویسی|برنامه نویسی|code|javascript|python)/i.test(s)?'code':
-  /(csv|tsv|json|داده|فایل|dataset|spreadsheet|data\s+analysis)/i.test(s)?'data':
-  /(پژوهش|منبع علمی|research|wikipedia|crossref)/i.test(s)?'research':
-  /(داستان|متن بنویس|essay|story|draft|writing\s+canvas|ویرایشگر\s+متن)/i.test(s)?'write':
-  /(وظایف|task|workflow)/i.test(s)?'tasks':
-  /(یادآور|reminders?)/i.test(s)?'remind':
-  /(اتصال(?:ات)?|connections?)/i.test(s)?'connections':
-  /(منابع|sources)/i.test(s)?'sources':
-  /(حافظه|memory)/i.test(s)?'memory':
-  /(آسمان|\bsky\b)/i.test(s)?'sky':null;
+ /(render|رندر|deployment|deploy)/i.test(s)?'render':
+ /(ارکستر|گروه کر|وکال|orchestra|choir|vocal)/i.test(s)?'orchestra':
+ /(آهنگ|اهنگ|موسیقی|ملودی|music|song|melody)/i.test(s)?'music':
+ /(چارت تولد|طالع|astrology|transit)/i.test(s)?'astrology':
+ /(نمودار|chart|graph)/i.test(s)?'chart':
+ /(کدنویسی|برنامه نویسی|code|javascript|python)/i.test(s)?'code':
+ /(csv|tsv|json|داده|فایل|dataset|spreadsheet|data\s+analysis)/i.test(s)?'data':
+ /(پژوهش|منبع علمی|research|wikipedia|crossref)/i.test(s)?'research':
+ /(داستان|متن بنویس|essay|story|draft|writing\s+canvas|ویرایشگر\s+متن)/i.test(s)?'write':
+ /(وظایف|task|workflow)/i.test(s)?'tasks':
+ /(یادآور|reminders?)/i.test(s)?'remind':
+ /(اتصال(?:ات)?|connections?)/i.test(s)?'connections':
+ /(منابع|sources)/i.test(s)?'sources':
+ /(حافظه|memory)/i.test(s)?'memory':
+ /(آسمان|\bsky\b)/i.test(s)?'sky':null;
  const route=routes.find(x=>x[0]===kind);
  const prefix=kind==='research'?/^find\s+/i.exec(message):null;
  const query=kind==='research'||kind==='orchestra'?message.slice(prefix?.[0].length||0):'';
@@ -511,26 +511,26 @@ function reviewedJavaScript(message){
 function toolBoundary(command){
  switch(command){
  case 'device': return words(
-  'Small English drafting model on this device. About 167 MB initial download; data and battery use remain. Opening does not download or generate.',
-  'مدل کوچک پیش‌نویس انگلیسی روی دستگاه؛ دانلود اولیه حدود ۱۶۷ مگابایت است و اینترنت و باتری مصرف می‌شود. بازکردن ابزار، دانلود یا تولید متن را شروع نمی‌کند.');
+ 'Small English drafting model on this device. About 167 MB initial download; data and battery use remain. Opening does not download or generate.',
+ 'مدل کوچک پیش‌نویس انگلیسی روی دستگاه؛ دانلود اولیه حدود ۱۶۷ مگابایت است و اینترنت و باتری مصرف می‌شود. بازکردن ابزار، دانلود یا تولید متن را شروع نمی‌کند.');
  case 'code': return words(
-  'Local JavaScript worker: a literal fenced snippet may be copied into an empty editor. Run executes only the code shown. No network or private archive access is granted.',
-  'اجرای محلی JavaScript: قطعه‌کد صریح و محصور ممکن است فقط در ویرایشگر خالی کپی شود. دکمهٔ اجرا فقط همان کد را اجرا می‌کند؛ دسترسی به شبکه یا آرشیو خصوصی داده نمی‌شود.');
+ 'Local JavaScript worker: a literal fenced snippet may be copied into an empty editor. Run executes only the code shown. No network or private archive access is granted.',
+ 'اجرای محلی JavaScript: قطعه‌کد صریح و محصور ممکن است فقط در ویرایشگر خالی کپی شود. دکمهٔ اجرا فقط همان کد را اجرا می‌کند؛ دسترسی به شبکه یا آرشیو خصوصی داده نمی‌شود.');
  case 'research': return words(
-  'Public research: the selected query leaves this device when you choose Search in the tool.',
-  'پژوهش عمومی: عبارت انتخابی فقط با زدن دکمهٔ جست‌وجو در ابزار از دستگاه خارج می‌شود.');
+ 'Public research: the selected query leaves this device when you choose Search in the tool.',
+ 'پژوهش عمومی: عبارت انتخابی فقط با زدن دکمهٔ جست‌وجو در ابزار از دستگاه خارج می‌شود.');
  case 'github': case 'render': case 'connections': return words(
-  'External account: opening connections may fetch an available-action catalog. Account reads or changes require the connector’s separate operation-specific review and permission.',
-  'حساب خارجی: بازکردن اتصال‌ها ممکن است فهرست عملیات را دریافت کند. خواندن یا تغییر حساب نیازمند بازبینی و مجوز جداگانهٔ همان عملیات است.');
+ 'External account: opening connections may fetch an available-action catalog. Account reads or changes require the connector’s separate operation-specific review and permission.',
+ 'حساب خارجی: بازکردن اتصال‌ها ممکن است فهرست عملیات را دریافت کند. خواندن یا تغییر حساب نیازمند بازبینی و مجوز جداگانهٔ همان عملیات است.');
  case 'remind': return words(
-  'Calendar reminder: the tool creates a file to import; it does not schedule a notification by itself.',
-  'یادآور تقویمی: ابزار فایلی برای واردکردن به تقویم می‌سازد؛ خودش اعلان زمان‌بندی نمی‌کند.');
+ 'Calendar reminder: the tool creates a file to import; it does not schedule a notification by itself.',
+ 'یادآور تقویمی: ابزار فایلی برای واردکردن به تقویم می‌سازد؛ خودش اعلان زمان‌بندی نمی‌کند.');
  case 'tasks': return words(
-  'Local task workers: Run executes the plan shown. No autonomous execution starts here.',
-  'کارهای محلی: دکمهٔ اجرا فقط طرح نمایش‌داده‌شده را اجرا می‌کند؛ اینجا اجرای خودکار شروع نمی‌شود.');
+ 'Local task workers: Run executes the plan shown. No autonomous execution starts here.',
+ 'کارهای محلی: دکمهٔ اجرا فقط طرح نمایش‌داده‌شده را اجرا می‌کند؛ اینجا اجرای خودکار شروع نمی‌شود.');
  default: return words(
-  'Tool-specific review required. Opening this screen does not approve execution, sharing, saving or a connected-account change.',
-  'بازبینی مخصوص ابزار الزامی است. بازکردن این صفحه مجوز اجرا، اشتراک‌گذاری، ذخیره یا تغییر حساب متصل نیست.');
+ 'Tool-specific review required. Opening this screen does not approve execution, sharing, saving or a connected-account change.',
+ 'بازبینی مخصوص ابزار الزامی است. بازکردن این صفحه مجوز اجرا، اشتراک‌گذاری، ذخیره یا تغییر حساب متصل نیست.');
  }
 }
 function connectionRequest(result,message){
@@ -540,9 +540,9 @@ function connectionRequest(result,message){
  if(kind!=='github')return null;
  const text=message.replace(/^\/[a-z-]+\s*/i,'').slice(0,340).toLocaleLowerCase();
  const operation=/(?:edit|commit|ویرایش|اصلاح\s+فایل|تغییر\s+فایل)/i.test(text)?'github.edit':
-  /(?:branch|شاخه)/i.test(text)?'github.branch':
-  /(?:file|readme|فایل)/i.test(text)?'github.file':
-  /(?:pull\s*requests?|\bpr\b|درخواست(?:‌|\s)*ادغام)/i.test(text)?'github.pulls':null;
+ /(?:branch|شاخه)/i.test(text)?'github.branch':
+ /(?:file|readme|فایل)/i.test(text)?'github.file':
+ /(?:pull\s*requests?|\bpr\b|درخواست(?:‌|\s)*ادغام)/i.test(text)?'github.pulls':null;
  return {provider:'github',operation};
 }
 
@@ -563,17 +563,17 @@ function isWorkflowRequest(message){return /^\/plan(?:\s|$)/i.test(message.trimS
 function parseWorkflow(message){
  const lines=message.replace(/\r\n?/g,'\n').split('\n');
  if(lines[0].trim().toLowerCase()!=='/plan'||lines.length<3||lines.length>7||
-    message.length>1900)return {error:'Use /plan on its own line, then 2–6 tool commands on separate lines.'};
+  message.length>1900)return {error:'Use /plan on its own line, then 2–6 tool commands on separate lines.'};
  const steps=[];
  for(const raw of lines.slice(1)){
-  const line=raw.trim();
-  if(!line||line.length>260||/[\x00-\x1f\x7f]/.test(line)||
-     !/^\/[a-z-]+(?:[ \t]+\S.*)?$/i.test(line))
-   return {error:'Every step must be a short /tool command; empty or unrecognized steps are rejected.'};
-  const result=intent(line);
-  if(!result||result.route[0]==='tools')
-   return {error:'Unknown workflow tool. Use All tools to choose a supported /command.'};
-  steps.push({line,result});
+ const line=raw.trim();
+ if(!line||line.length>260||/[\x00-\x1f\x7f]/.test(line)||
+   !/^\/[a-z-]+(?:[ \t]+\S.*)?$/i.test(line))
+  return {error:'Every step must be a short /tool command; empty or unrecognized steps are rejected.'};
+ const result=intent(line);
+ if(!result||result.route[0]==='tools')
+  return {error:'Unknown workflow tool. Use All tools to choose a supported /command.'};
+ steps.push({line,result});
  }
  return {steps};
 }
@@ -583,7 +583,7 @@ function clearWorkflow(){
 function retainedWorkflow(){
  const state=window.NexusStudioUI.uiStatus();
  return Boolean(workflowState&&state&&!state.archived&&
-  $('message').value===workflowState.draft&&workflowScope()===workflowState.scope);
+ $('message').value===workflowState.draft&&workflowScope()===workflowState.scope);
 }
 function validWorkflow(){
  const state=window.NexusStudioUI.uiStatus();
@@ -602,24 +602,24 @@ function openReviewedSurface(result,message){
  const [,panel,,,field]=result.route;
  const input=field?$(field):null;
  if(input&&!input.value&&result.query){
-  const limit=field==='research-query'?250:input.maxLength;
-  input.value=result.query.slice(0,limit>0?limit:480);
-  input.dispatchEvent(new Event('input',{bubbles:true}));
+ const limit=field==='research-query'?250:input.maxLength;
+ input.value=result.query.slice(0,limit>0?limit:480);
+ input.dispatchEvent(new Event('input',{bubbles:true}));
  }
  // Handoff, not execution; preserve draft.
  if(panel==='code-card'){
-  const snippet=reviewedJavaScript(message),code=$('code');
-  if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
-   code.value=snippet;
-   code.dispatchEvent(new Event('input',{bubbles:true}));
-  }
+ const snippet=reviewedJavaScript(message),code=$('code');
+ if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
+  code.value=snippet;
+  code.dispatchEvent(new Event('input',{bubbles:true}));
+ }
  }
  if(panel==='studio-connections'){
-  const request=connectionRequest(result,message);
-  if(!window.NexusStudioConnections?.openFor?.(request)){
-   const entry=$('studio-connections-open');
-   if(entry&&!entry.disabled)entry.click();
-  }
+ const request=connectionRequest(result,message);
+ if(!window.NexusStudioConnections?.openFor?.(request)){
+  const entry=$('studio-connections-open');
+  if(entry&&!entry.disabled)entry.click();
+ }
  }else window.NexusStudioFocus?.openPanel(panel);
  return true;
 }
@@ -632,15 +632,15 @@ function workflowOutcomes(){
 function workflowReport(){
  if(!retainedWorkflow())return null;
  return {
-  schema:'nexus.workflow-review.v1',authority:'none',
-  evidence:'tab-local-ui-and-human-acknowledgment-not-independent-proof',
-  complete:workflowState.index===workflowState.steps.length,
-  outcome_review:workflowOutcomes(),
-  steps:workflowState.steps.map(step=>({
-   command:step.result.route[0],request:step.line,
-   opened:step.opened===true,acknowledged_by_user:step.acknowledged===true,
-   local_ui_outcome:step.observed||null,next_review:workflowAction(step.observed)
-  }))
+ schema:'nexus.workflow-review.v1',authority:'none',
+ evidence:'tab-local-ui-and-human-acknowledgment-not-independent-proof',
+ complete:workflowState.index===workflowState.steps.length,
+ outcome_review:workflowOutcomes(),
+ steps:workflowState.steps.map(step=>({
+  command:step.result.route[0],request:step.line,
+  opened:step.opened===true,acknowledged_by_user:step.acknowledged===true,
+  local_ui_outcome:step.observed||null,next_review:workflowAction(step.observed)
+ }))
  };
 }
 function showWorkflow(){
@@ -650,77 +650,77 @@ function showWorkflow(){
  title.textContent=words('Your reviewed workflow','گردش‌کار قابل بازبینی');
  const info=document.createElement('p');info.className='help';
  info.textContent=words(
-  'Opening a step does not run it. Local code and research can show a tab-observed outcome, not independent proof. Progress still requires your acknowledgment.',
-  'بازکردن گام آن را اجرا نمی‌کند. نتیجهٔ اجرای کد و پژوهش فقط در همین برگه مشاهده می‌شود، نه به‌عنوان مدرک مستقل. پیشرفت همچنان به تأیید شما نیاز دارد.');
+ 'Opening a step does not run it. Local code and research can show a tab-observed outcome, not independent proof. Progress still requires your acknowledgment.',
+ 'بازکردن گام آن را اجرا نمی‌کند. نتیجهٔ اجرای کد و پژوهش فقط در همین برگه مشاهده می‌شود، نه به‌عنوان مدرک مستقل. پیشرفت همچنان به تأیید شما نیاز دارد.');
  const list=document.createElement('ol');
  workflowState.steps.forEach((step,i)=>{
-  const item=document.createElement('li'),span=document.createElement('span');
-  span.textContent=step.line+' · '+(i<workflowState.index?
-   words('confirmed by you','به تأیید شما'):
-   i===workflowState.index?words('current','گام فعلی'):words('not started','شروع‌نشده'));
-  if(step.opened)span.textContent+=' · '+words('Review: '+workflowAction(step.observed),'بازبینی: '+({wait:'انتظار',verify:'راستی‌آزمایی',reconcile:'رفع نقص',inspect:'بررسی'})[workflowAction(step.observed)]);
-  item.append(span);
-  const boundary=document.createElement('small');boundary.className='help';
-  boundary.textContent=' · '+toolBoundary(step.result.route[0]);
-  item.append(boundary);
-  if(step.observed){
-   const observation=document.createElement('small');observation.className='help';
-   const phase=step.observed;
-   observation.textContent=' · '+(phase==='started'?
-    words('Local tool started (awaiting result)','ابزار محلی شروع شد (در انتظار نتیجه)'):
-    phase==='succeeded'?
-    words('Local UI reported success · not independent proof','رابط محلی موفقیت را گزارش کرد؛ مدرک مستقل نیست'):
-    phase==='partial'?
-    words('Local UI reported partial result · not verified','رابط محلی نتیجهٔ ناقص گزارش کرد؛ راستی‌آزمایی نشده'):
-    phase==='cancelled'?
-    words('Local execution cancelled · no result','اجرای محلی لغو شد؛ نتیجه‌ای ثبت نشد'):
-    words('Local UI reported failure · do not treat as success','رابط محلی شکست را گزارش کرد؛ موفقیت محسوب نمی‌شود'));
-   item.append(observation);
+ const item=document.createElement('li'),span=document.createElement('span');
+ span.textContent=step.line+' · '+(i<workflowState.index?
+  words('confirmed by you','به تأیید شما'):
+  i===workflowState.index?words('current','گام فعلی'):words('not started','شروع‌نشده'));
+ if(step.opened)span.textContent+=' · '+words('Review: '+workflowAction(step.observed),'بازبینی: '+({wait:'انتظار',verify:'راستی‌آزمایی',reconcile:'رفع نقص',inspect:'بررسی'})[workflowAction(step.observed)]);
+ item.append(span);
+ const boundary=document.createElement('small');boundary.className='help';
+ boundary.textContent=' · '+toolBoundary(step.result.route[0]);
+ item.append(boundary);
+ if(step.observed){
+  const observation=document.createElement('small');observation.className='help';
+  const phase=step.observed;
+  observation.textContent=' · '+(phase==='started'?
+  words('Local tool started (awaiting result)','ابزار محلی شروع شد (در انتظار نتیجه)'):
+  phase==='succeeded'?
+  words('Local UI reported success · not independent proof','رابط محلی موفقیت را گزارش کرد؛ مدرک مستقل نیست'):
+  phase==='partial'?
+  words('Local UI reported partial result · not verified','رابط محلی نتیجهٔ ناقص گزارش کرد؛ راستی‌آزمایی نشده'):
+  phase==='cancelled'?
+  words('Local execution cancelled · no result','اجرای محلی لغو شد؛ نتیجه‌ای ثبت نشد'):
+  words('Local UI reported failure · do not treat as success','رابط محلی شکست را گزارش کرد؛ موفقیت محسوب نمی‌شود'));
+  item.append(observation);
+ }
+ if(i===workflowState.index){
+  const open=document.createElement('button');open.type='button';open.className='secondary';
+  open.textContent=words('Open tool for review','بازکردن ابزار برای بازبینی');
+  open.onclick=()=>{
+  if(!retainedWorkflow()){clearWorkflow();return}
+  if(!validWorkflow())return;
+  if(openReviewedSurface(step.result,step.line)){
+   workflowState.opened=true;step.opened=true;showWorkflow();
   }
-  if(i===workflowState.index){
-   const open=document.createElement('button');open.type='button';open.className='secondary';
-   open.textContent=words('Open tool for review','بازکردن ابزار برای بازبینی');
-   open.onclick=()=>{
-    if(!retainedWorkflow()){clearWorkflow();return}
-    if(!validWorkflow())return;
-    if(openReviewedSurface(step.result,step.line)){
-     workflowState.opened=true;step.opened=true;showWorkflow();
-    }
-   };
-   const done=document.createElement('button');done.type='button';done.className='secondary';
-   done.textContent=['failed','cancelled','partial'].includes(step.observed)?
-    words('Acknowledge incomplete result · continue','ثبت نتیجهٔ ناقص یا ناموفق و ادامه'):
-    words('I reviewed this step · continue','این گام را بازبینی کردم؛ ادامه');
-   done.disabled=!workflowState.opened||step.observed==='started';
-   done.onclick=()=>{
-    if(!retainedWorkflow()){clearWorkflow();return}
-    if(!validWorkflow()||!workflowState.opened||step.observed==='started')return;
-    step.acknowledged=true;workflowState.index++;workflowState.opened=false;showWorkflow();
-   };
-   item.append(open,done);
-  }
-  list.append(item);
+  };
+  const done=document.createElement('button');done.type='button';done.className='secondary';
+  done.textContent=['failed','cancelled','partial'].includes(step.observed)?
+  words('Acknowledge incomplete result · continue','ثبت نتیجهٔ ناقص یا ناموفق و ادامه'):
+  words('I reviewed this step · continue','این گام را بازبینی کردم؛ ادامه');
+  done.disabled=!workflowState.opened||step.observed==='started';
+  done.onclick=()=>{
+  if(!retainedWorkflow()){clearWorkflow();return}
+  if(!validWorkflow()||!workflowState.opened||step.observed==='started')return;
+  step.acknowledged=true;workflowState.index++;workflowState.opened=false;showWorkflow();
+  };
+  item.append(open,done);
+ }
+ list.append(item);
  });
  const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';
  cancel.textContent=words('Discard workflow','حذف گردش‌کار');
  cancel.onclick=()=>{clearWorkflow();$('message').focus()};
  workflow.append(title,info,list);
  if(workflowState.index===workflowState.steps.length){
-  const note=document.createElement('p');note.setAttribute('role','status');
-  const {succeeded,incomplete,unobserved}=workflowOutcomes();
-  note.textContent=words('Review complete; execution not verified. Local success / incomplete / unobserved: ','بازبینی پایان یافت؛ اجرا تأیید نشده. موفق محلی / ناقص / مشاهده‌نشده: ')+[succeeded,incomplete,unobserved].join(' / ');
-  workflow.append(note);
+ const note=document.createElement('p');note.setAttribute('role','status');
+ const {succeeded,incomplete,unobserved}=workflowOutcomes();
+ note.textContent=words('Review complete; execution not verified. Local success / incomplete / unobserved: ','بازبینی پایان یافت؛ اجرا تأیید نشده. موفق محلی / ناقص / مشاهده‌نشده: ')+[succeeded,incomplete,unobserved].join(' / ');
+ workflow.append(note);
  }
  workflow.append(cancel);
  const exportButton=document.createElement('button');exportButton.type='button';
  exportButton.className='secondary';exportButton.dataset.workflowReport='true';
  exportButton.textContent=words('Download review report','دریافت گزارش بازبینی');
  exportButton.onclick=()=>{
-  const record=workflowReport();
-  if(!record||!confirm(words(
-   'Download an unencrypted report containing your workflow commands and local status? This is not verified execution evidence.',
-   'گزارش بدون رمزگذاری شامل فرمان‌های گردش‌کار و وضعیت محلی دریافت شود؟ این مدرک اجرای تأییدشده نیست.')))return;
-  download(JSON.stringify(record,null,2),'nexus-workflow-review.json','application/json');
+ const record=workflowReport();
+ if(!record||!confirm(words(
+  'Download an unencrypted report containing your workflow commands and local status? This is not verified execution evidence.',
+  'گزارش بدون رمزگذاری شامل فرمان‌های گردش‌کار و وضعیت محلی دریافت شود؟ این مدرک اجرای تأییدشده نیست.')))return;
+ download(JSON.stringify(record,null,2),'nexus-workflow-review.json','application/json');
  };
  workflow.append(exportButton);
 }
@@ -729,7 +729,7 @@ function reviewWorkflow(message){
  const parsed=parseWorkflow(message);
  if(parsed.error){workflowError(parsed.error);return}
  workflowState={draft:message,scope:workflowScope(),steps:parsed.steps.map(step=>({
-  ...step,opened:false,acknowledged:false,runId:null,observed:null
+ ...step,opened:false,acknowledged:false,runId:null,observed:null
  })),index:0,opened:false};
  showWorkflow();
 }
@@ -738,8 +738,8 @@ document.addEventListener('nexus-studio-local-tool-lifecycle',event=>{
  if(!retainedWorkflow()||!workflowState.opened)return;
  const detail=event.detail;
  if(!detail||!['code','research'].includes(detail.tool)||
-    !Number.isSafeInteger(detail.runId)||detail.runId<1||
-    !['started','succeeded','partial','failed','cancelled'].includes(detail.phase))return;
+  !Number.isSafeInteger(detail.runId)||detail.runId<1||
+  !['started','succeeded','partial','failed','cancelled'].includes(detail.phase))return;
  const step=workflowState.steps[workflowState.index];
  if(!step||step.result.route[0]!==detail.tool)return;
  if(detail.phase==='started'){step.runId=detail.runId;step.observed='started'}
@@ -759,17 +759,17 @@ function clearOffer(){
 function explicitToolRequest(message){
  const value=message.trim();
  return value.startsWith('/')||explicitResearch.test(value)||
-  /^(?:remind me(?: to)?|set (?:a )?reminder(?: for)?|یادآوری کن)\s+/i.test(value)||
-  /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
-  /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
-  /^(?:لطفاً?\s+)?(?:ابزار|بخش|پنل)\s+.{1,60}\s+(?:را|رو)\s+باز\s*کن[.!؟]?$/u.test(value)||
-  /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
-  /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
-  /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
+ /^(?:remind me(?: to)?|set (?:a )?reminder(?: for)?|یادآوری کن)\s+/i.test(value)||
+ /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
+ /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
+ /^(?:لطفاً?\s+)?(?:ابزار|بخش|پنل)\s+.{1,60}\s+(?:را|رو)\s+باز\s*کن[.!؟]?$/u.test(value)||
+ /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
+ /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
+ /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
 }
 function suggestion(message){
  if(!window.NexusStudioFocus?.isFocused()||
-    !explicitToolRequest(message))return null;
+  !explicitToolRequest(message))return null;
  return intent(message);
 }
 function offerTool(message,result){
@@ -781,27 +781,27 @@ function offerTool(message,result){
  boundary.textContent=toolBoundary(result.route[0]);
  const open=document.createElement('button');open.type='button';open.textContent=words('Open '+en,'بازکردن '+fa);
  open.addEventListener('click',()=>{
-  if($('message').value!==offeredDraft||window.NexusStudioUI.uiStatus().busy){clearOffer();return}
-  clearOffer();
-  openReviewedSurface(result,message);
+ if($('message').value!==offeredDraft||window.NexusStudioUI.uiStatus().busy){clearOffer();return}
+ clearOffer();
+ openReviewedSurface(result,message);
  });
  const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='secondary';
  dismiss.textContent=words('Keep typing','ادامهٔ نوشتن');dismiss.addEventListener('click',()=>{clearOffer();$('message').focus()});
  const proceed=document.createElement('button');proceed.type='button';proceed.className='secondary';
  proceed.textContent=select.value==='model'?words('Review as model message','بازبینی برای ارسال به مدل'):
-  words('Continue with local guide','ادامه با راهنمای محلی');
+ words('Continue with local guide','ادامه با راهنمای محلی');
  proceed.addEventListener('click',()=>{
-  // Bind to the exact reviewed proposal.
-  const current=$('message').value===message;
-  clearOffer();
-  const state=window.NexusStudioUI.uiStatus();
-  if(!current||state.busy||state.archived)return;
-  // Start a thread for the local guide, never infer model consent.
-  if(!state.threadReady&&!window.NexusStudioUI.startConversation()){
-   refresh();return;
-  }
-  if(select.value==='guide'){$('guide').click();refresh();return}
-  refresh();run({routeTools:false});
+ // Bind to the exact reviewed proposal.
+ const current=$('message').value===message;
+ clearOffer();
+ const state=window.NexusStudioUI.uiStatus();
+ if(!current||state.busy||state.archived)return;
+ // Start a thread for the local guide, never infer model consent.
+ if(!state.threadReady&&!window.NexusStudioUI.startConversation()){
+  refresh();return;
+ }
+ if(select.value==='guide'){$('guide').click();refresh();return}
+ refresh();run({routeTools:false});
  });
  offer.append(p,boundary,open,proceed,dismiss);
 }
@@ -810,8 +810,8 @@ let running=false,temporaryModel=false,lastModelChoices='',chosenMode=false;
 function memoryCommand(value){
  const edit=/^(?:\/replace-memory(?:\s+|$)|اصلاح حافظه\s*[:：]\s*)/i.exec(value.trim());
  if(edit){
-  const parts=value.trim().slice(edit[0].length).split('=>');
-  return {edit:true,remove:false,note:parts.length===2?parts[0].trim():'',replacement:parts.length===2?parts[1].trim():''};
+ const parts=value.trim().slice(edit[0].length).split('=>');
+ return {edit:true,remove:false,note:parts.length===2?parts[0].trim():'',replacement:parts.length===2?parts[1].trim():''};
  }
  const remove=/^(?:\/forget(?:\s+|$)|فراموش کن\s*[:：]\s*)/i.exec(value.trim());
  const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
@@ -834,9 +834,34 @@ function exactCalc(input){
  let u,v;
  switch(m?.[2]){case '+':u=a*d+c*b;v=b*d;break;case '-':u=a*d-c*b;v=b*d;break;case '*':u=a*c;v=b*d;break;case '/':u=a*d;v=b*c;break;default:u=a*c;v=100n*b*d}
  if(!v)return {kind:'undefined'};
- if(v<0n){u=-u;v=-v}
- let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];
- u/=g;v/=g;return {kind:'exact',value:String(u)+(v===1n?'':'/'+v)};
+ const [r,t]=reduceFraction(u,v);return {kind:'exact',value:String(r)+(t===1n?'':'/'+t)};
+}
+function reduceFraction(u,v){
+ if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
+}
+function localAlgebra(q){
+ if(typeof q!=='string'||q.length>256||/[\r\n]/.test(q))return null;
+ const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');q=trim(q);
+ const prefix=/^(algebra:|جبر:)/.exec(q);if(!prefix)return null;
+ const x='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×',y='01234567890123456789.-*';
+ const sides=Array.from(q.slice(prefix[0].length),c=>x.includes(c)?y[x.indexOf(c)]:c).join('').split('=');if(sides.length!==2)return null;
+ const n='[0-9]{1,12}(?:\\.[0-9]{1,12}|/[0-9]{1,12})?',re=new RegExp('[ \\t]*(?:('+n+')[ \\t]*\\*?[ \\t]*x|(x)|('+n+'))[ \\t]*','y');
+ const bounded=(a,b)=>{if(!b)throw 0;const r=reduceFraction(a,b),l=1n<<192n;if(r[0]<=-l||r[0]>=l||r[1]>=l)throw 0;return r};
+ const add=([a,b],[c,d],sign=1n)=>bounded(a*d+sign*c*b,b*d);
+ let seen=false;
+ try{
+ const values=sides.map(s=>{s=trim(s);let i=0,k=0,a=[0n,1n],b=[0n,1n];while(i<s.length){
+  const sign=/^[+-][ \t]*/.exec(s.slice(i));if(k&&!sign)throw 0;if(sign)i+=sign[0].length;
+  re.lastIndex=i;const m=re.exec(s);if(!m||k++>=16)throw 0;i=re.lastIndex;
+  const num=m[1]||m[3]||'1',[u,v]=num.split('/'),[w,f='']=u.split('.');
+  const z=bounded(BigInt(w+f)*(sign?.[0][0]==='-'?-1n:1n),v?BigInt(v):10n**BigInt(f.length));
+  if(m[3])b=add(b,z);else{seen=true;a=add(a,z)}
+ }if(!k)throw 0;return [a,b]});
+ if(!seen)return null;
+ const [[a,b],[c,d]]=values,[u,v]=add(a,c,-1n),[w,t]=add(d,b,-1n);
+ if(!u)return {status:w?'no_solution':'all_real',value:null};
+ const [r,z]=bounded(w*v,t*u);return {status:'unique',value:String(r)+(z===1n?'':'/'+z)};
+ }catch{return null}
 }
 function localLogic(q){
  if(typeof q!=='string'||q.length>512||/[\r\n]/.test(q))return null;
@@ -847,33 +872,33 @@ function localLogic(q){
  const premises=trim(parts[0])?parts[0].split(';'):[];
  if(premises.length>8)return null;
  try{
-  const tokens=[...premises,parts[1]].map(f=>{
-   f=trim(f.replace(/[¬∧∨→]/g,c=>({'¬':'!','∧':'&','∨':'|','→':'->'})[c]));
-   const re=/[ \t]*(->|[A-Z!&|()])/y,t=[];let i=0;
-   while(i<f.length){re.lastIndex=i;const m=re.exec(f);if(!m||t.length>=128)throw 0;t.push(m[1]);i=re.lastIndex}
-   return t;
-  });
-  const atoms=[...new Set(tokens.flat().filter(t=>/^[A-Z]$/.test(t)))].sort();
-  if(atoms.length>8)return null;
-  const rows=2**atoms.length,full=(1n<<BigInt(rows))-1n,masks=new Map();
-  atoms.forEach((a,i)=>{let b=0n;for(let j=0;j<rows;j++)if(j&(1<<(atoms.length-i-1)))b|=1n<<BigInt(j);masks.set(a,b)});
-  const values=tokens.map(t=>{
-   let i=0;const take=x=>t[i]===x?(i++,true):false;
-   function unary(d){
-    if(d>16)throw 0;
-    if(take('!'))return full^unary(d+1);
-    if(take('(')){const x=implies(d+1);if(!take(')'))throw 0;return x}
-    if(!masks.has(t[i]))throw 0;return masks.get(t[i++]);
-   }
-   function fold(d,op,next){let x=next(d);while(take(op))x=op==='&'?x&next(d):x|next(d);return x}
-   const and=d=>fold(d,'&',unary),or=d=>fold(d,'|',and);
-   function implies(d){const x=or(d);if(!take('->'))return x;if(d>=16)throw 0;return (full^x)|implies(d+1)}
-   const x=implies(0);if(i!==t.length)throw 0;return x;
-  });
-  const valid=values.slice(0,-1).reduce((a,b)=>a&b,full),bad=valid&(full^values.at(-1));
-  let count=0;for(let b=valid;b;b&=b-1n)count++;
-  let row=0;if(bad)while(!(bad&(1n<<BigInt(row))))row++;
-  return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
+ const tokens=[...premises,parts[1]].map(f=>{
+  f=trim(f.replace(/[¬∧∨→]/g,c=>({'¬':'!','∧':'&','∨':'|','→':'->'})[c]));
+  const re=/[ \t]*(->|[A-Z!&|()])/y,t=[];let i=0;
+  while(i<f.length){re.lastIndex=i;const m=re.exec(f);if(!m||t.length>=128)throw 0;t.push(m[1]);i=re.lastIndex}
+  return t;
+ });
+ const atoms=[...new Set(tokens.flat().filter(t=>/^[A-Z]$/.test(t)))].sort();
+ if(atoms.length>8)return null;
+ const rows=2**atoms.length,full=(1n<<BigInt(rows))-1n,masks=new Map();
+ atoms.forEach((a,i)=>{let b=0n;for(let j=0;j<rows;j++)if(j&(1<<(atoms.length-i-1)))b|=1n<<BigInt(j);masks.set(a,b)});
+ const values=tokens.map(t=>{
+  let i=0;const take=x=>t[i]===x?(i++,true):false;
+  function unary(d){
+  if(d>16)throw 0;
+  if(take('!'))return full^unary(d+1);
+  if(take('(')){const x=implies(d+1);if(!take(')'))throw 0;return x}
+  if(!masks.has(t[i]))throw 0;return masks.get(t[i++]);
+  }
+  function fold(d,op,next){let x=next(d);while(take(op))x=op==='&'?x&next(d):x|next(d);return x}
+  const and=d=>fold(d,'&',unary),or=d=>fold(d,'|',and);
+  function implies(d){const x=or(d);if(!take('->'))return x;if(d>=16)throw 0;return (full^x)|implies(d+1)}
+  const x=implies(0);if(i!==t.length)throw 0;return x;
+ });
+ const valid=values.slice(0,-1).reduce((a,b)=>a&b,full),bad=valid&(full^values.at(-1));
+ let count=0;for(let b=valid;b;b&=b-1n)count++;
+ let row=0;if(bad)while(!(bad&(1n<<BigInt(row))))row++;
+ return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
  }catch{return null}
 }
 function exactOffer(input,state){
@@ -884,16 +909,20 @@ function exactOffer(input,state){
  ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
  const language=$('answer-language').value;
  if(!['auto','en','fa'].includes(language))return null;
- const result=exactCalc(input),logic=result?null:localLogic(input);if((!result&&!logic)||ui.isSafetyPrompt(input))return null;
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
  const {projectId,threadId,head,branchBase}=ui.selection();
  if(head!==null||branchBase!==undefined)return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
+ if(algebra){
+ const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
+ return (f?'جبر دقیق روی دستگاه: ':'Exact local algebra: ')+(algebra.status==='unique'?'x = '+algebra.value:algebra.status==='all_real'?(f?'هر x حقیقی جواب است.':'Every real x is a solution.'):(f?'بدون جواب حقیقی.':'No real solution.'));
+ }
  if(logic){
-  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('منطق:'));
-  const prefix=f?'منطق نمادین روی دستگاه: ':'Local symbolic logic: ';
-  return prefix+(logic.status==='entailed'?(f?'نتیجه لازم می‌آید.':'Entailed.'):logic.status==='inconsistent_premises'?(f?'مقدمات ناسازگارند.':'Inconsistent premises.'):(f?'نتیجه لازم نمی‌آید. مثال نقض: ':'Not entailed. Counterexample: ')+logic.counterexample.map(([a,v])=>a+'='+Number(v)).join(', '));
+ const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('منطق:'));
+ const prefix=f?'منطق نمادین روی دستگاه: ':'Local symbolic logic: ';
+ return prefix+(logic.status==='entailed'?(f?'نتیجه لازم می‌آید.':'Entailed.'):logic.status==='inconsistent_premises'?(f?'مقدمات ناسازگارند.':'Inconsistent premises.'):(f?'نتیجه لازم نمی‌آید. مثال نقض: ':'Not entailed. Counterexample: ')+logic.counterexample.map(([a,v])=>a+'='+Number(v)).join(', '));
  }
  return (fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation')+': '+(result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)');
 }
@@ -909,7 +938,7 @@ function needsModelSetup(){
  if(select.value!=='model'||window.NexusStudioUI.publicChatState().selected)return false;
  const availability=window.NexusStudioUI.modelAvailability();
  return availability.kind==='device'?!availability.configured:
-  availability.kind==='gateway'&&!$('gateway-token').value.trim();
+ availability.kind==='gateway'&&!$('gateway-token').value.trim();
 }
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
@@ -922,7 +951,7 @@ function refresh(){
  if(publicRoute&&!chosenMode&&!temporaryModel)select.value='model';
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
  const retained=!publicRoute&&!chosenMode&&!temporaryModel&&canDefaultToModel&&
-  keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
+ keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
  if(!chosenMode&&!temporaryModel&&canDefaultToModel&&!retained)select.value='model';
  switchOnline.hidden=!retained||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
  switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
@@ -933,14 +962,14 @@ function refresh(){
  previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
  privacyHeading.textContent=words('Privacy and feedback','حریم خصوصی و بازخورد');
  dataNote.textContent=words(
-  'Render hosts this pilot. Online chat goes through OpenRouter to a model provider. Processing may occur abroad. Provider retention varies. Avoid sensitive data. Use review before sending in +. Clear local archives and downloaded copies separately. For access or deletion requests, contact the creator. To share optional ratings, email only the feedback JSON. Email reveals your address.',
-  'میزبان این نسخه Render است. چت آنلاین از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. پردازش ممکن است در کشورهای دیگر انجام شود و زمان نگهداری متفاوت است. اطلاعات حساس نفرست. بازبینی پیش از ارسال را از + فعال کن. آرشیو محلی و فایل‌های دانلودی را جداگانه پاک کن. برای درخواست دسترسی یا حذف با سازنده تماس بگیر. برای بازخورد اختیاری فقط فایل ارزیابی را ایمیل کن. نشانی ایمیلت دیده می‌شود.');
+ 'Render hosts this pilot. Online chat goes through OpenRouter to a model provider. Processing may occur abroad. Provider retention varies. Avoid sensitive data. Use review before sending in +. Clear local archives and downloaded copies separately. For access or deletion requests, contact the creator. To share optional ratings, email only the feedback JSON. Email reveals your address.',
+ 'میزبان این نسخه Render است. چت آنلاین از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. پردازش ممکن است در کشورهای دیگر انجام شود و زمان نگهداری متفاوت است. اطلاعات حساس نفرست. بازبینی پیش از ارسال را از + فعال کن. آرشیو محلی و فایل‌های دانلودی را جداگانه پاک کن. برای درخواست دسترسی یا حذف با سازنده تماس بگیر. برای بازخورد اختیاری فقط فایل ارزیابی را ایمیل کن. نشانی ایمیلت دیده می‌شود.');
  const locale=document.documentElement.lang;
  const notice=Object.hasOwn(transferNotice,locale)?transferNotice[locale]:transferNotice.en;
  if(disclosure.textContent!==notice)disclosure.textContent=notice;
  directRevoke.hidden=!online&&!direct;
  directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
-  words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
+ words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
@@ -979,18 +1008,18 @@ function refresh(){
  localGuideAction.hidden=!publicRoute;
  localGuideAction.disabled=state.busy||state.attachmentLoading||state.archived;
  localGuideAction.textContent=select.value==='guide'?words('Use online chat','استفاده از گفتگوی آنلاین'):
-  words('Use local guide (not AI)','استفاده از راهنمای محلی (غیرمولد)');
+ words('Use local guide (not AI)','استفاده از راهنمای محلی (غیرمولد)');
  select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
-  publicRoute?words('Online · OpenRouter','آنلاین · OpenRouter'):
-  direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
+ publicRoute?words('Online · OpenRouter','آنلاین · OpenRouter'):
+ direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
  const available=window.NexusStudioUI.availableModelOptions?.()||[];
  const signature=JSON.stringify(available);
  if(signature!==lastModelChoices){
-  lastModelChoices=signature;
-  modelSelect.replaceChildren(...available.map(item=>{
-   const opt=document.createElement('option');opt.value=item.slot;
-   opt.textContent=item.model+' · '+item.providerHost;return opt;
-  }));
+ lastModelChoices=signature;
+ modelSelect.replaceChildren(...available.map(item=>{
+  const opt=document.createElement('option');opt.value=item.slot;
+  opt.textContent=item.model+' · '+item.providerHost;return opt;
+ }));
  }
  modelSelectLabel.hidden=!model||available.length<2;
  modelSelectTitle.textContent=words('Model','مدل');
@@ -999,33 +1028,33 @@ function refresh(){
  modelStrip.hidden=!model;
  modelCheck.disabled=state.busy||state.attachmentLoading;
  modelCheck.textContent=availability.kind==='device'?
-  words('Check local model','بررسی مدل روی دستگاه'):
-  publicRoute?words('Check online chat','بررسی گفتگوی آنلاین'):
-  words('Check gateway settings','بررسی تنظیمات درگاه');
+ words('Check local model','بررسی مدل روی دستگاه'):
+ publicRoute?words('Check online chat','بررسی گفتگوی آنلاین'):
+ words('Check gateway settings','بررسی تنظیمات درگاه');
  modelState.textContent=!model?'':publicRoute?
-  publicState.checking?words('Checking online chat…','در حال بررسی گفتگوی آنلاین…'):
-  publicState.ready?words('Online text chat via OpenRouter','گفتگوی متنی آنلاین از طریق OpenRouter'):
-   words('Online chat is temporarily unavailable.','گفتگوی آنلاین موقتاً در دسترس نیست.'):
-  availability.kind==='device'?
-  (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
-   'روی دستگاه · '+availability.model+' · دقت محدود.'):
-   words('Load the on-device model to continue.',
-    'برای ادامه، مدل را روی دستگاه بارگذاری کن.')):
-  !availability.checked?words('Gateway model not checked. Check settings before requesting an AI reply.',
-    'مدل درگاه هنوز بررسی نشده است. پیش از درخواست پاسخ، تنظیمات را بررسی کن.'):
-  !availability.configured?words('No model configured at this gateway. Local guide is still available.',
-    'در این درگاه مدلی پیکربندی نشده است؛ راهنمای محلی همچنان در دسترس است.'):
-  availability.localReadiness==='LOCAL_BUDGET_UNAVAILABLE'?
-  words('Local request budget storage unavailable. Model requests are blocked; provider access unverified.',
-    'ذخیرهٔ سهمیهٔ محلی در دسترس نیست. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
-  availability.localReadiness==='LOCAL_BUDGET_EXHAUSTED'?
-  words('Local request budget exhausted. Model requests are blocked; provider access unverified.',
-    'سهمیهٔ محلی تمام شده است. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
-  availability.localReadiness==='READY_TO_TEST'?
-  words(availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' local attempt(s) remain. Ready to test configuration only; provider access, billing and quality unverified.',
-    availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' درخواست محلی باقی مانده است. فقط پیکربندی برای آزمایش آماده است؛ اتصال، هزینه و کیفیت تأیید نشده‌اند.'):
-  words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
-    availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
+ publicState.checking?words('Checking online chat…','در حال بررسی گفتگوی آنلاین…'):
+ publicState.ready?words('Online text chat via OpenRouter','گفتگوی متنی آنلاین از طریق OpenRouter'):
+  words('Online chat is temporarily unavailable.','گفتگوی آنلاین موقتاً در دسترس نیست.'):
+ availability.kind==='device'?
+ (availability.configured?words('On-device · '+availability.model+' · limited accuracy.',
+  'روی دستگاه · '+availability.model+' · دقت محدود.'):
+  words('Load the on-device model to continue.',
+  'برای ادامه، مدل را روی دستگاه بارگذاری کن.')):
+ !availability.checked?words('Gateway model not checked. Check settings before requesting an AI reply.',
+  'مدل درگاه هنوز بررسی نشده است. پیش از درخواست پاسخ، تنظیمات را بررسی کن.'):
+ !availability.configured?words('No model configured at this gateway. Local guide is still available.',
+  'در این درگاه مدلی پیکربندی نشده است؛ راهنمای محلی همچنان در دسترس است.'):
+ availability.localReadiness==='LOCAL_BUDGET_UNAVAILABLE'?
+ words('Local request budget storage unavailable. Model requests are blocked; provider access unverified.',
+  'ذخیرهٔ سهمیهٔ محلی در دسترس نیست. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
+ availability.localReadiness==='LOCAL_BUDGET_EXHAUSTED'?
+ words('Local request budget exhausted. Model requests are blocked; provider access unverified.',
+  'سهمیهٔ محلی تمام شده است. درخواست مدل مسدود است؛ اتصال ارائه‌دهنده تأیید نشده است.'):
+ availability.localReadiness==='READY_TO_TEST'?
+ words(availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' local attempt(s) remain. Ready to test configuration only; provider access, billing and quality unverified.',
+  availability.model+' · '+availability.providerHost+' · '+availability.remainingRequests+' درخواست محلی باقی مانده است. فقط پیکربندی برای آزمایش آماده است؛ اتصال، هزینه و کیفیت تأیید نشده‌اند.'):
+ words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
+  availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
  save.textContent=state.vaultUnlocked?words('Save encrypted session','ذخیرهٔ رمزگذاری‌شدهٔ نشست'):words('Set up private archive','تنظیم آرشیو خصوصی');
  // Preserve noForms() and draft guards.
  const pendingDraft=Boolean($('message').value.trim());
@@ -1034,43 +1063,43 @@ function refresh(){
  config.disabled=state.busy;
  config.textContent=words('Model settings','تنظیمات مدل');
  privacy.textContent=model&&publicRoute?
-  words('Send shares this message and recent online turns with OpenRouter.','با ارسال، این پیام و پیام‌های آنلاین اخیر همین گفتگو به OpenRouter می‌روند.'):
-  model&&availability.kind==='device'?
-  words('Text stays on this device during generation. Loading the model requires separate download consent.',
-        'متن هنگام تولید پاسخ روی همین دستگاه می‌ماند. بارگذاری مدل نیاز به تأیید جداگانهٔ دانلود دارد.'):
-  model?
-  words('The review shows what will be sent and where. The provider may charge for use.',
-        'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
-  words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
-        'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
+ words('Send shares this message and recent online turns with OpenRouter.','با ارسال، این پیام و پیام‌های آنلاین اخیر همین گفتگو به OpenRouter می‌روند.'):
+ model&&availability.kind==='device'?
+ words('Text stays on this device during generation. Loading the model requires separate download consent.',
+    'متن هنگام تولید پاسخ روی همین دستگاه می‌ماند. بارگذاری مدل نیاز به تأیید جداگانهٔ دانلود دارد.'):
+ model?
+ words('The review shows what will be sent and where. The provider may charge for use.',
+    'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
+ words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
+    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
  storage.textContent=state.vaultUnlocked?
-  state.lossRisk?
-   words('Work is not fully saved. Drafts stay in this tab.',
-         'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها در همین برگه می‌مانند.'):
-   words('Encrypted archive unlocked. Use Save to retain changes; keep a separate encrypted backup.',
-         'آرشیو رمزگذاری‌شده باز است. برای نگهداری تغییرات ذخیره کن و پشتیبان رمزگذاری‌شدهٔ جدا داشته باش.'):
-  words('No encrypted archive is unlocked. This work can be lost if the tab closes.',
-        'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
+ state.lossRisk?
+  words('Work is not fully saved. Drafts stay in this tab.',
+     'همهٔ تغییرات ذخیره نشده‌اند. پیش‌نویس‌ها در همین برگه می‌مانند.'):
+  words('Encrypted archive unlocked. Use Save to retain changes; keep a separate encrypted backup.',
+     'آرشیو رمزگذاری‌شده باز است. برای نگهداری تغییرات ذخیره کن و پشتیبان رمزگذاری‌شدهٔ جدا داشته باش.'):
+ words('No encrypted archive is unlocked. This work can be lost if the tab closes.',
+    'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
 }
 function run({routeTools=true}={}){
  // Gate on live state and draft, not a stale button.
  const state=window.NexusStudioUI.uiStatus();
  if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
-    !window.NexusStudio.hasChatText($('message').value))return;
+  !window.NexusStudio.hasChatText($('message').value))return;
  const message=$('message').value;
  const note=memoryCommand(message);
  if(note!==null){
-  clearOffer();closeDirectory();
-  if(window.NexusStudioUI.stageMemoryNote?.(note.note,note.remove,note.replacement??null)){
-   window.NexusStudioFocus?.openPanel('profile-card');
-   $('status').textContent=words('Memory draft only. Review and Apply preferences; save separately.','فقط پیش‌نویس حافظه است. بازبینی و اعمال ترجیحات؛ ذخیره جداگانه.');
-  }else $('status').textContent=note.edit?words('Use /replace-memory exact old note => new note. One unique match is required.','اصلاح حافظه: متن دقیق قدیمی => متن جدید. یک تطابق یکتا لازم است.'):note.remove?words('Removal unavailable. Use one exact, unique saved note in a regular project with no pending draft.','حذف ممکن نیست. متن دقیق یک یادداشت یکتا را در پروژه عادی و بدون پیش‌نویس وارد کن.'):words('Memory draft unavailable. Select a regular project, finish existing drafts, and use one line (1–500 characters).','پیش‌نویس حافظه ممکن نیست. پروژه عادی را انتخاب کن، پیش‌نویس‌های قبلی را تکمیل کن و یک خط (۱ تا ۵۰۰ نویسه) بنویس.');
-  refresh();return;
+ clearOffer();closeDirectory();
+ if(window.NexusStudioUI.stageMemoryNote?.(note.note,note.remove,note.replacement??null)){
+  window.NexusStudioFocus?.openPanel('profile-card');
+  $('status').textContent=words('Memory draft only. Review and Apply preferences; save separately.','فقط پیش‌نویس حافظه است. بازبینی و اعمال ترجیحات؛ ذخیره جداگانه.');
+ }else $('status').textContent=note.edit?words('Use /replace-memory exact old note => new note. One unique match is required.','اصلاح حافظه: متن دقیق قدیمی => متن جدید. یک تطابق یکتا لازم است.'):note.remove?words('Removal unavailable. Use one exact, unique saved note in a regular project with no pending draft.','حذف ممکن نیست. متن دقیق یک یادداشت یکتا را در پروژه عادی و بدون پیش‌نویس وارد کن.'):words('Memory draft unavailable. Select a regular project, finish existing drafts, and use one line (1–500 characters).','پیش‌نویس حافظه ممکن نیست. پروژه عادی را انتخاب کن، پیش‌نویس‌های قبلی را تکمیل کن و یک خط (۱ تا ۵۰۰ نویسه) بنویس.');
+ refresh();return;
  }
  if(isWorkflowRequest(message)){reviewWorkflow(message);return}
  if(/^\/temporary$/i.test(message.trim())){
-  if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
-  return;
+ if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
+ return;
  }
  // Declined tool has no route.
  const tool=routeTools?suggestion(message):null;
@@ -1079,42 +1108,42 @@ function run({routeTools=true}={}){
  if(dispatchExact(message)){refresh();return}
  const publicState=window.NexusStudioUI.publicChatState();
  if(select.value==='model'&&publicState.selected&&!publicState.ready){
-  if(window.NexusStudioUI.showSafetyNote(message))return;
-  if(!publicState.checking)window.NexusStudioUI.showPublicUnavailable();
-  refresh();return;
+ if(window.NexusStudioUI.showSafetyNote(message))return;
+ if(!publicState.checking)window.NexusStudioUI.showPublicUnavailable();
+ refresh();return;
  }
  if(needsModelSetup()){
-  if(window.NexusStudioUI.showSafetyNote(message))return;
-  if(!window.NexusStudioFocus?.openPanel('device-model-card')){
-   config.click();$('gateway-token').focus();
-  }
-  return;
+ if(window.NexusStudioUI.showSafetyNote(message))return;
+ if(!window.NexusStudioFocus?.openPanel('device-model-card')){
+  config.click();$('gateway-token').focus();
+ }
+ return;
  }
  if(!window.NexusStudioUI.uiStatus().threadReady&&!window.NexusStudioUI.startConversation()){
-  window.NexusStudioUI.showSafetyNote(message);refresh();return;
+ window.NexusStudioUI.showSafetyNote(message);refresh();return;
  }
  running=true;
  try{
-  if(select.value==='model'){
-   const publicSend=!reviewPublic&&window.NexusStudioUI.modelAvailability().kind==='public';
-   if(publicSend)window.NexusStudioUI.sendPublicText();
-   else $('prepare').click();
-   const safety=$('studio-safety-note');
-   if(safety&&!safety.hidden){
-    actions.open=false;safety.focus({preventScroll:true});safety.scrollIntoView({block:'nearest'});return;
-   }
-   if(!$('request-review').hidden){
-    if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
-    if(window.NexusStudioUI.sendDirectChat?.())return;
-    actions.open=false;
-    const reviewHeading=$('request-review').querySelector('h3');
-    if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
-    $('request-review').scrollIntoView({block:'nearest'});
-   }else if(window.NexusStudioUI.modelAvailability().kind!=='public'){actions.open=true;mode.open=true;select.focus()}
-  }else{
-   $('guide').click(); // Existing source/attachment validation; never a network call.
-   $('message').focus({preventScroll:true});
+ if(select.value==='model'){
+  const publicSend=!reviewPublic&&window.NexusStudioUI.modelAvailability().kind==='public';
+  if(publicSend)window.NexusStudioUI.sendPublicText();
+  else $('prepare').click();
+  const safety=$('studio-safety-note');
+  if(safety&&!safety.hidden){
+  actions.open=false;safety.focus({preventScroll:true});safety.scrollIntoView({block:'nearest'});return;
   }
+  if(!$('request-review').hidden){
+  if(window.NexusStudioUI.modelAvailability().kind==='device'){$('send-model').click();return}
+  if(window.NexusStudioUI.sendDirectChat?.())return;
+  actions.open=false;
+  const reviewHeading=$('request-review').querySelector('h3');
+  if(reviewHeading){reviewHeading.tabIndex=-1;reviewHeading.focus({preventScroll:true})}
+  $('request-review').scrollIntoView({block:'nearest'});
+  }else if(window.NexusStudioUI.modelAvailability().kind!=='public'){actions.open=true;mode.open=true;select.focus()}
+ }else{
+  $('guide').click(); // Existing source/attachment validation; never a network call.
+  $('message').focus({preventScroll:true});
+ }
  }finally{running=false;refresh()}
 }
 send.addEventListener('click',()=>{if(window.NexusStudioUI.uiStatus().answering){$('stop').click();return}run()});
@@ -1157,11 +1186,11 @@ document.addEventListener('nexus-studio-private-clear',()=>{actions.open=false;c
 $('message').addEventListener('input',refresh);
 $('message').addEventListener('keydown',event=>{
  if(!event.defaultPrevented&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
-    document.documentElement.classList.contains('studio-focus-mode')){
-  event.preventDefault();
-  // Suppress duplicate dispatch only in focused mode.
-  event.stopPropagation();
-  if(!event.repeat)run();
+  document.documentElement.classList.contains('studio-focus-mode')){
+ event.preventDefault();
+ // Suppress duplicate dispatch only in focused mode.
+ event.stopPropagation();
+ if(!event.repeat)run();
  }
 });
 document.addEventListener('nexus-studio-language',()=>{if(!directory.hidden)showDirectory(directorySearch.value);refresh()});
