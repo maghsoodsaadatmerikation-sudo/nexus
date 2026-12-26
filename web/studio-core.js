@@ -33,8 +33,8 @@ typeof value.configuration_id!=='string'||!/^[a-f0-9]{64}$/.test(value.configura
 fail('model-receipt');
 receipt={model_slot:value.model_slot,model:value.model,configuration_id:value.configuration_id};
 }
-// Only an explicitly reported model length limit is retained. Older
-// archives have no completeness metadata; absence is not proof of completeness.
+    // Only an explicitly reported model length limit is retained. Older
+    // archives have no completeness metadata; absence is not proof of completeness.
 if(n.model_truncated!==undefined&&(n.origin!=='model'||n.model_truncated!==true))fail('model-truncated');
 const out={id:n.id,parent:n.parent,role:n.role,origin:n.origin,text:text(n.text,24000,true),
 ...(attached.length?{attached_files:attached}:{}),...(receipt?{model_receipt:receipt}:{}),
@@ -59,7 +59,7 @@ if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).length!==4||
 const checkpoint={project_id:id(d.project_id),thread_id:id(d.thread_id),
 head:d.head===null?null:id(d.head),text:text(d.text,12000,true)};
 const target=projects.find(p=>p.id===checkpoint.project_id)?.threads.find(t=>t.id===checkpoint.thread_id);
-// A checkpoint never overrides retention, a private thread, or a changed branch.
+  // A checkpoint never overrides retention, a private thread, or a changed branch.
 if(days!==0&&target&&!target.temporary&&!target.archived&&target.head===checkpoint.head)
 clean.draft_checkpoint=checkpoint;
 }
@@ -71,7 +71,7 @@ for(const project of data.projects){
 project.threads=project.threads.filter(thread=>{
 if(days===0||thread.temporary)return inSession;
 if(days==null)return true;
-// Older archives have no timestamps. Start their retention clock at first application.
+   // Older archives have no timestamps. Start their retention clock at first application.
 if(thread.last_activity===undefined||thread.last_activity>now)thread.last_activity=now;
 return thread.last_activity>now-days*DAY_MS;
 });
@@ -85,7 +85,7 @@ async function readSources(files,{signal}={}){
 const current=()=>{if(signal?.aborted)fail('cancelled')};current();
 if(!Array.isArray(files)||!files.length||files.length>MAX_SOURCES)fail('source-files');
 const selected=[...files];
-// Check every file's metadata before starting any local reads.
+ // Check every file's metadata before starting any local reads.
 for(const file of selected){
 if(!file||typeof file.name!=='string'||!file.name.trim()||file.name.length>160||! /\.(txt|md|csv|tsv|json)$/i.test(file.name)||!Number.isSafeInteger(file.size)||file.size<0||file.size>MAX_SOURCE_BYTES||typeof file.arrayBuffer!=='function')fail('source-file');
 }
@@ -115,7 +115,7 @@ const n={id:uid(),parent,role,text:text(body,24000,true),origin,
 ...(modelReceipt===undefined?{}:{model_receipt:modelReceipt}),
 ...(modelTruncated?{model_truncated:true}:{})};
 const updated={...copy(t),head:n.id,nodes:[...copy(t.nodes),n],last_activity:Date.now()};
-// Validate the complete graph before exposing the mutation.
+ // Validate the complete graph before exposing the mutation.
 const p=project('validation');p.threads=[updated];state({schema:SCHEMA,projects:[p]});return updated;
 }
 function normalized(s){return String(s).normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'')}
@@ -124,7 +124,7 @@ const digits='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
 return value.replace(/[۰-۹٠-٩]/g,digit=>String(digits.indexOf(digit)%10));
 }
 function words(s){
-// Fold digit glyphs for lexical matching only. Keep source text and offsets verbatim.
+ // Fold digit glyphs for lexical matching only. Keep source text and offsets verbatim.
 const searchable=foldDigits(normalized(s));
 const base=searchable.match(/[\p{L}\p{M}\p{N}]+/gu)||[];const out=[...base];for(const token of base)for(const run of token.matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu)){const chars=[...run[0]];out.push(...chars);for(let i=1;i<chars.length;i++)out.push(chars[i-1]+chars[i])}return out}
 function terms(s){return [...new Set(words(s).filter(w=>(w.length>=2||/^[0-9]$/.test(w)||/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(w))&&w.length<=80))].slice(0,40)}
@@ -134,8 +134,8 @@ const phrase=words(String(query).slice(0,300)).slice(0,9);
 let scanned=0,totalLength=0,truncated=false;
 if(!wanted.length)return [];
 
-// Interleave sources so a very long first file cannot consume the entire
-// 12,000-passage budget before later project files are even examined.
+ // Interleave sources so a very long first file cannot consume the entire
+ // 12,000-passage budget before later project files are even examined.
 const nextPassage=cursor=>{
 while(cursor.line<cursor.lines.length){
 const line=cursor.lines[cursor.line];
@@ -163,7 +163,7 @@ const counts=new Map();
 for(const token of tokens)if(df.has(token))counts.set(token,(counts.get(token)||0)+1);
 if(counts.size){
 for(const token of counts.keys())df.set(token,df.get(token)+1);
-// Reward the actual phrase, not just a bag of the same words.
+    // Reward the actual phrase, not just a bag of the same words.
 const exact=phrase.length>=2&&phrase.length<=8&&query.length<=300&&
 tokens.some((token,i)=>token===phrase[0]&&phrase.every((w,j)=>tokens[i+j]===w));
 candidates.push({...passage,counts,length:tokens.length,exact});
@@ -171,7 +171,7 @@ candidates.push({...passage,counts,length:tokens.length,exact});
 if(scanned===12000)break;
 }
 if(scanned===12000){
-// The limit is not a truncation if all sources ended on the final passage.
+   // The limit is not a truncation if all sources ended on the final passage.
 truncated=active.some(cursor=>nextPassage(cursor)!==null);
 break;
 }
@@ -180,17 +180,17 @@ active=remaining;
 const avg=totalLength/Math.max(1,scanned)||1;
 const pool=candidates.map(({counts,length,exact,...hit})=>{
 const lexicalScore=[...counts].reduce((sum,[token,tf])=>sum+Math.log(1+(scanned-df.get(token)+.5)/(df.get(token)+.5))*(tf*2.2)/(tf+1.2*(.25+.75*length/avg)),0);
-// Distinct query-term coverage is a modest ranking signal, not evidence
-// confidence or verification of the claim in the passage.
+  // Distinct query-term coverage is a modest ranking signal, not evidence
+  // confidence or verification of the claim in the passage.
 const coverage=counts.size/wanted.length;
 return {...hit,matched_terms:[...counts.keys()],score:lexicalScore*(1+.55*coverage)*(exact?1.35:1)};
 }).sort((a,b)=>b.score-a.score||a.source_id.localeCompare(b.source_id)||a.line-b.line||a.offset-b.offset);
-// Preserve relevance as the primary signal, while penalizing repeated hits
-// from the same file so closely scored independent sources can be surfaced.
+ // Preserve relevance as the primary signal, while penalizing repeated hits
+ // from the same file so closely scored independent sources can be surfaced.
 const out=[],chosen=new Map();
 if(coverAttachments){
-// Reserve the best matching passage of each selected file before spending
-// spare slots on additional passages. Keep the shared scan budget.
+  // Reserve the best matching passage of each selected file before spending
+  // spare slots on additional passages. Keep the shared scan budget.
 for(const source of p.sources){
 const index=pool.findIndex(hit=>hit.source_id===source.id);
 if(index<0)continue;
@@ -228,8 +228,8 @@ const prefix='Optional project context:\n';
 const notice='\n\n[Some optional context was omitted to respect the model request limits.]';
 const selected=[];let omitted=0;
 for(const part of [...parts].sort((a,b)=>a.priority-b.priority)){
-// Reserve the omission notice even when all sections fit. This guarantees
-// a truthful disclosure if a lower-priority section must be excluded later.
+  // Reserve the omission notice even when all sections fit. This guarantees
+  // a truthful disclosure if a lower-priority section must be excluded later.
 const proposed=prefix+[...selected,part].map(x=>x.text).join('\n\n')+notice;
 if(proposed.length<=24000&&enc.encode(JSON.stringify([{role:'user',content:proposed},...messages])).length<=80000)selected.push(part);
 else omitted++;
@@ -275,16 +275,16 @@ const key=normalized(x.message.content);
 if(seen.has(key))return;
 seen.add(key);chosen.set(x.turn,{...x,reason});
 };
-// Recognize explicit headings only, never infer a preference from a model
-// claim. These are historical declarations, not verified or immutable rules.
+ // Recognize explicit headings only, never infer a preference from a model
+ // claim. These are historical declarations, not verified or immutable rules.
 const anchors={
 goal:/^(?:goal|objective|original goal|هدف|هدف اصلی)\s*[:：]/iu,
 constraint:/^(?:constraint|constraints|requirement|requirements|budget|limit|محدودیت|شرط|بودجه|الزام)\s*[:：]/iu
 };
 const latest=(kind)=>[...candidates].reverse().find(x=>anchors[kind].test(x.message.content.trim()));
 if(continuationAnchor!==null){
-// The latest substantive user message is the heuristic boundary of a
-// consecutive continuation chain. Never recover an older topic here.
+  // The latest substantive user message is the heuristic boundary of a
+  // consecutive continuation chain. Never recover an older topic here.
 add(candidates.find(x=>x.turn===continuationAnchor),'continuation_anchor');
 }else{
 add(candidates[0],'initial_user_turn');
@@ -296,8 +296,8 @@ const ranked=candidates.map(x=>({...x,score:terms(x.message.content).filter(w=>w
 .sort((a,b)=>b.score-a.score||b.turn-a.turn);
 for(const x of ranked){add(x,'lexical_match');if(chosen.size>=5)break}
 }
-// Keep separate head and tail fragments. Never fabricate a phrase spanning
-// a cut, and never describe an excerpt as a complete account.
+ // Keep separate head and tail fragments. Never fabricate a phrase spanning
+ // a cut, and never describe an excerpt as a complete account.
 return [...chosen.values()].sort((a,b)=>a.turn-b.turn).map(({message,turn,reason})=>{
 const chars=Array.from(message.content);
 if(chars.length<=600)return {turn,reason,text:message.content,partial:false};
@@ -345,8 +345,8 @@ return [...new Set(words(value)
 function rankProjectMemory(notes,query,limit=5){
 if(!Array.isArray(notes)||notes.length>30||typeof query!=='string'||query.length>24000||
 !Number.isInteger(limit)||limit<1||limit>10)fail('memory-ranking-input');
-// Ignore broad labels that do not identify a particular memory subject.
-// Generic request fillers alone should never select a saved note.
+ // Ignore broad labels that do not identify a particular memory subject.
+ // Generic request fillers alone should never select a saved note.
 const genericTerms=new Set(['project','memory','context','item','items','thing','things','stuff','general','please','help','about',
 'برای','درباره','لطفا','پروژه','کمک','این','یک','های','که','از','را','به','در','کن','من','هم','میخواهم','میخوام','است']);
 const wantedTokens=memoryMatchTokens(query).filter(token=>!genericTerms.has(token)),wanted=new Set(wantedTokens);
@@ -417,8 +417,8 @@ return {id:id(a.id),name:text(a.name,160,true),text:text(a.text,MAX_SOURCE_BYTES
 });
 unique(selected.map(a=>a.id));
 const ranked=selected.length?retrieve({sources:selected},query,{coverAttachments:true}):[];
-// Every selected file gets a bounded, visibly partial excerpt even when
-// a generic request ("summarize this") has no lexical match.
+ // Every selected file gets a bounded, visibly partial excerpt even when
+ // a generic request ("summarize this") has no lexical match.
 const used=new Set(),extracts=[];
 for(const source of selected){
 const match=ranked.find(h=>h.source_id===source.id);
@@ -433,8 +433,8 @@ if(used.has(match.source_id+':'+match.line+':'+match.offset))continue;
 extracts.push({source_id:match.source_id,name:match.name,line:match.line,offset:match.offset,
 selection:'query_match',text:match.text,partial:true,kind:'one_turn_attachment'});
 }
-// Reference identical quotations by their first occurrence in this request.
-// Retain every source location, including those from same-named files.
+ // Reference identical quotations by their first occurrence in this request.
+ // Retain every source location, including those from same-named files.
 const firstPassage=new Map();
 const attachmentEvidence=extracts.map((excerpt,index)=>{
 const {text,...location}=excerpt;
@@ -552,7 +552,7 @@ async read(){
 const db=await this.db();try{return await new Promise((resolve,reject)=>{
 const tx=db.transaction('vault','readonly'),r=tx.objectStore('vault').get('archive');let value=null,error='storage';
 r.onsuccess=()=>{
-// Only an absent key is empty; falsy or malformed stored records are damage.
+    // Only an absent key is empty; falsy or malformed stored records are damage.
 if(r.result===undefined)return;
 try{envelope(r.result);value=r.result}catch{error='archive-damaged';tx.abort()}
 };
@@ -582,13 +582,13 @@ const e=this.epoch,check=()=>{if(e!==this.epoch)fail('locked')},current=()=>{che
 const result=this.tail.catch(()=>{}).then(async()=>{current();try{return await fn(check,current)}catch(x){if(x.message==='conflict'&&e===this.epoch)this.lock();throw x}});
 this.tail=result.catch(()=>{});return result;
 }
-// Validate and capture the initial state before any durable write.
-// The compare-and-create transaction publishes one complete encrypted snapshot.
+ // Validate and capture the initial state before any durable write.
+ // The compare-and-create transaction publishes one complete encrypted snapshot.
 async create(pass,{signal,initial=empty()}={}){const data=retainHistory(initial);return this.run(async(check,current)=>{
 if(await this.store.read())fail('archive-exists');current();
 const salt=crypto.getRandomValues(new Uint8Array(16)),key=await keyFor(pass,salt);current();const raw=await encrypt(data,key,salt);current();
 await this.store.commit(null,raw,()=>{try{current();return true}catch{return false}});check();
-// Clear this command's keys without invalidating a newer queued Unlock.
+  // Clear this command's keys without invalidating a newer queued Unlock.
 if(signal?.aborted){Object.assign(this,{key:null,salt:null,raw:null,data:null});fail('cancelled')}
 Object.assign(this,{key,salt,raw});
 },{signal})}
@@ -606,13 +606,13 @@ Object.assign(this,{key:opened.key,salt:opened.salt,raw:updated});return kept;
 async save(value,{signal,now=Date.now()}={}){const data=retainHistory(value,{now});return this.run(async(check,current)=>{
 if(!this.unlocked)fail('locked');const raw=await encrypt(data,this.key,this.salt);current();
 await this.store.commit(envelope(this.raw).revision,raw,()=>{try{current();return true}catch{return false}});
-// Once committed, keep the real revision even if cancellation arrived late.
+  // Once committed, keep the real revision even if cancellation arrived late.
 check();this.raw=raw;
 },{signal})}
 async export(value,pass,{signal}={}){const data=retainHistory(value);return this.run(async(check,current)=>{
 const salt=crypto.getRandomValues(new Uint8Array(16)),key=await keyFor(pass,salt);current();const raw=await encrypt(data,key,salt);current();
-// Verify the exact serialized encrypted backup locally before exposing it.
-// Reuse the derived key: no second PBKDF2, provider call or persistent write.
+  // Verify the exact serialized encrypted backup locally before exposing it.
+  // Reuse the derived key: no second PBKDF2, provider call or persistent write.
 const e=envelope(raw);
 if(e.salt!==b64(salt))fail('backup-verification');
 const recovered=await readArchiveData(e,key,current);current();
@@ -622,7 +622,7 @@ return raw;
 async erase({signal}={}){return this.run(async(check,current)=>{
 if(!this.unlocked)fail('locked');
 await this.store.commit(envelope(this.raw).revision,null,()=>{try{current();return true}catch{return false}});
-// A completed delete cannot be undone by a later cancellation; always clear its key.
+  // A completed delete cannot be undone by a later cancellation; always clear its key.
 check();if(signal?.aborted)Object.assign(this,{key:null,salt:null,raw:null,data:null});else this.lock();
 },{signal})}
 }
