@@ -3120,8 +3120,7 @@ function hasToolWork(){
   window.NexusTasksUI?.hasTransientWork?.()===true||
   window.NexusQualityUI?.hasTransientWork?.()===true;
 }
-// Single read-only source for the visible storage center and loss-of-work guards.
-// It deliberately exposes flags only, never prompt text, original vocal bytes or keys.
+// Storage/loss guards expose flags only, never prompts, vocals or keys.
 function storageSnapshot(){
  const drafts=Object.freeze({
   chat:hasChatDraft()||parkedDrafts.size>0||Boolean(pending),
@@ -3195,15 +3194,13 @@ localSupport.onclick=()=>{
  if(localSupport.hidden)return;
  const mode=$('studio-compose-mode');
  mode.value='guide';mode.dispatchEvent(new Event('change'));
- // The online-first guard deliberately leaves a first draft without a
- // conversation. Only this explicit local action may create its local thread.
+ // Create the first local thread only on explicit action.
  if(!chat()&&!startConversation())return;
  $('guide').click();
 };
 const transcript=$('studio-transcript');
 transcript.after(inlineNotice,suspectReply,recoverAnswer,localSupport);
-// A visible, local response before any network/setup checks, even with no quota.
-// Do not persist a risk flag, quote the draft, trigger audio, or call a service.
+// Local safety response before network; no persistence, quotation or audio.
 const safetyNote=el('div','');
 safetyNote.id='studio-safety-note';safetyNote.className='message assistant';
 safetyNote.tabIndex=-1;safetyNote.hidden=true;safetyNote.setAttribute('role','alert');
@@ -3313,8 +3310,7 @@ const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
 const publicReplyChecks=new Map(); // Ephemeral warnings, not archive data.
-// The public composer must know its intended route before the first status
-// response. The empty initial gateway is filled by the public bootstrap.
+// Select the public route before bootstrap fills the gateway.
 function publicChatRouteSelected(){
  return location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
   !$('gateway-token').value.trim()&&($('gateway').value.trim()===PUBLIC_CHAT_GATEWAY||
@@ -3987,8 +3983,7 @@ function resetConversation(id){
  directChatGrant=null;finishAnswerProgress();
  clearTrainingReview();
  window.NexusSpeechPlayback?.stop();
- // Private image input belongs to the thread where it was selected.
- // Only first-chat setup may preserve a selected image when there is no prior thread.
+ // Images stay with their selected thread, except first-chat setup.
  if(threadId!==null&&threadId!==id)window.NexusStudioVision?.clear?.();
  threadId=id;clearChatDraft();
  for(const key of [...chatOptions,'auto-speak'])$(key).checked=false;
@@ -4037,8 +4032,7 @@ async function operation(fn,success='apply'){
  try{await fn(rev,abort);if(rev===revision)status(success)}catch(error){if(rev===revision)status(error?.message==='archive-damaged'?'archiveDamaged':'failed')}
  finally{if(controller===abort)controller=null;if(rev===revision)busy=false;controls()}
 }
-// Create a local first conversation on the user's explicit action, retaining the typed draft.
-// No model request, archive write, or network activity happens here.
+// First chat retains draft; no model, archive write or network.
 function newThread(isolated=false){
  const thread=S.thread(t(isolated?'isolatedChat':'newChat'));
  if(data.history_days===0||isolated)thread.temporary=true;
@@ -4100,8 +4094,7 @@ function publicChatBlocked(regenerate){
  answerNotice={reason:'publicChatUnavailable',regenerate,canOmitHistory:false};
  clearModelReview();controls();status('publicChatUnavailable');
 }
-// Keep a suspect reply readable without silently rewriting the provider's words
-// or feeding corrupted text back into the next turn.
+// Preserve suspect provider text; exclude it from follow-up.
 function unexpectedScript(question,reply){
  const foreign=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Thai}\p{Script=Armenian}\p{Script=Georgian}]/u;
  if(!foreign.test(reply)||foreign.test(question)||
@@ -4152,8 +4145,7 @@ function preparePublicChat(regenerate,oneTap=false){
      publicReplies.get(assistant.id)!==info.configuration_id)break;
   messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
   if(fits()||messages.length===3&&fit())continue;
-  // A large previous exchange can otherwise leave "continue" with no context.
-  // Show the exact partial request for review. Never slice out a credential warning.
+  // Review clipped context; never clip away a credential warning.
   if(messages.length===3&&S.explicitContinuation(latest.text)&&!S.inspectSecrets(messages).possible_secrets){
    const q=Array.from(user.text),a=Array.from(assistant.text);
    for(const size of [1600,800,400]){
@@ -4172,8 +4164,7 @@ function preparePublicChat(regenerate,oneTap=false){
  }
  // Do not infer a private topic from an unreviewed route or a clipped exchange.
  let safetyReview=Boolean(plan?.safety);
- // "Just listen" can stand alone or change the mode of an included turn.
- // In particular, never let that generic plan hide a safety follow-up.
+ // A generic listening plan must not mask a safety follow-up.
  if(!plan?.safety&&!partial&&messages.length>=3){
   const follow=NexusSupport.plan(latest.text,messages.at(-3).content);
   if(follow?.follow){
@@ -4196,8 +4187,7 @@ function preparePublicChat(regenerate,oneTap=false){
  pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial&&!safetyReview?directChatKey():null,thread,body,
   model:info.model,revision,projectId,threadId};
  showPrivacy(S.inspectSecrets(messages));
- // The composer already showed the public route. Avoid formatting and laying
- // out a hidden preview on the ordinary send path. Reuse all dispatch checks.
+ // Skip hidden preview layout, retain dispatch checks.
  if(oneTap&&directEligible())return dispatchModel();
  $('request-context').textContent=JSON.stringify({provider:info.provider_host,model:info.model,...(partial?{partial_history:true}:{}),messages},null,2);
  $('send-model').textContent=NexusLocales.label(language,'Send online','ارسال آنلاین');
@@ -4426,8 +4416,7 @@ for(const id of ['message','gateway','gateway-token','use-memory','use-sources',
 $('send-model').onclick=dispatchModel;
 async function dispatchModel(){
  if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
- // A browser-offline signal is only a local hint, not a provider health check.
- // Do not block on-device inference or loopback gateways. Never queue/resend.
+ // Offline hint, not provider health; allow device/loopback, never replay.
  if(navigator.onLine===false&&pending.destination!=='device'&&
     (pending.destination==='public'||!['127.0.0.1','[::1]','localhost'].includes(new URL(gateway()).hostname))){
   const request=pending;
@@ -4814,6 +4803,10 @@ window.addEventListener('beforeunload',e=>{if(storageSnapshot().lossRisk){e.prev
 document.addEventListener('input',renderStorage);
 document.addEventListener('change',renderStorage);
 document.addEventListener('nexus-studio-media-state',renderStorage);
+function commitLocalCalculation(input,answer){
+ if(input!==$('message').value||busy||pending||forms()||hasChatMaterials()||!chat()||chat().archived||chat().isolated||chat().nodes.length||branchBase!==undefined||p().instructions.trim()||chatOptions.some(id=>$(id).checked)||NexusSupport.plan(input)?.safety||typeof answer!=='string'||answer.length>240)return false;
+ try{return installThread(S.append(candidate(),'assistant',answer,'guide'))}catch{status('failed');return false}
+}
 function appendVisionResult({prompt,answer,selection}){
   if(!selection||typeof prompt!=='string'||typeof answer!=='string'||
      !prompt.trim()||prompt.length>4000||!answer.trim()||answer.length>24000||
@@ -4871,7 +4864,7 @@ function selectModelSlot(slot){
  controls();return true;
 }
 function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
-window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,activePath:()=>chat()&&!chat().isolated?S.path(chat()):[],snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,publicChatState,isSafetyPrompt:input=>Boolean(NexusSupport.plan(input)?.safety),showPublicUnavailable:()=>{if(publicChatRouteSelected()&&!publicChatChecking&&!publicChatReady()&&!busy)publicChatBlocked(false)},checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,showSafetyNote,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,commitLocalCalculation,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,activePath:()=>chat()&&!chat().isolated?S.path(chat()):[],snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,publicChatState,isSafetyPrompt:input=>Boolean(NexusSupport.plan(input)?.safety),showPublicUnavailable:()=>{if(publicChatRouteSelected()&&!publicChatChecking&&!publicChatReady()&&!busy)publicChatBlocked(false)},checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,showSafetyNote,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){
@@ -5343,7 +5336,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-HnfiJ3Y5kewlM79O2eXMfyKQaN85GRsyXKNbreG3IxU="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-hzvUdMcSDTCd77AH7eWuy77aiUL7x/GHoeYlNVWlwVs="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
 (() => {
 'use strict';
 const encoder = new TextEncoder();

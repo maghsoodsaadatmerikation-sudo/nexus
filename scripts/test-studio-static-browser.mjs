@@ -471,6 +471,27 @@ try{
  await poll(()=>retryJs("!window.__beforeOfflineReload&&navigator.onLine===false&&document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'offline-reload');
  assert(documentFromWorker&&lastDocumentStatus===200,'offline-document-not-served-by-worker');
  assert(await js("NexusStudioUI.snapshot().projects.length===0"),'automatic-private-reopen');checks.push('true-offline-reload-still-locked');
+ // Exercise the new local exact route in real Chromium, with the verified PWA
+ // shell already loaded offline. No user data or model provider is involved.
+ if(!PUBLIC_MODE){
+  stage='offline-exact-chat';
+  for(const [input,expected] of [['۲۵٪ از ۸۰','محاسبهٔ دقیق روی دستگاه: 20'],['1/3','Exact local calculation: 1/3']]){
+   assert(await js("NexusStudioUI.startConversation(true)"),'exact-start-fresh');
+   await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+   assert(await js("!document.getElementById('studio-compose-send').disabled"),'offline-exact-send-enabled');
+   await js("document.getElementById('studio-compose-send').click();true");
+   const result=await js("NexusStudioUI.activePath().map(x=>({role:x.role,text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt)}))");
+   assert(result.length===2&&result[0].text===input&&result[1].text===expected&&result[1].origin==='guide'&&!result[1].receipt,'offline-exact-result-and-origin');
+  }
+  checks.push('offline-exact-calculation-fa-en-no-model-receipt');
+  // Discard the unsaved synthetic session by reloading before archive unlock.
+  await js("window.__beforeExactReload=true;true");
+  documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');
+  // Wait for the new document, not the still-ready previous page during navigation.
+  await poll(async()=>documentFromWorker&&lastDocumentStatus===200&&await retryJs("!window.__beforeExactReload&&navigator.onLine===false&&document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(window.NexusStudioCompose)"),15000,'offline-exact-reload');
+  assert(await js("NexusStudioUI.snapshot().projects.length===0"),'offline-exact-not-auto-persisted');
+ }
+
  await js("document.getElementById('passphrase').value='synthetic secret phrase 123';document.getElementById('unlock').click();true");
  await poll(()=>retryJs("NexusStudioUI.snapshot().projects[0]?.title==='My conversations'"),12000,'offline-unlock');checks.push('offline-encrypted-reopen');
  stage='offline-pdf';
