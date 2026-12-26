@@ -485,9 +485,11 @@ try{
   }
   checks.push('offline-exact-calculation-fa-en-no-model-receipt');
   // Discard the unsaved synthetic session by reloading before archive unlock.
+  await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');
-  await poll(()=>retryJs("navigator.onLine===false&&document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(window.NexusStudioCompose)"),15000,'offline-exact-reload');
-  assert(documentFromWorker&&lastDocumentStatus===200&&await js("NexusStudioUI.snapshot().projects.length===0"),'offline-exact-not-auto-persisted');
+  // Wait for the new document, not the still-ready previous page during navigation.
+  await poll(async()=>documentFromWorker&&lastDocumentStatus===200&&await retryJs("!window.__beforeExactReload&&navigator.onLine===false&&document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(window.NexusStudioCompose)"),15000,'offline-exact-reload');
+  assert(await js("NexusStudioUI.snapshot().projects.length===0"),'offline-exact-not-auto-persisted');
  }
 
  await js("document.getElementById('passphrase').value='synthetic secret phrase 123';document.getElementById('unlock').click();true");
