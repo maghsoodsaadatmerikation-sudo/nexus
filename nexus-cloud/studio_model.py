@@ -418,7 +418,7 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
     # Restrict deterministic grounding to a standalone expression. Earlier
     # conversation may frame a numeric-looking follow-up as code or quoted text.
     if len(turns) == 1 and turns[0]["role"] == "user":
-        arithmetic_hint = exact_answer_guidance(turns[0]["content"])
+        arithmetic_hint = exact_answer_guidance(turns[0]["content"], public_browser=public_free)
         if arithmetic_hint is not None:
             policy += "\n" + arithmetic_hint
     return [{"role": "system", "content": policy}, *turns]
