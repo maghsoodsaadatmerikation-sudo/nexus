@@ -40,211 +40,111 @@ html.studio-focus-mode:has(input:focus,textarea:focus,select:focus) #studio-focu
 .studio-focus-mode #guide,.studio-focus-mode #prepare{display:none}
 @media(max-width:480px){.studio-compose-row label{flex:1 1 100%}}
 .music-fa{display:none}html[lang="fa"] .music-en{display:none}html[lang="fa"] .music-fa{display:initial}#music-card progress{accent-color:#185e48}#music-card pre{max-height:360px}
-:root {
-  --studio-ink: #172e28;
-  --studio-muted: #4e655d;
-  --studio-paper: #f5f7f4;
-  --studio-card: #fff;
-  --studio-line: #d4e0d8;
-  --studio-green: #185e48;
-  --studio-soft: #edf5ef;
-  color: var(--studio-ink);
-  background: var(--studio-paper);
-  font-family: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
-}
+:root {--studio-ink: #172e28;--studio-muted: #4e655d;--studio-paper: #f5f7f4;--studio-card: #fff;--studio-line: #d4e0d8;--studio-green: #185e48;--studio-soft: #edf5ef;color:var(--studio-ink);background:var(--studio-paper);font-family:"Inter", "Noto Sans Arabic", system-ui, sans-serif;}
 
-main {max-width: 1250px; padding: 24px clamp(14px, 3vw, 36px);}
-h2, h3 {letter-spacing: -.015em;}
-h2 {font-size: 1.22rem; margin-block-start: 0;}
-a {color: #165c45; text-underline-offset: .2em;}
-button {min-height: 42px; border-radius: 10px; font-weight: 650; padding-inline: 13px;}
-button:hover:not(:disabled) {filter: brightness(.93);}
-button:disabled {opacity: .55;}
-button.secondary {background: var(--studio-soft); color: #174d3d;}
-input:not([type="checkbox"]):not([type="radio"]), select, textarea {
-  min-height: 42px;
-  border-color: #bfcec5;
-  border-radius: 10px;
-  background: #fbfcfa;
-  color: var(--studio-ink);
-}
-input[type="checkbox"], progress {accent-color: var(--studio-green);}
-textarea {padding: 12px;}
-input::placeholder, textarea::placeholder {color: #64766d;}
-input[type="file"]::file-selector-button {
-  appearance: none;
-  font: inherit;
-  border: 0;
-  border-radius: 7px;
-  padding: 5px 10px;
-  margin-inline-end: 8px;
-  color: #174d3d;
-  background: var(--studio-soft);
-}
-label.inline {display: flex; align-items: flex-start; gap: 8px;}
-label.inline input {flex: 0 0 auto; margin-block-start: .42em;}
-.help {color: var(--studio-muted);}
-summary {cursor: pointer; padding: 7px 0; font-weight: 600;}
-.card {
-  min-width: 0;
-  border-color: var(--studio-line);
-  border-radius: 18px;
-  padding: clamp(15px, 2.2vw, 24px);
-  box-shadow: 0 7px 24px #233f3110;
-}
-.grid {grid-template-columns: minmax(235px, .34fr) minmax(0, 1fr); gap: 22px;}
-.grid > * {min-width: 0;}
-.message {border-color: var(--studio-line); border-radius: 13px;}
-.message.assistant {background: #f1f7f3;}
-.reply-format > :first-child {margin-block-start: .35rem;}
-.reply-format > :last-child {margin-block-end: .35rem;}
-.reply-format :is(ul,ol) {padding-inline-start: 1.5rem;}
-.reply-format blockquote {margin-inline: 0; padding-inline-start: .75rem; border-inline-start: 3px solid currentColor;}
-.reply-format pre {direction: ltr; text-align: left; white-space: pre; overflow: auto; padding: .65rem; border: 1px solid currentColor; border-radius: 8px; position: relative;}
-.reply-format pre:has(.reply-copy-code) {padding-top: 3.2rem;}
-.reply-copy-code {position: absolute; top: .3rem; right: .3rem; min-height: 34px; padding-inline: .65rem; font-size: .8rem;}
-.reply-format hr {border: 0; border-block-start: 1px solid currentColor; opacity: .4;}
-.reply-format li input[type="checkbox"] {margin-inline-end: .35rem;}
-.reply-format pre:focus-visible, .reply-table:focus-visible {outline: 2px solid currentColor; outline-offset: 2px;}
-.reply-format a {color: inherit; text-decoration: underline;}
-.reply-table {overflow: auto;}
-.reply-table table {border-collapse: collapse; width: 100%;}
-.reply-table :is(th,td) {border: 1px solid currentColor; padding: .25rem .5rem; text-align: start;}
-#message {min-height: 108px;}
-#status:empty, #studio-offline-state:empty, #studio-install-state:empty {display: none;}
-#status:not(:empty) {background: var(--studio-soft); border-radius: 10px; padding: 8px 12px;}
-.notice {border: 1px solid #e8d9b6; background: #fcf6e8; color: #553f18;}
-#undo-removal:disabled {display: none;}
-#conversation-card:has(#studio-focus-onboarding:not([hidden])) > .row:first-child button {display: none;}
-main:has(#studio-focus-onboarding:not([hidden])) #retention {display: none;}
+main {max-width:1250px;padding:24px clamp(14px, 3vw, 36px);}
+h2, h3 {letter-spacing:-.015em;}
+h2 {font-size:1.22rem;margin-block-start:0;}
+a {color:#165c45;text-underline-offset:.2em;}
+button {min-height:42px;border-radius:10px;font-weight:650;padding-inline:13px;}
+button:hover:not(:disabled) {filter:brightness(.93);}
+button:disabled {opacity:.55;}
+button.secondary {background:var(--studio-soft);color:#174d3d;}
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {min-height:42px;border-color:#bfcec5;border-radius:10px;background:#fbfcfa;color:var(--studio-ink);}
+input[type="checkbox"], progress {accent-color:var(--studio-green);}
+textarea {padding:12px;}
+input::placeholder, textarea::placeholder {color:#64766d;}
+input[type="file"]::file-selector-button {appearance:none;font:inherit;border:0;border-radius:7px;padding:5px 10px;margin-inline-end:8px;color:#174d3d;background:var(--studio-soft);}
+label.inline {display:flex;align-items:flex-start;gap:8px;}
+label.inline input {flex:0 0 auto;margin-block-start:.42em;}
+.help {color:var(--studio-muted);}
+summary {cursor:pointer;padding:7px 0;font-weight:600;}
+.card {min-width:0;border-color:var(--studio-line);border-radius:18px;padding:clamp(15px, 2.2vw, 24px);box-shadow:0 7px 24px #233f3110;}
+.grid {grid-template-columns:minmax(235px, .34fr) minmax(0, 1fr);gap:22px;}
+.grid > * {min-width:0;}
+.message {border-color:var(--studio-line);border-radius:13px;}
+.message.assistant {background:#f1f7f3;}
+.reply-format > :first-child {margin-block-start:.35rem;}
+.reply-format > :last-child {margin-block-end:.35rem;}
+.reply-format :is(ul,ol) {padding-inline-start:1.5rem;}
+.reply-format blockquote {margin-inline:0;padding-inline-start:.75rem;border-inline-start:3px solid currentColor;}
+.reply-format pre {direction:ltr;text-align:left;white-space:pre;overflow:auto;padding:.65rem;border:1px solid currentColor;border-radius:8px;position:relative;}
+.reply-format pre:has(.reply-copy-code) {padding-top:3.2rem;}
+.reply-copy-code {position:absolute;top:.3rem;right:.3rem;min-height:34px;padding-inline:.65rem;font-size:.8rem;}
+.reply-format hr {border:0;border-block-start:1px solid currentColor;opacity:.4;}
+.reply-format li input[type="checkbox"] {margin-inline-end:.35rem;}
+.reply-format pre:focus-visible, .reply-table:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+.reply-format a {color:inherit;text-decoration:underline;}
+.reply-table {overflow:auto;}
+.reply-table table {border-collapse:collapse;width:100%;}
+.reply-table :is(th,td) {border:1px solid currentColor;padding:.25rem .5rem;text-align:start;}
+#message {min-height:108px;}
+#status:empty, #studio-offline-state:empty, #studio-install-state:empty {display:none;}
+#status:not(:empty) {background:var(--studio-soft);border-radius:10px;padding:8px 12px;}
+.notice {border:1px solid #e8d9b6;background:#fcf6e8;color:#553f18;}
+#undo-removal:disabled {display:none;}
+#conversation-card:has(#studio-focus-onboarding:not([hidden])) > .row:first-child button {display:none;}
+main:has(#studio-focus-onboarding:not([hidden])) #retention {display:none;}
 
-.studio-masthead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: clamp(16px, 3.6vw, 30px);
-  color: #fff;
-  background: linear-gradient(115deg, #123b30, #1c5845);
-  border: 1px solid #134b38;
-  border-radius: 22px;
-  box-shadow: 0 12px 24px #153c3023;
-}
-.studio-brand {display: flex; align-items: center; gap: 14px; min-width: 0;}
-.studio-mark {
-  flex: 0 0 48px;
-  block-size: 48px;
-  inline-size: 48px;
-  object-fit: contain;
-  border-radius: 14px;
-  background: #000;
-}
-.studio-brand h1 {font-size: clamp(1.35rem, 4vw, 2.8rem); letter-spacing: -.045em; direction: ltr;}
-.studio-brand h1 span {font-weight: 440; color: #c7e2d4;}
-.studio-brand p {color: #ddeee5; margin: 4px 0 0; font-size: .9rem;}
-.studio-masthead #language {width: auto; min-width: 92px; margin: 0;}
-/* Persistent privacy transparency without exposing user text or audio. */
-.studio-storage-center {
-  padding: 10px 15px 12px;
-  margin: 10px 0 18px;
-  border: 1px solid var(--studio-line);
-  border-radius: 14px;
-  background: var(--studio-card);
-}
-.studio-storage-center summary {overflow-wrap: anywhere;}
-.studio-storage-center summary span:last-child {font-weight: 450; color: var(--studio-muted);}
-.studio-storage-center[data-unsaved="true"] {border-color: #d9bd90;}
-.studio-storage-grid {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0;}
-.studio-storage-grid > div {min-width: 0; padding: 9px 11px; border: 1px solid var(--studio-line); border-radius: 10px;}
-.studio-storage-grid dt {font-weight: 650; font-size: .9rem;}
-.studio-storage-grid dd {margin: 4px 0 0; color: var(--studio-muted); font-size: .86rem; overflow-wrap: anywhere;}
-.studio-storage-risk {font-size: .87rem; margin: 10px 0 2px; color: var(--studio-muted);}
-.studio-storage-center[data-unsaved="true"] .studio-storage-risk {color: #694921;}
-@media (max-width: 600px) {.studio-storage-grid {grid-template-columns: minmax(0, 1fr);}}
+.studio-masthead {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(16px, 3.6vw, 30px);color:#fff;background:linear-gradient(115deg, #123b30, #1c5845);border:1px solid #134b38;border-radius:22px;box-shadow:0 12px 24px #153c3023;}
+.studio-brand {display:flex;align-items:center;gap:14px;min-width:0;}
+.studio-mark {flex:0 0 48px;block-size:48px;inline-size:48px;object-fit:contain;border-radius:14px;background:#000;}
+.studio-brand h1 {font-size:clamp(1.35rem, 4vw, 2.8rem);letter-spacing:-.045em;direction:ltr;}
+.studio-brand h1 span {font-weight:440;color:#c7e2d4;}
+.studio-brand p {color:#ddeee5;margin:4px 0 0;font-size:.9rem;}
+.studio-masthead #language {width:auto;min-width:92px;margin:0;}
+/* Private status: no user text/audio. */
+.studio-storage-center {padding:10px 15px 12px;margin:10px 0 18px;border:1px solid var(--studio-line);border-radius:14px;background:var(--studio-card);}
+.studio-storage-center summary {overflow-wrap:anywhere;}
+.studio-storage-center summary span:last-child {font-weight:450;color:var(--studio-muted);}
+.studio-storage-center[data-unsaved="true"] {border-color:#d9bd90;}
+.studio-storage-grid {display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;margin:10px 0;}
+.studio-storage-grid > div {min-width:0;padding:9px 11px;border:1px solid var(--studio-line);border-radius:10px;}
+.studio-storage-grid dt {font-weight:650;font-size:.9rem;}
+.studio-storage-grid dd {margin:4px 0 0;color:var(--studio-muted);font-size:.86rem;overflow-wrap:anywhere;}
+.studio-storage-risk {font-size:.87rem;margin:10px 0 2px;color:var(--studio-muted);}
+.studio-storage-center[data-unsaved="true"] .studio-storage-risk {color:#694921;}
+@media (max-width: 600px) {.studio-storage-grid {grid-template-columns:minmax(0, 1fr);}}
 
-#studio-install-card {
-  border: 1px solid var(--studio-line);
-  border-radius: 12px;
-  padding: 2px 13px;
-  margin: 12px 0 8px;
-  background: var(--studio-card);
-}
-.studio-install-content {padding-block-end: 10px;}
-.studio-install-content a {display: inline-block; margin-block-start: 6px;}
-.studio-enhanced .tool-nav {display: none;}
-#studio-focus-top {margin-block: 12px 6px; justify-content: flex-start; flex-wrap: wrap;}
-#studio-focus-top button {margin: 0;}
-.studio-focus-mode #studio-focus-top {justify-content: flex-end;}
-.studio-focus-mode #studio-tools-toggle {display: none;}
-#studio-focus-tools {border-radius: 18px; padding: clamp(14px, 2vw, 22px);}
-#studio-tool-search {max-width: 360px; margin: 0 0 15px;}
-.studio-focus-tools-grid {grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 9px;}
-.studio-focus-tools-grid button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 70px;
-  padding: 9px 11px;
-  color: var(--studio-ink);
-  background: #f8faf8;
-  border: 1px solid var(--studio-line);
-  text-align: start;
-}
-.studio-control-label {display: block; min-width: 0; overflow-wrap: anywhere;}
-.studio-control-label small {display: block; color: var(--studio-muted); font-weight: 450; line-height: 1.35;}
-.studio-control-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #e1f0e6;
-  color: #194d3c;
-  font-size: 1.16rem;
-  line-height: 1;
-}
+#studio-install-card {border:1px solid var(--studio-line);border-radius:12px;padding:2px 13px;margin:12px 0 8px;background:var(--studio-card);}
+.studio-install-content {padding-block-end:10px;}
+.studio-install-content a {display:inline-block;margin-block-start:6px;}
+.studio-enhanced .tool-nav {display:none;}
+#studio-focus-top {margin-block:12px 6px;justify-content:flex-start;flex-wrap:wrap;}
+#studio-focus-top button {margin:0;}
+.studio-focus-mode #studio-focus-top {justify-content:flex-end;}
+.studio-focus-mode #studio-tools-toggle {display:none;}
+#studio-focus-tools {border-radius:18px;padding:clamp(14px, 2vw, 22px);}
+#studio-tool-search {max-width:360px;margin:0 0 15px;}
+.studio-focus-tools-grid {grid-template-columns:repeat(auto-fit, minmax(min(190px, 100%), 1fr));gap:9px;}
+.studio-focus-tools-grid button {display:flex;align-items:center;gap:10px;min-height:70px;padding:9px 11px;color:var(--studio-ink);background:#f8faf8;border:1px solid var(--studio-line);text-align:start;}
+.studio-control-label {display:block;min-width:0;overflow-wrap:anywhere;}
+.studio-control-label small {display:block;color:var(--studio-muted);font-weight:450;line-height:1.35;}
+.studio-control-icon {display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:8px;background:#e1f0e6;color:#194d3c;font-size:1.16rem;line-height:1;}
 [data-panel="music-card"] .studio-control-icon,
-[data-panel="orchestra-card"] .studio-control-icon {background: #f4e9d7; color: #714a22;}
-#studio-focus-nav {background: #fdfefa; gap: 5px;}
-#studio-focus-nav button {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  min-height: 51px;
-  padding: 4px;
-  color: #234e3e;
-  background: transparent;
-  border: 1px solid transparent;
-  font-size: .8rem;
-}
-#studio-focus-nav .studio-control-icon {height: auto; background: transparent;}
-#studio-focus-nav button[aria-current="page"] {border: 1px solid #a1c4b0; background: #e7f2ea;}
-#studio-focus-onboarding {background: #eff7f1; padding: 16px; border-radius: 14px;}
-#studio-focus-onboarding button {margin-inline-end: 8px;}
-.studio-focus-mode #studio-compose {border-radius: 14px;}
-.studio-compose-row button.secondary {flex-grow: 0;}
-section h2:focus, #studio-focus-tools-title:focus {outline: none;}
+[data-panel="orchestra-card"] .studio-control-icon {background:#f4e9d7;color:#714a22;}
+#studio-focus-nav {background:#fdfefa;gap:5px;}
+#studio-focus-nav button {display:grid;justify-items:center;gap:3px;min-height:51px;padding:4px;color:#234e3e;background:transparent;border:1px solid transparent;font-size:.8rem;}
+#studio-focus-nav .studio-control-icon {height:auto;background:transparent;}
+#studio-focus-nav button[aria-current="page"] {border:1px solid #a1c4b0;background:#e7f2ea;}
+#studio-focus-onboarding {background:#eff7f1;padding:16px;border-radius:14px;}
+#studio-focus-onboarding button {margin-inline-end:8px;}
+.studio-focus-mode #studio-compose {border-radius:14px;}
+.studio-compose-row button.secondary {flex-grow:0;}
+section h2:focus, #studio-focus-tools-title:focus {outline:none;}
 
-@media (max-width: 780px) {
-  .grid {grid-template-columns: minmax(0, 1fr);}
-  .studio-focus-mode main {padding: 12px 14px;}
-  .studio-focus-tools-grid {grid-template-columns: repeat(2, minmax(0, 1fr));}
-}
-@media (max-width: 470px) {
-  .studio-masthead {align-items: flex-start; flex-wrap: wrap;}
-  .studio-mark {flex-basis: 36px; block-size: 36px; inline-size: 36px; border-radius: 10px;}
-  .studio-brand {gap: 10px;}
-  .studio-compose-row button {flex: 1 1 120px;}
-  .studio-focus-tools-grid button {align-items: flex-start; flex-direction: column; gap: 5px;}
-  #conversation-card > .row:first-child button {flex: 1 1 calc(50% - 12px); white-space: normal;}
-}
+@media (max-width: 780px) {.grid {grid-template-columns:minmax(0, 1fr);}
+  .studio-focus-mode main {padding:12px 14px;}
+  .studio-focus-tools-grid {grid-template-columns:repeat(2, minmax(0, 1fr));}}
+@media (max-width: 470px) {.studio-masthead {align-items:flex-start;flex-wrap:wrap;}
+  .studio-mark {flex-basis:36px;block-size:36px;inline-size:36px;border-radius:10px;}
+  .studio-brand {gap:10px;}
+  .studio-compose-row button {flex:1 1 120px;}
+  .studio-focus-tools-grid button {align-items:flex-start;flex-direction:column;gap:5px;}
+  #conversation-card > .row:first-child button {flex:1 1 calc(50% - 12px);white-space:normal;}}
 
 
-html.studio-focus-mode{
- --studio-ink:#edf4f0;--studio-muted:#a9b9b3;--studio-paper:#0c0e13;
- --studio-card:#151920;--studio-line:#343946;--studio-green:#51c5a4;
- --studio-soft:#242a32;color-scheme:dark;background:#0c0e13;
-}
+html.studio-focus-mode{--studio-ink:#edf4f0;--studio-muted:#a9b9b3;--studio-paper:#0c0e13;--studio-card:#151920;--studio-line:#343946;--studio-green:#51c5a4;--studio-soft:#242a32;color-scheme:dark;background:#0c0e13;}
 .studio-focus-mode body{background:#0c0e13;color:#edf4f0;padding-bottom:env(safe-area-inset-bottom)}
 .studio-focus-mode main{max-width:1100px;padding:12px clamp(12px,3vw,30px)}
 .studio-focus-mode .grid{display:block}
@@ -314,23 +214,18 @@ html.studio-focus-mode{
 #nexus-zen-suggestions button{min-height:34px;font-size:.82rem;padding:5px 9px;border-radius:99px;margin:0}
 .studio-enhanced:not(.studio-focus-mode) #nexus-zen-suggestions,
 .studio-enhanced:not(.studio-focus-mode) #nexus-zen-offer{display:none}
-@media(max-width:600px){
- .studio-focus-mode main{padding:8px 11px}
+@media(max-width:600px){.studio-focus-mode main{padding:8px 11px}
  .studio-focus-mode #conversation-card{padding:13px;border-radius:17px}
  .studio-focus-mode #studio-transcript{min-height:23vh;max-height:45vh}
- .studio-focus-mode .studio-compose-row button{flex:1 1 120px}
-}
+ .studio-focus-mode .studio-compose-row button{flex:1 1 120px}}
 
-/* Minimal composer: keep the message label accessible to assistive technology. */
-.studio-focus-mode #conversation-card label[for="message"]{
- position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
- clip-path:inset(50%);white-space:nowrap;border:0;
-}
+/* Accessible composer label. */
+.studio-focus-mode #conversation-card label[for="message"]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
 .studio-focus-mode #studio-focus-onboarding{border-radius:13px}
 .studio-focus-mode #studio-focus-onboarding button{min-height:44px}
 .studio-focus-mode #nexus-zen-suggestions button{white-space:nowrap}
 
-/* Zen navigation v2: discoverable session-wide history and honest save state. */
+/* Zen v2: discoverable history, honest save state. */
 #nexus-zen-bar #nexus-zen-home{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;min-width:0;line-height:1.2}
 #nexus-zen-storage-indicator{display:block;color:#b8c3cc;font-size:.7rem;letter-spacing:0;font-weight:500;margin-top:3px}
 #nexus-zen-storage-indicator[data-unsaved="true"]{color:#f2c995}
@@ -339,82 +234,31 @@ html.studio-focus-mode{
 #nexus-zen-history .nexus-zen-chat-result{line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 #nexus-zen-history .nexus-zen-chat-result small{display:block;margin-top:5px;color:#b3c3bd;font-size:.72rem;font-weight:400}
 #nexus-zen-history .nexus-zen-chat-result[aria-current="page"]{border-color:#8c76d8;background:#302a46}
-@media(max-width:600px){
- #nexus-zen-bar{gap:4px}
+@media(max-width:600px){#nexus-zen-bar{gap:4px}
  #nexus-zen-bar button{min-width:42px;min-height:44px}
  #nexus-zen-bar #nexus-zen-home{font-size:.9rem;letter-spacing:.08em}
- #nexus-zen-storage-indicator{font-size:.67rem}
-}
+ #nexus-zen-storage-indicator{font-size:.67rem}}
 
 #studio-connections{width:min(94vw,680px);max-height:84vh;padding:16px;border:1px solid var(--studio-line);border-radius:14px;background:var(--studio-card);color:var(--studio-ink)}
 #studio-connections::backdrop{background:#0009}
 #studio-connections pre{max-height:30vh;white-space:pre-wrap;overflow-wrap:anywhere}
 
-.studio-focus-mode .studio-chat-with-tool > .card:not([hidden]) {
-  max-width: 920px;
-  margin: 9px auto;
-  min-width: 0;
-}
-.studio-return-to-message {display: block; margin-inline-start: auto;}
-@media (min-width: 1020px) {
-  .studio-focus-mode .grid > .studio-chat-with-tool {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, .94fr);
-    align-items: start;
-    gap: 14px;
-  }
-  .studio-focus-mode .studio-chat-with-tool > .card:not([hidden]) {
-    width: 100%;
-    margin-inline: 0;
-  }
-}
+.studio-focus-mode .studio-chat-with-tool > .card:not([hidden]) {max-width:920px;margin:9px auto;min-width:0;}
+.studio-return-to-message {display:block;margin-inline-start:auto;}
+@media (min-width: 1020px) {.studio-focus-mode .grid > .studio-chat-with-tool {display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, .94fr);align-items:start;gap:14px;}
+  .studio-focus-mode .studio-chat-with-tool > .card:not([hidden]) {width:100%;margin-inline:0;}}
 
-/* Show the selected provider's actual local configuration, not invented availability. */
-#studio-compose-model-info:not([hidden]) {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 9px 11px;
-  border: 1px solid var(--studio-line);
-  border-radius: 11px;
-  background: var(--studio-card);
-}
-#studio-compose-model-state {
-  margin: 0;
-  flex: 1 1 225px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: .89rem;
-}
-#studio-compose-model-check {
-  margin: 0;
-  flex: 0 1 auto;
-  min-height: 40px;
-}
-@media (max-width: 480px) {
-  #studio-compose-model-check { flex: 1 1 100%; }
-}
+/* Actual local provider config, not guessed availability. */
+#studio-compose-model-info:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 11px;border:1px solid var(--studio-line);border-radius:11px;background:var(--studio-card);}
+#studio-compose-model-state {margin:0;flex:1 1 225px;min-width:0;overflow-wrap:anywhere;font-size:.89rem;}
+#studio-compose-model-check {margin:0;flex:0 1 auto;min-height:40px;}
+@media (max-width: 480px) {#studio-compose-model-check {flex:1 1 100%;}}
 
-/* Human-selectable model slots are shown only after a real gateway status check.
-   The selector uses inert text from the server's bounded public catalog. */
-#studio-compose-choice-label:not([hidden]) {
-  display: grid;
-  gap: 5px;
-  flex: 1 1 100%;
-  min-width: 0;
-  font-size: .9rem;
-  font-weight: 600;
-}
-#studio-compose-choice {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-height: 44px;
-  font-weight: 500;
-}
+/* Slots after real gateway check; bounded catalog as inert text. */
+#studio-compose-choice-label:not([hidden]) {display:grid;gap:5px;flex:1 1 100%;min-width:0;font-size:.9rem;font-weight:600;}
+#studio-compose-choice {display:block;width:100%;max-width:100%;min-height:44px;font-weight:500;}
 
-/* The conversation starts with one composer. Settings and tools open on demand. */
+/* One composer; on-demand settings/tools. */
 .studio-focus-mode .studio-masthead {display:none;}
 .studio-focus-mode #nexus-zen-home {flex-direction:row;gap:8px;flex-wrap:wrap;}
 #nexus-zen-home .studio-mark {width:27px;height:27px;flex:0 0 27px;}
@@ -441,16 +285,16 @@ html.studio-focus-mode{
 .studio-focus-mode:not(.nexus-chat-options-open) #studio-vision-panel:not([open]) {display:none;}
 #studio-compose-mode {flex:1 1 8rem;min-width:0;width:auto;margin:0;font-size:.88rem;}
 
-#studio-language-settings { margin-block: 0.6rem; }
-#studio-language-settings label { display: block; margin-block: 0.45rem 0.15rem; }
-#studio-language-settings select { width: 100%; }
-.studio-masthead #studio-language-settings { max-width: 24rem; width: 100%; }
-.studio-masthead #studio-language-settings #language { width: 100%; }
+#studio-language-settings {margin-block:0.6rem;}
+#studio-language-settings label {display:block;margin-block:0.45rem 0.15rem;}
+#studio-language-settings select {width:100%;}
+.studio-masthead #studio-language-settings {max-width:24rem;width:100%;}
+.studio-masthead #studio-language-settings #language {width:100%;}
 
 /* Live chat */
 #conversation-card[data-answering="true"] #request-review{display:none}
 #conversation-card[data-answering="true"] #message{opacity:.7}
-/* Compact streaming status; keep the answer and stop controls accessible. */
+/* Streaming: accessible answer/stop. */
 #model-stream-preview:not([hidden]){padding-block:6px;margin-block:6px;min-height:0}
 .studio-focus-mode #conversation-card[data-answering="true"] #studio-transcript{min-height:0}
 .studio-focus-mode #conversation-card[data-answering="true"]:has(#studio-outgoing-turn:not([hidden])) #message{display:none}
@@ -466,54 +310,15 @@ html.studio-focus-mode{
 #messages .chat-answer-more{display:inline-block;margin-inline-start:8px;vertical-align:middle}
 #messages .chat-answer-more[open]{display:block;margin:6px 0}
 
-/* Mobile transcript controls stay tappable without filling the conversation. */
-@media (max-width: 640px) {
-  .studio-focus-mode #conversation-card #nexus-zen-more {
-    flex: 0 0 44px;
-    width: 44px;
-    min-height: 44px;
-    padding: 0;
-    margin-inline-start: auto;
-    border-radius: 50%;
-  }
+/* Compact, tappable mobile controls. */
+@media (max-width: 640px) {.studio-focus-mode #conversation-card #nexus-zen-more {flex:0 0 44px;width:44px;min-height:44px;padding:0;margin-inline-start:auto;border-radius:50%;}
   .studio-focus-mode #messages .message.user > button,
   .studio-focus-mode #messages .message > button[data-chat-copy],
-  .studio-focus-mode #messages .chat-answer-more > summary {
-    width: fit-content;
-    min-width: 44px;
-    min-height: 44px;
-    max-width: 100%;
-    box-sizing: border-box;
-    padding: 10px 6px;
-    margin-block: 0;
-    font-size: .83rem;
-    line-height: 1.5;
-    font-weight: 500;
-    color: inherit;
-    background: transparent;
-    border: 0;
-    text-decoration: underline;
-    text-underline-offset: .2em;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .studio-focus-mode #messages .chat-answer-more {
-    max-width: 100%;
-    margin-inline-start: 0;
-  }
+  .studio-focus-mode #messages .chat-answer-more > summary {width:fit-content;min-width:44px;min-height:44px;max-width:100%;box-sizing:border-box;padding:10px 6px;margin-block:0;font-size:.83rem;line-height:1.5;font-weight:500;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em;white-space:normal;overflow-wrap:anywhere;}
+  .studio-focus-mode #messages .chat-answer-more {max-width:100%;margin-inline-start:0;}
   .studio-focus-mode #messages .message > button:focus-visible,
-  .studio-focus-mode #messages .chat-answer-more > summary:focus-visible {
-    outline: 2px solid #b9a5ff;
-    outline-offset: 1px;
-  }
-}
-.studio-focus-tools-grid .studio-tool-group {
- grid-column:1 / -1;
- margin:14px 0 0;
- font-size:1rem;
- line-height:1.55;
- text-align:start;
-}
+  .studio-focus-mode #messages .chat-answer-more > summary:focus-visible {outline:2px solid #b9a5ff;outline-offset:1px;}}
+.studio-focus-tools-grid .studio-tool-group {grid-column:1 / -1;margin:14px 0 0;font-size:1rem;line-height:1.55;text-align:start;}
 .studio-focus-tools-grid [hidden] {display:none!important}
 
 #pilot-compare{display:block;margin:0 auto 12px;min-height:44px;font-size:.92rem}
@@ -3099,7 +2904,7 @@ function renderChatAttachments(){
  if(!latest?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS)$('attach-document').checked=false;
  $('clear-chat-files').disabled=busy||(!attachmentLoading&&!chatAttachments.length&&!$('attach-document').checked);
 }
-// v1 lifecycle contract: workspace tools are separate from private tab-only audio.
+// v1: workspace tools separate from private audio.
 const TOOL_LIFECYCLE=Object.freeze({
  version:'nexus.studio.tool-lifecycle.v1',
  cancel:Object.freeze([['NexusStudioVision','cancel'],['NexusQualityUI','cancel'],['NexusAstrologyUI','cancel'],['NexusLabUI','cancel']]),
@@ -3108,7 +2913,7 @@ const TOOL_LIFECYCLE=Object.freeze({
   ['NexusAstrologyUI','clear'],['NexusLabUI','clear'],['NexusMusicUI','clear'],['NexusOrchestraUI','clear']])
 });
 function unsavedLocalMedia(){
- // Preview buffers, unsaved scores and selected original vocals live outside the vault.
+ // Preview buffers, scores and vocals stay outside vault.
  return window.NexusStudioVision?.hasTransientWork?.()===true||
    window.NexusMusicUI?.hasTransientWork?.()===true||
   window.NexusOrchestraUI?.hasTransientWork?.()===true;
@@ -3331,7 +3136,7 @@ function publicChatReady(){
 }
 let publicRefreshTimer=null,cancelDeferredRefresh=null;
 function schedulePublicRefresh(info){
- // One status-only recheck per manual observation. Never replay a message.
+ // One status recheck; never replay.
  const delay=Math.max(info.remaining_process_attempts===0?info.retryAt-Date.now():0,
   (info.provider_cooldown_seconds??0)*1000);
  if(delay<=0)return;
@@ -3357,9 +3162,9 @@ async function checkPublicChat(schedule=true){
  publicChatChecking=true;
  controls();
  try{
-  // Retry only the read-only status request, within the original time limit.
+  // Retry only bounded read-only status.
   const signal=AbortSignal.timeout(75000);
-  // The host may serve an HTML waking page before the JSON endpoint is ready.
+  // Host may return wake-up HTML before JSON.
   const delays=[2500,5000,10000,15000,20000];
   let out;
   for(let attempt=0;;attempt++){
@@ -3407,8 +3212,8 @@ async function checkPublicChat(schedule=true){
  }finally{publicChatChecking=false;controls()}
 }
 // A first-run status and reconnect check for the official site.
-// If startup failed offline, check availability once when this tab is usable.
-// Explicitly guard the route. No user text or pending request enters the check.
+// Offline startup: one guarded check when usable.
+// No user text or replay.
 function resumePublicConnection(){
  if(location.origin!==PUBLIC_CHAT_SITE||navigator.onLine===false||document.hidden||
     publicChatObservation!=='unreachable'||publicChatChecking||busy||pending||
@@ -3672,7 +3477,7 @@ function withCompletenessLabel(label,n){
 }
 function messageOriginLabel(n){
  const ordinary=t(n.origin==='human'?'human':n.origin==='model'?'model':'local');
- // Only receipts accepted from the reviewed gateway route are attributed.
+ // Attribute only reviewed gateway receipts.
  const route=n.origin==='model'&&n.model_receipt?
   ordinary+' · '+n.model_receipt.model+' ('+n.model_receipt.model_slot+')':ordinary;
  return withCompletenessLabel(route,n);
@@ -3751,7 +3556,7 @@ function compareLocally(){
  };
  const [prompt,a,b]=Object.hasOwn(examples,language)?examples[language]:examples.en;
  const example=el('button',prompt);example.type='button';example.id='pilot-example';example.className='secondary';
- // Never replace a draft, including edits made with a mobile picker.
+ // Preserve drafts, including picker edits.
  const protect=()=>{example.hidden=true};
  dialog.addEventListener('input',protect);dialog.addEventListener('change',protect);
  example.onclick=()=>{
@@ -4008,7 +3813,7 @@ function openHistoryThread(entry){
  render();
 }
 function openConversation(project,thread){
- // Reuse the existing unsaved-work confirmation. Never switch on cancellation.
+ // Confirm unsaved work; never switch on cancellation.
  if(busy||typeof project!=='string'||typeof thread!=='string')return false;
  const target=data.projects.find(x=>x.id===project);
  if(!target?.threads.some(x=>x.id===thread))return false;
@@ -4056,7 +3861,7 @@ function startConversation(fresh=false,{isolated=false}={}){
   $('message').value=draft;
   $('study-mode').checked=study;
  };
- // First-chat setup keeps workspace tools already used in this tab.
+ // Preserve tools on first-chat setup.
  if(!p()&&forms()){status('needApply');return false}
  try{
   let ok=false;
@@ -4112,7 +3917,7 @@ function preparePublicChat(regenerate,oneTap=false){
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
  if(!S.hasChatText(latest.text))return status('gatewayInvalidRequest');
  const info=publicChatInfo;
- // Keep language guidance out of stored turns and historical messages.
+ // Language guidance is not stored.
  const style=answerLanguage==='auto'?
   'Use the language and script of the latest user request.':
   'Answer language (BCP 47): '+answerLanguage+'.';
@@ -4128,7 +3933,7 @@ function preparePublicChat(regenerate,oneTap=false){
  const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
  const encoder=new TextEncoder();
  const fits=()=>encoder.encode(JSON.stringify(body)).length<=info.max_input_bytes;
- // Keep the latest request verbatim. Give a complete turn priority over optional style hints.
+ // Preserve complete verbatim request before style hints.
  function fit(){
   if(fits())return true;
   const before=current.content;
@@ -4162,7 +3967,7 @@ function preparePublicChat(regenerate,oneTap=false){
   $('status').textContent=pilotWords('Include the part to continue in your message.','بخشی را که می‌خواهی ادامه پیدا کند در پیام بگذار.');
   return;
  }
- // Do not infer a private topic from an unreviewed route or a clipped exchange.
+ // Never infer private context from clipped/unreviewed turns.
  let safetyReview=Boolean(plan?.safety);
  // A generic listening plan must not mask a safety follow-up.
  if(!plan?.safety&&!partial&&messages.length>=3){
@@ -4337,7 +4142,7 @@ function localGuideLanguage(){
 function localGuide(input,thread){
  const code=localGuideLanguage(),study=$('study-mode').checked;
  const plan=NexusSupport.plan(input,S.path(thread).at(-3)?.text);
- // Never append a natal reading or sky-based opener to a support response.
+ // No astrology opener in support responses.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
   return NexusSupport.reply(plan,supportFarsi(input));
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
@@ -4473,8 +4278,8 @@ async function dispatchModel(){
   const gatewayReply=request.destination==='gateway';
   const expectedSlot=request.body.model_slot||'primary';
   const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
-  // Older gateways may omit receipt support; any explicit receipt must still
-  // match. Upgraded gateways advertise v1 and MUST supply both exact values.
+  // Legacy receipt optional; supplied values must
+  // match. v1 requires both exact values.
   if((publicReply||(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)))&&
      (out.model_slot!==expectedSlot||
       out.configuration_id!==request.body.configuration_id))
@@ -4523,8 +4328,8 @@ async function dispatchModel(){
  finally{
   clearTimeout(timer);
   if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}
-  // The local decrement is provisional. Even a failed or stopped last turn
-  // needs a status read to recover the server's refill time. Never replay it.
+  // Provisional decrement; even failure/stop
+  // needs refill status; never replay.
   if(admission&&admission===publicChatInfo&&admission.remaining_process_attempts===0&&
      usePublicChat()&&!busy&&!pending&&navigator.onLine!==false)void checkPublicChat();
  }
@@ -4562,8 +4367,8 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
   $('model-status').textContent=info?info.model+' · on-device · max 64 output tokens':t('noModel');return;
  }
  const origin=gateway();
- // Render's free instance can be asleep. Only give the known gateway's
- // unauthenticated discovery call extra time to wake up.
+ // Extra wake-up time only for known gateway
+ // public discovery.
  const discoveryMs=origin==='https://nexus-studio-connections.onrender.com'?75000:10000;
  let timer=setTimeout(()=>abort.abort(),discoveryMs);
  try{
@@ -4577,9 +4382,9 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
    const choices=validatedModelChoices(out);
    const slot=choices.some(option=>option.slot===selectedModelSlot)?selectedModelSlot:'primary';
    const chosen=choices.find(option=>option.slot===slot);
-   // An operator-authenticated readiness lookup is local and read-only. It
-   // never probes the paid provider and cannot replace per-request consent.
-   // Optional on older gateways; failure leaves only the public config state.
+   // Read-only operator readiness;
+   // no provider probe or consent replacement.
+   // Legacy failure leaves public config.
    let readiness=null;
    const operatorToken=$('gateway-token').value.trim();
    if(chosen&&operatorToken.length>=32){
@@ -4722,7 +4527,7 @@ $('save').onclick=()=>{
  },'saved');
 };
 $('lock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const clean=toolLifecycle('private');undoSlot.clear();stop({refresh:false});clearChatDraft();modelInfo=null;vault.lock();data=S.empty();projectId=threadId=documentId=null;dirty=profileDirty=editorDirty=false;for(const id of ['passphrase','repeat-passphrase','gateway-token','project-title','document-title','instructions','memories','editor','source-query','search'])$(id).value='';$('model-status').textContent='';$('source-results').textContent='';renderVersions();render();if(!clean)location.reload()};
-// Verify the selected download without opening a vault or installing its data.
+// Verify download without vault or install.
 const backupCheck=el('button',''),backupFile=document.createElement('input'),backupReport=el('p','');
 backupCheck.id='verify-backup';backupCheck.type='button';backupCheck.className='secondary';
 backupFile.type='file';backupFile.id='verify-backup-file';backupFile.hidden=true;
@@ -5336,7 +5141,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-hzvUdMcSDTCd77AH7eWuy77aiUL7x/GHoeYlNVWlwVs="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-y3Dk+58D/i7aQVF9StFgqoifsdG98guVetmLNAxibXM="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
 (() => {
 'use strict';
 const encoder = new TextEncoder();

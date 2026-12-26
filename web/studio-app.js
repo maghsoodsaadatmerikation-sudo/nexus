@@ -201,7 +201,7 @@ function renderChatAttachments(){
  if(!latest?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS)$('attach-document').checked=false;
  $('clear-chat-files').disabled=busy||(!attachmentLoading&&!chatAttachments.length&&!$('attach-document').checked);
 }
-// v1 lifecycle contract: workspace tools are separate from private tab-only audio.
+// v1: workspace tools separate from private audio.
 const TOOL_LIFECYCLE=Object.freeze({
  version:'nexus.studio.tool-lifecycle.v1',
  cancel:Object.freeze([['NexusStudioVision','cancel'],['NexusQualityUI','cancel'],['NexusAstrologyUI','cancel'],['NexusLabUI','cancel']]),
@@ -210,7 +210,7 @@ const TOOL_LIFECYCLE=Object.freeze({
   ['NexusAstrologyUI','clear'],['NexusLabUI','clear'],['NexusMusicUI','clear'],['NexusOrchestraUI','clear']])
 });
 function unsavedLocalMedia(){
- // Preview buffers, unsaved scores and selected original vocals live outside the vault.
+ // Preview buffers, scores and vocals stay outside vault.
  return window.NexusStudioVision?.hasTransientWork?.()===true||
    window.NexusMusicUI?.hasTransientWork?.()===true||
   window.NexusOrchestraUI?.hasTransientWork?.()===true;
@@ -433,7 +433,7 @@ function publicChatReady(){
 }
 let publicRefreshTimer=null,cancelDeferredRefresh=null;
 function schedulePublicRefresh(info){
- // One status-only recheck per manual observation. Never replay a message.
+ // One status recheck; never replay.
  const delay=Math.max(info.remaining_process_attempts===0?info.retryAt-Date.now():0,
   (info.provider_cooldown_seconds??0)*1000);
  if(delay<=0)return;
@@ -459,9 +459,9 @@ async function checkPublicChat(schedule=true){
  publicChatChecking=true;
  controls();
  try{
-  // Retry only the read-only status request, within the original time limit.
+  // Retry only bounded read-only status.
   const signal=AbortSignal.timeout(75000);
-  // The host may serve an HTML waking page before the JSON endpoint is ready.
+  // Host may return wake-up HTML before JSON.
   const delays=[2500,5000,10000,15000,20000];
   let out;
   for(let attempt=0;;attempt++){
@@ -509,8 +509,8 @@ async function checkPublicChat(schedule=true){
  }finally{publicChatChecking=false;controls()}
 }
 // A first-run status and reconnect check for the official site.
-// If startup failed offline, check availability once when this tab is usable.
-// Explicitly guard the route. No user text or pending request enters the check.
+// Offline startup: one guarded check when usable.
+// No user text or replay.
 function resumePublicConnection(){
  if(location.origin!==PUBLIC_CHAT_SITE||navigator.onLine===false||document.hidden||
     publicChatObservation!=='unreachable'||publicChatChecking||busy||pending||
@@ -774,7 +774,7 @@ function withCompletenessLabel(label,n){
 }
 function messageOriginLabel(n){
  const ordinary=t(n.origin==='human'?'human':n.origin==='model'?'model':'local');
- // Only receipts accepted from the reviewed gateway route are attributed.
+ // Attribute only reviewed gateway receipts.
  const route=n.origin==='model'&&n.model_receipt?
   ordinary+' · '+n.model_receipt.model+' ('+n.model_receipt.model_slot+')':ordinary;
  return withCompletenessLabel(route,n);
@@ -853,7 +853,7 @@ function compareLocally(){
  };
  const [prompt,a,b]=Object.hasOwn(examples,language)?examples[language]:examples.en;
  const example=el('button',prompt);example.type='button';example.id='pilot-example';example.className='secondary';
- // Never replace a draft, including edits made with a mobile picker.
+ // Preserve drafts, including picker edits.
  const protect=()=>{example.hidden=true};
  dialog.addEventListener('input',protect);dialog.addEventListener('change',protect);
  example.onclick=()=>{
@@ -1110,7 +1110,7 @@ function openHistoryThread(entry){
  render();
 }
 function openConversation(project,thread){
- // Reuse the existing unsaved-work confirmation. Never switch on cancellation.
+ // Confirm unsaved work; never switch on cancellation.
  if(busy||typeof project!=='string'||typeof thread!=='string')return false;
  const target=data.projects.find(x=>x.id===project);
  if(!target?.threads.some(x=>x.id===thread))return false;
@@ -1158,7 +1158,7 @@ function startConversation(fresh=false,{isolated=false}={}){
   $('message').value=draft;
   $('study-mode').checked=study;
  };
- // First-chat setup keeps workspace tools already used in this tab.
+ // Preserve tools on first-chat setup.
  if(!p()&&forms()){status('needApply');return false}
  try{
   let ok=false;
@@ -1214,7 +1214,7 @@ function preparePublicChat(regenerate,oneTap=false){
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
  if(!S.hasChatText(latest.text))return status('gatewayInvalidRequest');
  const info=publicChatInfo;
- // Keep language guidance out of stored turns and historical messages.
+ // Language guidance is not stored.
  const style=answerLanguage==='auto'?
   'Use the language and script of the latest user request.':
   'Answer language (BCP 47): '+answerLanguage+'.';
@@ -1230,7 +1230,7 @@ function preparePublicChat(regenerate,oneTap=false){
  const body={consent:true,configuration_id:info.configuration_id,max_output_tokens:512,messages};
  const encoder=new TextEncoder();
  const fits=()=>encoder.encode(JSON.stringify(body)).length<=info.max_input_bytes;
- // Keep the latest request verbatim. Give a complete turn priority over optional style hints.
+ // Preserve complete verbatim request before style hints.
  function fit(){
   if(fits())return true;
   const before=current.content;
@@ -1264,7 +1264,7 @@ function preparePublicChat(regenerate,oneTap=false){
   $('status').textContent=pilotWords('Include the part to continue in your message.','بخشی را که می‌خواهی ادامه پیدا کند در پیام بگذار.');
   return;
  }
- // Do not infer a private topic from an unreviewed route or a clipped exchange.
+ // Never infer private context from clipped/unreviewed turns.
  let safetyReview=Boolean(plan?.safety);
  // A generic listening plan must not mask a safety follow-up.
  if(!plan?.safety&&!partial&&messages.length>=3){
@@ -1439,7 +1439,7 @@ function localGuideLanguage(){
 function localGuide(input,thread){
  const code=localGuideLanguage(),study=$('study-mode').checked;
  const plan=NexusSupport.plan(input,S.path(thread).at(-3)?.text);
- // Never append a natal reading or sky-based opener to a support response.
+ // No astrology opener in support responses.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
   return NexusSupport.reply(plan,supportFarsi(input));
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
@@ -1575,8 +1575,8 @@ async function dispatchModel(){
   const gatewayReply=request.destination==='gateway';
   const expectedSlot=request.body.model_slot||'primary';
   const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
-  // Older gateways may omit receipt support; any explicit receipt must still
-  // match. Upgraded gateways advertise v1 and MUST supply both exact values.
+  // Legacy receipt optional; supplied values must
+  // match. v1 requires both exact values.
   if((publicReply||(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)))&&
      (out.model_slot!==expectedSlot||
       out.configuration_id!==request.body.configuration_id))
@@ -1625,8 +1625,8 @@ async function dispatchModel(){
  finally{
   clearTimeout(timer);
   if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}
-  // The local decrement is provisional. Even a failed or stopped last turn
-  // needs a status read to recover the server's refill time. Never replay it.
+  // Provisional decrement; even failure/stop
+  // needs refill status; never replay.
   if(admission&&admission===publicChatInfo&&admission.remaining_process_attempts===0&&
      usePublicChat()&&!busy&&!pending&&navigator.onLine!==false)void checkPublicChat();
  }
@@ -1664,8 +1664,8 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
   $('model-status').textContent=info?info.model+' · on-device · max 64 output tokens':t('noModel');return;
  }
  const origin=gateway();
- // Render's free instance can be asleep. Only give the known gateway's
- // unauthenticated discovery call extra time to wake up.
+ // Extra wake-up time only for known gateway
+ // public discovery.
  const discoveryMs=origin==='https://nexus-studio-connections.onrender.com'?75000:10000;
  let timer=setTimeout(()=>abort.abort(),discoveryMs);
  try{
@@ -1679,9 +1679,9 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
    const choices=validatedModelChoices(out);
    const slot=choices.some(option=>option.slot===selectedModelSlot)?selectedModelSlot:'primary';
    const chosen=choices.find(option=>option.slot===slot);
-   // An operator-authenticated readiness lookup is local and read-only. It
-   // never probes the paid provider and cannot replace per-request consent.
-   // Optional on older gateways; failure leaves only the public config state.
+   // Read-only operator readiness;
+   // no provider probe or consent replacement.
+   // Legacy failure leaves public config.
    let readiness=null;
    const operatorToken=$('gateway-token').value.trim();
    if(chosen&&operatorToken.length>=32){
@@ -1824,7 +1824,7 @@ $('save').onclick=()=>{
  },'saved');
 };
 $('lock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const clean=toolLifecycle('private');undoSlot.clear();stop({refresh:false});clearChatDraft();modelInfo=null;vault.lock();data=S.empty();projectId=threadId=documentId=null;dirty=profileDirty=editorDirty=false;for(const id of ['passphrase','repeat-passphrase','gateway-token','project-title','document-title','instructions','memories','editor','source-query','search'])$(id).value='';$('model-status').textContent='';$('source-results').textContent='';renderVersions();render();if(!clean)location.reload()};
-// Verify the selected download without opening a vault or installing its data.
+// Verify download without vault or install.
 const backupCheck=el('button',''),backupFile=document.createElement('input'),backupReport=el('p','');
 backupCheck.id='verify-backup';backupCheck.type='button';backupCheck.className='secondary';
 backupFile.type='file';backupFile.id='verify-backup-file';backupFile.hidden=true;

@@ -475,7 +475,7 @@ try{
  // shell already loaded offline. No user data or model provider is involved.
  if(!PUBLIC_MODE){
   stage='offline-exact-chat';
-  for(const [input,expected] of [['۲۵٪ از ۸۰','محاسبهٔ دقیق روی دستگاه: 20'],['1/3','Exact local calculation: 1/3']]){
+  for(const [input,expected] of [['۲۵٪ از ۸۰','محاسبهٔ دقیق روی دستگاه: 20'],['1/3','Exact local calculation: 1/3'],['logic: A; A -> B |= B','Local symbolic logic: Entailed.'],['منطق: A ⊨ B','منطق نمادین روی دستگاه: نتیجه لازم نمی‌آید. مثال نقض: A=1, B=0'],['logic: A; !A |= B','Local symbolic logic: Inconsistent premises.']]){
    assert(await js("NexusStudioUI.startConversation(true)"),'exact-start-fresh');
    await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
    assert(await js("!document.getElementById('studio-compose-send').disabled"),'offline-exact-send-enabled');
@@ -483,7 +483,7 @@ try{
    const result=await js("NexusStudioUI.activePath().map(x=>({role:x.role,text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt)}))");
    assert(result.length===2&&result[0].text===input&&result[1].text===expected&&result[1].origin==='guide'&&!result[1].receipt,'offline-exact-result-and-origin');
   }
-  checks.push('offline-exact-calculation-fa-en-no-model-receipt');
+  checks.push('offline-exact-calculation-fa-en-no-model-receipt','offline-symbolic-logic-fa-en-no-model-receipt');
   // Discard the unsaved synthetic session by reloading before archive unlock.
   await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');
