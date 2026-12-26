@@ -1442,7 +1442,6 @@ function localGuide(input,thread){
  // Never append a natal reading or sky-based opener to a support response.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
   return NexusSupport.reply(plan,supportFarsi(input));
- const exact=window.NexusStudioCompose?.takeExact?.(input,thread);if(exact)return exact;
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
   S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});
  return reply+(!plan&&!thread.isolated&&$('use-astrology').checked?'\n\n'+NexusAstrology.reflection(p().astrology,code==='fa',{historical:$('astro-historical').checked}):'');
@@ -1906,6 +1905,10 @@ window.addEventListener('beforeunload',e=>{if(storageSnapshot().lossRisk){e.prev
 document.addEventListener('input',renderStorage);
 document.addEventListener('change',renderStorage);
 document.addEventListener('nexus-studio-media-state',renderStorage);
+function commitLocalCalculation(input,answer){
+ if(input!==$('message').value||busy||pending||forms()||hasChatMaterials()||!chat()||chat().archived||chat().isolated||chat().nodes.length||branchBase!==undefined||p().instructions.trim()||chatOptions.some(id=>$(id).checked)||NexusSupport.plan(input)?.safety||typeof answer!=='string'||answer.length>240)return false;
+ try{return installThread(S.append(candidate(),'assistant',answer,'guide'))}catch{status('failed');return false}
+}
 function appendVisionResult({prompt,answer,selection}){
   if(!selection||typeof prompt!=='string'||typeof answer!=='string'||
      !prompt.trim()||prompt.length>4000||!answer.trim()||answer.length>24000||
@@ -1963,7 +1966,7 @@ function selectModelSlot(slot){
  controls();return true;
 }
 function hasParkedDraft(project,thread){return project===projectId&&parkedDrafts.has(thread)}
-window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,activePath:()=>chat()&&!chat().isolated?S.path(chat()):[],snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,publicChatState,isSafetyPrompt:input=>Boolean(NexusSupport.plan(input)?.safety),showPublicUnavailable:()=>{if(publicChatRouteSelected()&&!publicChatChecking&&!publicChatReady()&&!busy)publicChatBlocked(false)},checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,showSafetyNote,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
+window.NexusStudioUI=Object.freeze({hasParkedDraft,schema:'nexus.studio.ui.v1',startConversation,openConversation,selection:()=>({projectId,threadId,head:chat()?.head||null,revision,branchBase}),appendVisionResult,commitLocalCalculation,lifecycle_version:TOOL_LIFECYCLE.version,storageStatus:storageSnapshot,activePath:()=>chat()&&!chat().isolated?S.path(chat()):[],snapshot:()=>S.copy(data),stageChatContext,uiStatus:()=>({vaultUnlocked:vault.unlocked,dirty,busy,unsavedForms:forms()||chatAttachments.length>0||$('attach-document').checked,unsavedLocalMedia:unsavedLocalMedia(),lossRisk:storageSnapshot().lossRisk,threadReady:!!chat(),attachmentLoading,archived:!!chat()?.archived,pendingReview:!!pending,answering:Boolean(activeAnswer),hasChatAttachments:chatAttachments.length>0||$('attach-document').checked}),modelAvailability,publicChatState,isSafetyPrompt:input=>Boolean(NexusSupport.plan(input)?.safety),showPublicUnavailable:()=>{if(publicChatRouteSelected()&&!publicChatChecking&&!publicChatReady()&&!busy)publicChatBlocked(false)},checkPublicChat,availableModelOptions,stageMemoryNote,selectModelSlot,showSafetyNote,directChatAllowed,sendDirectChat,sendPublicText:()=>{if(usePublicChat()&&!busy&&!attachmentLoading&&!$('prepare').disabled)prepare(false,false,true)},revokeDirectChat,revokeModelReview:()=>stop(),resetModel:()=>{directChatGrant=null;stop();modelChoices=[];selectedModelSlot='primary';modelInfo=null;modelReadiness=null;$('model-status').textContent='';render()}});for(const [code,name] of Object.entries(NexusLocales.builtins))if(!['en','fa'].includes(code)){
  const choice=option(code,name);choice.lang=code;$('language').append(choice);
 }
 for(const [code,name] of Object.entries(NexusLocales.answers)){

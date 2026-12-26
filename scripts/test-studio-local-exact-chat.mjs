@@ -1,6 +1,6 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';await import('../web/studio-core.js');
 const S=globalThis.NexusStudio,composer=fs.readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8'),app=fs.readFileSync(new URL('../web/studio-app.js',import.meta.url),'utf8');
-const code=composer.slice(composer.indexOf('function exactCalc('),composer.indexOf('function needsModelSetup()'))+app.slice(app.indexOf('function localGuide(input,thread)'),app.indexOf("$('guide').onclick="));
+const code=composer.slice(composer.indexOf('function exactCalc('),composer.indexOf('function needsModelSetup()'))+app.slice(app.indexOf('function commitLocalCalculation('),app.indexOf('function appendVisionResult('));
 let count=0;
 function test(name,options={},expected=true){
  let thread=options.thread??S.thread('test'),started=0,local=0,answer;
@@ -10,20 +10,20 @@ function test(name,options={},expected=true){
  const ui={publicChatState:()=>({selected:options.selected??true,ready:options.ready??false,checking:options.checking??false}),
  uiStatus:()=>({threadReady:ready,...options.state}),isSafetyPrompt:()=>!!options.safety,
  selection:()=>({projectId:p.id,threadId:thread.id,head:thread.head,branchBase:options.branchBase}),
- snapshot:()=>({projects:[p]}),startConversation:()=>{started++;ready=true;return true}};
+ snapshot:()=>({projects:[p]}),startConversation:()=>{started++;ready=true;return true},commitLocalCalculation:(input,result)=>{ctx.input=input;ctx.result=result;return vm.runInContext('commitLocalCalculation(input,result)',sandbox)}};
  const ctx={window:{NexusStudioUI:ui},S,select:{value:options.mode??'model'},reviewPublic:!!options.review,
- localGuideLanguage:()=> 'en',answerLanguage:'auto',NexusSupport:{plan:()=>null},NexusLocales:{guide:()=> 'generic'},p:()=>p,
- $:id=>id==='answer-language'?{value:options.language??'auto'}:id==='guide'?{click:()=>{
-  local++;thread=S.append(thread,'user',input.trim(),'human');
-  answer=vm.runInContext('localGuide(input,thread)',sandbox);thread=S.append(thread,'assistant',answer,'guide');
- }}:{checked:options.checked===id},input};
+  busy:false,pending:null,forms:()=>false,hasChatMaterials:()=>false,chat:()=>thread,branchBase:undefined,
+  chatOptions:['study-mode'],NexusSupport:{plan:()=>null},p:()=>p,
+  candidate:()=>S.append(thread,'user',input.trim(),'human'),
+  installThread:t=>{local++;thread=t;answer=S.path(t).at(-1).text;return true},status:()=>{},
+  $:id=>id==='answer-language'?{value:options.language??'auto'}:id==='message'?{value:input}:{checked:options.checked===id},input};
  const sandbox=vm.createContext(ctx);
- Object.defineProperty(ctx,'thread',{get:()=>thread});
- vm.runInContext(code+"\nwindow.NexusStudioCompose={takeExact}",sandbox);
+ vm.runInContext(code,sandbox);
  const handled=vm.runInContext('dispatchExact(input)',sandbox);
  assert.equal(handled,expected);
  assert.equal(local,expected?1:0);
  if(expected){assert.match(answer,/20$|1\/3$/);assert.equal(S.path(thread).at(-1).origin,'guide');assert.equal(S.path(thread).at(-1).model_receipt,undefined)}
+ if(expected){ctx.input='different draft';ctx.result='fake';assert.equal(vm.runInContext('commitLocalCalculation(input,result)',sandbox),false);assert.equal(local,1)}
  count++;console.log('PASS '+name);
 }
 test('offline gateway unavailable');test('gateway checking',{checking:true});test('online ready',{ready:true});test('first conversation',{threadReady:false});test('English fraction',{input:'1/3'});

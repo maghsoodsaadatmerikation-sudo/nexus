@@ -838,7 +838,6 @@ function exactCalc(input){
  let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];
  u/=g;v/=g;return {kind:'exact',value:String(u)+(v===1n?'':'/'+v)};
 }
-let exactDraft=null;
 function exactOffer(input,state){
  const ui=window.NexusStudioUI;
  if((select.value!=='guide'&&(reviewPublic||!ui.publicChatState().selected))||
@@ -855,17 +854,12 @@ function exactOffer(input,state){
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  return (fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation')+': '+(result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)');
 }
-function takeExact(input,thread){
- if(exactDraft?.input!==input||thread.isolated||thread.nodes.length!==1)return null;
- const {result}=exactDraft;exactDraft=null;return result;
-}
 function dispatchExact(input){
  const ui=window.NexusStudioUI;
  let result=exactOffer(input,ui.uiStatus());if(!result)return false;
  if(!ui.uiStatus().threadReady&&!ui.startConversation())return true;
  result=exactOffer(input,ui.uiStatus());if(!result)return true;
- exactDraft={input:input.trim(),result};
- try{$('guide').click()}finally{exactDraft=null}
+ ui.commitLocalCalculation(input,result);
  return true;
 }
 function needsModelSetup(){
@@ -1136,6 +1130,6 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={takeExact,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
