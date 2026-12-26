@@ -36,6 +36,7 @@ from cognitive_coordination import POLYPHASE_GUIDANCE
 from prose_word_contract import explicit_prose_word_range
 from exact_arithmetic import exact_answer_guidance, unwrap_public_browser_request
 from propositional_core import entailment_guidance
+from linear_equation import linear_guidance
 from research_integer_cues import explicit_research_integer_cues, explicit_research_draft_selection
 
 MAX_INPUT = 96000
@@ -429,6 +430,9 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
         logic_hint = entailment_guidance(logic_input)
         if logic_hint is not None:
             policy += "\n" + logic_hint
+        algebra_hint = linear_guidance(logic_input)
+        if algebra_hint is not None:
+            policy += "\n" + algebra_hint
     return [{"role": "system", "content": policy}, *turns]
 
 
