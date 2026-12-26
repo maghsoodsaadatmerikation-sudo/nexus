@@ -34,7 +34,8 @@ from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
 from prose_word_contract import explicit_prose_word_range
-from exact_arithmetic import exact_answer_guidance
+from exact_arithmetic import exact_answer_guidance, unwrap_public_browser_request
+from propositional_core import entailment_guidance
 from research_integer_cues import explicit_research_integer_cues, explicit_research_draft_selection
 
 MAX_INPUT = 96000
@@ -421,6 +422,13 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
         arithmetic_hint = exact_answer_guidance(turns[0]["content"], public_browser=public_free)
         if arithmetic_hint is not None:
             policy += "\n" + arithmetic_hint
+        # The optional syntax is explicit, bounded and symbolic. No extra inference.
+        logic_input = turns[0]["content"]
+        if public_free:
+            logic_input = unwrap_public_browser_request(logic_input, max_length=1024)
+        logic_hint = entailment_guidance(logic_input)
+        if logic_hint is not None:
+            policy += "\n" + logic_hint
     return [{"role": "system", "content": policy}, *turns]
 
 

@@ -164,3 +164,23 @@ def assess_query(query):
         return assess(premises, right)
     except ValueError:
         return None
+
+
+def entailment_guidance(query):
+    """Fixed server-owned symbolic result; never copy arbitrary query text.
+
+    A provider may still misstate it; generated replies are not verified.
+    """
+    result = assess_query(query)
+    if result is None:
+        return None
+    if result.status == "inconsistent_premises":
+        detail = "premises are inconsistent; do not treat vacuous entailment as meaningful proof."
+    elif result.status == "entailed":
+        detail = "the conclusion is entailed by the premises."
+    else:
+        witness = ", ".join(f"{atom}={'true' if value else 'false'}"
+                            for atom, value in result.counterexample)
+        detail = f"the conclusion is not entailed. Counterexample: {witness}."
+    return ("Exact symbolic logic result: " + detail +
+            " Explain this result faithfully; it establishes only symbolic entailment, not factual truth.")
