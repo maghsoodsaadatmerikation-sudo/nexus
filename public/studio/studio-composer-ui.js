@@ -1729,11 +1729,15 @@ function exactOffer(input,state){
  ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
  const language=$('answer-language').value;
  if(!['auto','en','fa'].includes(language))return null;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
  const {projectId,threadId,head,branchBase}=ui.selection();
  if(head!==null||branchBase!==undefined)return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
+ return solveLocal(input,language);
+}
+function solveLocal(input,language){
+ const ui=window.NexusStudioUI;
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  if(algebra){
  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
@@ -1890,8 +1894,8 @@ function refresh(){
  model?
  words('The review shows what will be sent and where. The provider may charge for use.',
     'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
- words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
-    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
+ words('Local guide only — not generative AI. It cannot read attached files or contact a provider. Send “Text: …” then “Ask: …”.',
+    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد. اول «متن: …» و سپس «پرسش: …» را بفرست.');
  storage.textContent=state.vaultUnlocked?
  state.lossRisk?
   words('Work is not fully saved. Drafts stay in this tab.',
@@ -2022,7 +2026,7 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={solveLocal,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
 /* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */

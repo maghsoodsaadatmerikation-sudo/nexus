@@ -45,3 +45,39 @@ test('algebra with review',{input:'algebra: x=1',review:true},false);
 test('algebra with history',{input:'algebra: x=1',thread:S.append(S.thread('t'),'user','Hi','human')},false);
 test('algebra with attachments',{input:'algebra: x=1',state:{hasChatAttachments:true}},false);
 console.log('Total '+count);
+
+// Exercise the actual guide handler without a model, gateway or fetch.
+const guideCode=app.slice(app.indexOf('function localGuideLanguage('),app.indexOf("$('guide').onclick="));
+let active=S.thread('notes'),draft='',safety=false;
+const button={},ctx={
+ S,language:'en',answerLanguage:'auto',chatAttachments:[],window:{NexusStudioUI:{isSafetyPrompt:()=>safety}},
+ $:id=>id==='guide'?button:{checked:false},NexusSupport:{plan:()=>safety?{safety:true}:null,reply:()=>'support'},
+ supportFarsi:()=>false,NexusLocales:{guide:()=>'generic'},
+ candidate:()=>S.append(active,'user',draft,'human'),
+ installThread:t=>{active=t;return true},status:x=>assert.fail(x),showSafetyNote:()=>assert.fail('unexpected failure')
+};
+vm.runInNewContext(code+guideCode+app.slice(app.indexOf("$('guide').onclick="),app.indexOf("$('prepare').onclick="))+
+ '\nwindow.NexusStudioCompose={solveLocal}',ctx);
+function ask(input,pattern){
+ draft=input;button.onclick();
+ const reply=S.path(active).at(-1);
+ assert.equal(reply.origin,'guide');assert.equal(reply.model_receipt,undefined);
+ assert.match(reply.text,pattern);console.log('PASS guide '+input.slice(0,36));
+}
+ask('Ask: Paris?',/Start with Text/);
+ask('Text: Rome is in Italy. Paris is in France.',/Ask:/);
+ask('Ask: Where is Paris?',/\[2\] Paris is in France\.$/);
+ask('Ask: Tokyo?',/No clear match/);
+const prior=active;
+ask('متن: مریم در تهران است. سینا در یزد است.',/پرسش/);
+ask('پرسش: سينا کجا است؟',/\[2\] سینا در یزد است\.$/);
+ask('Ask: Paris?',/No clear match/);
+ask('جبر: ۲x=۷',/x = 7\/2$/);
+ask('1/3',/1\/3$/);
+ask('logic: A; A -> B |= B',/Entailed\.$/);
+ask('What else?',/^generic$/);
+active=prior;
+ask('Ask: Rome?',/\[1\] Rome is in Italy/);
+ask('Text: '+('a '.repeat(4000)),/Ask:/);
+ask('Ask: a',/No clear/);
+safety=true;ask('Ask: Rome?',/^support$/);
