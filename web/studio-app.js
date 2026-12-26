@@ -164,18 +164,18 @@ function selectedAttachments(){
 }
 function stageChatContext(label,material){
  if(typeof label!=='string'||!label.trim()||label.length>160||
-    typeof material!=='string'||!material.trim()||material.length>131072){
-  status('chatAttachmentInvalid');return false;
+  typeof material!=='string'||!material.trim()||material.length>131072){
+ status('chatAttachmentInvalid');return false;
  }
  return stageChatAttachments([{id:S.uid(),name:label,text:material}]);
 }
 function canStageAttachments(count){
  return !busy&&!chat()?.archived&&chatAttachments.length+count<=4&&
-  chatAttachments.length+count+Number($('attach-document').checked)<=S.MAX_CHAT_ATTACHMENTS;
+ chatAttachments.length+count+Number($('attach-document').checked)<=S.MAX_CHAT_ATTACHMENTS;
 }
 function stageChatAttachments(incoming){
  if(attachmentLoading||!canStageAttachments(incoming.length)){
-  status('chatAttachmentInvalid');return false;
+ status('chatAttachmentInvalid');return false;
  }
  if(!chat()&&!startConversation())return false;
  chatAttachments.push(...incoming);
@@ -191,10 +191,10 @@ function renderChatAttachments(){
  const tray=$('chat-attachment-tray');tray.replaceChildren();
  if(!chatAttachments.length)tray.append(el('span',t('chatNoFiles')));
  for(const file of chatAttachments){
-  const item=el('span',file.name+' · '+file.text.length+' chars ');
-  const remove=el('button','×');remove.className='secondary';remove.setAttribute('aria-label',file.name+' · remove');
-  remove.disabled=busy;remove.onclick=()=>{if(busy)return;chatAttachments=chatAttachments.filter(x=>x.id!==file.id);stop();renderChatAttachments()};
-  item.append(remove);tray.append(item);
+ const item=el('span',file.name+' · '+file.text.length+' chars ');
+ const remove=el('button','×');remove.className='secondary';remove.setAttribute('aria-label',file.name+' · remove');
+ remove.disabled=busy;remove.onclick=()=>{if(busy)return;chatAttachments=chatAttachments.filter(x=>x.id!==file.id);stop();renderChatAttachments()};
+ item.append(remove);tray.append(item);
  }
  const latest=doc()?.versions.at(-1);
  $('attach-document').disabled=busy||Boolean(chat()?.isolated)||!latest?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;
@@ -207,39 +207,39 @@ const TOOL_LIFECYCLE=Object.freeze({
  cancel:Object.freeze([['NexusStudioVision','cancel'],['NexusQualityUI','cancel'],['NexusAstrologyUI','cancel'],['NexusLabUI','cancel']]),
  project:Object.freeze([['NexusStudioVision','clear'],['NexusCalendar','clear'],['NexusTasksUI','clear'],['NexusQualityUI','clear'],['NexusAstrologyUI','clear'],['NexusLabUI','clear']]),
  private:Object.freeze([['NexusStudioVision','clear'],['NexusDevice','unload'],['NexusCalendar','clear'],['NexusTasksUI','clear'],['NexusQualityUI','clear'],
-  ['NexusAstrologyUI','clear'],['NexusLabUI','clear'],['NexusMusicUI','clear'],['NexusOrchestraUI','clear']])
+ ['NexusAstrologyUI','clear'],['NexusLabUI','clear'],['NexusMusicUI','clear'],['NexusOrchestraUI','clear']])
 });
 function unsavedLocalMedia(){
  // Preview buffers, scores and vocals stay outside vault.
  return window.NexusStudioVision?.hasTransientWork?.()===true||
-   window.NexusMusicUI?.hasTransientWork?.()===true||
-  window.NexusOrchestraUI?.hasTransientWork?.()===true;
+  window.NexusMusicUI?.hasTransientWork?.()===true||
+ window.NexusOrchestraUI?.hasTransientWork?.()===true;
 }
 function hasToolWork(){
  return window.NexusStudioVision?.hasTransientWork?.()===true||
-   window.NexusCalendar?.hasTransientWork?.()===true||
-  window.NexusLabUI?.hasTransientWork?.()===true||
-  window.NexusTasksUI?.hasTransientWork?.()===true||
-  window.NexusQualityUI?.hasTransientWork?.()===true;
+  window.NexusCalendar?.hasTransientWork?.()===true||
+ window.NexusLabUI?.hasTransientWork?.()===true||
+ window.NexusTasksUI?.hasTransientWork?.()===true||
+ window.NexusQualityUI?.hasTransientWork?.()===true;
 }
-// Storage/loss guards expose flags only, never prompts, vocals or keys.
+// Storage guards expose flags, never prompts/vocals/keys.
 function storageSnapshot(){
  const drafts=Object.freeze({
-  chat:hasChatDraft()||parkedDrafts.size>0||Boolean(pending),
-  writing:Boolean(editorDirty),
-  preferences:Boolean(profileDirty||window.NexusAstrologyUI?.hasDraft?.()===true),
-  tools:hasToolWork(),
-  music:window.NexusMusicUI?.hasTransientWork?.()===true,
-  orchestra:window.NexusOrchestraUI?.hasTransientWork?.()===true
+ chat:hasChatDraft()||parkedDrafts.size>0||Boolean(pending),
+ writing:Boolean(editorDirty),
+ preferences:Boolean(profileDirty||window.NexusAstrologyUI?.hasDraft?.()===true),
+ tools:hasToolWork(),
+ music:window.NexusMusicUI?.hasTransientWork?.()===true,
+ orchestra:window.NexusOrchestraUI?.hasTransientWork?.()===true
  });
  const temporary=data.projects.some(p=>p.threads.some(c=>c.nodes.length&&(c.temporary||data.history_days===0)));
  const risk=dirty||temporary||Object.values(drafts).some(Boolean);
  return Object.freeze({
-  schema:'nexus.studio.storage-status.v1',
-  archive:!vault.unlocked?'tab-only':dirty?'applied-unsaved':'encrypted-current',
-  appliedUnsaved:dirty,temporaryChats:temporary,
-  drafts,
-  lossRisk:risk
+ schema:'nexus.studio.storage-status.v1',
+ archive:!vault.unlocked?'tab-only':dirty?'applied-unsaved':'encrypted-current',
+ appliedUnsaved:dirty,temporaryChats:temporary,
+ drafts,
+ lossRisk:risk
  });
 }
 function renderStorage(){
@@ -257,17 +257,17 @@ function renderStorage(){
 function toolLifecycle(phase){
  let complete=true;
  for(const [name,method] of TOOL_LIFECYCLE[phase]){
-  const api=window[name];
-  if(api==null)continue; // An optional device API may not be loaded.
-  try{if(typeof api[method]!=='function')throw Error('unsupported-lifecycle');api[method]()}
-  catch{complete=false} // Continue clearing independent tools even if one fails.
+ const api=window[name];
+ if(api==null)continue; // An optional device API may not be loaded.
+ try{if(typeof api[method]!=='function')throw Error('unsupported-lifecycle');api[method]()}
+ catch{complete=false} // Continue clearing independent tools even if one fails.
  }
  if(phase==='private'){
-  parkedDrafts.clear();
-  $('study-mode').checked=false;
-  $('auto-speak').checked=false;
-  $('training-opt-in').checked=false;clearTrainingReview();
-  document.dispatchEvent(new Event('nexus-studio-private-clear'));
+ parkedDrafts.clear();
+ $('study-mode').checked=false;
+ $('auto-speak').checked=false;
+ $('training-opt-in').checked=false;clearTrainingReview();
+ document.dispatchEvent(new Event('nexus-studio-private-clear'));
  }
  return complete;
 }
@@ -302,7 +302,7 @@ localSupport.onclick=()=>{
 };
 const transcript=$('studio-transcript');
 transcript.after(inlineNotice,suspectReply,recoverAnswer,localSupport);
-// Local safety response before network; no persistence, quotation or audio.
+// Safety response before network; no save, quote or audio.
 const safetyNote=el('div','');
 safetyNote.id='studio-safety-note';safetyNote.className='message assistant';
 safetyNote.tabIndex=-1;safetyNote.hidden=true;safetyNote.setAttribute('role','alert');
@@ -328,25 +328,25 @@ const retryReasons=['cancelled','gatewayOffline','gatewayNetwork','gatewayTimeou
 recoverAnswer.onclick=async()=>{
  if(!answerNotice||recoverAnswer.hidden||busy||attachmentLoading)return;
  if(answerNotice.reason==='publicChatUnavailable'){
-  if(publicChatChecking||!usePublicChat())return;
-  const notice=answerNotice,rev=revision;
-  status('publicChatChecking');
-  const check=checkPublicChat();
-  refreshAnswerNotice();
-  await check;
-  if(rev!==revision||answerNotice!==notice||!usePublicChat())return;
-  if(publicChatReady()){
-   answerNotice={...notice,reason:'publicChatRecovered'};
-   status('publicChatRecovered');
-  }else status('publicChatUnavailable');
-  refreshAnswerNotice();
-  return; // A status check must never send or prepare a private draft.
+ if(publicChatChecking||!usePublicChat())return;
+ const notice=answerNotice,rev=revision;
+ status('publicChatChecking');
+ const check=checkPublicChat();
+ refreshAnswerNotice();
+ await check;
+ if(rev!==revision||answerNotice!==notice||!usePublicChat())return;
+ if(publicChatReady()){
+  answerNotice={...notice,reason:'publicChatRecovered'};
+  status('publicChatRecovered');
+ }else status('publicChatUnavailable');
+ refreshAnswerNotice();
+ return; // A status check must never send or prepare a private draft.
  }
  if(reconnectReasons.includes(answerNotice.reason)){$('studio-compose-config').click();return}
  prepare(answerNotice.regenerate,answerNotice.canOmitHistory);
  if(pending){
-  const heading=$('request-review').querySelector('h3');
-  heading.tabIndex=-1;heading.focus();
+ const heading=$('request-review').querySelector('h3');
+ heading.tabIndex=-1;heading.focus();
  }
 };
 function nearTranscriptEnd(){
@@ -367,27 +367,27 @@ function refreshAnswerNotice(){
  suspectTitle.textContent=NexusLocales.label(language,'Show original reply','نمایش پاسخ اصلی');
  inlineNotice.hidden=!reason;
  inlineNotice.textContent=!reason?'':reason==='mixedScriptReply'?
-  NexusLocales.label(language,'Unexpected script in the reply. Your draft is intact. Send again to try another answer.',
-   'در پاسخ حروف نامتناسب دیده شد. پیامت حفظ شده. برای پاسخ تازه دوباره ارسال کن.'):reason==='cancelled'?
-  NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
+ NexusLocales.label(language,'Unexpected script in the reply. Your draft is intact. Send again to try another answer.',
+  'در پاسخ حروف نامتناسب دیده شد. پیامت حفظ شده. برای پاسخ تازه دوباره ارسال کن.'):reason==='cancelled'?
+ NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
  const reconnect=reconnectReasons.includes(reason);
  const omit=answerNotice?.canOmitHistory&&selectedModelEngine()==='device';
  const publicRecovery=reason==='publicChatUnavailable'&&usePublicChat();
  const unavailable=publicRecovery||(['gatewayOffline','gatewayNetwork','gatewayTimeout',
-  'gatewayUpstreamFailure'].includes(reason)&&usePublicChat());
+ 'gatewayUpstreamFailure'].includes(reason)&&usePublicChat());
  const offer=unavailable&&!answerNotice.regenerate&&!busy&&!attachmentLoading&&
-  !chatAttachments.length&&!$('attach-document').checked&&safetyNote.hidden&&
-  $('studio-compose-mode')?.value==='model'&&['auto','fa','en'].includes(answerLanguage)&&
-  NexusSupport.plan($('message').value);
+ !chatAttachments.length&&!$('attach-document').checked&&safetyNote.hidden&&
+ $('studio-compose-mode')?.value==='model'&&['auto','fa','en'].includes(answerLanguage)&&
+ NexusSupport.plan($('message').value);
  localSupport.hidden=!offer||!!offer.safety;
  if(!localSupport.hidden)localSupport.textContent=NexusLocales.label(language,
-  'Continue with local guide (not AI)','ادامه با راهنمای محلی (غیرمولد)');
+ 'Continue with local guide (not AI)','ادامه با راهنمای محلی (غیرمولد)');
  recoverAnswer.hidden=!publicRecovery&&!omit&&!reconnect&&!retryReasons.includes(reason);
  recoverAnswer.disabled=busy||attachmentLoading||(publicRecovery&&publicChatChecking);
  recoverAnswer.textContent=publicRecovery?NexusLocales.label(language,'Check online chat','بررسی دوبارهٔ گفتگوی آنلاین'):
-  reconnect?NexusLocales.label(language,'Model settings','تنظیمات مدل'):
-  omit?NexusLocales.label(language,'Review without earlier turns','بازبینی بدون پیام‌های قبلی'):
-  NexusLocales.label(language,'Review and retry','بازبینی و تلاش دوباره');
+ reconnect?NexusLocales.label(language,'Model settings','تنظیمات مدل'):
+ omit?NexusLocales.label(language,'Review without earlier turns','بازبینی بدون پیام‌های قبلی'):
+ NexusLocales.label(language,'Review and retry','بازبینی و تلاش دوباره');
 }
 function showAnswerProgress(request){
  const last=S.path(request.thread).at(-1);
@@ -412,43 +412,43 @@ const PUBLIC_CHAT_GATEWAY='https://nexus-studio-connections.onrender.com';
 let publicChatInfo=null,publicChatChecking=false,publicChatObservation='unknown';
 const publicReplies=new Map(); // Only replies delivered by this tab's public route.
 const publicReplyChecks=new Map(); // Ephemeral warnings, not archive data.
-// Select the public route before bootstrap fills the gateway.
+// Select public route before gateway bootstrap.
 function publicChatRouteSelected(){
  return location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
-  !$('gateway-token').value.trim()&&($('gateway').value.trim()===PUBLIC_CHAT_GATEWAY||
-  (!$('gateway').value.trim()&&publicChatObservation==='unknown'));
+ !$('gateway-token').value.trim()&&($('gateway').value.trim()===PUBLIC_CHAT_GATEWAY||
+ (!$('gateway').value.trim()&&publicChatObservation==='unknown'));
 }
 function publicChatState(){
  const selected=publicChatRouteSelected();
  return {selected,checking:publicChatChecking,
-  ready:selected&&!publicChatChecking&&publicChatReady()};
+ ready:selected&&!publicChatChecking&&publicChatReady()};
 }
 function usePublicChat(){
  return publicChatInfo&&selectedModelEngine()==='gateway'&&!$('gateway-token').value.trim()&&
-  $('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
+ $('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
 }
 function publicChatReady(){
  return publicChatObservation==='configured'&&Boolean(publicChatInfo?.remaining_process_attempts)&&
-  (publicChatInfo.provider_cooldown_seconds??0)===0;
+ (publicChatInfo.provider_cooldown_seconds??0)===0;
 }
 let publicRefreshTimer=null,cancelDeferredRefresh=null;
 function schedulePublicRefresh(info){
  // One status recheck; never replay.
  const delay=Math.max(info.remaining_process_attempts===0?info.retryAt-Date.now():0,
-  (info.provider_cooldown_seconds??0)*1000);
+ (info.provider_cooldown_seconds??0)*1000);
  if(delay<=0)return;
  const recheck=()=>{
-  if(publicChatInfo!==info)return;
-  publicRefreshTimer=null;
-  cancelDeferredRefresh=null;
-  if(!usePublicChat()||busy||pending)return;
-  if(navigator.onLine===false||document.hidden){
-   const [target,event]=navigator.onLine===false?[window,'online']:[document,'visibilitychange'];
-   target.addEventListener(event,recheck,{once:true});
-   cancelDeferredRefresh=()=>target.removeEventListener(event,recheck);
-   return;
-  }
-  void checkPublicChat(false);
+ if(publicChatInfo!==info)return;
+ publicRefreshTimer=null;
+ cancelDeferredRefresh=null;
+ if(!usePublicChat()||busy||pending)return;
+ if(navigator.onLine===false||document.hidden){
+  const [target,event]=navigator.onLine===false?[window,'online']:[document,'visibilitychange'];
+  target.addEventListener(event,recheck,{once:true});
+  cancelDeferredRefresh=()=>target.removeEventListener(event,recheck);
+  return;
+ }
+ void checkPublicChat(false);
  };
  publicRefreshTimer=setTimeout(recheck,delay+250);
 }
@@ -459,53 +459,53 @@ async function checkPublicChat(schedule=true){
  publicChatChecking=true;
  controls();
  try{
-  // Retry only bounded read-only status.
-  const signal=AbortSignal.timeout(75000);
-  // Host may return wake-up HTML before JSON.
-  const delays=[2500,5000,10000,15000,20000];
-  let out;
-  for(let attempt=0;;attempt++){
-   try{
-    const response=await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
-     mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal
-    });
-    if(response.ok&&/^text\/html\b/i.test(response.headers.get('content-type')||'')){
-     await response.body?.cancel().catch(()=>{});
-     throw Error('gateway-waking');
-    }
-    out=await boundedJson(response,8000);
-    break;
-   }catch(error){
-    if(attempt>=delays.length||signal.aborted||navigator.onLine===false||
-       !(error instanceof TypeError||error.message==='gateway-waking'||/^gateway-status-50[234]$/.test(error.message)))throw error;
-    await new Promise(resolve=>{
-     const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',done);resolve()};
-     const timer=setTimeout(done,delays[attempt]);
-     signal.addEventListener('abort',done,{once:true});
-    });
-    if(signal.aborted||navigator.onLine===false)throw error;
-   }
+ // Retry only bounded read-only status.
+ const signal=AbortSignal.timeout(75000);
+ // Host may return wake-up HTML before JSON.
+ const delays=[2500,5000,10000,15000,20000];
+ let out;
+ for(let attempt=0;;attempt++){
+  try{
+  const response=await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/status',{
+   mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',signal
+  });
+  if(response.ok&&/^text\/html\b/i.test(response.headers.get('content-type')||'')){
+   await response.body?.cancel().catch(()=>{});
+   throw Error('gateway-waking');
   }
-  if(schedule===false&&(busy||pending||!usePublicChat()))return;
-  const config=out.configured===true&&out.authority==='none'&&out.reply_receipt_version===1&&
-   out.provider_host==='openrouter.ai'&&out.slot==='primary'&&
-   typeof out.model==='string'&&out.model.length<=150&&/^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i.test(out.model)&&
-   typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
-   Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
-   (out.provider_cooldown_seconds===undefined||(Number.isInteger(out.provider_cooldown_seconds)&&
-    out.provider_cooldown_seconds>=0&&out.provider_cooldown_seconds<=3600))&&
-   out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
-  publicChatObservation=config?'configured':out.configured===false&&out.authority==='none'&&out.remaining_process_attempts===0?'disabled':'invalid';
-  if(config){
-   if(publicChatInfo?.configuration_id!==out.configuration_id&&publicChatInfo&&usePublicChat())stop({refresh:false});
-   const delay=out.retry_after_seconds;
-   publicChatInfo={...out,retryAt:out.remaining_process_attempts===0&&
-    Number.isInteger(delay)&&delay>0&&delay<=86400?Date.now()+delay*1000:0};
-   if(schedule)schedulePublicRefresh(publicChatInfo);
-  }else if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
+  out=await boundedJson(response,8000);
+  break;
+  }catch(error){
+  if(attempt>=delays.length||signal.aborted||navigator.onLine===false||
+    !(error instanceof TypeError||error.message==='gateway-waking'||/^gateway-status-50[234]$/.test(error.message)))throw error;
+  await new Promise(resolve=>{
+   const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',done);resolve()};
+   const timer=setTimeout(done,delays[attempt]);
+   signal.addEventListener('abort',done,{once:true});
+  });
+  if(signal.aborted||navigator.onLine===false)throw error;
+  }
+ }
+ if(schedule===false&&(busy||pending||!usePublicChat()))return;
+ const config=out.configured===true&&out.authority==='none'&&out.reply_receipt_version===1&&
+  out.provider_host==='openrouter.ai'&&out.slot==='primary'&&
+  typeof out.model==='string'&&out.model.length<=150&&/^[a-z0-9._-]+\/[a-z0-9._-]+:free$/i.test(out.model)&&
+  typeof out.configuration_id==='string'&&/^[a-f0-9]{64}$/.test(out.configuration_id)&&
+  Number.isInteger(out.remaining_process_attempts)&&out.remaining_process_attempts>=0&&out.remaining_process_attempts<=8&&
+  (out.provider_cooldown_seconds===undefined||(Number.isInteger(out.provider_cooldown_seconds)&&
+  out.provider_cooldown_seconds>=0&&out.provider_cooldown_seconds<=3600))&&
+  out.max_input_bytes===8192&&out.max_output_tokens===512&&out.max_messages===9;
+ publicChatObservation=config?'configured':out.configured===false&&out.authority==='none'&&out.remaining_process_attempts===0?'disabled':'invalid';
+ if(config){
+  if(publicChatInfo?.configuration_id!==out.configuration_id&&publicChatInfo&&usePublicChat())stop({refresh:false});
+  const delay=out.retry_after_seconds;
+  publicChatInfo={...out,retryAt:out.remaining_process_attempts===0&&
+  Number.isInteger(delay)&&delay>0&&delay<=86400?Date.now()+delay*1000:0};
+  if(schedule)schedulePublicRefresh(publicChatInfo);
+ }else if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }catch{
-  publicChatObservation='unreachable';
-  if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
+ publicChatObservation='unreachable';
+ if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
  }finally{publicChatChecking=false;controls()}
 }
 // A first-run status and reconnect check for the official site.
@@ -513,9 +513,9 @@ async function checkPublicChat(schedule=true){
 // No user text or replay.
 function resumePublicConnection(){
  if(location.origin!==PUBLIC_CHAT_SITE||navigator.onLine===false||document.hidden||
-    publicChatObservation!=='unreachable'||publicChatChecking||busy||pending||
-    selectedModelEngine()!=='gateway'||$('gateway-token').value.trim()||
-    $('gateway').value.trim()!==PUBLIC_CHAT_GATEWAY)return;
+  publicChatObservation!=='unreachable'||publicChatChecking||busy||pending||
+  selectedModelEngine()!=='gateway'||$('gateway-token').value.trim()||
+  $('gateway').value.trim()!==PUBLIC_CHAT_GATEWAY)return;
  void checkPublicChat();
 }
 let offlineRecovery=false;
@@ -526,10 +526,10 @@ window.addEventListener('online',()=>{
 });
 document.addEventListener('visibilitychange',()=>{
  if(offlineRecovery&&!document.hidden&&navigator.onLine!==false){
-  offlineRecovery=false;resumePublicConnection();
+ offlineRecovery=false;resumePublicConnection();
  }
 });
-// A first-run status is visible without opening advanced model settings.
+// First-run status outside advanced settings.
 const publicFirstRun=el('div',''),publicFirstRunText=el('p',''),publicFirstRunCheck=el('button','');
 publicFirstRun.id='studio-public-first-run';publicFirstRun.hidden=true;
 publicFirstRunText.className='help';publicFirstRunText.setAttribute('role','status');
@@ -546,39 +546,39 @@ recoverAnswer.after(publicFirstRun);
 publicFirstRunCheck.onclick=()=>{if(!publicChatChecking&&!busy)void checkPublicChat()};
 function refreshPublicChatFirstRun(){
  const official=location.origin===PUBLIC_CHAT_SITE&&selectedModelEngine()==='gateway'&&
-  !$('gateway-token').value.trim()&&$('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
+ !$('gateway-token').value.trim()&&$('gateway').value.trim()===PUBLIC_CHAT_GATEWAY;
  const configured=publicChatObservation==='configured';
  publicFirstRun.hidden=!official||publicChatReady()||Boolean(activeAnswer);
  publicFirstRunCheck.disabled=busy||publicChatChecking;
  publicLocalOption.hidden=!official||publicChatReady()||publicChatChecking||busy||
-  !$('device-model-card');
+ !$('device-model-card');
  publicLocalOption.textContent=NexusLocales.label(language,
-  'Explore on-device English drafts (167 MB download)',
-  'مدل روی دستگاه برای پیش‌نویس انگلیسی (دانلود ۱۶۷ مگابایت)');
+ 'Explore on-device English drafts (167 MB download)',
+ 'مدل روی دستگاه برای پیش‌نویس انگلیسی (دانلود ۱۶۷ مگابایت)');
  publicFirstRunCheck.textContent=NexusLocales.label(language,'Check online chat','بررسی گفتگوی آنلاین');
  publicFirstRunText.textContent=publicChatChecking?NexusLocales.label(language,
-  'Checking online chat… No message is sent.','در حال بررسی گفتگوی آنلاین… هیچ پیامی ارسال نمی‌شود.'):
-  configured&&publicChatInfo.provider_cooldown_seconds>0?NexusLocales.label(language,
-   'The online provider is temporarily busy. Check again later; your draft is kept.',
-   'ارائه‌دهندهٔ آنلاین موقتاً در دسترس نیست. بعداً دوباره بررسی کن؛ پیش‌نویس محفوظ است.'):
-  configured?NexusLocales.label(language,
-   'Online chat has no requests remaining. You can check again later.',
-   'سهمیهٔ گفتگوی آنلاین تمام شده است. می‌توانی بعداً دوباره بررسی کنی.'):
-  publicChatObservation==='disabled'?NexusLocales.label(language,
-   'Online AI chat is not enabled. The local guide is not generative AI.',
-   'گفتگوی آنلاین فعال نیست. راهنمای محلی هوش مصنوعی مولد نیست.'):
-   NexusLocales.label(language,'Online AI chat is not confirmed. You can check again without sending your message.',
-   'گفتگوی آنلاین هنوز تأیید نشده است. می‌توانی بدون ارسال پیام دوباره بررسی کنی.');
+ 'Checking online chat… No message is sent.','در حال بررسی گفتگوی آنلاین… هیچ پیامی ارسال نمی‌شود.'):
+ configured&&publicChatInfo.provider_cooldown_seconds>0?NexusLocales.label(language,
+  'The online provider is temporarily busy. Check again later; your draft is kept.',
+  'ارائه‌دهندهٔ آنلاین موقتاً در دسترس نیست. بعداً دوباره بررسی کن؛ پیش‌نویس محفوظ است.'):
+ configured?NexusLocales.label(language,
+  'Online chat has no requests remaining. You can check again later.',
+  'سهمیهٔ گفتگوی آنلاین تمام شده است. می‌توانی بعداً دوباره بررسی کنی.'):
+ publicChatObservation==='disabled'?NexusLocales.label(language,
+  'Online AI chat is not enabled. The local guide is not generative AI.',
+  'گفتگوی آنلاین فعال نیست. راهنمای محلی هوش مصنوعی مولد نیست.'):
+  NexusLocales.label(language,'Online AI chat is not confirmed. You can check again without sending your message.',
+  'گفتگوی آنلاین هنوز تأیید نشده است. می‌توانی بدون ارسال پیام دوباره بررسی کنی.');
  if(configured&&!publicChatChecking&&publicChatInfo.remaining_process_attempts===0&&
-    !publicChatInfo.provider_cooldown_seconds&&publicChatInfo.retryAt){
-  const at=new Date(publicChatInfo.retryAt);
-  const local=at.toLocaleString(NexusLocales.isBuiltin(language)?language:'en',
-   {weekday:'short',hour:'2-digit',minute:'2-digit'});
-  publicFirstRunText.textContent=Date.now()<publicChatInfo.retryAt?
-   NexusLocales.label(language,'Shared limit. Check again around {time} (local time).',
-    'ظرفیت مشترک چت پر شده. حدود {time} به وقت دستگاه دوباره بررسی کن.').replace('{time}',local):
-   NexusLocales.label(language,'Check shared chat availability again. Your draft will stay here.',
-    'ظرفیت چت را دوباره بررسی کن. پیش‌نویست اینجا می‌ماند.');
+  !publicChatInfo.provider_cooldown_seconds&&publicChatInfo.retryAt){
+ const at=new Date(publicChatInfo.retryAt);
+ const local=at.toLocaleString(NexusLocales.isBuiltin(language)?language:'en',
+  {weekday:'short',hour:'2-digit',minute:'2-digit'});
+ publicFirstRunText.textContent=Date.now()<publicChatInfo.retryAt?
+  NexusLocales.label(language,'Shared limit. Check again around {time} (local time).',
+  'ظرفیت مشترک چت پر شده. حدود {time} به وقت دستگاه دوباره بررسی کن.').replace('{time}',local):
+  NexusLocales.label(language,'Check shared chat availability again. Your draft will stay here.',
+  'ظرفیت چت را دوباره بررسی کن. پیش‌نویست اینجا می‌ماند.');
  }
 }
 document.addEventListener('nexus-studio-state',refreshPublicChatFirstRun);
@@ -593,15 +593,15 @@ $('send-model').after(directChatButton);
 // Tab-local ordinary-text grant; extra context requires review.
 function directChatKey(){
  if(!chat()||chat().archived||branchBase!==undefined||selectedModelEngine()!=='gateway'||
-    !p()||p().instructions.trim()||profileDirty||
-    chatAttachments.length||$('attach-document').checked||
-    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
+  !p()||p().instructions.trim()||profileDirty||
+  chatAttachments.length||$('attach-document').checked||
+  ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
  if(usePublicChat())return JSON.stringify([projectId,threadId,'public',publicChatInfo.configuration_id,answerLanguage]);
  if(!modelInfo?.configured||$('gateway-token').value.trim().length<32)return null;
  try{
-  if(modelInfo.gateway!==gateway())return null;
-  return JSON.stringify([projectId,threadId,gateway(),modelInfo.configuration_id,
-   selectedModelSlot,$('model-mode').value,$('model-budget').value,answerLanguage,$('sky-tone').checked]);
+ if(modelInfo.gateway!==gateway())return null;
+ return JSON.stringify([projectId,threadId,gateway(),modelInfo.configuration_id,
+  selectedModelSlot,$('model-mode').value,$('model-budget').value,answerLanguage,$('sky-tone').checked]);
  }catch{return null}
 }
 function directChatAllowed(){
@@ -610,23 +610,23 @@ function directChatAllowed(){
 function revokeDirectChat(){directChatGrant=null;controls()}
 function directEligible(){
  return Boolean(pending?.directKey&&pending.directKey===directChatKey()&&
-  pending.revision===revision&&privacyPanel.hidden&&!busy&&!attachmentLoading);
+ pending.revision===revision&&privacyPanel.hidden&&!busy&&!attachmentLoading);
 }
 function refreshDirectChat(){
  const publicReview=pending?.destination==='public';
  publicChatNotice.hidden=!publicReview;
  if(publicReview)publicChatNotice.textContent=directEligible()?NexusLocales.label(language,
-  'OpenRouter receives the text shown below. Sending allows ordinary follow-ups in this chat to use the same online service until you leave the chat or turn off direct chat.',
-  'متن زیر به OpenRouter فرستاده می‌شود. با ارسال، پیام‌های عادی بعدی همین گفتگو هم از همین سرویس آنلاین استفاده می‌کنند، تا وقتی از گفتگو خارج شوی یا ارسال مستقیم را لغو کنی.'):
-  NexusLocales.label(language,'OpenRouter receives the text shown below.',
-   'متن زیر به OpenRouter فرستاده می‌شود.');
+ 'OpenRouter receives the text shown below. Sending allows ordinary follow-ups in this chat to use the same online service until you leave the chat or turn off direct chat.',
+ 'متن زیر به OpenRouter فرستاده می‌شود. با ارسال، پیام‌های عادی بعدی همین گفتگو هم از همین سرویس آنلاین استفاده می‌کنند، تا وقتی از گفتگو خارج شوی یا ارسال مستقیم را لغو کنی.'):
+ NexusLocales.label(language,'OpenRouter receives the text shown below.',
+  'متن زیر به OpenRouter فرستاده می‌شود.');
  directChatButton.hidden=publicReview||!directEligible()||directChatAllowed();
  directChatButton.disabled=!directEligible();
  directChatButton.textContent=NexusLocales.label(language,
-  'Send and allow follow-ups in this chat','ارسال و اجازهٔ ادامهٔ مستقیم همین گفتگو');
+ 'Send and allow follow-ups in this chat','ارسال و اجازهٔ ادامهٔ مستقیم همین گفتگو');
  directChatButton.title=NexusLocales.label(language,
-  'Future ordinary messages and this chat history go to the same provider when you press Send. Usage may cost money. Extra context and possible secrets still require review. Ends when you leave this chat or revoke it.',
-  'با زدن ارسال، پیام‌های عادی بعدی و تاریخچهٔ همین گفتگو به همان ارائه‌دهنده می‌روند؛ ممکن است هزینه داشته باشد. متن اضافی و اطلاعات محرمانهٔ احتمالی همچنان نیاز به بازبینی دارند. با خروج از گفتگو یا لغو، این اجازه پایان می‌یابد.');
+ 'Future ordinary messages and this chat history go to the same provider when you press Send. Usage may cost money. Extra context and possible secrets still require review. Ends when you leave this chat or revoke it.',
+ 'با زدن ارسال، پیام‌های عادی بعدی و تاریخچهٔ همین گفتگو به همان ارائه‌دهنده می‌روند؛ ممکن است هزینه داشته باشد. متن اضافی و اطلاعات محرمانهٔ احتمالی همچنان نیاز به بازبینی دارند. با خروج از گفتگو یا لغو، این اجازه پایان می‌یابد.');
 }
 directChatButton.onclick=()=>{
  if(!directEligible())return;
@@ -650,13 +650,13 @@ function refreshPrivacyWarning(){
  privacyPanel.hidden=!privacyKinds.length;
  if(privacyPanel.hidden)return;
  privacyDetails.textContent=(language==='fa'
-  ?'احتمال وجود اطلاعات ورود محرمانه در متن ارسالی: '
-  :'Possible credential patterns in this request: ')+privacyKinds.join(', ')+
-  (language==='fa'?'. این بررسی ناقص است. متن کامل درخواست را بازبینی و در صورت نیاز اطلاعات محرمانه را حذف کن.':
-   '. This scan is incomplete. Review the full request below; remove secrets before sending.');
+ ?'احتمال وجود اطلاعات ورود محرمانه در متن ارسالی: '
+ :'Possible credential patterns in this request: ')+privacyKinds.join(', ')+
+ (language==='fa'?'. این بررسی ناقص است. متن کامل درخواست را بازبینی و در صورت نیاز اطلاعات محرمانه را حذف کن.':
+  '. This scan is incomplete. Review the full request below; remove secrets before sending.');
  privacyLabelText.textContent=language==='fa'
-  ?'با وجود این هشدار، ارسال همین متن به سرویس خارجی را جداگانه تأیید می‌کنم.'
-  :'I separately approve sending this exact request to the external provider despite the warning.';
+ ?'با وجود این هشدار، ارسال همین متن به سرویس خارجی را جداگانه تأیید می‌کنم.'
+ :'I separately approve sending this exact request to the external provider despite the warning.';
 }
 function showPrivacy(audit){
  privacyKinds=[...audit.categories];privacyAck.checked=false;refreshPrivacyWarning();
@@ -697,9 +697,9 @@ function controls(){
  for(const id of ['export-thread-html','export-thread-word'])$(id).disabled=busy||!thread?.head;
  const resume=$('messages').querySelector('[data-continue-answer]');
  if(resume){
-  resume.hidden=!usePublicChat()||publicReplies.get(thread?.head)!==publicChatInfo.configuration_id||
-   $('studio-compose-mode')?.value!=='model';
-  resume.disabled=busy||attachmentLoading||hasChatDraft()||branchBase!==undefined;
+ resume.hidden=!usePublicChat()||publicReplies.get(thread?.head)!==publicChatInfo.configuration_id||
+  $('studio-compose-mode')?.value!=='model';
+ resume.disabled=busy||attachmentLoading||hasChatDraft()||branchBase!==undefined;
  }
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
@@ -709,10 +709,10 @@ function mutate(fn,{undoable=false,afterCommit,transcriptTop}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
  try{
-  fn(next);
-  const validated=S.state(next);
-  if(undoable)undoSlot.record(before,validated,selection);else undoSlot.clear();
-  data=validated;
+ fn(next);
+ const validated=S.state(next);
+ if(undoable)undoSlot.record(before,validated,selection);else undoSlot.clear();
+ data=validated;
  }catch{status('failed');return false}
  dirty=true;
  afterCommit?.();
@@ -722,16 +722,16 @@ function projectIn(v){return v.projects.find(x=>x.id===projectId)}
 function option(value,label){const o=el('option',label);o.value=value;return o}
 function stageMemoryNote(note,remove=false,replacement=null){
  if(busy||!p()||chat()?.temporary||chat()?.isolated||chat()?.archived||profileDirty||
-    branchBase!==undefined||hasChatMaterials()||
-    typeof note!=='string'||!note.trim()||note.length>500||/[\r\n]/.test(note)||
-    typeof remove!=='boolean'||(replacement!==null&&(remove||typeof replacement!=='string'||!replacement.trim()||replacement.length>500||/[\r\n]/.test(replacement)))||(!remove&&replacement===null&&p().memories.length>=30)||p().memories.some(m=>/[\r\n]/.test(m))||
-    $('memories').value!==p().memories.join('\n')||$('instructions').value!==p().instructions)return false;
+  branchBase!==undefined||hasChatMaterials()||
+  typeof note!=='string'||!note.trim()||note.length>500||/[\r\n]/.test(note)||
+  typeof remove!=='boolean'||(replacement!==null&&(remove||typeof replacement!=='string'||!replacement.trim()||replacement.length>500||/[\r\n]/.test(replacement)))||(!remove&&replacement===null&&p().memories.length>=30)||p().memories.some(m=>/[\r\n]/.test(m))||
+  $('memories').value!==p().memories.join('\n')||$('instructions').value!==p().instructions)return false;
  const matches=p().memories.filter(m=>m===note.trim());
  if((remove||replacement!==null)&&matches.length!==1)return false;
  if(replacement!==null){
-  const tokens=value=>value.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').match(/[\p{L}\p{N}]+/gu)||[];
-  const phrase=(whole,part)=>{const a=tokens(whole),b=tokens(part);return b.length>0&&a.some((_,i)=>b.every((word,j)=>a[i+j]===word))};
-  if(p().memories.some(existing=>existing!==note.trim()&&phrase(existing,replacement.trim())))return false;
+ const tokens=value=>value.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u200c\u200d]/g,'').match(/[\p{L}\p{N}]+/gu)||[];
+ const phrase=(whole,part)=>{const a=tokens(whole),b=tokens(part);return b.length>0&&a.some((_,i)=>b.every((word,j)=>a[i+j]===word))};
+ if(p().memories.some(existing=>existing!==note.trim()&&phrase(existing,replacement.trim())))return false;
  }
  $('memories').value=(remove?p().memories.filter(m=>m!==note.trim()):replacement!==null?p().memories.map(m=>m===note.trim()?replacement.trim():m):[...p().memories,note.trim()]).join('\n');
  profileDirty=true;$('message').value='';stop();return true;
@@ -747,27 +747,27 @@ function publicWordCountMismatch(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||value.method!=='whitespace-v1')return null;
  const {requested_min:min,requested_max:max,actual,status}=value;
  if(!Number.isInteger(min)||!Number.isInteger(max)||!Number.isInteger(actual)||
-    min<1||max<min||max>512||actual<0||actual>24000)return null;
+  min<1||max<min||max>512||actual<0||actual>24000)return null;
  if(!((status==='below_minimum'&&actual<min)||(status==='above_maximum'&&actual>max)))return null;
  return {min,max,actual};
 }
 function publicResearchCountMismatch(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||value.method!=='research-integer-cues-v1'||
-    value.status!=='missing_cues')return false;
+  value.status!=='missing_cues')return false;
  const {number_literals_expected:n,number_literals_found:f,pair_cues_expected:p,pair_cues_found:q}=value;
  return [n,f,p,q].every(Number.isInteger)&&n>=1&&n<=16&&f>=0&&f<=n&&
-  p>=0&&p<=8&&q>=0&&q<=p&&(f<n||q<p);
+ p>=0&&p<=8&&q>=0&&q<=p&&(f<n||q<p);
 }
 function researchCountMismatchLabel(){
  return NexusLocales.label(language,
-  'Some source number cues may be missing. Check the notes.',
-  'ممکن است برخی اعداد یا نسبت‌ها جا افتاده باشند.');
+ 'Some source number cues may be missing. Check the notes.',
+ 'ممکن است برخی اعداد یا نسبت‌ها جا افتاده باشند.');
 }
 function wordCountMismatchLabel(check){
  const range=check.min===check.max?String(check.min):check.min+'–'+check.max;
  return NexusLocales.label(language,
-  'Word count: '+check.actual+'; requested '+range+'. Answer unchanged.',
-  'تعداد واژه‌ها: '+check.actual+'؛ درخواست: '+range+'. متن پاسخ تغییر نکرده است.');
+ 'Word count: '+check.actual+'; requested '+range+'. Answer unchanged.',
+ 'تعداد واژه‌ها: '+check.actual+'؛ درخواست: '+range+'. متن پاسخ تغییر نکرده است.');
 }
 function withCompletenessLabel(label,n){
  return n.model_truncated===true?label+' · '+incompleteReplyLabel():label;
@@ -776,7 +776,7 @@ function messageOriginLabel(n){
  const ordinary=t(n.origin==='human'?'human':n.origin==='model'?'model':'local');
  // Attribute only reviewed gateway receipts.
  const route=n.origin==='model'&&n.model_receipt?
-  ordinary+' · '+n.model_receipt.model+' ('+n.model_receipt.model_slot+')':ordinary;
+ ordinary+' · '+n.model_receipt.model+' ('+n.model_receipt.model_slot+')':ordinary;
  return withCompletenessLabel(route,n);
 }
 // Local-only pilot controls. Dialog contents never enter a thread or model request.
@@ -795,25 +795,25 @@ function pilotDialog(title){
 function compareLocally(){
  const w=pilotWords,{dialog,show}=pilotDialog(w('Compare two options','مقایسهٔ دو انتخاب'));
  dialog.append(el('p',w('Only on this device. Rate each option from 1 to 5. Higher is better. Closing clears your entries.',
-  'فقط روی این دستگاه. به هر انتخاب از ۱ تا ۵ امتیاز بده. امتیاز بیشتر یعنی بهتر. با بستن پنجره داده‌ها پاک می‌شوند.')));
+ 'فقط روی این دستگاه. به هر انتخاب از ۱ تا ۵ امتیاز بده. امتیاز بیشتر یعنی بهتر. با بستن پنجره داده‌ها پاک می‌شوند.')));
  const input=(title,placeholder)=>{
-  const field=el('input','');field.placeholder=placeholder;field.maxLength=48;field.dir='auto';field.autocomplete='off';
-  field.setAttribute('aria-label',title);return field;
+ const field=el('input','');field.placeholder=placeholder;field.maxLength=48;field.dir='auto';field.autocomplete='off';
+ field.setAttribute('aria-label',title);return field;
  };
  const names=[w('Option A','انتخاب اول'),w('Option B','انتخاب دوم')];
  const options=names.map(name=>input(name,name));
  const grid=el('div','');grid.className='pilot-grid';
  grid.append(el('strong',w('Priority','اولویت')),...options);
  const score=title=>{
-  const field=el('select','');field.setAttribute('aria-label',title);
-  for(let i=1;i<=5;i++)field.add(new Option(String(i),String(i)));
-  field.value='3';return field;
+ const field=el('select','');field.setAttribute('aria-label',title);
+ for(let i=1;i<=5;i++)field.add(new Option(String(i),String(i)));
+ field.value='3';return field;
  };
  const rows=[w('Benefit','فایده'),w('Feasibility','امکان اجرا'),w('Reversibility','برگشت‌پذیری')].map((name,i)=>{
-  const criterion=input(w('Criterion ','معیار ')+(i+1),name);
-  const fields=names.map(label=>score(label+' · '+name));
-  grid.append(criterion,...fields);
-  return {criterion,fields};
+ const criterion=input(w('Criterion ','معیار ')+(i+1),name);
+ const fields=names.map(label=>score(label+' · '+name));
+ grid.append(criterion,...fields);
+ return {criterion,fields};
  });
  const label=el('label',w('Count one priority twice','به یک معیار وزن دوبرابر بده'));
  const priority=el('select','');priority.add(new Option(w('Equal weights','وزن برابر'),'-1'));
@@ -822,34 +822,34 @@ function compareLocally(){
  const result=el('p','');result.setAttribute('role','status');result.id='pilot-comparison-result';
  const swing=el('p','');swing.id='pilot-comparison-sensitivity';swing.dir='auto';
  const update=()=>{
-  const titles=options.map(o=>o.value.trim()||o.placeholder);
-  const totals=[0,0],base=[0,0];
-  rows.forEach(({criterion,fields},i)=>{
-   const name=criterion.value.trim()||criterion.placeholder;
-   priority.options[i+1].textContent=name;
-   fields.forEach((f,j)=>{
-    f.setAttribute('aria-label',titles[j]+' · '+name);
-    base[j]+=Number(f.value);totals[j]+=Number(f.value)*(Number(priority.value)===i?2:1);
-   });
+ const titles=options.map(o=>o.value.trim()||o.placeholder);
+ const totals=[0,0],base=[0,0];
+ rows.forEach(({criterion,fields},i)=>{
+  const name=criterion.value.trim()||criterion.placeholder;
+  priority.options[i+1].textContent=name;
+  fields.forEach((f,j)=>{
+  f.setAttribute('aria-label',titles[j]+' · '+name);
+  base[j]+=Number(f.value);totals[j]+=Number(f.value)*(Number(priority.value)===i?2:1);
   });
-  const changed=Math.sign(base[0]-base[1])!==Math.sign(totals[0]-totals[1]);
-  const gap=base[0]-base[1];
-  const alternatives=rows.filter(({fields})=>Math.sign(gap+Number(fields[0].value)-Number(fields[1].value))!==Math.sign(gap))
-   .map(({criterion})=>criterion.value.trim()||criterion.placeholder);
-  swing.textContent=alternatives.length?w('Doubling these priorities one at a time changes the lead or creates a tie','دوبرابر کردن وزن هر یک از این معیارها، گزینهٔ پیشتاز یا وضعیت تساوی را تغییر می‌دهد')+' · '+alternatives.join(' / '):'';
-  swing.hidden=!alternatives.length;
-  result.textContent=titles.map((title,i)=>title+' · '+totals[i]).join('   /   ')+
-   (totals[0]===totals[1]?w(' — tied',' — برابر'):'')+
-   (changed?w(' · The extra weight changes the ranking.',' · وزن اضافه رتبه‌بندی را عوض می‌کند.'):'');
+ });
+ const changed=Math.sign(base[0]-base[1])!==Math.sign(totals[0]-totals[1]);
+ const gap=base[0]-base[1];
+ const alternatives=rows.filter(({fields})=>Math.sign(gap+Number(fields[0].value)-Number(fields[1].value))!==Math.sign(gap))
+  .map(({criterion})=>criterion.value.trim()||criterion.placeholder);
+ swing.textContent=alternatives.length?w('Doubling these priorities one at a time changes the lead or creates a tie','دوبرابر کردن وزن هر یک از این معیارها، گزینهٔ پیشتاز یا وضعیت تساوی را تغییر می‌دهد')+' · '+alternatives.join(' / '):'';
+ swing.hidden=!alternatives.length;
+ result.textContent=titles.map((title,i)=>title+' · '+totals[i]).join('   /   ')+
+  (totals[0]===totals[1]?w(' — tied',' — برابر'):'')+
+  (changed?w(' · The extra weight changes the ranking.',' · وزن اضافه رتبه‌بندی را عوض می‌کند.'):'');
  };
  const examples={
-  en:['Try an example','Live workshop','Recorded lesson'],
-  fa:['یک نمونه را امتحان کن','کارگاه زنده','درس ضبط‌شده'],
-  ar:['جرّب مثالًا','ورشة مباشرة','درس مسجّل'],
-  es:['Probar un ejemplo','Taller en directo','Clase grabada'],
-  fr:['Essayer un exemple','Atelier en direct','Cours enregistré'],
-  de:['Beispiel ausprobieren','Live-Workshop','Videokurs'],
-  nl:['Probeer een voorbeeld','Live workshop','Opgenomen les']
+ en:['Try an example','Live workshop','Recorded lesson'],
+ fa:['یک نمونه را امتحان کن','کارگاه زنده','درس ضبط‌شده'],
+ ar:['جرّب مثالًا','ورشة مباشرة','درس مسجّل'],
+ es:['Probar un ejemplo','Taller en directo','Clase grabada'],
+ fr:['Essayer un exemple','Atelier en direct','Cours enregistré'],
+ de:['Beispiel ausprobieren','Live-Workshop','Videokurs'],
+ nl:['Probeer een voorbeeld','Live workshop','Opgenomen les']
  };
  const [prompt,a,b]=Object.hasOwn(examples,language)?examples[language]:examples.en;
  const example=el('button',prompt);example.type='button';example.id='pilot-example';example.className='secondary';
@@ -857,11 +857,11 @@ function compareLocally(){
  const protect=()=>{example.hidden=true};
  dialog.addEventListener('input',protect);dialog.addEventListener('change',protect);
  example.onclick=()=>{
-  if(example.hidden||options.some(o=>o.value)||priority.value!=='-1'||
-     rows.some(r=>r.criterion.value||r.fields.some(f=>f.value!=='3')))return;
-  options[0].value=a;options[1].value=b;
-  rows[0].fields[0].value='5';rows[1].fields[1].value='5';rows[2].fields[1].value='4';
-  priority.value='0';protect();update();priority.focus();
+ if(example.hidden||options.some(o=>o.value)||priority.value!=='-1'||
+   rows.some(r=>r.criterion.value||r.fields.some(f=>f.value!=='3')))return;
+ options[0].value=a;options[1].value=b;
+ rows[0].fields[0].value='5';rows[1].fields[1].value='5';rows[2].fields[1].value='4';
+ priority.value='0';protect();update();priority.focus();
  };
  dialog.append(example,grid,label,result,swing,el('p',w('Which score would you change if your assumptions were wrong?',
  'اگر یکی از فرض‌هایت اشتباه باشد، کدام امتیاز را عوض می‌کنی؟')));
@@ -875,15 +875,15 @@ function rateAnswer(origin){
  const record={schema:'merikation.pilot.v1',source:origin==='model'?'model':'guide'};
  const save=el('button',w('Download feedback','دانلود ارزیابی'));save.disabled=true;save.type='button';
  const fields=[
-  ['outcome',w('Did you finish the task?','کارت انجام شد؟'),[['yes',w('Yes','بله')],['partial',w('Partly','تا حدی')],['no',w('No','نه')]]],
-  ['quality',w('How useful was the answer?','پاسخ چقدر مفید بود؟'),[['good',w('Useful','مفید')],['mixed',w('Somewhat','تا حدی')],['poor',w('Unhelpful','نامفید')]]],
-  ['visit',w('Have you used this before?','قبلاً از این دستیار استفاده کرده‌ای؟'),[['first',w('First visit','اولین بار')],['return',w('Returning','قبلاً استفاده کرده‌ام')],['skip',w('Skip','بدون پاسخ')]]]
+ ['outcome',w('Did you finish the task?','کارت انجام شد؟'),[['yes',w('Yes','بله')],['partial',w('Partly','تا حدی')],['no',w('No','نه')]]],
+ ['quality',w('How useful was the answer?','پاسخ چقدر مفید بود؟'),[['good',w('Useful','مفید')],['mixed',w('Somewhat','تا حدی')],['poor',w('Unhelpful','نامفید')]]],
+ ['visit',w('Have you used this before?','قبلاً از این دستیار استفاده کرده‌ای؟'),[['first',w('First visit','اولین بار')],['return',w('Returning','قبلاً استفاده کرده‌ام')],['skip',w('Skip','بدون پاسخ')]]]
  ];
  for(const [key,title,choices] of fields){
-  const label=el('label',title),select=el('select','');select.add(new Option('—',''));
-  for(const [value,name] of choices)select.add(new Option(name,value));
-  select.onchange=()=>{record[key]=select.value;save.disabled=!fields.every(([k])=>record[k])};
-  label.append(select);dialog.append(label);
+ const label=el('label',title),select=el('select','');select.add(new Option('—',''));
+ for(const [value,name] of choices)select.add(new Option(name,value));
+ select.onchange=()=>{record[key]=select.value;save.disabled=!fields.every(([k])=>record[k])};
+ label.append(select);dialog.append(label);
  }
  save.onclick=()=>download(JSON.stringify(record),'merikation-feedback.json','application/json');
  dialog.append(save,el('p',w('Optional email to maryamnajafi4991@gmail.com reveals your address.','ایمیل اختیاری به maryamnajafi4991@gmail.com نشانی‌ات را نشان می‌دهد.')));show();
@@ -899,94 +899,94 @@ function renderMessage(n){
  item.className='message '+n.role;
  const heading=el('strong',n.origin==='model'?'MERIKATION AI':messageOriginLabel(n));
  if(n.origin==='model'){
-  heading.className='chat-model-heading';
-  heading.append(document.createTextNode(' · '+NexusLocales.label(language,'Not independently verified','بدون تأیید مستقل')));
-  heading.title=language==='fa'?
-   'پاسخ پیشنهادی مدل؛ صحت محتوا مستقلاً تأیید نشده است. رسید مسیر، تأیید محتوا نیست.':
-   'Model draft; content is not independently verified. A route receipt is not content verification.';
+ heading.className='chat-model-heading';
+ heading.append(document.createTextNode(' · '+NexusLocales.label(language,'Not independently verified','بدون تأیید مستقل')));
+ heading.title=language==='fa'?
+  'پاسخ پیشنهادی مدل؛ صحت محتوا مستقلاً تأیید نشده است. رسید مسیر، تأیید محتوا نیست.':
+  'Model draft; content is not independently verified. A route receipt is not content verification.';
  }
  item.append(heading);
  if(n.origin==='model'&&n.model_receipt){
-  const details=el('details','');details.className='chat-model-details';
-  const receipt=el('small',messageOriginLabel(n));
-  receipt.dir='auto';
-  details.append(el('summary',NexusLocales.label(language,'Model details','جزئیات مدل')),receipt);
-  item.append(details);
+ const details=el('details','');details.className='chat-model-details';
+ const receipt=el('small',messageOriginLabel(n));
+ receipt.dir='auto';
+ details.append(el('summary',NexusLocales.label(language,'Model details','جزئیات مدل')),receipt);
+ item.append(details);
  }
  const body=el('div',n.origin==='model'?'':n.text);
  body.className='body';body.dir='auto';
  if(n.origin==='model'){
-  NexusReplyFormat.render(body,n.text,{codeActions:true});
-  for(const block of body.querySelectorAll('p,li,blockquote,h1,h2,h3,h4,th,td'))block.dir='auto';
-  for(const code of body.querySelectorAll('pre,code'))code.dir='ltr';
+ NexusReplyFormat.render(body,n.text,{codeActions:true});
+ for(const block of body.querySelectorAll('p,li,blockquote,h1,h2,h3,h4,th,td'))block.dir='auto';
+ for(const code of body.querySelectorAll('pre,code'))code.dir='ltr';
  }
  item.append(body);
  if(n.role==='user'){
-  if(n.attached_files?.length)item.append(el('small',t('chatAttachedUsed')+' '+n.attached_files.join(', ')+' · '+t('chatFilesNotSaved')));
-  const edit=el('button',t('edit'));
-  edit.disabled=busy;
-  edit.onclick=()=>{if(!mayReplaceChat())return;clearChatDraft();branchBase=n.parent;$('message').value=n.text;$('branch-notice').textContent=t('branching');stop()};
-  item.append(edit);
+ if(n.attached_files?.length)item.append(el('small',t('chatAttachedUsed')+' '+n.attached_files.join(', ')+' · '+t('chatFilesNotSaved')));
+ const edit=el('button',t('edit'));
+ edit.disabled=busy;
+ edit.onclick=()=>{if(!mayReplaceChat())return;clearChatDraft();branchBase=n.parent;$('message').value=n.text;$('branch-notice').textContent=t('branching');stop()};
+ item.append(edit);
  }else{
-  const copy=el('button',t('chatCopy'));
-  copy.type='button';copy.className='secondary';copy.dataset.chatCopy='';
-  copy.onclick=async()=>{
-   let result='chatCopyDone';
-   try{await navigator.clipboard.writeText(n.text)}catch{result='chatCopyFailed'}
-   if(copy.isConnected)status(result);
+ const copy=el('button',t('chatCopy'));
+ copy.type='button';copy.className='secondary';copy.dataset.chatCopy='';
+ copy.onclick=async()=>{
+  let result='chatCopyDone';
+  try{await navigator.clipboard.writeText(n.text)}catch{result='chatCopyFailed'}
+  if(copy.isConnected)status(result);
+ };
+ const exportAnswer=el('button',t('chatExport'));
+ exportAnswer.type='button';exportAnswer.className='secondary';exportAnswer.dataset.chatExport='';
+ exportAnswer.onclick=()=>{
+  if(!confirm(t('chatExportConfirm')))return;
+  const html=NexusReplyFormat.exportHtml(document,n.text,{title:withCompletenessLabel(t('chatExportTitle'),n),format:n.origin==='model'});
+  download(html,'nexus-answer.html','text/html;charset=utf-8');
+  status('chatExportDone');
+ };
+ const exportWord=el('button',t('chatExportWord'));
+ exportWord.type='button';exportWord.className='secondary';exportWord.dataset.chatWord='';
+ exportWord.onclick=()=>downloadWord(withCompletenessLabel(t('chatExportTitle'),n),n.text,'nexus-answer.docx');
+ const canvas=el('button',t('toCanvas'));
+ canvas.disabled=busy;canvas.dataset.chatCanvas='';
+ canvas.onclick=()=>{
+  if(busy||($('editor').value&&$('editor').value!==n.text&&!confirm(t('discard'))))return;
+  $('editor').value=n.text;editorDirty=true;stop();
+  document.dispatchEvent(new Event('nexus-studio-open-canvas'));
+ };
+ const speak=el('button',t('speak'));
+ speak.type='button';speak.dataset.chatSpeak='';
+ speak.onclick=()=>window.NexusSpeechPlayback?.start(readableAnswer(body)||n.text,speak);
+ const more=el('details',''),summary=el('summary',NexusLocales.label(language,'More','بیشتر'));
+ more.className='chat-answer-more';
+ const rate=el('button',pilotWords('Rate this task','ارزیابی این کار'));
+ rate.type='button';rate.className='secondary';rate.dataset.pilotRate='';
+ rate.onclick=()=>rateAnswer(n.origin);
+ more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
+ item.append(copy,more);
+ const check=publicReplyChecks.get(n.id);
+ if(check&&n.model_truncated!==true){
+  const note=el('small',[check.word&&wordCountMismatchLabel(check.word),check.research&&researchCountMismatchLabel()].filter(Boolean).join(' '));
+  note.className='help';
+  if(check.word)note.dataset.replyWordCountMismatch='';
+  if(check.research)note.dataset.replyResearchCountMismatch='';
+  item.append(note);
+ }
+ if(n.model_truncated===true){
+  const cut=el('small',incompleteReplyLabel());
+  cut.className='help';cut.dataset.replyIncomplete='';item.append(cut);
+  if(chat()?.head===n.id&&!chat().archived){
+  const resume=el('button',pilotWords('Draft continuation','آماده‌کردن ادامه'));
+  resume.type='button';resume.className='secondary';resume.dataset.continueAnswer='';
+  resume.onclick=()=>{
+   if(busy||attachmentLoading||hasChatDraft()||branchBase!==undefined||chat()?.head!==n.id||
+    $('studio-compose-mode').value!=='model'||!usePublicChat()||publicReplies.get(n.id)!==publicChatInfo.configuration_id)return;
+   const field=$('message');
+   field.value=pilotWords('Continue','ادامه بده');
+   field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
   };
-  const exportAnswer=el('button',t('chatExport'));
-  exportAnswer.type='button';exportAnswer.className='secondary';exportAnswer.dataset.chatExport='';
-  exportAnswer.onclick=()=>{
-   if(!confirm(t('chatExportConfirm')))return;
-   const html=NexusReplyFormat.exportHtml(document,n.text,{title:withCompletenessLabel(t('chatExportTitle'),n),format:n.origin==='model'});
-   download(html,'nexus-answer.html','text/html;charset=utf-8');
-   status('chatExportDone');
-  };
-  const exportWord=el('button',t('chatExportWord'));
-  exportWord.type='button';exportWord.className='secondary';exportWord.dataset.chatWord='';
-  exportWord.onclick=()=>downloadWord(withCompletenessLabel(t('chatExportTitle'),n),n.text,'nexus-answer.docx');
-  const canvas=el('button',t('toCanvas'));
-  canvas.disabled=busy;canvas.dataset.chatCanvas='';
-  canvas.onclick=()=>{
-   if(busy||($('editor').value&&$('editor').value!==n.text&&!confirm(t('discard'))))return;
-   $('editor').value=n.text;editorDirty=true;stop();
-   document.dispatchEvent(new Event('nexus-studio-open-canvas'));
-  };
-  const speak=el('button',t('speak'));
-  speak.type='button';speak.dataset.chatSpeak='';
-  speak.onclick=()=>window.NexusSpeechPlayback?.start(readableAnswer(body)||n.text,speak);
-  const more=el('details',''),summary=el('summary',NexusLocales.label(language,'More','بیشتر'));
-  more.className='chat-answer-more';
-  const rate=el('button',pilotWords('Rate this task','ارزیابی این کار'));
-  rate.type='button';rate.className='secondary';rate.dataset.pilotRate='';
-  rate.onclick=()=>rateAnswer(n.origin);
-  more.append(summary,exportAnswer,exportWord,canvas,speak,rate);
-  item.append(copy,more);
-  const check=publicReplyChecks.get(n.id);
-  if(check&&n.model_truncated!==true){
-   const note=el('small',[check.word&&wordCountMismatchLabel(check.word),check.research&&researchCountMismatchLabel()].filter(Boolean).join(' '));
-   note.className='help';
-   if(check.word)note.dataset.replyWordCountMismatch='';
-   if(check.research)note.dataset.replyResearchCountMismatch='';
-   item.append(note);
+  item.append(resume);
   }
-  if(n.model_truncated===true){
-   const cut=el('small',incompleteReplyLabel());
-   cut.className='help';cut.dataset.replyIncomplete='';item.append(cut);
-   if(chat()?.head===n.id&&!chat().archived){
-    const resume=el('button',pilotWords('Draft continuation','آماده‌کردن ادامه'));
-    resume.type='button';resume.className='secondary';resume.dataset.continueAnswer='';
-    resume.onclick=()=>{
-     if(busy||attachmentLoading||hasChatDraft()||branchBase!==undefined||chat()?.head!==n.id||
-        $('studio-compose-mode').value!=='model'||!usePublicChat()||publicReplies.get(n.id)!==publicChatInfo.configuration_id)return;
-     const field=$('message');
-     field.value=pilotWords('Continue','ادامه بده');
-     field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
-    };
-    item.append(resume);
-   }
-  }
+ }
  }
  return item;
 }
@@ -994,18 +994,18 @@ function render({transcriptTop}={}){
  $('projects').replaceChildren(...data.projects.map(x=>option(x.id,x.title)));$('projects').value=projectId||'';
  $('history').replaceChildren();
  for(const h of S.search(data,$('search').value,$('archived').checked)){
-  const b=el('button',h.project_title+' · '+h.title+(h.archived?' ◇':''));
-  if(hasParkedDraft(h.project,h.thread))b.title=NexusLocales.label(language,'Unsent draft','پیش‌نویس ارسال‌نشده');
-  b.className=h.project===projectId&&h.thread===threadId?'active':'secondary';
-  b.disabled=busy;b.onclick=()=>openHistoryThread(h);$('history').append(b);
+ const b=el('button',h.project_title+' · '+h.title+(h.archived?' ◇':''));
+ if(hasParkedDraft(h.project,h.thread))b.title=NexusLocales.label(language,'Unsent draft','پیش‌نویس ارسال‌نشده');
+ b.className=h.project===projectId&&h.thread===threadId?'active':'secondary';
+ b.disabled=busy;b.onclick=()=>openHistoryThread(h);$('history').append(b);
  }
  const stamp=projectId+':'+(p()?.sources||[]).map(s=>s.id).join(',');if(stamp!==sourceViewStamp){$('source-results').textContent='';sourceViewStamp=stamp}
  const c=chat();$('messages').replaceChildren(...(c?S.path(c).map(renderMessage):[el('p',t('empty'))]));
  const chatView=[projectId,threadId,c?.head].join(':');
  if(chatView!==lastChatView){
-  lastChatView=chatView;
-  if(transcriptTop!==undefined)transcript.scrollTop=transcriptTop;
-  else requestAnimationFrame(()=>{if(lastChatView===chatView)scrollTranscriptToEnd()});
+ lastChatView=chatView;
+ if(transcriptTop!==undefined)transcript.scrollTop=transcriptTop;
+ else requestAnimationFrame(()=>{if(lastChatView===chatView)scrollTranscriptToEnd()});
  }
  const parents=new Set(c?.nodes.map(n=>n.parent));const leaves=c?.nodes.filter(n=>!parents.has(n.id))||[];$('branch').replaceChildren(...leaves.map((n,i)=>option(n.id,(i+1)+' · '+n.text.slice(0,60))));$('branch').value=c?.head||'';
  $('source-list').replaceChildren();for(const s of p()?.sources||[]){const row=el('div',s.name+' · '+s.text.length);const b=el('button','×');b.disabled=busy;b.setAttribute('aria-label',language==='fa'?'حذف منبع':'Remove source');b.onclick=()=>mutate(v=>{const q=projectIn(v);q.sources=q.sources.filter(x=>x.id!==s.id)},{undoable:true});row.append(b);$('source-list').append(row)}
@@ -1013,17 +1013,17 @@ function render({transcriptTop}={}){
 }
 function hasChatMaterials(){
  return attachmentLoading||chatAttachments.length>0||$('attach-document').checked||
-  window.NexusStudioVision?.hasTransientWork?.()===true;
+ window.NexusStudioVision?.hasTransientWork?.()===true;
 }
 function hasChatDraft(){return Boolean($('message').value)||hasChatMaterials()}
 function canParkDraft(){
  const thread=chat();
  return thread&&!thread.isolated&&!thread.archived&&branchBase===undefined&&
-  !hasChatMaterials()&&!chatOptions.some(id=>$(id).checked);
+ !hasChatMaterials()&&!chatOptions.some(id=>$(id).checked);
 }
 function draftCheckpoint(){
  if(!vault.unlocked||busy||forms()||pending||parkedDrafts.size||!canParkDraft()||
-    chat()?.temporary||data.history_days===0)return null;
+  chat()?.temporary||data.history_days===0)return null;
  const text=$('message').value;
  if(!text.trim()||text.length>12000)return null;
  return {project_id:projectId,thread_id:threadId,head:chat().head,text};
@@ -1040,14 +1040,14 @@ draftSaveButton.onclick=()=>{
  const now=Date.now();
  let snapshot,persisted;
  try{
-  snapshot=S.retainHistory(data,{now,inSession:true});
-  persisted=S.retainHistory({...snapshot,draft_checkpoint:checkpoint},{now});
-  if(!persisted.draft_checkpoint)return status('needApply');
+ snapshot=S.retainHistory(data,{now,inSession:true});
+ persisted=S.retainHistory({...snapshot,draft_checkpoint:checkpoint},{now});
+ if(!persisted.draft_checkpoint)return status('needApply');
  }catch{return status('failed')}
  operation(async(rev,abort)=>{
-  await vault.save(persisted,{signal:abort.signal,now});
-  if(rev!==revision)return;
-  data=snapshot;dirty=false;undoSlot.clear();
+ await vault.save(persisted,{signal:abort.signal,now});
+ if(rev!==revision)return;
+ data=snapshot;dirty=false;undoSlot.clear();
  },'draftCheckpointSaved');
 };
 function reopenCheckpoint(next){
@@ -1056,9 +1056,9 @@ function reopenCheckpoint(next){
  data=next;
  selectProject(checkpoint?.project_id||data.projects[0]?.id||null);
  if(checkpoint){
-  resetConversation(checkpoint.thread_id);
-  $('message').value=checkpoint.text;
-  status('draftCheckpointRestored');
+ resetConversation(checkpoint.thread_id);
+ $('message').value=checkpoint.text;
+ status('draftCheckpointRestored');
  }
  render();
 }
@@ -1085,7 +1085,7 @@ function resetConversation(id){
  directChatGrant=null;finishAnswerProgress();
  clearTrainingReview();
  window.NexusSpeechPlayback?.stop();
- // Images stay with their selected thread, except first-chat setup.
+ // Images stay in thread except first-chat setup.
  if(threadId!==null&&threadId!==id)window.NexusStudioVision?.clear?.();
  threadId=id;clearChatDraft();
  for(const key of [...chatOptions,'auto-speak'])$(key).checked=false;
@@ -1101,11 +1101,11 @@ function selectProject(id){resetProject(id);stop({refresh:false})}
 function openHistoryThread(entry){
  if(busy)return;
  if(entry.project===projectId){
-  if(entry.thread===threadId||!maySwitchChat())return;
-  switchChat(entry.thread);
+ if(entry.thread===threadId||!maySwitchChat())return;
+ switchChat(entry.thread);
  }else{
-  if(!mayReplace())return;
-  selectProject(entry.project);threadId=entry.thread;
+ if(!mayReplace())return;
+ selectProject(entry.project);threadId=entry.thread;
  }
  render();
 }
@@ -1124,8 +1124,8 @@ function downloadWord(title,text,filename){
  if(!text.trim())return status('chatExportWordFailed');
  if(!confirm(t('plain')))return;
  try{
-  download(NexusOfficeZip.writeDocx(title,text),filename);
-  status('chatExportWordDone');
+ download(NexusOfficeZip.writeDocx(title,text),filename);
+ status('chatExportWordDone');
  }catch{status('chatExportWordFailed')}
 }
 
@@ -1146,36 +1146,36 @@ function startConversation(fresh=false,{isolated=false}={}){
  if(isolated&&hasChatMaterials()){status('temporaryAttachments');return false;}
  const current=chat();
  if(current&&!current.archived&&!isolated){
-  if(!fresh)return true;
-  const before=threadId;
-  $('new-thread').click();
-  return Boolean(chat()&&threadId!==before);
+ if(!fresh)return true;
+ const before=threadId;
+ $('new-thread').click();
+ return Boolean(chat()&&threadId!==before);
  }
  const draft=isolated?'':$('message').value;
  const study=!isolated&&$('study-mode').checked;
  const openWithDraft=id=>{
-  resetConversation(id);
-  $('message').value=draft;
-  $('study-mode').checked=study;
+ resetConversation(id);
+ $('message').value=draft;
+ $('study-mode').checked=study;
  };
  // Preserve tools on first-chat setup.
  if(!p()&&forms()){status('needApply');return false}
  try{
-  let ok=false;
-  if(!p()){
-   const project=S.project(NexusLocales.label(language,'My conversations','گفتگوهای من'));
-   const thread=newThread(isolated);
-   ok=mutate(v=>{project.threads.push(thread);v.projects.push(project)},{
-    afterCommit:()=>{projectId=project.id;openWithDraft(thread.id)}
-   });
-  }else{
-   const thread=newThread(isolated);
-   ok=mutate(v=>projectIn(v).threads.push(thread),{
-    afterCommit:()=>openWithDraft(thread.id)
-   });
-  }
-  if(ok)$('message').dispatchEvent(new Event('input',{bubbles:true}));
-  return Boolean(ok&&chat()&&!chat().archived);
+ let ok=false;
+ if(!p()){
+  const project=S.project(NexusLocales.label(language,'My conversations','گفتگوهای من'));
+  const thread=newThread(isolated);
+  ok=mutate(v=>{project.threads.push(thread);v.projects.push(project)},{
+  afterCommit:()=>{projectId=project.id;openWithDraft(thread.id)}
+  });
+ }else{
+  const thread=newThread(isolated);
+  ok=mutate(v=>projectIn(v).threads.push(thread),{
+  afterCommit:()=>openWithDraft(thread.id)
+  });
+ }
+ if(ok)$('message').dispatchEvent(new Event('input',{bubbles:true}));
+ return Boolean(ok&&chat()&&!chat().archived);
  }catch{status('failed');return false}
 }
 function noForms(){if(forms()||hasChatDraft()){status('needApply');return false}return true}
@@ -1183,9 +1183,9 @@ function candidate(regenerate=false,materials=[]){const c=chat();if(!c||!p()||c.
 function installThread(next,transcriptTop){
  const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft,transcriptTop});
  if(installed&&$('auto-speak').checked&&!document.hidden){
-  const reply=$('messages').lastElementChild;
-  const trigger=reply?.querySelector('[data-chat-speak]');
-  if(trigger)window.NexusSpeechPlayback?.start(readableAnswer(reply.querySelector('.body')),trigger,{passive:true});
+ const reply=$('messages').lastElementChild;
+ const trigger=reply?.querySelector('[data-chat-speak]');
+ if(trigger)window.NexusSpeechPlayback?.start(readableAnswer(reply.querySelector('.body')),trigger,{passive:true});
  }
  return installed;
 }
@@ -1196,32 +1196,32 @@ function publicChatBlocked(regenerate){
  answerNotice={reason:'publicChatUnavailable',regenerate,canOmitHistory:false};
  clearModelReview();controls();status('publicChatUnavailable');
 }
-// Preserve suspect provider text; exclude it from follow-up.
+// Preserve suspect text; exclude from follow-up.
 function unexpectedScript(question,reply){
  const foreign=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Thai}\p{Script=Armenian}\p{Script=Georgian}]/u;
  if(!foreign.test(reply)||foreign.test(question)||
-    /ترجمه|زبان|چینی|ژاپنی|کره‌ای|روسی|هندی|تایلندی|ارمنی|گرجی|الفبا|آوانویسی|translate|transliterate|script|multilingual/i.test(question))return false;
+  /ترجمه|زبان|چینی|ژاپنی|کره‌ای|روسی|هندی|تایلندی|ارمنی|گرجی|الفبا|آوانویسی|translate|transliterate|script|multilingual/i.test(question))return false;
  const prose=reply.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|https?:\/\/\S+/gu,'');
  return /\p{Script=Arabic}/u.test(prose)&&foreign.test(prose);
 }
 function preparePublicChat(regenerate,oneTap=false){
  if(!publicChatReady())return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
-    ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical'].some(id=>$(id).checked))
-  return status('publicChatTextOnly');
+  ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical'].some(id=>$(id).checked))
+ return status('publicChatTextOnly');
  if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
-  return status('publicChatTextOnly');
+ return status('publicChatTextOnly');
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
  if(!S.hasChatText(latest.text))return status('gatewayInvalidRequest');
  const info=publicChatInfo;
  // Language guidance is not stored.
  const style=answerLanguage==='auto'?
-  'Use the language and script of the latest user request.':
-  'Answer language (BCP 47): '+answerLanguage+'.';
+ 'Use the language and script of the latest user request.':
+ 'Answer language (BCP 47): '+answerLanguage+'.';
  const guidance=style+' Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly; follow explicit word counts and formats.\n\n';
  const persian=answerLanguage==='auto'&&/[پچژگکی]/u.test(latest.text)&&
-  (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
-  /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
+ (latest.text.match(/[\u0621-\u064aپچژگکی]/gu)||[]).length>=4&&
+ /(?:^|\s)(?:می[‌آ-ی]|لطفاً|سلام|چطور|چرا|برای|کن|رو|یه|بگو|بنویس|است|این|چه|من|را)(?:[‌آ-ی]*)(?:\s|[؟،.!]|$)/u.test(latest.text);
  const study=$('study-mode').checked,plan=NexusSupport.plan(latest.text);
  const hint=plan?NexusSupport.hint(plan):NexusLocales.taskHint(S,latest.text,study);
  const languageHint=(persian?'مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n':guidance);
@@ -1232,62 +1232,62 @@ function preparePublicChat(regenerate,oneTap=false){
  const fits=()=>encoder.encode(JSON.stringify(body)).length<=info.max_input_bytes;
  // Preserve complete verbatim request before style hints.
  function fit(){
-  if(fits())return true;
-  const before=current.content;
-  current.content=(plan?NexusSupport.hint(plan,true)+'\n':study?hint+'\n':'')+(answerLanguage==='auto'?'':style+'\n')+latest.text;
-  if(fits())return true;
-  current.content=before;return false;
+ if(fits())return true;
+ const before=current.content;
+ current.content=(plan?NexusSupport.hint(plan,true)+'\n':study?hint+'\n':'')+(answerLanguage==='auto'?'':style+'\n')+latest.text;
+ if(fits())return true;
+ current.content=before;return false;
  }
  if(!fit())return status('publicChatTooLong');
  let partial=false;
  for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
-  const [user,assistant]=turns.slice(i,i+2);
-  if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
-     !S.hasChatText(user.text)||!S.hasChatText(assistant.text)||
-     publicReplies.get(assistant.id)!==info.configuration_id)break;
-  messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
-  if(fits()||messages.length===3&&fit())continue;
-  // Review clipped context; never clip away a credential warning.
-  if(messages.length===3&&S.explicitContinuation(latest.text)&&!S.inspectSecrets(messages).possible_secrets){
-   const q=Array.from(user.text),a=Array.from(assistant.text);
-   for(const size of [1600,800,400]){
-    messages[0].content=q.length>size?q.slice(0,size/2).join('')+' […] '+q.slice(-size/2).join(''):user.text;
-    messages[1].content=a.length>size?'[…] '+a.slice(-size).join(''):assistant.text;
-    if(fits()&&S.hasChatText(a.slice(-size).join(''))){partial=true;break}
-   }
+ const [user,assistant]=turns.slice(i,i+2);
+ if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
+   !S.hasChatText(user.text)||!S.hasChatText(assistant.text)||
+   publicReplies.get(assistant.id)!==info.configuration_id)break;
+ messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
+ if(fits()||messages.length===3&&fit())continue;
+ // Review clipped context; never clip away a credential warning.
+ if(messages.length===3&&S.explicitContinuation(latest.text)&&!S.inspectSecrets(messages).possible_secrets){
+  const q=Array.from(user.text),a=Array.from(assistant.text);
+  for(const size of [1600,800,400]){
+  messages[0].content=q.length>size?q.slice(0,size/2).join('')+' […] '+q.slice(-size/2).join(''):user.text;
+  messages[1].content=a.length>size?'[…] '+a.slice(-size).join(''):assistant.text;
+  if(fits()&&S.hasChatText(a.slice(-size).join(''))){partial=true;break}
   }
-  if(!partial)messages.splice(0,2);
-  break;
+ }
+ if(!partial)messages.splice(0,2);
+ break;
  }
  if(S.explicitContinuation(latest.text)&&messages.length===1&&turns.length>1){
-  clearModelReview();controls();
-  $('status').textContent=pilotWords('Include the part to continue in your message.','بخشی را که می‌خواهی ادامه پیدا کند در پیام بگذار.');
-  return;
+ clearModelReview();controls();
+ $('status').textContent=pilotWords('Include the part to continue in your message.','بخشی را که می‌خواهی ادامه پیدا کند در پیام بگذار.');
+ return;
  }
- // Never infer private context from clipped/unreviewed turns.
+ // No private inference from clipped/unreviewed turns.
  let safetyReview=Boolean(plan?.safety);
- // A generic listening plan must not mask a safety follow-up.
+ // Listening plan must not mask safety follow-up.
  if(!plan?.safety&&!partial&&messages.length>=3){
-  const follow=NexusSupport.plan(latest.text,messages.at(-3).content);
-  if(follow?.follow){
-   if(follow.safety){
-    safetyReview=true;
-    showSafetyNote(latest.text,follow);
-   }
-   const before=current.content;
-   current.content=NexusSupport.hint(follow)+'\n'+languageHint+latest.text;
-   if(!fits()){
-    current.content=NexusSupport.hint(follow,true)+'\n'+style+'\n'+latest.text;
-    if(!fits()){
-     if(follow.safety)return status('publicChatTooLong');
-     current.content=before;
-    }
-   }
+ const follow=NexusSupport.plan(latest.text,messages.at(-3).content);
+ if(follow?.follow){
+  if(follow.safety){
+  safetyReview=true;
+  showSafetyNote(latest.text,follow);
   }
+  const before=current.content;
+  current.content=NexusSupport.hint(follow)+'\n'+languageHint+latest.text;
+  if(!fits()){
+  current.content=NexusSupport.hint(follow,true)+'\n'+style+'\n'+latest.text;
+  if(!fits()){
+   if(follow.safety)return status('publicChatTooLong');
+   current.content=before;
+  }
+  }
+ }
  }
  stop({refresh:false});
  pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial&&!safetyReview?directChatKey():null,thread,body,
-  model:info.model,revision,projectId,threadId};
+ model:info.model,revision,projectId,threadId};
  showPrivacy(S.inspectSecrets(messages));
  // Skip hidden preview layout, retain dispatch checks.
  if(oneTap&&directEligible())return dispatchModel();
@@ -1305,29 +1305,29 @@ function prepare(regenerate=false,withoutHistory=false,oneTap=false){
  if(usePublicChat())return preparePublicChat(regenerate,oneTap);
  const destination=selectedModelEngine(),onDevice=destination==='device';
  if(onDevice){
-  const info=window.NexusDevice?.info();
-  if(!info?.ready)return status('noModel');
-  modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'};
+ const info=window.NexusDevice?.info();
+ if(!info?.ready)return status('noModel');
+ modelInfo={...info,configured:true,gateway:'device',provider_host:'this device'};
  }
  if(!modelInfo?.configured||modelInfo.gateway!==(onDevice?'device':gateway()))return status('noModel');
  stop();
  const mode=$('model-mode').value,budget=Number($('model-budget').value);
  if(!Number.isInteger(budget)||budget<1||budget>(onDevice?64:8192)||
-    (mode!=='standard'&&(onDevice||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');
+  (mode!=='standard'&&(onDevice||!modelInfo.modes?.includes(mode))))throw Error('unsupported-mode');
  const materials=selectedAttachments(),c=candidate(regenerate,materials);
  const ctx=S.context(p(),c,{attachments:materials,memory:$('use-memory').checked,sources:$('use-sources').checked,
-  relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,
-  astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,
-  onDevice,withoutHistory,answerLanguage,guidanceFor:query=>NexusLocales.taskHint(S,query)});
+ relatedChats:$('use-related-chats').checked,historyDays:data.history_days,astrology:$('use-astrology').checked,
+ astroHistorical:$('astro-historical').checked,skyTone:$('sky-tone').checked,study:$('study-mode').checked,
+ onDevice,withoutHistory,answerLanguage,guidanceFor:query=>NexusLocales.taskHint(S,query)});
  if(!safetyReview&&!withoutHistory&&ctx.messages.length>=3){
-  const follow=NexusSupport.plan(draft,ctx.messages.at(-3).content);
-  if(follow?.safety)safetyReview=showSafetyNote(draft,follow);
+ const follow=NexusSupport.plan(draft,ctx.messages.at(-3).content);
+ if(follow?.safety)safetyReview=showSafetyNote(draft,follow);
  }
  const canOmitHistory=onDevice&&!withoutHistory&&S.path(c).length-ctx.omitted_messages>1;
  if($('study-mode').checked&&!ctx.study)throw Error('study-context-capacity');
  if(onDevice&&JSON.stringify(ctx.messages).length>6000){
-  answerNotice={reason:'deviceContextLimit',regenerate,canOmitHistory};
-  status('deviceContextLimit');controls();return;
+ answerNotice={reason:'deviceContextLimit',regenerate,canOmitHistory};
+ status('deviceContextLimit');controls();return;
  }
  const privacyAudit=!onDevice?S.inspectSecrets(ctx.messages):{categories:[],possible_secrets:false};const stream=!onDevice&&modelInfo.streaming===true;
  pending={destination,stream,regenerate,canOmitHistory,directKey:!regenerate&&!onDevice&&!safetyReview?directChatKey():null,thread:c,body:{consent:true,configuration_id:modelInfo.configuration_id,messages:ctx.messages,...(!onDevice&&selectedModelSlot!=='primary'?{model_slot:selectedModelSlot}:{}),...(mode!=='standard'||budget!==2048?{mode,max_output_tokens:budget}:{})},revision,projectId,threadId};$('request-context').textContent=JSON.stringify({destination,gateway:onDevice?'on-device; no prompt transmission':gateway(),...(onDevice?{fixed_policy:modelInfo.policy,max_input_tokens:modelInfo.max_input_tokens}:{}),model:modelInfo.model,...(!onDevice?{model_slot:selectedModelSlot}:{}),provider_host:modelInfo.provider_host,...(stream?{response_delivery:'streaming'}:{}),mode,max_output_tokens:budget,response_style:ctx.study?'study':'standard',answer_language:onDevice?'en':answerLanguage,omitted_earlier_messages:ctx.omitted_messages,optional_context_truncated:ctx.optional_context_truncated,presentation:ctx.presentation,messages:ctx.messages,source_passages_supplied:ctx.citations,memory_review:ctx.memory_review,related_chat_passages:ctx.recalled_chats,source_search_truncated:ctx.retrieval_truncated,temporary_attachment_passages:ctx.attachments_supplied,temporary_attachments_partial:ctx.attachments_truncated},null,2);$('send-model').textContent=onDevice?(language==='fa'?'تولید روی دستگاه':'Generate on device'):t('send');showPrivacy(privacyAudit);$('request-review').hidden=false;controls()}catch(error){status(error?.message==='reattach-required'?'chatRegenRequiresFiles':'failed')}}
@@ -1336,23 +1336,23 @@ function answerFailureLabel(error,request,timedOut=false){
  if(request.destination==='device')return error?.message==='context-too-large'?'deviceContextLimit':'failed';
  if(timedOut)return 'gatewayTimeout';
  const code=typeof error?.message==='string'&&/^gateway-status-[1-5][0-9]{2}$/.test(error.message)?
-  Number(error.message.slice('gateway-status-'.length)):null;
+ Number(error.message.slice('gateway-status-'.length)):null;
  if(code!==null){
-  if(code===401||code===403)return 'gatewayUnauthorized';
-  if(code===409)return 'gatewayConfigurationChanged';
-  if(code===415||code===422)return 'gatewayInvalidRequest';
-  if(code===429)return 'gatewayBusy';
-  if(code===503)return 'gatewayUnavailable';
-  if([408,500,502,504].includes(code))return 'gatewayUpstreamFailure';
-  return 'gatewayRejected';
+ if(code===401||code===403)return 'gatewayUnauthorized';
+ if(code===409)return 'gatewayConfigurationChanged';
+ if(code===415||code===422)return 'gatewayInvalidRequest';
+ if(code===429)return 'gatewayBusy';
+ if(code===503)return 'gatewayUnavailable';
+ if([408,500,502,504].includes(code))return 'gatewayUpstreamFailure';
+ return 'gatewayRejected';
  }
  if(error?.message==='model-route-mismatch')return 'routeMismatch';
  if(error?.name==='AbortError')return 'gatewayTimeout';
  if(error instanceof SyntaxError)return 'gatewayMalformedReply';
  if(error instanceof TypeError)return 'gatewayNetwork';
  if(['model-stream','incomplete-stream','model-stream-frame','stream-after-end',
-   'stream-capacity','model-response','response-capacity','empty-response'].includes(error?.message))
-  return 'gatewayMalformedReply';
+  'stream-capacity','model-response','response-capacity','empty-response'].includes(error?.message))
+ return 'gatewayMalformedReply';
  return request.stream?'streamFailed':'failed';
 }
 async function boundedJson(response,max=128000){if(!response.ok)throw Error('gateway-status-'+response.status);if(!response.body)throw Error('empty-response');const reader=response.body.getReader(),chunks=[];let size=0;try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max)throw Error('response-capacity');chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}finally{await reader.cancel().catch(()=>{})}}
@@ -1363,30 +1363,30 @@ async function streamedAnswer(response,onDelta){
  const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
  let bytes=0,partial='',text='',receipt=null;
  try{
-  while(true){
-   const {done,value}=await reader.read();
-   if(done)break;
-   bytes+=value.length;
-   if(bytes>256000)throw Error('stream-capacity');
-   const lines=(partial+decoder.decode(value,{stream:true})).split('\n');
-   partial=lines.pop();
-   for(const line of lines){
-    if(receipt)throw Error('stream-after-end');
-    const frame=JSON.parse(line);
-    if(frame.type==='error'){
-     const code=({busy:429,provider_unavailable:503,provider_rejected:502,timeout:504})[frame.reason];
-     if(Number.isInteger(code))throw Error('gateway-status-'+code);
-    }
-    if(frame.type==='delta'&&typeof frame.text==='string'&&frame.text.length){
-     if(text.length+frame.text.length>24000)throw Error('stream-capacity');
-     text+=frame.text;onDelta(frame.text);
-    }else if(frame.type==='done'&&typeof frame.truncated==='boolean'){
-     receipt=frame;
-    }else throw Error('model-stream-frame');
-   }
+ while(true){
+  const {done,value}=await reader.read();
+  if(done)break;
+  bytes+=value.length;
+  if(bytes>256000)throw Error('stream-capacity');
+  const lines=(partial+decoder.decode(value,{stream:true})).split('\n');
+  partial=lines.pop();
+  for(const line of lines){
+  if(receipt)throw Error('stream-after-end');
+  const frame=JSON.parse(line);
+  if(frame.type==='error'){
+   const code=({busy:429,provider_unavailable:503,provider_rejected:502,timeout:504})[frame.reason];
+   if(Number.isInteger(code))throw Error('gateway-status-'+code);
   }
-  if(partial+decoder.decode()||!receipt||!text.trim())throw Error('incomplete-stream');
-  return {...receipt,text};
+  if(frame.type==='delta'&&typeof frame.text==='string'&&frame.text.length){
+   if(text.length+frame.text.length>24000)throw Error('stream-capacity');
+   text+=frame.text;onDelta(frame.text);
+  }else if(frame.type==='done'&&typeof frame.truncated==='boolean'){
+   receipt=frame;
+  }else throw Error('model-stream-frame');
+  }
+ }
+ if(partial+decoder.decode()||!receipt||!text.trim())throw Error('incomplete-stream');
+ return {...receipt,text};
  }finally{await reader.cancel().catch(()=>{})}
 }
 $('undo-removal').onclick=()=>{if(busy||!undoSlot.available||!mayReplace())return;try{const restored=undoSlot.take(data);data=restored.data;dirty=true;selectProject(restored.selection.projectId);threadId=p()?.threads.some(x=>x.id===restored.selection.threadId)?restored.selection.threadId:threadId;documentId=p()?.documents.some(x=>x.id===restored.selection.documentId)?restored.selection.documentId:documentId;fillDoc();render();status('undoDone')}catch{status('failed')}};
@@ -1394,8 +1394,8 @@ $('new-project').onclick=()=>{
  const name=$('project-title').value.trim();
  if(!name||!mayReplace())return;
  try{
-  const q=S.project(name);
-  mutate(v=>v.projects.push(q),{afterCommit:()=>{resetProject(q.id);$('project-title').value=''}});
+ const q=S.project(name);
+ mutate(v=>v.projects.push(q),{afterCommit:()=>{resetProject(q.id);$('project-title').value=''}});
  }catch{status('failed')}
 };
 $('projects').onchange=()=>{
@@ -1407,7 +1407,7 @@ $('projects').onchange=()=>{
 $('delete-project').onclick=()=>{
  if(!p()||!confirm(t('discard')))return;
  mutate(v=>v.projects=v.projects.filter(x=>x.id!==projectId),
-  {undoable:true,afterCommit:()=>resetProject(data.projects[0]?.id||null)});
+ {undoable:true,afterCommit:()=>resetProject(data.projects[0]?.id||null)});
 };
 $('new-temporary-chat').onclick=()=>{
  if(mayReplaceChat()&&startConversation(true,{isolated:true}))$('message').focus();
@@ -1422,7 +1422,7 @@ $('archive-thread').onclick=()=>{if(!chat())return;directChatGrant=null;finishAn
 $('delete-thread').onclick=()=>{
  if(!chat()||!confirm(t('discard')))return;
  mutate(v=>{const q=projectIn(v);q.threads=q.threads.filter(x=>x.id!==threadId)},
-  {undoable:true,afterCommit:()=>resetConversation(null)});
+ {undoable:true,afterCommit:()=>resetConversation(null)});
 };
 $('search').oninput=render;$('archived').onchange=render;
 $('branch').onchange=()=>{
@@ -1441,22 +1441,22 @@ function localGuide(input,thread){
  const plan=NexusSupport.plan(input,S.path(thread).at(-3)?.text);
  // No astrology opener in support responses.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
-  return NexusSupport.reply(plan,supportFarsi(input));
+ return NexusSupport.reply(plan,supportFarsi(input));
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
-  S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});
+ S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});
  return reply+(!plan&&!thread.isolated&&$('use-astrology').checked?'\n\n'+NexusAstrology.reflection(p().astrology,code==='fa',{historical:$('astro-historical').checked}):'');
 }
 $('guide').onclick=()=>{
  if(chatAttachments.length||$('attach-document').checked){
-  showSafetyNote($('message').value);return status('chatAttachmentRequiresModel');
+ showSafetyNote($('message').value);return status('chatAttachmentRequiresModel');
  }
  if($('use-astrology').checked&&window.NexusAstrologyUI?.hasDraft()){
-  showSafetyNote($('message').value);return status('needApply');
+ showSafetyNote($('message').value);return status('needApply');
  }
  try{
-  const c=candidate();
-  const installed=installThread(S.append(c,'assistant',localGuide(S.path(c).at(-1).text,c),'guide'));
-  if(!installed)showSafetyNote($('message').value);
+ const c=candidate();
+ const installed=installThread(S.append(c,'assistant',localGuide(S.path(c).at(-1).text,c),'guide'));
+ if(!installed)showSafetyNote($('message').value);
  }catch{showSafetyNote($('message').value);status('failed')}
 };
 $('prepare').onclick=()=>prepare();$('regenerate').onclick=()=>{if(!$('regenerate').disabled)prepare(true)};$('stop').onclick=()=>{stop({refresh:false});render()};
@@ -1466,24 +1466,24 @@ const officeReader=file=>/\.docx$/i.test(file.name)?NexusOfficeZip.readDocx:
 async function readChatAttachments(files){
  if(!files.length||attachmentLoading||busy||chat()?.archived)return;
  if(!canStageAttachments(files.length)||
-    files.some(file=>!file.name||file.name.length>160||file.size<1||file.size>
-     (/\.xlsx$/i.test(file.name)?NexusTable.MAX_BYTES:officeReader(file)?NexusOfficeZip.OFFICE_MAX_BYTES:131072))){
-  status('chatAttachmentInvalid');return;
+  files.some(file=>!file.name||file.name.length>160||file.size<1||file.size>
+   (/\.xlsx$/i.test(file.name)?NexusTable.MAX_BYTES:officeReader(file)?NexusOfficeZip.OFFICE_MAX_BYTES:131072))){
+ status('chatAttachmentInvalid');return;
  }
  const epoch=++attachmentEpoch,pid=projectId,tid=threadId;
  const current=()=>epoch===attachmentEpoch&&pid===projectId&&tid===threadId;
  attachmentLoading=true;
  stop();status('chatFilesReading');
  try{
-  const incoming=[];
-  for(const file of files){
-   const read=officeReader(file);
-   const entry=read?{id:S.uid(),name:file.name,text:await read(file)}:(await S.readSources([file]))[0];
-   if(!current()||busy)return;
-   incoming.push(entry);
-  }
-  attachmentLoading=false;
-  if(!stageChatAttachments(incoming))controls();
+ const incoming=[];
+ for(const file of files){
+  const read=officeReader(file);
+  const entry=read?{id:S.uid(),name:file.name,text:await read(file)}:(await S.readSources([file]))[0];
+  if(!current()||busy)return;
+  incoming.push(entry);
+ }
+ attachmentLoading=false;
+ if(!stageChatAttachments(incoming))controls();
  }catch{if(current())status('chatAttachmentInvalid')}
  finally{if(current()&&attachmentLoading){attachmentLoading=false;controls()}}
 }
@@ -1496,7 +1496,7 @@ for(const type of ['dragover','drop'])$('message').addEventListener(type,event=>
  if(!transfer||!Array.from(transfer.types).includes('Files'))return;
  event.preventDefault();
  if(type==='dragover'){
-  transfer.dropEffect=$('chat-file').disabled?'none':'copy';return;
+ transfer.dropEffect=$('chat-file').disabled?'none':'copy';return;
  }
  void readChatAttachments(Array.from(transfer.files));
 });
@@ -1508,7 +1508,7 @@ $('message').addEventListener('paste',event=>{
  if(!text?.trim()||text.length<=available)return;
  event.preventDefault();
  if(text.length<=131072&&new TextEncoder().encode(text).length<=131072&&stageChatContext(t('chatPasteName'),text)){
-  status('chatPasteAdded');
+ status('chatPasteAdded');
  }else status('chatPasteLimit');
 });
 $('attach-document').onchange=()=>{stop();renderChatAttachments()};
@@ -1518,26 +1518,26 @@ for(const id of ['message','gateway','gateway-token','use-memory','use-sources',
 $('send-model').onclick=dispatchModel;
 async function dispatchModel(){
  if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
- // Offline hint, not provider health; allow device/loopback, never replay.
+ // Offline hint, not provider health; device/loopback OK; no replay.
  if(navigator.onLine===false&&pending.destination!=='device'&&
-    (pending.destination==='public'||!['127.0.0.1','[::1]','localhost'].includes(new URL(gateway()).hostname))){
-  const request=pending;
-  directChatGrant=null;
-  answerNotice={reason:'gatewayOffline',regenerate:request.regenerate,canOmitHistory:false};
-  clearModelReview();controls();status('gatewayOffline');return;
+  (pending.destination==='public'||!['127.0.0.1','[::1]','localhost'].includes(new URL(gateway()).hostname))){
+ const request=pending;
+ directChatGrant=null;
+ answerNotice={reason:'gatewayOffline',regenerate:request.regenerate,canOmitHistory:false};
+ clearModelReview();controls();status('gatewayOffline');return;
  }
- // A reviewed gateway attempt can consume local budget even on failure;
- // invalidate the previous snapshot before any possible provider request.
+ // Reviewed attempt may consume local budget on failure;
+ // invalidate snapshot before any provider request.
  if(pending.destination==='gateway')modelReadiness=null;
  languageImport++;
  const request=pending,rev=revision,abort=new AbortController();
  const publicReply=request.destination==='public';
  const admission=publicReply?publicChatInfo:null;
  if(publicReply){
-  if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
-     !publicChatReady())return publicChatBlocked(request.regenerate);
-  if(directEligible())directChatGrant=request.directKey;
-  else if(!privacyPanel.hidden)directChatGrant=null;
+ if(!usePublicChat()||request.body.configuration_id!==publicChatInfo.configuration_id||
+   !publicChatReady())return publicChatBlocked(request.regenerate);
+ if(directEligible())directChatGrant=request.directKey;
+ else if(!privacyPanel.hidden)directChatGrant=null;
  }
  const current=()=>rev===revision&&request.projectId===projectId&&request.threadId===threadId&&!abort.signal.aborted;
  controller=abort;
@@ -1545,123 +1545,123 @@ async function dispatchModel(){
  const timer=setTimeout(()=>{timedOut=true;abort.abort()},request.destination==='device'?120000:50000);
  busy=true;showAnswerProgress(request);controls();
  try{
-  let out;
-  if(request.destination==='device'){
-   out=await window.NexusDevice.generate(request.body,abort.signal);
-  }else if(publicReply){
-   publicChatInfo.remaining_process_attempts--;
-   const response=await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/respond',{
-    method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
-    headers:{'content-type':'application/json'},body:JSON.stringify(request.body),signal:abort.signal});
-   out=await boundedJson(response);
-  }else{
-   const endpoint=request.stream?'/studio-api/respond-stream':'/studio-api/respond';
-   const response=await fetch(gateway()+endpoint,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
-    headers:{'content-type':'application/json','authorization':'Bearer '+$('gateway-token').value},
-    body:JSON.stringify(request.body),signal:abort.signal});
-   out=request.stream?await streamedAnswer(response,delta=>{
-    if(!current())return;
-    const follow=nearTranscriptEnd();
-    const body=$('model-stream-text');
-    if(!activeAnswer?.receivedDelta){body.textContent='';if(activeAnswer)activeAnswer.receivedDelta=true}
-    body.append(delta);
-    if(follow)scrollTranscriptToEnd();
-   }):await boundedJson(response);
-  }
-  if(timedOut)throw Error('gateway-timeout');
+ let out;
+ if(request.destination==='device'){
+  out=await window.NexusDevice.generate(request.body,abort.signal);
+ }else if(publicReply){
+  publicChatInfo.remaining_process_attempts--;
+  const response=await fetch(PUBLIC_CHAT_GATEWAY+'/studio-api/public/respond',{
+  method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+  headers:{'content-type':'application/json'},body:JSON.stringify(request.body),signal:abort.signal});
+  out=await boundedJson(response);
+ }else{
+  const endpoint=request.stream?'/studio-api/respond-stream':'/studio-api/respond';
+  const response=await fetch(gateway()+endpoint,{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+  headers:{'content-type':'application/json','authorization':'Bearer '+$('gateway-token').value},
+  body:JSON.stringify(request.body),signal:abort.signal});
+  out=request.stream?await streamedAnswer(response,delta=>{
   if(!current())return;
-  if(out.origin!=='model'||out.authority!=='none'||!S.hasChatText(out.text)||out.model!==(publicReply?request.model:modelInfo?.model))throw Error('model-response');
-  if(Object.hasOwn(out,'truncated')&&typeof out.truncated!=='boolean')throw Error('model-response');
-  const gatewayReply=request.destination==='gateway';
-  const expectedSlot=request.body.model_slot||'primary';
-  const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
-  // Legacy receipt optional; supplied values must
-  // match. v1 requires both exact values.
-  if((publicReply||(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)))&&
-     (out.model_slot!==expectedSlot||
-      out.configuration_id!==request.body.configuration_id))
-   throw Error('model-route-mismatch');
-  if((publicReply||gatewayReply)&&
-     (Object.hasOwn(out,'independent_verification')||Object.hasOwn(out,'semantic_review_performed'))&&
-     (out.independent_verification!==false||out.semantic_review_performed!==false))
-   throw Error('model-response');
-  const receipt=(publicReply||gatewayReply)&&reported?
-   {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
-  busy=false;
-  const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
-  // Validate before committing.
-  const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt,out.truncated===true);
-  if(publicReply&&request.checkPersian&&!request.regenerate&&
-     unexpectedScript(S.path(request.thread).at(-1).text,out.text)){
-   finishAnswerProgress('mixedScriptReply');
-   answerNotice.original=out.text;
-   refreshAnswerNotice();
-   return;
-  }
-  const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
-  finishAnswerProgress();
-  if(publicReply&&out.truncated!==true){
-   const word=publicWordCountMismatch(out.word_count_check),research=publicResearchCountMismatch(out.research_count_check);
-   if(word||research)publicReplyChecks.set(next.head,{word,research});
-  }
-  const installed=installThread(next,transcriptTop);
-  if(!installed)publicReplyChecks.delete(next.head);
-  if(installed&&publicReply){
-   if($('status').textContent===t('apply'))$('status').textContent='';
-   publicReplies.set(next.head,request.body.configuration_id);
-  }
-  if(!installed)finishAnswerProgress('failed');
-  if(installed&&out.truncated===true)$('status').textContent=incompleteReplyLabel();
+  const follow=nearTranscriptEnd();
+  const body=$('model-stream-text');
+  if(!activeAnswer?.receivedDelta){body.textContent='';if(activeAnswer)activeAnswer.receivedDelta=true}
+  body.append(delta);
+  if(follow)scrollTranscriptToEnd();
+  }):await boundedJson(response);
+ }
+ if(timedOut)throw Error('gateway-timeout');
+ if(!current())return;
+ if(out.origin!=='model'||out.authority!=='none'||!S.hasChatText(out.text)||out.model!==(publicReply?request.model:modelInfo?.model))throw Error('model-response');
+ if(Object.hasOwn(out,'truncated')&&typeof out.truncated!=='boolean')throw Error('model-response');
+ const gatewayReply=request.destination==='gateway';
+ const expectedSlot=request.body.model_slot||'primary';
+ const reported=Object.hasOwn(out,'model_slot')||Object.hasOwn(out,'configuration_id');
+ // Legacy receipt optional; supplied values must
+ // match. v1 requires both exact values.
+ if((publicReply||(gatewayReply&&(modelInfo?.replyReceiptVersion===1||reported)))&&
+   (out.model_slot!==expectedSlot||
+   out.configuration_id!==request.body.configuration_id))
+  throw Error('model-route-mismatch');
+ if((publicReply||gatewayReply)&&
+   (Object.hasOwn(out,'independent_verification')||Object.hasOwn(out,'semantic_review_performed'))&&
+   (out.independent_verification!==false||out.semantic_review_performed!==false))
+  throw Error('model-response');
+ const receipt=(publicReply||gatewayReply)&&reported?
+  {model_slot:expectedSlot,model:out.model,configuration_id:request.body.configuration_id}:undefined;
+ busy=false;
+ const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
+ // Validate before committing.
+ const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt,out.truncated===true);
+ if(publicReply&&request.checkPersian&&!request.regenerate&&
+   unexpectedScript(S.path(request.thread).at(-1).text,out.text)){
+  finishAnswerProgress('mixedScriptReply');
+  answerNotice.original=out.text;
+  refreshAnswerNotice();
+  return;
+ }
+ const transcriptTop=nearTranscriptEnd()?undefined:transcript.scrollTop;
+ finishAnswerProgress();
+ if(publicReply&&out.truncated!==true){
+  const word=publicWordCountMismatch(out.word_count_check),research=publicResearchCountMismatch(out.research_count_check);
+  if(word||research)publicReplyChecks.set(next.head,{word,research});
+ }
+ const installed=installThread(next,transcriptTop);
+ if(!installed)publicReplyChecks.delete(next.head);
+ if(installed&&publicReply){
+  if($('status').textContent===t('apply'))$('status').textContent='';
+  publicReplies.set(next.head,request.body.configuration_id);
+ }
+ if(!installed)finishAnswerProgress('failed');
+ if(installed&&out.truncated===true)$('status').textContent=incompleteReplyLabel();
  }catch(error){if(rev===revision){
-  let reason=answerFailureLabel(error,request,timedOut);
-  if(publicReply&&['gatewayBusy','gatewayUnauthorized','gatewayConfigurationChanged','gatewayUnavailable','routeMismatch'].includes(reason)){
-   reason='publicChatUnavailable';
-   void checkPublicChat();
-  }
-  directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);
-  if(publicReply)$('status').textContent='';
-  else status(reason);
+ let reason=answerFailureLabel(error,request,timedOut);
+ if(publicReply&&['gatewayBusy','gatewayUnauthorized','gatewayConfigurationChanged','gatewayUnavailable','routeMismatch'].includes(reason)){
+  reason='publicChatUnavailable';
+  void checkPublicChat();
+ }
+ directChatGrant=null;finishAnswerProgress(reason,reason==='deviceContextLimit'&&request.canOmitHistory);
+ if(publicReply)$('status').textContent='';
+ else status(reason);
  }}
  finally{
-  clearTimeout(timer);
-  if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}
-  // Provisional decrement; even failure/stop
-  // needs refill status; never replay.
-  if(admission&&admission===publicChatInfo&&admission.remaining_process_attempts===0&&
-     usePublicChat()&&!busy&&!pending&&navigator.onLine!==false)void checkPublicChat();
+ clearTimeout(timer);
+ if(rev===revision){busy=false;if(activeAnswer)finishAnswerProgress('failed');clearModelReview();controller=null;controls()}
+ // Provisional decrement; even failure/stop
+ // needs refill status; never replay.
+ if(admission&&admission===publicChatInfo&&admission.remaining_process_attempts===0&&
+   usePublicChat()&&!busy&&!pending&&navigator.onLine!==false)void checkPublicChat();
  }
 };
 function validatedModelChoices(out){
  if(out.configured!==true)return [];
  const raw=out.models===undefined?[{slot:'primary',model:out.model,provider_host:out.provider_host,
-  configuration_id:out.configuration_id,streaming:out.streaming,modes:out.modes}]:out.models;
+ configuration_id:out.configuration_id,streaming:out.streaming,modes:out.modes}]:out.models;
  if(!Array.isArray(raw)||raw.length<1||raw.length>3||raw[0]?.slot!=='primary')throw Error('invalid-model-catalog');
  const slots=new Set(),allowed=['primary','secondary','tertiary'];
  const items=raw.map((item,index)=>{
-  if(!item||typeof item!=='object'||!allowed.includes(item.slot)||slots.has(item.slot)||
-     item.slot!==allowed[index]&&!(raw.length===2&&index===1&&item.slot==='tertiary')||
-     typeof item.model!=='string'||!item.model||item.model.length>150||
-     typeof item.provider_host!=='string'||!item.provider_host||item.provider_host.length>255||
-     typeof item.configuration_id!=='string'||!/^[a-f0-9]{64}$/.test(item.configuration_id)||
-     item.streaming!==undefined&&item.streaming!==true||
-     item.modes!==undefined&&(!Array.isArray(item.modes)||
-        item.modes.some(mode=>!['standard','thinking','non-thinking'].includes(mode))))
-    throw Error('invalid-model-catalog');
-  slots.add(item.slot);
-  return {slot:item.slot,model:item.model,provider_host:item.provider_host,
-   configuration_id:item.configuration_id,...(item.streaming?{streaming:true}:{}),
-   ...(item.modes?{modes:item.modes}:{}),...(item.max_output_tokens?{max_output_tokens:item.max_output_tokens}:{})};
+ if(!item||typeof item!=='object'||!allowed.includes(item.slot)||slots.has(item.slot)||
+   item.slot!==allowed[index]&&!(raw.length===2&&index===1&&item.slot==='tertiary')||
+   typeof item.model!=='string'||!item.model||item.model.length>150||
+   typeof item.provider_host!=='string'||!item.provider_host||item.provider_host.length>255||
+   typeof item.configuration_id!=='string'||!/^[a-f0-9]{64}$/.test(item.configuration_id)||
+   item.streaming!==undefined&&item.streaming!==true||
+   item.modes!==undefined&&(!Array.isArray(item.modes)||
+    item.modes.some(mode=>!['standard','thinking','non-thinking'].includes(mode))))
+  throw Error('invalid-model-catalog');
+ slots.add(item.slot);
+ return {slot:item.slot,model:item.model,provider_host:item.provider_host,
+  configuration_id:item.configuration_id,...(item.streaming?{streaming:true}:{}),
+  ...(item.modes?{modes:item.modes}:{}),...(item.max_output_tokens?{max_output_tokens:item.max_output_tokens}:{})};
  });
  if(items[0].model!==out.model||items[0].provider_host!==out.provider_host||
-    items[0].configuration_id!==out.configuration_id)throw Error('primary-mismatch');
+  items[0].configuration_id!==out.configuration_id)throw Error('primary-mismatch');
  return items;
 }
 $('check-model').onclick=()=>operation(async(rev,abort)=>{
  if(selectedModelEngine()==='device'){
-  const info=window.NexusDevice?.info();
-  modelChoices=[];selectedModelSlot='primary';
-  modelInfo=info?{...info,configured:true,gateway:'device',provider_host:'this device'}:null;
-  $('model-status').textContent=info?info.model+' · on-device · max 64 output tokens':t('noModel');return;
+ const info=window.NexusDevice?.info();
+ modelChoices=[];selectedModelSlot='primary';
+ modelInfo=info?{...info,configured:true,gateway:'device',provider_host:'this device'}:null;
+ $('model-status').textContent=info?info.model+' · on-device · max 64 output tokens':t('noModel');return;
  }
  const origin=gateway();
  // Extra wake-up time only for known gateway
@@ -1669,52 +1669,52 @@ $('check-model').onclick=()=>operation(async(rev,abort)=>{
  const discoveryMs=origin==='https://nexus-studio-connections.onrender.com'?75000:10000;
  let timer=setTimeout(()=>abort.abort(),discoveryMs);
  try{
-  const out=await boundedJson(await fetch(origin+'/studio-api/status',{
-   credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal}),8000);
-  clearTimeout(timer);
-  if(rev===revision){
-   if(out.configured!==true&&out.configured!==false)throw Error('configuration');
-   if(out.reply_receipt_version!==undefined&&out.reply_receipt_version!==1)
-    throw Error('reply-receipt-version');
-   const choices=validatedModelChoices(out);
-   const slot=choices.some(option=>option.slot===selectedModelSlot)?selectedModelSlot:'primary';
-   const chosen=choices.find(option=>option.slot===slot);
-   // Read-only operator readiness;
-   // no provider probe or consent replacement.
-   // Legacy failure leaves public config.
-   let readiness=null;
-   const operatorToken=$('gateway-token').value.trim();
-   if(chosen&&operatorToken.length>=32){
-    timer=setTimeout(()=>abort.abort(),10000);
-    try{
-     const diagnosticResponse=await fetch(origin+'/studio-api/operator-readiness?model_slot='+slot,{
-      mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
-      headers:{'authorization':'Bearer '+operatorToken},signal:abort.signal
-     });
-     if(diagnosticResponse.ok){
-      const report=await boundedJson(diagnosticResponse,5000);
-      const remaining=report.local_request_budget?.remaining;
-      if(report.model_slot===slot&&report.model===chosen.model&&
-         report.provider_host===chosen.provider_host&&
-         report.provider_contact_attempted===false&&
-         report.provider_live_verification==='NOT_RECORDED'&&
-         ['READY_TO_TEST','LOCAL_BUDGET_EXHAUSTED','LOCAL_BUDGET_UNAVAILABLE'].includes(report.readiness)&&
-         Number.isInteger(remaining)&&remaining>=0&&remaining<=4096){
-       readiness={slot,gateway:origin,configuration_id:chosen.configuration_id,
-        state:report.readiness,remaining};
-      }
-     }
-    }catch{ /* Optional local diagnostics never block public model discovery. */ }
+ const out=await boundedJson(await fetch(origin+'/studio-api/status',{
+  credentials:'omit',cache:'no-store',redirect:'error',signal:abort.signal}),8000);
+ clearTimeout(timer);
+ if(rev===revision){
+  if(out.configured!==true&&out.configured!==false)throw Error('configuration');
+  if(out.reply_receipt_version!==undefined&&out.reply_receipt_version!==1)
+  throw Error('reply-receipt-version');
+  const choices=validatedModelChoices(out);
+  const slot=choices.some(option=>option.slot===selectedModelSlot)?selectedModelSlot:'primary';
+  const chosen=choices.find(option=>option.slot===slot);
+  // Read-only operator readiness;
+  // no provider probe or consent replacement.
+  // Legacy failure leaves public config.
+  let readiness=null;
+  const operatorToken=$('gateway-token').value.trim();
+  if(chosen&&operatorToken.length>=32){
+  timer=setTimeout(()=>abort.abort(),10000);
+  try{
+   const diagnosticResponse=await fetch(origin+'/studio-api/operator-readiness?model_slot='+slot,{
+   mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+   headers:{'authorization':'Bearer '+operatorToken},signal:abort.signal
+   });
+   if(diagnosticResponse.ok){
+   const report=await boundedJson(diagnosticResponse,5000);
+   const remaining=report.local_request_budget?.remaining;
+   if(report.model_slot===slot&&report.model===chosen.model&&
+     report.provider_host===chosen.provider_host&&
+     report.provider_contact_attempted===false&&
+     report.provider_live_verification==='NOT_RECORDED'&&
+     ['READY_TO_TEST','LOCAL_BUDGET_EXHAUSTED','LOCAL_BUDGET_UNAVAILABLE'].includes(report.readiness)&&
+     Number.isInteger(remaining)&&remaining>=0&&remaining<=4096){
+    readiness={slot,gateway:origin,configuration_id:chosen.configuration_id,
+    state:report.readiness,remaining};
    }
-   if(rev===revision){
-    modelChoices=choices;selectedModelSlot=slot;
-    modelInfo={...(chosen||out),configured:out.configured,gateway:origin,
-     replyReceiptVersion:out.reply_receipt_version===1?1:0};
-    modelReadiness=readiness;
-    $('model-status').textContent=out.configured?t('configured')+': '+modelInfo.model+' · '+modelInfo.provider_host:t('noModel');
-    controls();
    }
+  }catch{ /* Optional local diagnostics never block public model discovery. */ }
   }
+  if(rev===revision){
+  modelChoices=choices;selectedModelSlot=slot;
+  modelInfo={...(chosen||out),configured:out.configured,gateway:origin,
+   replyReceiptVersion:out.reply_receipt_version===1?1:0};
+  modelReadiness=readiness;
+  $('model-status').textContent=out.configured?t('configured')+': '+modelInfo.model+' · '+modelInfo.provider_host:t('noModel');
+  controls();
+  }
+ }
  }finally{clearTimeout(timer)}
 });
 $('apply-profile').onclick=()=>{if(!p())return;const instructions=$('instructions').value,memories=$('memories').value.split('\n').map(x=>x.trim()).filter(Boolean);mutate(v=>Object.assign(projectIn(v),{instructions,memories}),{afterCommit:()=>{profileDirty=false}})};
@@ -1723,8 +1723,8 @@ $('source-file').onchange=event=>{
  const files=Array.from(event.target.files);event.target.value='';if(!files.length||!p()||busy)return;
  if(p().sources.length+files.length>S.MAX_SOURCES)return status('failed');const pid=projectId;
  return operation(async(rev,abort)=>{
-  const sources=await S.readSources(files,{signal:abort.signal});if(rev!==revision||pid!==projectId)return;
-  busy=false;if(!mutate(v=>projectIn(v).sources.push(...sources)))throw Error('source-import');
+ const sources=await S.readSources(files,{signal:abort.signal});if(rev!==revision||pid!==projectId)return;
+ busy=false;if(!mutate(v=>projectIn(v).sources.push(...sources)))throw Error('source-import');
  });
 };
 $('search-sources').onclick=()=>{if(!p())return;const hits=S.retrieve(p(),$('source-query').value);$('source-results').textContent=(hits.length?hits.map(h=>h.name+':'+h.line+':'+h.offset+'\n'+h.text).join('\n\n'):t('sourceNoMatch'))+(hits.truncated?'\n'+t('sourceLimited'):'')};
@@ -1734,9 +1734,9 @@ $('new-document').onclick=()=>{
  const untitledDraft=doc()?null:$('editor').value;
  const d={id:S.uid(),title,versions:[]};
  mutate(v=>projectIn(v).documents.push(d),{afterCommit:()=>{
-  selectDocument(d.id);
-  if(untitledDraft){$('editor').value=untitledDraft;editorDirty=true}
-  $('document-title').value='';
+ selectDocument(d.id);
+ if(untitledDraft){$('editor').value=untitledDraft;editorDirty=true}
+ $('document-title').value='';
  }});
 };
 $('documents').onchange=()=>{
@@ -1749,12 +1749,12 @@ $('save-version').onclick=()=>{
  if(!doc())return;
  const text=$('editor').value,at=new Date().toISOString();
  mutate(v=>projectIn(v).documents.find(d=>d.id===documentId).versions.push({id:S.uid(),text,at}),
-  {afterCommit:()=>{editorDirty=false;renderVersions()}});
+ {afterCommit:()=>{editorDirty=false;renderVersions()}});
 };
 $('delete-document').onclick=()=>{
  if(!doc()||!confirm(t('discard')))return;
  mutate(v=>{const q=projectIn(v);q.documents=q.documents.filter(d=>d.id!==documentId)},
-  {undoable:true,afterCommit:()=>selectDocument(null)});
+ {undoable:true,afterCommit:()=>selectDocument(null)});
 };
 $('versions').onchange=()=>{const a=doc()?.versions.find(x=>x.id===$('versions').value)?.text||'',b=doc()?.versions.at(-1)?.text||'';const left=a.split('\n'),right=b.split('\n');$('version-diff').textContent=Array.from({length:Math.max(left.length,right.length)},(_,i)=>left[i]===right[i]?null:(i+1)+':\n− '+(left[i]??'')+'\n+ '+(right[i]??'')).filter(Boolean).slice(0,200).join('\n')};
 $('load-version').onclick=()=>{if(forms()&&!confirm(t('discard')))return;const v=doc()?.versions.find(x=>x.id===$('versions').value);if(v){$('editor').value=v.text;editorDirty=true;stop()}};
@@ -1772,8 +1772,8 @@ $('export-thread-html').onclick=()=>{
  const thread=chat();
  if(busy||!thread?.head||!confirm(t('plain')))return;
  const sections=S.path(thread).map(n=>({
-  label:messageOriginLabel(n),
-  text:n.text,format:n.origin==='model'
+ label:messageOriginLabel(n),
+ text:n.text,format:n.origin==='model'
  }));
  download(NexusReplyFormat.exportConversation(document,sections,thread.title),'nexus-conversation.html','text/html;charset=utf-8');
  status('chatExportDone');
@@ -1790,8 +1790,8 @@ $('history-days').onchange=()=>{
  const value=$('history-days').value,days=value===''?null:Number(value);
  if(days===0&&!confirm(t('historyConfirm'))){controls();return}
  if(!mutate(next=>{
-  next.history_days=days;
-  if(days===0)for(const project of next.projects)for(const thread of project.threads)thread.temporary=true;
+ next.history_days=days;
+ if(days===0)for(const project of next.projects)for(const thread of project.threads)thread.temporary=true;
  }))controls();
 };
 $('training-opt-in').onchange=()=>{clearTrainingReview();controls()};
@@ -1814,13 +1814,13 @@ $('save').onclick=()=>{
  const kept=snapshot.projects.find(q=>q.id===projectId)?.threads;
  if([...parkedDrafts.keys()].some(id=>!kept?.some(c=>c.id===id)))return status('needApply');
  operation(async(rev,abort)=>{
-  await vault.save(snapshot,{signal:abort.signal,now});if(rev!==revision)return;
-  if(JSON.stringify(data)!==JSON.stringify(snapshot)){
-   data=snapshot;undoSlot.clear();
-   if(!chat())resetConversation(p()?.threads.find(c=>!c.archived&&!c.isolated)?.id||null);
-   render();
-  }
-  dirty=false;
+ await vault.save(snapshot,{signal:abort.signal,now});if(rev!==revision)return;
+ if(JSON.stringify(data)!==JSON.stringify(snapshot)){
+  data=snapshot;undoSlot.clear();
+  if(!chat())resetConversation(p()?.threads.find(c=>!c.archived&&!c.isolated)?.id||null);
+  render();
+ }
+ dirty=false;
  },'saved');
 };
 $('lock').onclick=()=>{if(storageSnapshot().lossRisk&&!confirm(t('discard')))return;const clean=toolLifecycle('private');undoSlot.clear();stop({refresh:false});clearChatDraft();modelInfo=null;vault.lock();data=S.empty();projectId=threadId=documentId=null;dirty=profileDirty=editorDirty=false;for(const id of ['passphrase','repeat-passphrase','gateway-token','project-title','document-title','instructions','memories','editor','source-query','search'])$(id).value='';$('model-status').textContent='';$('source-results').textContent='';renderVersions();render();if(!clean)location.reload()};
@@ -1849,22 +1849,22 @@ backupFile.onchange=async()=>{
  controller=abort;busy=true;controls();
  backupReport.textContent=backupLabel('Checking locally…','در حال بررسی روی دستگاه…');
  try{
-  if(!file.size||file.size>6*1024*1024)throw Error('file-size');
-  const raw=await file.text();
-  if(rev!==revision||abort.signal.aborted)return;
-  const opened=await S.decrypt(raw,pass,{signal:abort.signal});
-  if(rev!==revision||abort.signal.aborted)return;
-  const same=JSON.stringify(opened.data)===JSON.stringify(S.retainHistory(data));
-  backupReport.textContent=same?
-   backupLabel('Readable. Matches exportable data at check time. Drafts and temporary chats excluded.',
-    'فایل خواناست و با داده‌های قابل خروجی در زمان بررسی یکسان است. پیش‌نویس‌ها و چت‌های موقت در این مقایسه نیستند.'):
-   backupLabel('Readable. Contents differ from this session. Nothing was replaced.',
-    'فایل خواناست اما محتوایش با این نشست فرق دارد. چیزی جایگزین نشد.');
+ if(!file.size||file.size>6*1024*1024)throw Error('file-size');
+ const raw=await file.text();
+ if(rev!==revision||abort.signal.aborted)return;
+ const opened=await S.decrypt(raw,pass,{signal:abort.signal});
+ if(rev!==revision||abort.signal.aborted)return;
+ const same=JSON.stringify(opened.data)===JSON.stringify(S.retainHistory(data));
+ backupReport.textContent=same?
+  backupLabel('Readable. Matches exportable data at check time. Drafts and temporary chats excluded.',
+  'فایل خواناست و با داده‌های قابل خروجی در زمان بررسی یکسان است. پیش‌نویس‌ها و چت‌های موقت در این مقایسه نیستند.'):
+  backupLabel('Readable. Contents differ from this session. Nothing was replaced.',
+  'فایل خواناست اما محتوایش با این نشست فرق دارد. چیزی جایگزین نشد.');
  }catch{
-  if(rev===revision)backupReport.textContent=backupLabel('Could not verify. Check the file and passphrase. Nothing was replaced.',
-   'بررسی ناموفق بود. فایل و رمز را بررسی کن. چیزی جایگزین نشد.');
+ if(rev===revision)backupReport.textContent=backupLabel('Could not verify. Check the file and passphrase. Nothing was replaced.',
+  'بررسی ناموفق بود. فایل و رمز را بررسی کن. چیزی جایگزین نشد.');
  }finally{
-  if(controller===abort){controller=null;busy=false;controls()}
+ if(controller===abort){controller=null;busy=false;controls()}
  }
 };
 $('backup').onclick=()=>{if(!noForms())return;const pass=$('passphrase').value;if(pass!==$('repeat-passphrase').value)return status('failed');$('passphrase').value='';$('repeat-passphrase').value='';operation(async(rev,abort)=>{const raw=await vault.export(data,pass,{signal:abort.signal});if(rev===revision)download(raw,'nexus-studio.encrypted.json','application/json')})};
@@ -1873,9 +1873,9 @@ $('restore').onclick=()=>$('restore-file').click();$('restore-file').onchange=ev
  if(data.history_days!==undefined)imported.history_days=data.history_days;
  dirty=true;reopenCheckpoint(S.retainHistory(imported))})};
 $('erase').onclick=()=>{if(confirm(t('discard')))operation(async(rev,abort)=>{
-  window.NexusDevice?.unload();await vault.erase({signal:abort.signal});
-  if(rev!==revision){if(!vault.unlocked&&data.projects.length)dirty=true;return}
-  const clean=toolLifecycle('private');undoSlot.clear();modelInfo=null;for(const id of ['gateway-token','source-query','search','project-title','document-title'])$(id).value='';data=S.empty();selectProject(null);dirty=false;render();if(!clean)location.reload();
+ window.NexusDevice?.unload();await vault.erase({signal:abort.signal});
+ if(rev!==revision){if(!vault.unlocked&&data.projects.length)dirty=true;return}
+ const clean=toolLifecycle('private');undoSlot.clear();modelInfo=null;for(const id of ['gateway-token','source-query','search','project-title','document-title'])$(id).value='';data=S.empty();selectProject(null);dirty=false;render();if(!clean)location.reload();
 })};
 $('language-template').onclick=()=>download(JSON.stringify({schema:'nexus.studio.locale.v1',code:'en',dir:'ltr',messages:EN},null,2),'nexus-studio-english-labels.json','application/json');
 $('language-file').onchange=async event=>{
@@ -1883,9 +1883,9 @@ $('language-file').onchange=async event=>{
  if(!f||busy)return;if(f.size>NexusLocales.MAX_BYTES)return status('failed');
  const current=()=>task===languageImport&&rev===revision&&!busy;
  try{
-  const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')||key.startsWith('publicChat')||key==='deviceContextLimit'),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste')||key.startsWith('draftCheckpoint'))]});
-  if(!$('language').querySelector('option[value="'+pack.code+'"]'))$('language').append(option(pack.code,pack.code));
-  language=pack.code;$('language').value=pack.code;stop();if(NexusLocales.isBuiltin(language))NexusLocales.savePreference('interface-language',language);applyLanguage();
+ const raw=await f.text();if(!current())return;const pack=localePacks.install(raw,EN,{retiredKeys:['decisionMode','decisionHelp'],optionalKeys:[...Object.keys(PRIVACY_EN),...Object.keys(CHAT_CONTEXT_EN),'storageTools','storageToolsDraft','storageToolsNone','studyMode','researchBoth','researchAll','researchPartial','researchPick','researchBrief','researchBriefChat','researchBriefExport','researchQueries','researchPlanConsent','researchProgress','researchTimeLimit','researchCardQueries','researchInvalidPlan','streamPreview','streamFailed','routeMismatch','dataExportXlsx','interfaceLanguage','answerLanguage','languageAutomatic','languageAnswerHelp','languageCoverage',...Object.keys(EN).filter(key=>key.startsWith('gateway')||key.startsWith('publicChat')||key==='deviceContextLimit'),...Object.keys(EN).filter(key=>key.startsWith('reminder')||key.startsWith('chatCopy')||key.startsWith('chatExport')||key.startsWith('chatPaste')||key.startsWith('draftCheckpoint'))]});
+ if(!$('language').querySelector('option[value="'+pack.code+'"]'))$('language').append(option(pack.code,pack.code));
+ language=pack.code;$('language').value=pack.code;stop();if(NexusLocales.isBuiltin(language))NexusLocales.savePreference('interface-language',language);applyLanguage();
  }catch{if(current())status('failed')}
 };
 $('language').onchange=()=>{
@@ -1901,7 +1901,7 @@ $('answer-language').onchange=()=>{
  stop();answerLanguage=code;NexusLocales.savePreference('answer-language',code);
 };
 window.addEventListener('beforeunload',e=>{if(storageSnapshot().lossRisk){e.preventDefault();e.returnValue=''}});
-// Reflect DOM-only drafts as they are typed and async media completions after they settle.
+// Reflect live DOM drafts and settled async media.
 document.addEventListener('input',renderStorage);
 document.addEventListener('change',renderStorage);
 document.addEventListener('nexus-studio-media-state',renderStorage);
@@ -1910,41 +1910,41 @@ function commitLocalCalculation(input,answer){
  try{return installThread(S.append(candidate(),'assistant',answer,'guide'))}catch{status('failed');return false}
 }
 function appendVisionResult({prompt,answer,selection}){
-  if(!selection||typeof prompt!=='string'||typeof answer!=='string'||
-     !prompt.trim()||prompt.length>4000||!answer.trim()||answer.length>24000||
-     busy||!chat()||chat().archived||branchBase!==selection.branchBase||
-     projectId!==selection.projectId||threadId!==selection.threadId||
-     revision!==selection.revision||chat().head!==selection.head||
-     $('message').value.trim()||chatAttachments.length||$('attach-document').checked)return false;
-  try{
-   const first=S.append(chat(),'user',prompt,'human',
-    branchBase===undefined?chat().head:branchBase,['Image supplied (binary not saved)']);
-   const completed=S.append(first,'assistant',answer,'model');
-   return installThread(completed);
-  }catch{return false}
+ if(!selection||typeof prompt!=='string'||typeof answer!=='string'||
+   !prompt.trim()||prompt.length>4000||!answer.trim()||answer.length>24000||
+   busy||!chat()||chat().archived||branchBase!==selection.branchBase||
+   projectId!==selection.projectId||threadId!==selection.threadId||
+   revision!==selection.revision||chat().head!==selection.head||
+   $('message').value.trim()||chatAttachments.length||$('attach-document').checked)return false;
+ try{
+  const first=S.append(chat(),'user',prompt,'human',
+  branchBase===undefined?chat().head:branchBase,['Image supplied (binary not saved)']);
+  const completed=S.append(first,'assistant',answer,'model');
+  return installThread(completed);
+ }catch{return false}
 }
 function modelAvailability(){
- // Configuration is not a provider liveness or billing attestation.
+ // Config is not provider health or billing proof.
  if(usePublicChat())return {kind:'public',checked:['configured','disabled'].includes(publicChatObservation),
-  configured:publicChatObservation==='configured',
-  model:publicChatInfo.model,remainingRequests:publicChatReady()?publicChatInfo.remaining_process_attempts:0,
-  remainingLocalAttempts:publicChatInfo.remaining_process_attempts,
-  providerCooldownSeconds:publicChatObservation==='configured'?(publicChatInfo.provider_cooldown_seconds??0):0};
+ configured:publicChatObservation==='configured',
+ model:publicChatInfo.model,remainingRequests:publicChatReady()?publicChatInfo.remaining_process_attempts:0,
+ remainingLocalAttempts:publicChatInfo.remaining_process_attempts,
+ providerCooldownSeconds:publicChatObservation==='configured'?(publicChatInfo.provider_cooldown_seconds??0):0};
  if($('model-engine')?.value==='device'){
-  const info=window.NexusDevice?.info();
-  return {kind:'device',checked:Boolean(info),configured:Boolean(info?.ready),
-          model:info?.ready?String(info.model).slice(0,150):null};
+ const info=window.NexusDevice?.info();
+ return {kind:'device',checked:Boolean(info),configured:Boolean(info?.ready),
+     model:info?.ready?String(info.model).slice(0,150):null};
  }
  let origin;
  try{origin=gateway()}catch{return {kind:'gateway',checked:false,configured:false}}
  if(!modelInfo||modelInfo.gateway!==origin)return {kind:'gateway',checked:false,configured:false};
  const diagnostic=modelReadiness?.gateway===origin&&
-  modelReadiness.slot===selectedModelSlot&&
-  modelReadiness.configuration_id===modelInfo.configuration_id?modelReadiness:null;
+ modelReadiness.slot===selectedModelSlot&&
+ modelReadiness.configuration_id===modelInfo.configuration_id?modelReadiness:null;
  return {kind:'gateway',checked:true,configured:modelInfo.configured===true,
-         slot:selectedModelSlot,model:modelInfo.configured?String(modelInfo.model).slice(0,150):null,
-         providerHost:modelInfo.configured?String(modelInfo.provider_host).slice(0,255):null,
-         ...(diagnostic?{localReadiness:diagnostic.state,remainingRequests:diagnostic.remaining}:{})};
+     slot:selectedModelSlot,model:modelInfo.configured?String(modelInfo.model).slice(0,150):null,
+     providerHost:modelInfo.configured?String(modelInfo.provider_host).slice(0,255):null,
+     ...(diagnostic?{localReadiness:diagnostic.state,remainingRequests:diagnostic.remaining}:{})};
 }
 function availableModelOptions(){
  if(usePublicChat())return [];
@@ -1954,14 +1954,14 @@ function availableModelOptions(){
 }
 function selectModelSlot(slot){
  if(busy||!['primary','secondary','tertiary'].includes(slot)||
-    $('model-engine')?.value==='device')return false;
+  $('model-engine')?.value==='device')return false;
  const choice=modelChoices.find(item=>item.slot===slot);
  if(!choice||!availableModelOptions().length)return false;
  if(slot===selectedModelSlot)return true;
  directChatGrant=null;stop();  // Cancels stale approvals, previous provider responses and streaming.
  selectedModelSlot=slot;modelReadiness=null;
  modelInfo={...choice,configured:true,gateway:gateway(),
-  replyReceiptVersion:modelInfo?.replyReceiptVersion===1?1:0};
+ replyReceiptVersion:modelInfo?.replyReceiptVersion===1?1:0};
  $('model-status').textContent=t('configured')+': '+choice.model+' · '+choice.provider_host;
  controls();return true;
 }
