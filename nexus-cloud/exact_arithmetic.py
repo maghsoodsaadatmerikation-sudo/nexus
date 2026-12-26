@@ -29,3 +29,18 @@ def calculate(expression):
     if op == "*":
         return a * b
     return a / b
+
+
+def exact_answer_guidance(expression):
+    """Server-owned answer hint for a standalone, fully parsed expression.
+
+    Return None on unsupported input; never interpolate the raw expression.
+    This grounds a model call, not a verification of its generated reply.
+    """
+    try:
+        result = calculate(expression)
+    except ZeroDivisionError:
+        return "Exact arithmetic: division by zero is undefined. State that directly."
+    if result is None:
+        return None
+    return f"Exact arithmetic result: {result}. Give this exact result (or an equivalent exact form); do not change it."
