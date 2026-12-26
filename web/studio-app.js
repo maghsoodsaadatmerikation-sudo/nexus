@@ -1454,23 +1454,36 @@ if(body.length>24001)return say('Start a shorter Text:','متن کوتاه‌ت�
 if(!m[1]){base=!!s.slice(m[0].length).trim();break}
 }
 if(!base||!body.trim())return question?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
-if(source)return say('Ask: … or Prove: … • Text+: If it rains, the path gets wet.','پرسش: … یا اثبات: … • متن+: اگر باران ببارد، زمین خیس می‌شود.');
+if(source)return say('Ask: … or Prove: … • Text+: A ~ B (same meaning), !A (negation).','پرسش: … یا اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
 if(prove||question){
 const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
-const atom=s=>s&&s.length<=48&&/^[\p{L}\p{N}_ ‌]+$/u.test(s);
+const atom=s=>s&&s.length<=48&&/^!?[\p{L}\p{N}_ ‌]+$/u.test(s);
 const natural=!/->|→/.test(body)&&rows.some(s=>/^if\s/i.test(s));
-const normal=s=>(natural?s.toLowerCase():s).trim().replace(/\s+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک');
+const flip=x=>x.startsWith('!')?x.slice(1):'!'+x;
+const alias=/~| هم‌معنی است با | is synonymous with /i;
+const normal=s=>(natural?s.toLowerCase():s).trim().replace(/\s+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/^!\s+/,'!').replace(/^(.+) نیست$/,'!$1 است').replace(/^(.+) is not (\w+)$/,'!$1 is $2');
 const goal=normal(q.slice((prove||question).length).replace(/[?؟.]$/,'')),known=new Map;
 const rules=rows.map(s=>{
 if(s.length>200)return [''];
+if(alias.test(s)){
+const r=s.split(alias).map(normal);
+return r.length===2&&!r.some(x=>x.startsWith('!'))?r:[''];
+}
 if(!/^(if|اگر)\s/i.test(s))return s.split(/->|→/).map(normal);
 const m=/^if\s+([^,]+),\s*(?:then\s+)?(.+)$/i.exec(s)||/^اگر\s+([^،,]+)[،,]\s*(?:آنگاه\s+)?(.+)$/.exec(s);
 return m&&!m.slice(1).some(x=>/^(?:if|then|اگر|آنگاه)(?:\s|$)/i.test(x.trim()))?m.slice(1).map(normal):[''];
 });
 if(!atom(goal)||!rows.length||rows.length>48||rules.some(r=>r.length>2||!r.every(atom)))return say('Use Text: A; A -> B','نمونه متن: الف؛ الف → ب');
-for(const [i,r] of rules.entries())if(r.length===1)known.set(r[0],[i]);
-for(const [x,path] of known)for(const [i,[a,b]] of rules.entries())if(b&&a===x&&!known.has(b))known.set(b,[...path,i]);
-return known.has(goal)?say('Proof from text','اثبات از متن')+'\n'+known.get(goal).map(i=>'['+(i+1)+'] '+rows[i]).join('\n'):say('Not derived.','نتیجه به دست نیامد.');
+const edges=[];
+for(const [i,[a,b]] of rules.entries()){
+if(!b){if(!known.has(a))known.set(a,[i]);continue}
+edges.push([a,b,i]);
+if(alias.test(rows[i]))edges.push([b,a,i],[flip(a),flip(b),i],[flip(b),flip(a),i]);
+}
+for(const [x,path] of known)for(const [a,b,i] of edges)if(a===x&&!known.has(b))known.set(b,[...path,i]);
+const cite=x=>known.get(x).map(i=>'['+(i+1)+'] '+rows[i]).join('\n');
+for(const x of known.keys())if(known.has(flip(x)))return say('Conflict','تناقض')+'\n'+cite(x)+'\n↔\n'+cite(flip(x));
+return known.has(goal)?say('Proof from text','اثبات از متن')+'\n'+cite(goal):say('Not derived.','نتیجه به دست نیامد.')+(known.has(flip(goal))?say(' Opposite supported:',' شواهد خلاف آن:')+'\n'+cite(flip(goal)):'');
 }
 const words=s=>new Set(s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu));
 const keys=words(q.replace(ask,''));

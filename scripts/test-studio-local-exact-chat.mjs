@@ -153,3 +153,53 @@ ask('Prove: B',/Not derived/);
 ask('Text:',/Start with Text/);
 ask('Text+: A',/Start with Text/);
 ask('Prove: A',/Start with Text/);
+ask('Text: A; A ~ B; B ~ C; C -> D',/Text\+/);
+ask('Prove: D',/^Proof from text\n\[1\] A\n\[2\] A ~ B\n\[3\] B ~ C\n\[4\] C -> D$/);
+ask('Text+: !D',/Text\+/);
+ask('Prove: D',/^Conflict\n\[5\] !D\n↔\n\[1\] A[\s\S]*\[4\] C -> D$/);
+ask('Text: B; A is synonymous with B',/Text\+/);
+ask('Prove: A',/Proof from text\n\[1\] B\n\[2\] A is synonymous with B$/);
+ask('Text: A ~ B; B ~ C; C ~ A',/Text\+/);
+ask('Prove: C',/^Not derived\.$/);
+ask('Text+: ! C',/Text\+/);
+ask('Prove: A',/^Not derived\. Opposite supported:\n\[4\] ! C\n\[3\] C ~ A$/);
+ask('Prove: !A',/^Proof from text/);
+ask('Text: The gate is open. The gate is not open.',/Text\+/);
+ask('Is it true that The gate is open?',/^Conflict\n\[1\] The gate is open\n↔\n\[2\] The gate is not open$/);
+ask('Text: A; A -> B; !B; B -> C',/Text\+/);
+ask('Prove: C',/^Conflict/);
+ask('Text: A; !B; B -> C',/Text\+/);
+ask('Prove: C',/^Not derived\.$/);
+ask('Text: A ~ !B; A',/Text\+/);
+ask('Prove: B',/Use Text/);
+ask('Text: A ~ B ~ C; A',/Text\+/);
+ask('Prove: C',/Use Text/);
+ask('متن: در باز است. در باز است هم‌معنی است با ورودی باز است.',/متن\+/);
+ask('آیا ورودی باز است؟',/^اثبات از متن\n\[1\] در باز است\n\[2\]/);
+ask('متن+: ورودی باز نیست.',/متن\+/);
+ask('آیا در باز است؟',/^تناقض\n\[1\] در باز است\n↔\n\[3\] ورودی باز نیست\n\[2\]/);
+ask('متن: در باز نیست.',/متن\+/);
+ask('آیا در باز است؟',/شواهد خلاف آن:\n\[1\] در باز نیست$/);
+ask('آیا ورودی باز است؟',/^نتیجه به دست نیامد\.$/);
+ask('متن: هوا سرد است. اگر هوا سرد است، مسیر امن نیست. مسیر امن است.',/متن\+/);
+ask('آیا مسیر امن است؟',/^تناقض\n\[3\] مسیر امن است\n↔\n\[1\] هوا سرد است\n\[2\]/);
+// Independent closure check across all subsets of signed facts, aliases and implications.
+const signed=['A','!A','B','!B'],pool=[...signed,'A ~ B','A -> B','B -> !A','!A -> !B'];
+let checks=0;
+for(let mask=1;mask<256;mask++){
+ const rows=pool.filter((_,i)=>mask&(1<<i));
+ const present=signed.map(x=>rows.includes(x));
+ for(let pass=0;pass<4;pass++){
+  if(mask&16){present[0]=present[2]=present[0]||present[2];present[1]=present[3]=present[1]||present[3]}
+  if(mask&32)present[2]||=present[0];
+  if(mask&64)present[1]||=present[2];
+  if(mask&128)present[3]||=present[1];
+ }
+ const conflict=present[0]&&present[1]||present[2]&&present[3];
+ for(const [i,target] of signed.entries()){
+  const result=solve([{role:'user',text:'Text: '+rows.join('; ')},{role:'user',text:'Prove: '+target}],false);
+  assert.match(result,conflict?/^Conflict\n[\s\S]+↔\n/:present[i]?/^Proof from text/:present[i^1]?/Opposite supported/:/^Not derived\.$/);
+  checks++;
+ }
+}
+assert.equal(checks,1020);console.log('PASS 1020 signed inference cases');
