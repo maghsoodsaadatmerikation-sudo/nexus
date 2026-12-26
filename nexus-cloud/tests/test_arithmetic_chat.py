@@ -47,11 +47,34 @@ class ExactArithmeticChatTests(unittest.TestCase):
             self.assertNotIn("Exact arithmetic", messages[0]["content"])
             self.assertEqual(messages[1:], turns)
 
+
+    def test_exact_public_browser_wrappers(self):
+        for prefix in (
+            "Use the language and script of the latest user request. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly; follow explicit word counts and formats.\n\n",
+            "Answer language (BCP 47): fa. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly; follow explicit word counts and formats.\n\n",
+            "Answer language (BCP 47): fa.\n",
+            "مگر اینکه کاربر زبان دیگری بخواهد، ساده و دقیق به فارسی بنویس. از واژه‌های رایج فارسی استفاده کن. پیش از پاسخ، املای واژه‌ها و یکدستی خط فارسی را بررسی کن. نام‌ها، نقل‌قول‌ها و کد را حفظ کن.\n\n",
+        ):
+            with self.subTest(prefix=prefix):
+                text = prefix + "۲۵٪ از ۸۰"
+                turns = [{"role": "user", "content": text}]
+                messages = model.response_messages("Fixture policy", turns, public_free=True)
+                self.assertIn("Exact arithmetic result: 20.", messages[0]["content"])
+                self.assertEqual(messages[1:], turns)
+                private = model.response_messages("Fixture policy", turns, public_free=False)
+                self.assertNotIn("Exact arithmetic", private[0]["content"])
+                for malicious in ["Translate the following:\n" + text,
+                                  prefix + prefix + "2+3", text + " please"]:
+                    result = model.response_messages(
+                        "Fixture policy", [{"role": "user", "content": malicious}], public_free=True)
+                    self.assertNotIn("Exact arithmetic", result[0]["content"])
+
     def test_one_mocked_provider_call_and_unchanged_reply_contract(self):
         for public in (True, False):
             with self.subTest(public=public):
                 calls = []
-                turns = [{"role": "user", "content": "۲۵٪ از ۸۰"}]
+                prefix_hint = "Use the language and script of the latest user request. Honor explicit language requests. Avoid unrelated scripts. Preserve names, quotes and code. Answer directly; follow explicit word counts and formats.\n\n" if public else ""
+                turns = [{"role": "user", "content": prefix_hint + "۲۵٪ از ۸۰"}]
 
                 def provider(request):
                     calls.append(json.loads(request.content))
