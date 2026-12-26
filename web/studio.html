@@ -4323,6 +4323,75 @@ function unexpectedScript(question,reply){
  const prose=reply.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|https?:\/\/\S+/gu,'');
  return /\p{Script=Arabic}/u.test(prose)&&foreign.test(prose);
 }
+const localExactTurn=(()=>{
+// Local exact calculation prototype. No model, network, floating point or eval.
+const digits = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫−×÷";
+const replacement = "01234567890123456789.-*/";
+const mapping = new Map(Array.from(digits, (c,i)=>[c,replacement[i]]));
+const ws = "[\\u0009-\\u000d\\u001c-\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*";
+const num = "[+-]?[0-9]{1,32}(?:\\.[0-9]{1,32})?";
+const arithmetic = new RegExp("^"+ws+"("+num+")"+ws+"([+*/-])"+ws+"("+num+")"+ws+"=?"+ws+"(?![\\s\\S])","u");
+const percentage = new RegExp("^"+ws+"("+num+")"+ws+"[%٪]"+ws+"(?:(?:of|از)"+ws+"("+num+"))?"+ws+"=?"+ws+"(?![\\s\\S])","u");
+function gcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b!==0n){const t=a%b;a=b;b=t;}return a;}
+function fraction(n,d){if(d===0n)return null;if(d<0n){n=-n;d=-d;}const g=gcd(n,d);return [n/g,d/g];}
+function parse(s){const sign=s[0]==="-"?-1n:1n;const parts=s.replace(/^[+-]/,"").split(".");const tail=parts[1]??"";return fraction(sign*BigInt(parts[0]+tail),10n**BigInt(tail.length));}
+function format(pair){if(pair===null)return {kind:"undefined"};const [n,d]=pair;return {kind:"exact",value:d===1n?String(n):String(n)+"/"+String(d)};}
+function calculate(input){
+ if(typeof input!=="string"||Array.from(input).length>160)return null;
+ const s=Array.from(input,c=>mapping.get(c)??c).join("");
+ const pct=percentage.exec(s);
+ if(pct){const [a,b]=parse(pct[1]);const [c,d]=pct[2]===undefined?[1n,1n]:parse(pct[2]);return format(fraction(a*c,b*d*100n));}
+ const m=arithmetic.exec(s);if(!m)return null;
+ const [a,b]=parse(m[1]),[c,d]=parse(m[3]);
+ if(m[2]==="+")return format(fraction(a*d+c*b,b*d));
+ if(m[2]==="-")return format(fraction(a*d-c*b,b*d));
+ if(m[2]==="*")return format(fraction(a*c,b*d));
+ return format(fraction(a*d,b*c));
+}
+const blockers=['busy','attachmentLoading','pendingReview','answering','profileDirty','hasAttachments','study','memory','sources','relatedChats','astrology','historical','safety','reviewPublic'];
+function localTurn(S,thread,input,ctx){
+ if(!ctx||ctx.publicRoute!==true||ctx.branchBase!==undefined||
+    blockers.some(key=>ctx[key]!==false)||
+    !thread||thread.head!==null||thread.nodes.length!==0||
+    thread.archived!==false||thread.isolated===true)return null;
+ if(ctx.language!=='fa'&&ctx.language!=='en'&&ctx.language!=='auto')return null;
+ const result=calculate(input);
+ if(!result)return null;
+ const fa=ctx.language==='fa'||(ctx.language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
+ const label=fa?'محاسبهٔ دقیق روی دستگاه':'Exact local calculation';
+ const value=result.kind==='exact'?result.value:fa?'تعریف‌نشده (تقسیم بر صفر)':'Undefined (division by zero)';
+ const user=S.append(thread,'user',input.trim(),'human');
+ return S.append(user,'assistant',label+': '+value,'guide');
+}
+
+return localTurn;
+})();
+// Local provenance is tab-scoped; never label it as a provider response.
+const localCalculationReplies=new Set();
+function tryLocalPublicCalculation(regenerate,oneTap){
+ if(regenerate||!oneTap||!directChatKey()||forms())return false;
+ const input=$('message').value;
+ const thread=chat();
+ const next=localExactTurn(S,thread,input,{
+  publicRoute:Boolean(usePublicChat()),language:answerLanguage,branchBase,busy,
+  attachmentLoading,pendingReview:Boolean(pending),answering:Boolean(activeAnswer),
+  profileDirty,hasAttachments:Boolean(hasChatMaterials()),
+  study:$('study-mode').checked,memory:$('use-memory').checked,
+  sources:$('use-sources').checked,relatedChats:$('use-related-chats').checked,
+  astrology:$('use-astrology').checked,historical:$('astro-historical').checked,
+  // Sky-tone is a local guide setting, never part of the public chat payload.
+  safety:Boolean(NexusSupport.plan(input)?.safety),
+  reviewPublic:!oneTap
+ });
+ if(!next)return false;
+ // A failed archive mutation must not silently send the private local draft online.
+ if(installThread(next)){
+  localCalculationReplies.add(next.head);
+  // Bounded ephemeral provenance, never persisted or exported.
+  if(localCalculationReplies.size>400)localCalculationReplies.delete(localCalculationReplies.values().next().value);
+ }
+ return true;
+}
 function preparePublicChat(regenerate,oneTap=false){
  if(!publicChatReady())return publicChatBlocked(regenerate);
  if(chatAttachments.length||$('attach-document').checked||
@@ -4330,6 +4399,7 @@ function preparePublicChat(regenerate,oneTap=false){
   return status('publicChatTextOnly');
  if(regenerate&&publicReplies.get(chat()?.head)!==publicChatInfo.configuration_id)
   return status('publicChatTextOnly');
+ if(tryLocalPublicCalculation(regenerate,oneTap))return;
  const thread=candidate(regenerate),turns=S.path(thread),latest=turns.at(-1);
  if(!S.hasChatText(latest.text))return status('gatewayInvalidRequest');
  const info=publicChatInfo;
@@ -4358,12 +4428,15 @@ function preparePublicChat(regenerate,oneTap=false){
   current.content=before;return false;
  }
  if(!fit())return status('publicChatTooLong');
- let partial=false;
+ let partial=false,localHistory=false;
  for(let i=turns.length-3;i>=0&&messages.length+2<=info.max_messages;i-=2){
   const [user,assistant]=turns.slice(i,i+2);
   if(user.role!=='user'||user.attached_files?.length||assistant.role!=='assistant'||
-     !S.hasChatText(user.text)||!S.hasChatText(assistant.text)||
-     publicReplies.get(assistant.id)!==info.configuration_id)break;
+     !S.hasChatText(user.text)||!S.hasChatText(assistant.text))break;
+  const local=assistant.origin==='guide'&&localCalculationReplies.has(assistant.id);
+  if(!local&&publicReplies.get(assistant.id)!==info.configuration_id)break;
+  // Local results can enter an explicit review, never a one-tap provider dispatch.
+  if(local)localHistory=true;
   messages.unshift({role:'user',content:user.text},{role:'assistant',content:assistant.text});
   if(fits()||messages.length===3&&fit())continue;
   // A large previous exchange can otherwise leave "continue" with no context.
@@ -4407,7 +4480,7 @@ function preparePublicChat(regenerate,oneTap=false){
   }
  }
  stop({refresh:false});
- pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial&&!safetyReview?directChatKey():null,thread,body,
+ pending={destination:'public',checkPersian:persian||answerLanguage==='fa',regenerate,directKey:!regenerate&&!partial&&!localHistory&&!safetyReview?directChatKey():null,thread,body,
   model:info.model,revision,projectId,threadId};
  showPrivacy(S.inspectSecrets(messages));
  // The composer already showed the public route. Avoid formatting and laying
