@@ -15,7 +15,7 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <link rel="canonical" href="https://merikation-ai.onrender.com/start/">
 <style>
-#logic{overflow-wrap:anywhere}#logicInput{margin:10px 0;white-space:pre;font:16px/1.5 system-ui}#logicInput::placeholder{color:#bdb9ce}#logicCheck{background:#94f3cf;color:#10181a;font-weight:650}#logicOutput>div{border-inline-start:3px solid #cdb4ff;padding-inline-start:10px;margin:12px 0}#logicOutput [data-state=both]{border-color:#ffb978;color:#ffca94}#logic small{display:block;margin:6px 0}#logic button:disabled{opacity:.55;cursor:default}
+#logic{overflow-wrap:anywhere}#logicMode{margin-bottom:10px}#logicInput.sentences{white-space:pre-wrap;overflow-wrap:anywhere}#logicOutput pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#211e33;padding:10px;font:15px/1.6 system-ui;border-radius:10px}#logicInput{margin:10px 0;white-space:pre;font:16px/1.5 system-ui}#logicInput::placeholder{color:#bdb9ce}#logicCheck{background:#94f3cf;color:#10181a;font-weight:650}#logicOutput>div{border-inline-start:3px solid #cdb4ff;padding-inline-start:10px;margin:12px 0}#logicOutput [data-state=both]{border-color:#ffb978;color:#ffca94}#logic small{display:block;margin:6px 0}#logic button:disabled{opacity:.55;cursor:default}
 
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
@@ -41,6 +41,8 @@
 <footer><button id="reset"></button><a class="primary" id="chat" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
 <p id="notice"></p>
 <details id="logic"><summary id="logicTitle"></summary>
+<label class="line"><span id="logicModeTitle"></span><select id="logicMode" autocomplete="off">
+<option value="symbols" dir="ltr">+A / −B</option><option value="fa" lang="fa">فارسی</option><option value="en" lang="en">English</option></select></label>
 <label id="logicHelp" for="logicInput"></label>
 <textarea id="logicInput" rows="6" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
 <div class="line"><button id="logicCheck"></button><button id="logicExample"></button><button id="logicClear"></button></div>
@@ -142,15 +144,91 @@ function inferStatements(raw){
  });
  return {results:results.filter(r=>r.asked||r.state==='both'||!questions.size)};
 }
-const logicBox=$('logicInput');
+// Deliberately small grammar. A subject/property pair becomes one opaque atom.
+// No cross-language equivalence, implicit negation, or guessing word boundaries.
+const sentenceModes={
+ en:{
+  help:'Use one sentence per line, up to 48. Use one word each for subject and property. Follow the example. English ignores case. Use “not” for negation. Opposite words are separate labels. Ask a positive question to test both signs.',
+  sample:'The door is open.\nThe room is ready.\nIf the door is open and the room is ready then entry is allowed.\nEntry is not allowed.\nIs entry allowed?',
+  preview:'Check this interpretation against your sentences',
+  error:'Unsupported sentence or length. Check line'
+ },
+ fa:{
+  help:'در هر خط یک جمله، حداکثر ۴۸ خط. برای هر موضوع و ویژگی یک واژه به کار ببر. برای رد کردن از «نیست» استفاده کن. واژه‌های متضاد دو برچسب جدا هستند. برای بررسی هر دو حالت، سؤال را به شکل مثبت بپرس.',
+  sample:'در باز است.\nاتاق آماده است.\nاگر در باز باشد و اتاق آماده باشد، ورود مجاز است.\nورود مجاز نیست.\nآیا ورود مجاز است؟',
+  preview:'این برداشت را با جمله‌هایت مقایسه کن',
+  error:'جمله یا طول آن پشتیبانی نمی‌شود. خط را بررسی کن'
+ }
+};
+const reservedWords=new Set(('a an the if then or and not no none never yes neither nor unless only either all every any some '+
+ 'is are am was were be been being has have can could might must should may will would it he she they this that there who what when where why how maybe probably possibly '+
+ 'اگر آنگاه و یا نه خیر هر هیچ همه آیا شاید احتمالا مگر نیست است باشد نباشد بود نبود هست که این آن او').split(' '));
+function sentenceLine(line,mode){
+ const fa=mode==='fa';
+ const s=fa?line.replace(/ي/g,'ی').replace(/ك/g,'ک'):line.toLowerCase();
+ const word=fa?/^[آاأإئؤءبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+(?:\u200c[آاأإئؤءبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+)*$/:/^[a-z]+$/;
+ function atom(x,y,sign){
+  if(x.length+y.length>47||![x,y].every(w=>word.test(w)&&!reservedWords.has(w)))return null;
+  return sign+x+'_'+y;
+ }
+ function claim(text,condition){
+  if(fa){
+   const m=/^(\S+) (\S+) (است|نیست|باشد|نباشد)$/.exec(text);
+   if(!m||(!condition&&m[3].endsWith('باشد')))return null;
+   return atom(m[1],m[2],m[3].startsWith('ن')?'-':'+');
+  }
+  const m=/^(?:the )?([a-z]+) is (not )?([a-z]+)$/.exec(text);
+  return m?atom(m[1],m[3],m[2]?'-':'+'):null;
+ }
+ const question=fa?/^آیا (\S+) (\S+) است[؟?]$/:/^is (?:the )?([a-z]+) ([a-z]+)\?$/;
+ const q=question.exec(s);
+ if(q)return atom(q[1],q[2],'?');
+ const body=s.replace(/\.$/,'').trim();
+ if(!body.startsWith(fa?'اگر ':'if '))return claim(body,false);
+ const clauses=body.slice(3).split(fa?/ *[،,] *(?:آنگاه )?| آنگاه /:/,? then |, /);
+ if(clauses.length!==2)return null;
+ const inputs=clauses[0].trim().split(fa?' و ':' and ').map(part=>claim(part,true));
+ const out=claim(clauses[1].trim(),false);
+ if(inputs.length>8||inputs.includes(null)||!out)return null;
+ return inputs.join(' & ')+' -> '+out;
+}
+function readSentences(raw,mode){
+ const lines=raw.replace(/(?:\r\n|\n|\r)$/,'').split(/\r\n?|\n/,49);
+ if(lines.length>48)return {error:49};
+ const encoded=[];
+ for(let i=0;i<lines.length;i++){
+  if(lines[i].length>512)return {error:i+1};
+  const text=lines[i].normalize('NFC').trim().replace(/[ \t]+/g,' ');
+  const rule=text?sentenceLine(text,mode):'';
+  if(rule===null)return {error:i+1};
+  encoded.push(rule);
+ }
+ return {encoded:encoded.join('\n')};
+}
+const logicBox=$('logicInput'),logicMode=$('logicMode');
+logicMode.onchange=()=>{
+ $('logicOutput').replaceChildren();
+ translateLogic();
+};
 function checkLogic(){
  const t=logicWords[lang.value].split('|'), panel=$('logicOutput');
  panel.replaceChildren();
- const data=inferStatements(logicBox.value);
+ const mode=logicMode.value, words=sentenceModes[mode];
+ const parsed=words?readSentences(logicBox.value,mode):{encoded:logicBox.value};
+ if(parsed.error){panel.textContent=words.error+' '+parsed.error;panel.dir=mode==='fa'?'rtl':'ltr';return}
+ panel.removeAttribute('dir');
+ const data=inferStatements(parsed.encoded);
+ if(words&&!data.error){
+  const title=document.createElement('small'), preview=document.createElement('pre');
+  title.textContent=words.preview;title.lang=mode;
+  preview.dir=title.dir=mode==='fa'?'rtl':'ltr';
+  preview.textContent=parsed.encoded.split('\n').map((s,i)=>(i+1)+' · '+s).join('\n');
+  panel.append(title,preview);
+ }
  if(data.error){panel.textContent=t[5]+' '+data.error;return}
  for(const r of data.results){
   const row=document.createElement('div'), head=document.createElement('strong'), name=document.createElement('bdi');
-  name.textContent=r.name;
+  name.textContent=mode==='fa'?r.name.replace('_',' ')+' است':mode==='en'?r.name.replace('_',' is '):r.name;
   row.dataset.state=r.state;
   head.append(name,' · ',t[{both:6,yes:7,no:8,unknown:9}[r.state]]);
   row.append(head);
@@ -171,6 +249,17 @@ function translateLogic(){
  logicBox.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  const [a,b,c,d]=t[12].split(' ');
  logicBox.placeholder='+'+a+'\n+'+b+'\n+'+a+' & +'+b+' -> +'+c+'\n+'+c+' -> +'+d+'\n-'+d+'\n?'+d;
+ $('logicModeTitle').textContent={en:'Input format',fa:'قالب ورودی',ar:'صيغة الإدخال',de:'Eingabeformat',fr:'Format de saisie',es:'Formato de entrada',nl:'Invoerformaat'}[lang.value];
+ const mode=logicMode.value, words=sentenceModes[mode];
+ const help=$('logicHelp');
+ help.lang=logicBox.lang=words?mode:lang.value;
+ logicBox.classList.toggle('sentences',!!words);
+ if(words){
+  logicBox.placeholder=words.sample;
+  logicBox.dir=mode==='fa'?'rtl':'ltr';
+  help.textContent=words.help;
+ }
+ help.dir=logicBox.dir;
  if($('logicOutput').hasChildNodes())checkLogic();
 }
 logicBox.oninput=()=>{
