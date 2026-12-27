@@ -51,13 +51,6 @@
 <nav id="deskNav" hidden>
 <button id="allTools"></button><a id="directChat" target="_blank" rel="noopener noreferrer"></a><button id="copyTask"></button>
 </nav><div id="taskNotice" role="status"></div>
-<div id="desk" hidden>
-<h1 id="deskTitle"></h1>
-<p id="deskTag"></p><input type="search" autocomplete="off" spellcheck="false" id="toolFilter" maxlength="80">
-<div id="localList"></div><small id="localNote"></small>
-<p role="status" id="emptyList" hidden></p>
-<h2 id="studioTitle"></h2><p id="studioNote"></p><div id="studioList"></div>
-</div>
 <section id="writer" hidden>
 <h2 id="writeTitle"></h2>
 <label><span id="situationLabel"></span><select id="situation"></select></label>
@@ -93,7 +86,14 @@
 </details></section>
 <footer><button id="reset"></button><a class="primary" id="chat" target="_blank" rel="noopener noreferrer" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
 <p id="notice"></p>
-</div><details id="logic"><summary id="logicTitle"></summary>
+</div><div id="desk" hidden>
+<h1 id="deskTitle"></h1>
+<p id="deskTag"></p><input type="search" autocomplete="off" spellcheck="false" id="toolFilter" maxlength="80">
+<div id="localList"></div><small id="localNote"></small>
+<p role="status" id="emptyList" hidden></p>
+<h2 id="studioTitle"></h2><p id="studioNote"></p><div id="studioList"></div>
+</div>
+<details id="logic"><summary id="logicTitle"></summary>
 <label class="line"><span id="logicModeTitle"></span><select id="logicMode" autocomplete="off">
 <option value="symbols" dir="ltr">+A / −B</option><option value="fa" lang="fa">فارسی</option><option value="en" lang="en">English</option></select></label>
 <label id="logicHelp" for="logicInput"></label>
