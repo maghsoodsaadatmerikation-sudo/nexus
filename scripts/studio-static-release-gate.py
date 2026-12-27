@@ -30,7 +30,9 @@ STAMP = (2020, 1, 1, 0, 0, 0)
 # A returned MATCH on the sampled public assets is not a substitute for
 # production owner-authorized release, nor the real public-origin browser tests.
 OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
-MAX_ZIP = 2_800_000
+# Bounded source-review ZIP (stored bytes); keep a small margin for the
+# exact bilingual arithmetic module. Phone-local distribution has its own cap.
+MAX_ZIP = 2_805_000
 
 
 def sha(data):
