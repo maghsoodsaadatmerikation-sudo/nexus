@@ -2012,7 +2012,7 @@ if(body.length>24001)return say('Start a shorter Text:','متن کوتاه‌ت�
 if(!m[1]){base=!!s.slice(m[0].length).trim();break}
 }
 if(!base||!body.trim())return question?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
-if(source)return say('Ask: … or Prove: … • Text+: A ~ B (same meaning), !A (negation).','پرسش: … یا اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
+if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
  if(prove||question){
 const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
 const atom=s=>s&&s.length<=48&&/^!?[\p{L}\p{N}_ ‌]+$/u.test(s);
@@ -2121,6 +2121,9 @@ function refresh(){
  switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&publicRoute;
+ // Local answers should not prompt a gateway check or model download.
+ if(independentEntry&&select.value==='guide'&&$('studio-public-first-run'))
+  $('studio-public-first-run').hidden=true;
  readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
  disclosure.hidden=!online;
  previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
