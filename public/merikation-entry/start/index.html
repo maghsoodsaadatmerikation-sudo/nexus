@@ -17,6 +17,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
+#stability{overflow-wrap:anywhere}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
 </style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Compare two choices","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl"],"description":"Compare two choices by changing the weight of benefit, feasibility or reversibility. Scores are calculated in your browser."}</script>
 </head>
 <body><main><header><a id="home" target="_blank" rel="noopener" href="/" dir="ltr"><b>MERIKATION AI</b></a><select id="lang" aria-label="Language"></select></header>
@@ -31,6 +32,9 @@
 <div class="line"><button type="button" id="copyBrief"></button><span id="copyState" role="status"></span></div>
 <textarea id="manual" hidden readonly rows="9" aria-labelledby="briefTitle" autocomplete="off" spellcheck="false"></textarea>
 </details>
+<details id="stability"><summary id="stabilityTitle"></summary>
+<p id="stabilityNote"></p><strong id="stabilityTotal"></strong>
+<div id="stabilityRows"></div></details>
 <details id="keep"><summary id="keepTitle"></summary>
 <p id="keepNote"></p><p id="savedTotals"></p>
 <div class="line"><button type="button" id="saveScores"></button><button type="button" hidden id="restoreScores"></button><button type="button" hidden id="deleteScores"></button></div>
@@ -219,11 +223,59 @@ $('deleteScores').onclick=()=>applyScores(8);
 window.addEventListener('storage',e=>{if(e.key===scoreKey||e.key===null)syncScores()});
 window.addEventListener('pageshow',()=>syncScores());
 
+const sensitivityText={
+ en:"How stable is the result?|Each score can stay the same or move one point within 1–5. Weights stay fixed. These counts describe scenarios, not probabilities.|Combinations tested|Ahead|Tie",
+ fa:"نتیجه چقدر پایدار است؟|هر امتیاز می‌تواند ثابت بماند یا در بازهٔ ۱ تا ۵ یک واحد تغییر کند. وزن‌ها ثابت‌اند. تعداد حالت‌ها احتمال رخداد را نشان نمی‌دهد.|حالت‌های بررسی‌شده|پیشتاز|برابر",
+ ar:"ما مدى ثبات النتيجة؟|يمكن أن تبقى كل درجة كما هي أو تتغير بنقطة واحدة ضمن النطاق من 1 إلى 5. الأوزان ثابتة. الأعداد تصف الحالات ولا تعبّر عن احتمالات حدوثها.|الحالات المدروسة|المتصدّر|تعادل",
+ de:"Wie stabil ist das Ergebnis?|Jede Bewertung bleibt gleich oder ändert sich um einen Punkt im Bereich von 1 bis 5. Die Gewichte bleiben gleich. Die Anzahl der Fälle sagt nichts über ihre Wahrscheinlichkeit aus.|Geprüfte Kombinationen|Vorn|Gleichstand",
+ fr:"Le résultat est-il stable ?|Chaque note reste identique ou varie d’un point entre 1 et 5. Les poids restent fixes. Le nombre de cas ne donne pas leur probabilité.|Combinaisons testées|En tête|Égalité",
+ es:"¿Qué tan estable es el resultado?|Cada puntuación se mantiene o cambia un punto entre 1 y 5. Los pesos se mantienen fijos. El número de casos no indica su probabilidad.|Combinaciones evaluadas|En cabeza|Empate",
+ nl:"Hoe stabiel is de uitkomst?|Elke score blijft gelijk of verandert één punt binnen het bereik van 1 tot 5. De weging blijft gelijk. Het aantal gevallen zegt niets over de kans erop.|Geteste combinaties|Voorop|Gelijkspel"
+};
+// Enumerate the bounded neighborhood exactly: at most 3^6 leaves.
+function sensitivity(values,weight){
+ const trial=values.slice(), counts=[0,0,0];
+ function visit(i){
+  if(i===values.length){
+   const [a,b]=calculate(trial,weight).total;
+   counts[a===b?2:a>b?0:1]++;
+   return;
+  }
+  for(let n=Math.max(1,values[i]-1);n<=Math.min(5,values[i]+1);n++){
+   trial[i]=n;
+   visit(i+1);
+  }
+ }
+ visit(0);
+ return counts;
+}
+function showSensitivity(options){
+ const [title,note,total,lead,tie]=sensitivityText[lang.value].split('|');
+ $('stabilityTitle').textContent=title;
+ $('stabilityNote').textContent=note;
+ const counts=sensitivity(scores.map(s=>Number(s.value)),Number(priority.value));
+ const number=new Intl.NumberFormat(lang.value);
+ $('stabilityTotal').textContent=total+' · '+number.format(counts.reduce((a,b)=>a+b));
+ $('stabilityRows').replaceChildren(...counts.map((count,i)=>{
+  const row=document.createElement('div'), label=document.createElement('span');
+  if(i===2)label.textContent=tie;
+  else{
+   const name=document.createElement('bdi');
+   name.textContent=options[i];
+   label.append(lead+' · ',name);
+  }
+  const value=document.createElement('strong');
+  value.textContent=number.format(count);
+  row.append(label,value);
+  return row;
+ }));
+}
 function render(){
  $('keepState').textContent='';
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=names.map(n=>n.value.trim()||n.placeholder);
  showBrief(namesNow,total);
+ showSensitivity(namesNow);
  scores.forEach((s,i)=>s.setAttribute('aria-label',namesNow[i%2]+' · '+labels[6+Math.floor(i/2)]));
  const swings=[];
  for(let i=0;i<3;i++){
