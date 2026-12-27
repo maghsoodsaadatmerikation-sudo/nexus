@@ -630,3 +630,59 @@ for(let mask=0;mask<8;mask++)for(let code=0;code<27;code++){
 }
 assert.equal(dialogues,216);
 console.log('PASS 216 English clarification dialogues');
+
+// A locally defined category is equivalent to its stated conjunction.
+// Conditions belonging to different people must never be combined.
+active=S.thread('Definitions');
+ask('Text: A mentor means a teacher and a volunteer. Ada is a teacher. Lee is a volunteer.',/Ask:/);
+ask('What does mentor mean?',/^Your definition\n\[1\] A mentor means a teacher and a volunteer\.$/);
+ask('Is Ada a mentor?',/^Undetermined for Ada\. Missing evidence for volunteer/);
+ask('Text+: Ada is a volunteer. Every mentor is a guide.',/Ask:/);
+ask('Is Ada a mentor?',/^Yes\. Ada is a mentor[\s\S]*\[2\][\s\S]*\[4\][\s\S]*\[1\]/);
+ask('Why?',/meets every requirement/);
+ask('Is Ada a guide?',/^Yes\. Ada is a guide/);
+ask('How about Lee?',/^The text does not establish/);
+ask('Text+: A lead mentor is defined as a mentor and an editor. Ada is an editor.',/Ask:/);
+ask('Is Ada a lead mentor?',/^Yes\./);
+ask('What is a lead mentor?',/^Your definition\n\[6\]/);
+ask('Text+: A mentor means a volunteer and a teacher.',/Ask:/);
+ask('Is Ada a mentor?',/^Yes\./);
+ask('Text+: A mentor means an editor.',/Ask:/);
+ask('Is Ada a mentor?',/^Different definitions/);
+ask('Text: Lee is a mentor.',/Ask:/);
+ask('Is Lee a volunteer?',/^The text does not establish/);
+ask('What does mentor mean?',/^No definition/);
+ask('Text: Every mentor is a teacher. Lee is a teacher.',/Ask:/);
+ask('Is Lee a mentor?',/^The text does not establish/);
+ask('Text: A mentor means a teacher or a volunteer. Lee is a teacher.',/Ask:/);
+ask('Is Lee a mentor?',/^The text does not establish/);
+ask('Text: A mentor means a coach. A coach means a mentor.',/Ask:/);
+ask('Is Lee a mentor?',/^Undetermined/);
+ask('Text+: Lee is not a coach.',/Ask:/);
+ask('Is Lee a mentor?',/^No\./);
+assert.doesNotMatch(fromNotes(userNote('Text: Lee is a poet.'),guideTurn('Text+: A writer means a poet.'),userNote('Is Lee a writer?')),/^Yes/);
+// All assignments of absent, positive and negative evidence for a defined
+// category and its 1–3 requirements. Compare against exhaustive valuations.
+let definitionCases=0;
+for(let n=1;n<=3;n++){
+ const parts=Array.from({length:n},(_,i)=>'a role'+i);
+ for(let code=0;code<3**(n+1);code++){
+  const evidence=i=>Math.floor(code/3**i)%3;
+  const lines=['A badge means '+parts.join(' and ')+'.'];
+  for(let i=0;i<=n;i++)if(evidence(i))lines.push('Ada is '+(evidence(i)===1?'':'not ')+(parts[i]||'a badge')+'.');
+  const models=[];
+  for(let bits=0;bits<2**n;bits++){
+   const values=parts.map((_,i)=>Boolean(bits&(1<<i)));
+   values.push(values.every(Boolean));
+   if(values.every((v,i)=>!evidence(i)||v===(evidence(i)===1)))models.push(values);
+  }
+  for(let i=0;i<=n;i++){
+   const result=fromNotes(userNote('Text: '+lines.join(' ')),userNote('Is Ada '+(parts[i]||'a badge')+'?'));
+   const expected=!models.length?/^Conflicting/:models.every(v=>v[i])?/^Yes\./:models.every(v=>!v[i])?/^No\./:/^(Undetermined|The text does not establish)/;
+   assert.match(result,expected,JSON.stringify({n,code,i,result}));
+   definitionCases++;
+  }
+ }
+}
+assert.equal(definitionCases,423);
+console.log('PASS 423 definition questions against independent truth tables');

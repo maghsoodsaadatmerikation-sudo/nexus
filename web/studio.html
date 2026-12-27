@@ -7021,7 +7021,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Use “Check: review starts” to test a conclusion against your If rules. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer.” Ask “Is Ada a mentor?” Use “Check: review starts” to test a conclusion against your If rules. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
@@ -7278,8 +7278,30 @@ function englishDesk(path){
   const label=back?'The stated cause'+(direct.length>1?'s of ':' of '):'The stated effect'+(direct.length>1?'s of ':' of ');
   return show(label+start+(direct.length>1?' are ':' is ')+direct.join(' and ')+'.\nLinks from your notes\n'+lines.join('\n'),ids);
  }
+ // A definition is local to this Text block. "Every" remains one-way.
+ const term=s=>/^[a-z][\w-]{0,31}(?: [a-z][\w-]{0,31}){0,2}$/.test(s)&&
+  !/\b(?:a|an|the|not|never|or|and|maybe|no|if|unless|but|is|only|sometimes|every|either|neither|nor|except|who|with|without)\b/.test(s);
+ const definitions=new Map();
+ const lookup=/^what does (?:an? )?(.+) mean$/i.exec(question)||/^what is an? (.+)$/i.exec(question);
+ if(lookup||/^(?:is |what about )/i.test(question)){
+  for(const [i,row] of rows.entries()){
+   const m=/^(?:an? )?(.+?) (?:means|is defined as) an? (.+)$/.exec(row.toLowerCase().replace(/\s+/g,' ').replace(/\.$/,''));
+   if(!m||!term(m[1]))continue;
+   const parts=[...new Set(m[2].split(/ and an? /))].sort();
+   if(parts.length>3||!parts.every(term))continue;
+   const prior=definitions.get(m[1]);
+   if(prior&&prior.parts.join('|')!==parts.join('|'))
+    return show('Different definitions of “'+m[1]+'”. Start a new Text block with one meaning.',[prior.i,i]);
+   if(!prior)definitions.set(m[1],{parts,i});
+  }
+ }
+ if(lookup){
+  const found=definitions.get(lookup[1].toLowerCase());
+  if(found)return show('Your definition',[found.i]);
+  if(/^what does /i.test(question))return 'No definition found in these notes. Try “Text+: A mentor means a teacher and a volunteer.”';
+ }
  // Controlled English class membership. A negative needs its own proof.
- const membership=/^is ([a-z][\w-]{0,31}) (an?) ([a-z][\w-]{0,31})[?.]?$/i;
+ const membership=/^is ([a-z][\w-]{0,31}) (an?) (.+?)[?.]?$/i;
  let query=membership.exec(question);
  const about=/^what about ([a-z][\w-]{0,31})$/i;
  const follow=about.exec(question);
@@ -7287,7 +7309,7 @@ function englishDesk(path){
   query=membership.exec(prior.find(s=>!about.test(s)&&!explain.test(s))||'');
   if(query)query[1]=follow[1];
  }
- if(query){
+ if(query&&term(query[3].toLowerCase())){
   const [,name,article,category]=query,goal=category.toLowerCase();
   const known=new Map(),edges=[];
   const flip=k=>k.startsWith('!')?k.slice(1):'!'+k;
@@ -7296,18 +7318,33 @@ function englishDesk(path){
   }
   for(const [i,row] of rows.entries()){
    const line=row.toLowerCase().replace(/\s+/g,' ').replace(/ isn['’]t /,' is not ').replace(/^each /,'every ');
-   const fact=/^([a-z][\w-]{0,31}) is (not )?an? ([a-z][\w-]{0,31})\.?$/.exec(line);
-   if(fact&&fact[1]===name.toLowerCase()){
+   const fact=/^([a-z][\w-]{0,31}) is (not )?an? (.+?)\.?$/.exec(line);
+   if(fact&&term(fact[3])&&fact[1]===name.toLowerCase()){
     const k=(fact[2]?'!':'')+fact[3];
     if(!known.has(k))known.set(k,[i]);
    }
-   const rule=/^(every|no) ([a-z][\w-]{0,31}) is an? ([a-z][\w-]{0,31})\.?$/.exec(line);
-   if(rule)imply(rule[2],(rule[1]==='no'?'!':'')+rule[3],i);
+   const rule=/^(every|no) (.+?) is an? (.+?)\.?$/.exec(line);
+   if(rule&&term(rule[2])&&term(rule[3]))imply(rule[2],(rule[1]==='no'?'!':'')+rule[3],i);
   }
-   // Insertion order gives a shortest proof. Cycles cannot add a label twice.
+   if(definitions.size>32)return 'Please use at most 32 definitions per Text block.';
+   const joins=[];
+   for(const [key,{parts,i}] of definitions){
+    // Membership implies each part. Only all parts together imply membership.
+    for(const part of parts)imply(key,part,i);
+    joins.push([parts,key,i]);
+    for(const part of parts)joins.push([[flip(key),...parts.filter(p=>p!==part)],flip(part),i]);
+   }
    function close(map){
-    for(const [k,proof] of map)for(const [a,b,i] of edges)
-     if(a===k&&!map.has(b))map.set(b,[...proof,i]);
+    let changed=true;
+    while(changed){
+     changed=false;
+     for(const [k,proof] of map)for(const [a,b,i] of edges)
+      if(a===k&&!map.has(b))map.set(b,[...new Set([...proof,i])]);
+     for(const [needs,out,i] of joins)if(!map.has(out)&&needs.every(x=>map.has(x))){
+      map.set(out,[...new Set([...needs.flatMap(x=>map.get(x)),i])]);
+      changed=true;
+     }
+    }
     return map;
    }
    close(known);
@@ -7318,9 +7355,20 @@ function englishDesk(path){
     // If assuming the category implies its own exclusion, it has no members.
     const impossible=close(new Map([[goal,[]]])).get('!'+goal);
     if(impossible)return show('No. These rules exclude every member of “'+category+'”.',[...new Set(impossible)]);
+    const def=definitions.get(goal);
+    if(def){
+     const missing=def.parts.filter(x=>!known.has(x));
+     return show('Undetermined for '+name+'. Missing evidence for '+missing.join(', ')+'.',[def.i]);
+    }
     return 'The text does not establish whether '+name+' belongs to the category “'+category+'”.';
    }
    if(proof.length>8)return 'Please shorten the chain to eight steps.';
+   if(why&&proof.some(i=>joins.some(j=>j[2]===i))){
+    const def=definitions.get(goal);
+    if(yes&&def&&proof.includes(def.i))
+     return show(name+' meets every requirement for “'+category+'” in your definition: '+def.parts.join(' and ')+'.',proof);
+    return show('Your facts and definitions support this conclusion about '+name+': '+(yes?'':'not ')+category+'.',proof);
+   }
    if(why){
     let label=yes?goal:'!'+goal;
     const steps=[];
