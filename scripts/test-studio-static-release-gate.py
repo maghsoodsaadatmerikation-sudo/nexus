@@ -35,6 +35,7 @@ class ReleaseGateTests(unittest.TestCase):
         second_manifest = self.directory / "candidate2.json"
         gate.build(second_archive, second_manifest, COMMIT)
         self.assertEqual(self.archive.read_bytes(), second_archive.read_bytes())
+        self.assertLessEqual(self.archive.stat().st_size, gate.MAX_ZIP)
         self.assertEqual(self.manifest_file.read_bytes(), second_manifest.read_bytes())
         self.assertEqual(manifest["schema"], gate.SCHEMA)
         self.assertEqual(manifest["source_commit"], COMMIT)
@@ -76,6 +77,15 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertNotIn(module, assets["index.html"])
         self.assertIn(gate.COMPOSER_MODULE.encode(), assets["service-worker.js"])
         self.assertLess(len(assets["index.html"]), 575_000)
+
+    def test_release_archive_still_rejects_oversize_before_source_validation(self):
+        # Sparse synthetic fixture: no private data, network, or provider call.
+        self.manifest_file.write_text("{}")
+        with self.archive.open("wb") as stream:
+            stream.truncate(gate.MAX_ZIP + 1)
+        with self.assertRaisesRegex(ValueError, "invalid candidate or release manifest"):
+            gate.verify(self.archive, self.manifest_file, COMMIT)
+        self.assertEqual(gate.MAX_ZIP, 2_805_000)
 
     def test_bad_commit_and_existing_outputs_refuse_overwrite(self):
         for sha in ("main", "b"*39, "", "D"*40):

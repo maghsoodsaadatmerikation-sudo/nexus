@@ -839,6 +839,31 @@ function exactCalc(input){
 function reduceFraction(u,v){
  if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
 }
+// Narrow, complete bilingual capacity questions; never guess unstated counts.
+function localCapacity(input){
+ if(typeof input!=='string'||input.length>320||/[\r\n]/.test(input))return null;
+ const q=input.trim().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
+  .replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/‌/g,' ').replace(/[ \t]+/g,' ');
+ const fa=/^(?:در (?:یک )?(?:کارگاه|کلاس|سالن|جلسه|اتاق)(?: فرضی)? )?از ([0-9]{1,9}) (صندلی|جایگاه|بلیت)[،,] ?([0-9]{1,9})(?: \2)? (?:رزرو|اشغال) شده(?: است| اند)?\. چند درصد (?:از )?ظرفیت (?:باقی مانده(?: است)?|آزاد است|خالی است)(?: و این عدد چه معنایی دارد)?[؟?](?: (?:در دو جمله توضیح بده|در دو جمله پاسخ بده)\.?)?$/u.exec(q);
+ const en=/^(?:(?:A|The) (?:fictional )?(?:workshop|class|hall|meeting|room) has |There are )([0-9]{1,9}) (seats|places|slots|tickets)(?:,? and |, )([0-9]{1,9})(?: \2)? (?:is|are|was|were|has been|have been) (?:booked|reserved|occupied)\. What percentage (?:of (?:the )?capacity )?(?:remains?|is|are) (?:available|remaining|free|unbooked)(?: and what does that mean)?\?(?: Answer in two sentences\.?)?$/i.exec(q);
+ const m=fa||en;if(!m)return null;
+ const total=BigInt(m[1]),used=BigInt(m[3]);if(total<=0n||used>total)return null;
+ const remaining=total-used,[num,den]=reduceFraction(100n*remaining,total);
+ const unit=fa?{'صندلی':'seats','جایگاه':'places','بلیت':'tickets'}[m[2]]:m[2].toLowerCase();
+ return {total,remaining,num,den,unit,language:fa?'fa':'en'};
+}
+function capacityReply(r,fa){
+ const decimal=(n,d,scale)=>{const a=n*scale/d;return String(a/scale)+(a%scale?'.'+String(a%scale).padStart(String(scale).length-1,'0').replace(/0+$/,''):'')};
+ const local=s=>String(s).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)]).replace(/\./g,'٫');
+ const fixed=10000n%r.den===0n,exact=fixed?decimal(r.num,r.den,10000n):'('+r.num+'/'+r.den+')';
+ const rounded=decimal((r.num*200n+r.den)/(2n*r.den),100n,100n);
+ const percent=fa?local(exact)+'٪'+(!fixed?' (تقریباً '+local(rounded)+'٪)':''):
+ exact+'%'+(!fixed?' (approximately '+rounded+'%)':'');
+ const unitFa={seats:'صندلی',places:'جایگاه',slots:'جایگاه',tickets:'بلیت'}[r.unit];
+ if(fa)return 'محاسبهٔ دقیق روی دستگاه: '+percent+' ظرفیت باقی مانده است. یعنی از مجموع '+local(r.total)+' '+unitFa+'، '+local(r.remaining)+' '+unitFa+' هنوز آزاد است.';
+ const all=r.total===1n?r.unit.slice(0,-1):r.unit;
+ return 'Exact local calculation: '+percent+' of capacity remains available. This means '+r.remaining+' of '+r.total+' '+all+' '+(r.remaining===1n?'is':'are')+' available.';
+}
 function localAlgebra(q){
  if(typeof q!=='string'||q.length>256||/[\r\n]/.test(q))return null;
  const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');q=trim(q);
@@ -1129,7 +1154,8 @@ function exactOffer(input,state){
 }
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input);if((!result&&!logic&&!algebra&&!capacity)||ui.isSafetyPrompt(input))return null;
+ if(capacity)return capacityReply(capacity,language==='fa'||(language==='auto'&&capacity.language==='fa'));
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  if(algebra){
  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
