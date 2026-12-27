@@ -395,3 +395,55 @@ for(let mask=0;mask<64;mask++){
 }
 assert.equal(orderChecks,384);
 console.log('PASS 384 English order comparisons against independent closure');
+
+// English class membership. Only a user question can establish a follow-up.
+active=S.thread('Categories');
+ask('Text: Every writer is a reader. Ada is a poet. Every poet is a writer. Leo is not a reader.',/Ask:/);
+ask('Is Ada a reader?',/^Yes\. Ada is a reader[\s\S]*\[2\][\s\S]*\[3\][\s\S]*\[1\]/);
+ask('What about Leo?',/^No\. Leo is not a reader/);
+ask('What about Zoe?',/^The text does not establish/);
+ask('Is Leo a poet?',/^No\. Leo is not a poet/);
+ask('Text+: No reader is a robot.',/Ask:/);
+ask('Is Ada a robot?',/^No\. Ada is not a robot/);
+ask('Text+: Ada is a robot.',/Ask:/);
+ask('Is Ada a robot?',/^Conflicting categories/);
+ask('Text: Every poet is a writer. Ada is a writer.',/Ask:/);
+ask('Is Ada a poet?',/^The text does not establish/);
+ask('Text: Ada is a pilot. Every pilot is a pilot.',/Ask:/);
+ask('Is Ada a writer?',/^The text does not establish/);
+ask('Text: Ada is a poet. Every poet is a writer. Ada is a writer.',/Ask:/);
+ask('Is Ada a writer?',/^Yes\.[^\n]*\n\[3\] Ada is a writer\.$/);
+ask('Text: Ada is a poet. Not every poet is a writer.',/Ask:/);
+ask('Is Ada a writer?',/^The text does not establish/);
+ask('Text: Ada is a poet. Every poet is an artist. No artist is a robot.',/Ask:/);
+ask('Is Ada an artist?',/^Yes\. Ada is an artist/);
+ask('Text+: Ada is not a poet.',/Ask:/);
+ask('Is Ada an artist?',/^Conflicting/);
+const fromNotes=(...turns)=>ctx.window.NexusStudioCompose.noteAnswer(turns,false);
+const userNote=text=>({role:'user',text});
+const single=userNote('Text: Ada is a writer.');
+assert.doesNotMatch(fromNotes(single,{role:'assistant',text:'Text+: Ada is a poet.'},userNote('Is Ada a poet?')),/^Yes/);
+assert.doesNotMatch(fromNotes(single,{role:'assistant',text:'Is Ben a writer?'},userNote('What about Ada?')),/^Yes/);
+assert.doesNotMatch(fromNotes(single,userNote('Is Ben a writer?'),userNote('Text: Ada is a writer.'),userNote('What about Ada?')),/^Yes/);
+// Exhaustive truth assignments for a single named individual, three categories,
+// arbitrary subsets of inclusion and exclusion rules, and one signed fact.
+const classRules=[[0,1],[1,2],[2,0],[0,2],[1,0],[2,1]];
+let classCases=0;
+for(let mask=0;mask<64;mask++)for(let fact=0;fact<3;fact++)for(const positive of [true,false]){
+ const source=['Ada is '+(positive?'':'not ')+'a C'+fact+'.'];
+ const models=[];
+ const bit=(n,i)=>Boolean(n&(1<<i));
+ for(const [i,[a,b]] of classRules.entries())if(bit(mask,i))
+  source.push((i<3?'Every':'No')+' C'+a+' is a C'+b+'.');
+ for(let n=0;n<8;n++)if(bit(n,fact)===positive&&classRules.every(([a,b],i)=>
+  !bit(mask,i)||!bit(n,a)||bit(n,b)===(i<3)))models.push(n);
+ for(let goal=0;goal<3;goal++){
+  const out=fromNotes(userNote('Text: '+source.join(' ')),userNote('Is Ada a C'+goal+'?'));
+  const expected=!models.length?'Conflicting':models.every(n=>bit(n,goal))?'Yes.':
+   models.every(n=>!bit(n,goal))?'No.':'The text does not establish';
+  assert.ok(out.startsWith(expected),JSON.stringify({mask,fact,positive,goal,out,expected}));
+  classCases++;
+ }
+}
+assert.equal(classCases,1152);
+console.log('PASS '+classCases+' English membership checks');

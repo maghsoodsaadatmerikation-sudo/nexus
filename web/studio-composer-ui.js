@@ -1106,7 +1106,7 @@ function documentAnswer(input,fa,read,path){
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
  const q=path.at(-1).text.trim();
- const help='I work on this device. Try “Text: A is before B. B is before C.” then “Is A before C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A is before B. B is before C.” then “Is A before C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
@@ -1158,6 +1158,59 @@ function englishDesk(path){
    /\b(?:must|shall|needs? to|has to|have to|will|please|to[- ]do|action item|assigned to|due|deadline)\b|^\s*(?:[-*] )?(?:send|review|prepare|submit|call|schedule|finish|confirm)\b/i;
   const ids=rows.flatMap((s,i)=>cue.test(s)?[i]:[]);
   return ids.length?show('Possible matches from your text',ids):'No explicit matches found in this text.';
+ }
+ // Controlled English class membership. A negative needs its own proof.
+ const membership=/^is ([a-z][\w-]{0,31}) (an?) ([a-z][\w-]{0,31})[?.]?$/i;
+ let query=membership.exec(q);
+ const follow=/^what about ([a-z][\w-]{0,31})[?.]?$/i.exec(q);
+ if(follow){
+  for(let i=path.length-2;i>=0;i--){
+   const turn=path[i];
+   if(turn.role!=='user')continue;
+   const prior=turn.text.trim();
+   if(/^what about [a-z][\w-]{0,31}[?.]?$/i.test(prior))continue;
+   query=membership.exec(prior);
+   if(query)query[1]=follow[1];
+   break;
+  }
+ }
+ if(query){
+  const [,name,article,category]=query,goal=category.toLowerCase();
+  const known=new Map(),edges=[];
+  const flip=k=>k.startsWith('!')?k.slice(1):'!'+k;
+  function imply(a,b,i){
+   edges.push([a,b,i],[flip(b),flip(a),i]);
+  }
+  for(const [i,row] of rows.entries()){
+   const line=row.toLowerCase();
+   const fact=/^([a-z][\w-]{0,31}) is (not )?an? ([a-z][\w-]{0,31})\.?$/.exec(line);
+   if(fact&&fact[1]===name.toLowerCase()){
+    const k=(fact[2]?'!':'')+fact[3];
+    if(!known.has(k))known.set(k,[i]);
+   }
+   const rule=/^(every|no) ([a-z][\w-]{0,31}) is an? ([a-z][\w-]{0,31})\.?$/.exec(line);
+   if(rule)imply(rule[2],(rule[1]==='no'?'!':'')+rule[3],i);
+  }
+  if(known.size||edges.length){
+   // Insertion order gives a shortest proof. Cycles cannot add a label twice.
+   function close(map){
+    for(const [k,proof] of map)for(const [a,b,i] of edges)
+     if(a===k&&!map.has(b))map.set(b,[...proof,i]);
+    return map;
+   }
+   close(known);
+   for(const [k,proof] of known)if(known.has(flip(k)))
+    return show('Conflicting categories for '+name+'. Check these statements.',[...new Set([...proof,...known.get(flip(k))])]);
+   const yes=known.get(goal),proof=yes||known.get('!'+goal);
+   if(!proof){
+    // If assuming the category implies its own exclusion, it has no members.
+    const impossible=close(new Map([[goal,[]]])).get('!'+goal);
+    if(impossible)return show('No. These rules exclude every member of “'+category+'”.',[...new Set(impossible)]);
+    return 'The text does not establish whether '+name+' belongs to the category “'+category+'”.';
+   }
+   if(proof.length>8)return 'Please shorten the chain to eight steps.';
+   return show((yes?'Yes. ':'No. ')+name+(yes?' is ':' is not ')+article.toLowerCase()+' '+category+' according to your text.',proof);
+  }
  }
  // Strict order, one dimension per query. Follow either wording of each edge.
  const order=/^is ([a-z][\w-]{0,31}) (before|after|older than|younger than|taller than|shorter than|heavier than|lighter than) ([a-z][\w-]{0,31})[?.]?$/i.exec(q.toLowerCase());
