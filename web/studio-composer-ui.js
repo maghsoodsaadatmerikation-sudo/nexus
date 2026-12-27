@@ -1106,7 +1106,7 @@ function documentAnswer(input,fa,read,path){
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
  const q=path.at(-1).text.trim();
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
@@ -1184,6 +1184,77 @@ function englishDesk(path){
  if(why||/^what about /i.test(phrasing(q)))while(prior.length&&explain.test(prior[0]))prior.shift();
  const question=why?prior.shift():phrasing(q);
  if(!question)return 'Ask a comparison or category question about this text first.';
+ // Report claims from the current notes. A path is not a direct causal claim.
+ const cq=question.toLowerCase();
+ const reason=/^why (was|were) (.+) ([a-z]+ed)$/.exec(cq);
+ const upstream=reason?[cq,reason[2]+' '+reason[1]+' '+reason[3]]:/^what (?:caused|led to|triggered) (.+)$/.exec(cq)||/^why did (.+) (?:happen|occur)$/.exec(cq);
+ const downstream=/^what did (.+) (?:cause|trigger|lead to)$/.exec(cq);
+ const link=/^did (.+?) (?:cause|trigger|lead to) (.+)$/.exec(cq);
+ const passive=/^(?:was|were) (.+?) caused by (.+)$/.exec(cq);
+ if(upstream||downstream||link||passive){
+  function event(s){
+   const key=s.replace(/^(?:a|an|the) /,'');
+   if(!/^[a-z0-9][a-z0-9-]*(?: [a-z0-9][a-z0-9-]*){0,5}$/.test(key)||key.length>72||
+      /\b(?:not|no|never|possibly|potentially|apparently|alleged|suspected|presumably|sometimes|probably|likely|perhaps|may|might|could|would|should|can|if|unless|and|or|but|because|caused|causes|triggered|led|before|after|allegedly|reportedly|only|either|neither|nor)\b/.test(key))return '';
+   return key;
+  }
+  const back=!!upstream;
+  const start=event(upstream?.[1]||downstream?.[1]||link?.[1]||passive[2]);
+  const end=link||passive?event(link?.[2]||passive[1]):null;
+  if(!start||end==='')return 'Use short event names and ask about one link at a time.';
+  const graph=new Map();
+  for(const [i,row] of rows.entries()){
+   const line=row.toLowerCase().replace(/\s+/g,' ').replace(/\.$/,'');
+   const rev=/^(.+?) ((?:was|were) (?:not )?caused by|resulted from|(?:was|were) due to|because of|because) (.+)$/.exec(line);
+   const m=rev||/^(.+?) (caused|led to|triggered|did not cause|didn['’]t cause) (.+)$/.exec(line);
+   if(!m)continue;
+   const a=event(m[rev?3:1]),b=event(m[rev?1:3]);
+   if(!a||!b)continue;
+   const [u,v]=back?[b,a]:[a,b];
+   if(!graph.has(u))graph.set(u,new Map());
+   const edges=graph.get(u);
+   if(!edges.has(v))edges.set(v,{});
+   edges.get(v)[/not|didn/.test(m[2])?'denied':'stated']??=i;
+  }
+  const pending=[[start,[start],[]]],lines=[],ids=[];
+  const seen=new Set([start]);
+  let deniedLink,disputed;
+  const direct=[];
+  for(const [x,names,path] of pending){
+   for(const [y,{stated,denied}] of graph.get(x)||[]){
+    if(denied!==undefined){
+     if(stated!==undefined){
+      if(!end||x===start&&y===end)return show('Contradictory claims about the same link.',[stated,denied]);
+      disputed??=[stated,denied];
+     }else if(x===start&&y===end)deniedLink=denied;
+     continue;
+    }
+    const proof=[...path,stated],chain=back?[y,...names]:[...names,y];
+    if(names.includes(y)){
+     if(!end)return show('The notes describe a loop. No unique starting point follows.',proof);
+     continue;
+    }
+    if(end===y){
+     if(proof.length>8)return 'Please narrow the chain to eight links.';
+     if(deniedLink!==undefined)return show('Your notes deny the link but also describe an indirect path. Check both claims.\n'+chain.join(' → '),[deniedLink,...proof]);
+     return show((path.length?'Your notes connect these events indirectly. They do not establish a direct cause.':'Your notes state a direct link.')+'\n'+chain.join(' → '),proof);
+    }
+    if(!end){
+     if(x===start)direct.push(y);
+     if(ids.length===8)return show('First eight links in your notes\n'+lines.join('\n'),ids);
+     lines.push('['+(stated+1)+'] '+(back?y+' → '+x:x+' → '+y));
+     ids.push(stated);
+    }
+    if(!seen.has(y)){seen.add(y);pending.push([y,chain,proof])}
+   }
+  }
+  if(deniedLink!==undefined)return show('Your notes explicitly deny this link.',[deniedLink]);
+  if(disputed)return show('No clear path. The notes disagree on a reachable link.',disputed);
+  if(!ids.length)return 'I found no explicit causal path in your notes. Event order alone is insufficient.';
+  if(reason)return show('Your notes say '+reason[2]+' '+reason[1]+' '+reason[3]+' because of '+direct.join(' and ')+'.\n'+lines.join('\n'),ids);
+  const label=back?'The stated cause'+(direct.length>1?'s of ':' of '):'The stated effect'+(direct.length>1?'s of ':' of ');
+  return show(label+start+(direct.length>1?' are ':' is ')+direct.join(' and ')+'.\nLinks from your notes\n'+lines.join('\n'),ids);
+ }
  // Controlled English class membership. A negative needs its own proof.
  const membership=/^is ([a-z][\w-]{0,31}) (an?) ([a-z][\w-]{0,31})[?.]?$/i;
  let query=membership.exec(question);

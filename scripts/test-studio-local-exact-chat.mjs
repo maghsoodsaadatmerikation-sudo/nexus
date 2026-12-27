@@ -487,3 +487,45 @@ for(const first of ['A precedes B.','B follows A.','A happens before B.','B occu
   }
 assert.equal(paraphrases,256);
 console.log('PASS 256 equivalent and reversed English order questions');
+
+// Report causal language only when explicitly supplied on this branch.
+active=S.thread('Causes');
+ask('Text: Flooding led to delays. Heavy rain caused flooding.',/Ask:/);
+ask('What caused the delays?',/^The stated cause of delays is flooding[\s\S]*heavy rain → flooding/);
+ask('Did heavy rain cause delays?',/indirectly[\s\S]*heavy rain → flooding → delays[\s\S]*\[2\] Heavy rain[\s\S]*\[1\] Flooding/);
+ask('Did delays cause flooding?',/no explicit causal path/);
+ask('Text+: Heavy rain did not cause delays.',/Ask:/);
+ask('Did heavy rain cause delays?',/deny the link but also/);
+ask('Text+: Flooding was not caused by heavy rain.',/Ask:/);
+ask('What caused flooding?',/^Contradictory/);
+ask('Text: The launch was delayed because of heavy rain.',/Ask:/);
+ask('Why was the launch delayed?',/launch was delayed because of heavy rain/);
+ask('What triggered flooding?',/no explicit causal path/);
+ask('Text: Rain preceded a delay. Rain came before a delay. Rain may have caused a delay.',/Ask:/);
+ask('Did rain cause a delay?',/no explicit causal path/);
+ask('Text: Fog caused delays. A strike triggered delays.',/Ask:/);
+ask('Why did the delays happen?',/fog and strike/);
+ask('Text: Rain didn’t cause flooding.',/Ask:/);
+ask('Was flooding caused by rain?',/explicitly deny/);
+ask('Text: A0 caused A1. A1 led to A0.',/Ask:/);
+ask('What did A0 cause?',/loop/);
+const causeNote=(s,q)=>fromNotes(userNote('Text: '+s),userNote(q));
+let causeCount=0;
+for(const first of ['Rain caused flooding.','Flooding resulted from rain.','Rain triggered flooding.','Flooding was caused by rain.'])
+ for(const next of ['Flooding led to delays.','Delays were caused by flooding.','Delays resulted from flooding.','Flooding caused delays.'])
+  for(const rows of [[first,next],[next,first]]){
+   const src=rows.join(' ');
+   for(const [q,expect] of [
+    ['What led to delays?',/flooding → delays/],['What did rain cause?',/rain → flooding/],
+    ['Did rain cause delays?',/indirectly/],['Were delays caused by rain?',/indirectly/],
+    ['Did delays trigger rain?',/no explicit/],['Did flooding lead to delays?',/direct link/],
+    ['Did rain trigger flooding?',/direct link/],['Did wind cause delays?',/no explicit/]
+   ]){
+    assert.match(causeNote(src,q),expect);causeCount++;
+   }
+  }
+assert.equal(causeCount,256);
+assert.match(causeNote('Rain caused flooding. Rain caused delays. Flooding caused delays.','Did rain cause delays?'),/direct link[\s\S]*\[2\] Rain caused delays\.$/);
+assert.match(causeNote(Array.from({length:9},(_,i)=>'N'+i+' caused N'+(i+1)+'.').join(' '),'Did N0 cause N9?'),/narrow the chain/);
+assert.match(fromNotes(userNote('Text: Rain preceded flooding.'),{role:'assistant',text:'Text+: Rain caused flooding.'},userNote('Did rain cause flooding?')),/no explicit/);
+console.log('PASS 256 causal paraphrases and reversals');
