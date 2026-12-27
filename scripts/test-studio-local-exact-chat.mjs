@@ -747,3 +747,47 @@ assert.doesNotMatch(fromNotes(userNote(conversational),userNote('Would Ada count
 for(const q of ['Would Ada count as a mentor or a pilot?', 'Does Ada not qualify as a mentor?', 'What if Ada is a mentor?', 'Would Ada count as a mentor if she were a teacher?']){
  assert.doesNotMatch(fromNotes(userNote(conversational),userNote(q))||'',/^(Yes|No)\./,q);
 }
+const teamNotes='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer. Lee is not a teacher. Kai is a teacher.';
+ask(teamNotes,/Ask:/);
+ask('Who qualifies as a mentor?',/^Under your definition, .*Ada qualifies as a mentor.*Lee is not a teacher.*whether Kai is a volunteer\./);
+ask('And Lee?',/Lee is not a teacher[\s\S]*\[4\] Lee/);
+ask('How about Kai?',/whether Kai is a volunteer/);
+ask('Text+: Kai is a volunteer.',/Ask:/);
+ask('Explain whether Kai qualifies as a mentor.',/Kai qualifies as a mentor[\s\S]*\[6\] Kai/);
+ask('Correct [6]: Kai is not a volunteer.',/^Updated/);
+ask('Who counts as a mentor?',/Kai is not a volunteer/);
+ask('Undo correction',/^Updated/);
+ask('Who qualifies as a mentor?',/Kai qualifies as a mentor/);
+ask('Text: An editor is defined as an author and a reviewer. Each writer is an author. Mira is a writer. Mira is a reviewer.',/Ask:/);
+ask('Who qualifies as an editor?',/Mira qualifies as an editor[\s\S]*\[2\] Each writer/);
+ask('Text+: Mira is not an author.',/Ask:/);
+ask('Who qualifies as an editor?',/notes conflict about Mira/);
+ask('Text: Lee is a teacher. Every mentor is a teacher.',/Ask:/);
+ask('Who qualifies as a mentor?',/^Define the role/);
+ask('Text: A mentor means a teacher. A mentor means a writer. Lee is a writer.',/Ask:/);
+ask('Who qualifies as a mentor?',/^Different definitions/);
+ask('Text: A mentor means a teacher. A is a teacher. B is a teacher. C is a teacher. D is a teacher. E is a teacher. F is a teacher.',/Ask:/);
+ask('Who qualifies as a mentor?',/^For more than five/);
+ask('Explain whether F qualifies as a mentor.',/F qualifies/);
+let reportCases=0;
+for(let n=1;n<=3;n++){
+ const roles=['writer','reader','teacher'].slice(0,n);
+ for(let code=0;code<4**n;code++){
+  const states=roles.map((_,i)=>Math.floor(code/4**i)%4);
+  const lines=['A mentor means a '+roles.join(' and a ')+'.'];
+  roles.forEach((role,i)=>{
+   if(states[i]&1)lines.push('Ada is a '+role+'.');
+   if(states[i]&2)lines.push('Ada is not a '+role+'.');
+  });
+  const result=fromNotes(userNote('Text: '+lines.join(' ')),userNote('Explain whether Ada qualifies as a mentor.'));
+  const expected=states.includes(3)?/notes conflict/:states.includes(2)?/requirement is not met/:states.includes(0)?/still need to know/:/Ada qualifies as a mentor/;
+  assert.match(result,expected,JSON.stringify({states,result}));
+  for(const entry of result.split('\n').slice(1)){
+   const [,id,sentence]=/^\[(\d+)\] (.+)$/.exec(entry);
+   assert.equal(sentence,lines[Number(id)-1]);
+  }
+  reportCases++;
+ }
+}
+assert.equal(reportCases,84);
+console.log('PASS 84 multi-sentence evidence combinations and their citations');

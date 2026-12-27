@@ -7,4 +7,4 @@ parts=[core.split('function normalized(')[1].split('\n')[0],core[core.index('con
 js='function normalized('+parts[0]+'\n'+parts[1]+'\nwindow.NexusStudio={normalized,explicitContinuation};\n'+(root/'web/studio-support.js').read_text()+"""
 window.NexusStudioUI={isSafetyPrompt:q=>!!NexusSupport.plan(q)?.safety};
 """+section('function localHighlights(','const highlights=document')+section('function exactCalc(','function documentAnswer(')+section('function englishDesk(','function exactOffer(')+section('function solveLocal(','function dispatchExact(')
-P('MERIKATION_English_Offline_v11.html').write_text(P(__file__).with_name('desk.html').read_text().replace('/*CORE*/',js))
+P('MERIKATION_English_Offline_v12.html').write_text(P(__file__).with_name('desk.html').read_text().replace('/*CORE*/',js))

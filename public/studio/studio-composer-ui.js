@@ -1956,7 +1956,7 @@ function englishDesk(path){
  if(!/[:：]/.test(q)&&!/^if /i.test(q))q=natural(q).replace(/^(?:if|whether) ([a-z][\w-]{0,31}) is /i,'Is $1 ');
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
- const direct=/^(?:isn['’]t|who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
+ const direct=/^(?:explain|isn['’]t|who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
  if(!command&&((!direct&&!check)||q.length>400||/^is it true that /i.test(q)))return;
  let source=command?.[2]?.trim();
  if(!source){
@@ -2214,7 +2214,11 @@ function englishDesk(path){
   !/\b(?:a|an|the|not|never|or|and|maybe|no|if|unless|but|is|only|sometimes|every|either|neither|nor|except|who|with|without)\b/.test(s);
  const definitions=new Map();
  const lookup=/^what does (?:an? )?(.+) mean$/i.exec(question)||/^what is an? (.+)$/i.exec(question);
- if(lookup||/^(?:is |what about )/i.test(question)){
+ const reportFor=s=>/^who (?:qualifies|counts) as (an?) (.+)$/i.exec(s)||/^explain (?:whether|why) ([a-z][\w-]{0,31}) (?:qualifies as|is) (an?) (.+)$/i.exec(s);
+ const about=/^what about ([a-z][\w-]{0,31})$/i,follow=about.exec(question);
+ const report=reportFor(follow?prior.find(s=>!about.test(s)&&!explain.test(s))||'':question);
+ const person=follow?.[1]||(report?.length===4&&report[1]);
+ if(report||lookup||/^(?:is |what about )/i.test(question)){
   for(const [i,row] of rows.entries()){
    const m=/^(?:an? )?(.+?) (?:means|is defined as) an? (.+)$/.exec(row.toLowerCase().replace(/\s+/g,' ').replace(/\.$/,''));
    if(!m||!term(m[1]))continue;
@@ -2223,7 +2227,7 @@ function englishDesk(path){
    const prior=definitions.get(m[1]);
    if(prior&&prior.parts.join('|')!==parts.join('|'))
     return show('Different definitions of “'+m[1]+'”. Start a new Text block with one meaning.',[prior.i,i]);
-   if(!prior)definitions.set(m[1],{parts,i});
+   if(!prior)definitions.set(m[1],{parts,i,roles:row.replace(/\s+/g,' ').replace(/^.*? (?:means|is defined as) /i,'').replace(/\.$/,'').split(/ and /i)});
   }
  }
  if(lookup){
@@ -2233,13 +2237,35 @@ function englishDesk(path){
  }
  const membership=/^is ([a-z][\w-]{0,31}) (an?) (.+?)[?.]?$/i;
  let query=membership.exec(question);
- const about=/^what about ([a-z][\w-]{0,31})$/i;
- const follow=about.exec(question);
  if(follow){
   query=membership.exec(prior.find(s=>!about.test(s)&&!explain.test(s))||'');
   if(query)query[1]=follow[1];
  }
- if(query&&term(query[3].toLowerCase())){
+ const factPattern=/^([a-z][\w-]{0,31}) is (not )?an? (.+?)\.?$/i;
+ if(report){
+  const [article,category]=report.slice(-2),role=category.toLowerCase(),def=definitions.get(role);
+  if(!def)return 'Define the role first. Try “Text+: A mentor means a teacher and a volunteer.”';
+  const names=new Map();
+  if(person)names.set(person.toLowerCase(),person);
+  else for(const row of rows){
+   const f=factPattern.exec(cleanFact(row));
+   if(f&&term(f[3].toLowerCase())&&!names.has(f[1].toLowerCase()))names.set(f[1].toLowerCase(),f[1]);
+  }
+  if(!names.size)return 'Add facts about named people, for example “Text+: Ada is a teacher.”';
+  if(names.size>5)return 'For more than five names, ask about one person. Try “Explain whether Ada qualifies as a mentor.”';
+  const refs=new Set([def.i]),lines=[];
+  for(const name of names.values()){
+   const result=assess(['',name,article,category],true);
+   if(typeof result==='string')return result;
+   for(const i of result.ids)refs.add(i);
+   lines.push(result.line);
+  }
+  if(refs.size>8)return 'Too much evidence for one reply. Ask about one person or shorten the chain of rules.';
+  return show('Under your definition, '+article.toLowerCase()+' '+category+' must be '+def.roles.join(' and ')+'. '+lines.join(' '),[...refs]);
+ }
+ function cleanFact(row){return row.replace(/\s+/g,' ').replace(/ isn['’]t /i,' is not ')}
+ if(query&&term(query[3].toLowerCase()))return assess(query,false);
+ function assess(query,report){
   const [,name,article,category]=query,goal=category.toLowerCase();
   const known=new Map(),edges=[];
   const flip=k=>k.startsWith('!')?k.slice(1):'!'+k;
@@ -2247,8 +2273,8 @@ function englishDesk(path){
    edges.push([a,b,i],[flip(b),flip(a),i]);
   }
   for(const [i,row] of rows.entries()){
-   const line=row.toLowerCase().replace(/\s+/g,' ').replace(/ isn['’]t /,' is not ').replace(/^each /,'every ');
-   const fact=/^([a-z][\w-]{0,31}) is (not )?an? (.+?)\.?$/.exec(line);
+   const line=cleanFact(row).toLowerCase().replace(/^each /,'every ');
+   const fact=factPattern.exec(line);
    if(fact&&term(fact[3])&&fact[1]===name.toLowerCase()){
     const k=(fact[2]?'!':'')+fact[3];
     if(!known.has(k))known.set(k,[i]);
@@ -2277,9 +2303,25 @@ function englishDesk(path){
     return map;
    }
    close(known);
-   for(const [k,proof] of known)if(known.has(flip(k)))
+   for(const [k,proof] of known)if(known.has(flip(k))){
+    if(report)return {line:'The notes conflict about '+name+' on “'+k.replace(/^!/,'')+'”, so I cannot decide.',ids:[...proof,...known.get(flip(k))]};
     return show('Conflicting categories for '+name+'. Check these statements.',[...new Set([...proof,...known.get(flip(k))])]);
+   }
    const yes=known.get(goal),proof=yes||known.get('!'+goal);
+   if(report){
+    const {parts,roles}=definitions.get(goal);
+    const title=p=>roles.find(r=>r.toLowerCase().replace(/^an? /,'')===p)||p;
+    const present=parts.filter(p=>known.has(p)),absent=parts.find(p=>known.has('!'+p));
+    const missing=parts.filter(p=>!known.has(p));
+    if(yes){
+     const intro=proof.includes(definitions.get(goal).i)?'As '+(roles.length===2?'both ':'')+roles.join(' and ')+', ':'';
+     return {line:intro+name+' qualifies as '+article.toLowerCase()+' '+category+'.',ids:proof};
+    }
+    if(absent)return {line:name+' is not '+title(absent)+', so the requirement is not met.',ids:known.get('!'+absent)};
+    const excluded=proof||close(new Map([[goal,[]]])).get('!'+goal);
+    if(excluded)return {line:'The notes exclude '+name+' from the role of '+category+'.',ids:excluded};
+    return {line:(present.length?'The notes identify '+name+' as '+present.map(title).join(' and ')+'. ':'')+'I still need to know whether '+name+' is '+missing.map(title).join(' and ')+'.',ids:present.flatMap(p=>known.get(p))};
+   }
    if(!proof){
     // If assuming the category implies its own exclusion, it has no members.
     const impossible=close(new Map([[goal,[]]])).get('!'+goal);
