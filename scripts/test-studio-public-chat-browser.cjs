@@ -457,8 +457,9 @@ async function main() {
     await page.evaluate(()=>localStorage.removeItem('nexus-studio-answer-language'));
     await open();
     await page.waitForFunction(()=>NexusStudioUI.modelAvailability().kind==='public');
-    const question='چرا بعد از باران بوی خاک می‌آید؟';
-    reply='بوی خاک به دلیل ジオسمین است.';
+    // Captured synthetic live response on 2026-12-22 (#822); must stay quarantined.
+    const question='در یک آزمایش فرضی، گروه A از ۲۰ نفر ۱۲ موفقیت و گروه B از ۲۰ نفر ۸ موفقیت داشته است. تفاوت درصد موفقیت را حساب کن و بگو آیا این اعداد به تنهایی علت تفاوت را ثابت می‌کنند؟ در دو جمله توضیح بده.';
+    reply='تفاوت درصد موفقیت ۲۰ درصد است (۶۰ درصد در گروه A و ۴۰ درصد در گروه B). این اعداد تنها넓ای انگیزه می‌گذارند و به تنهایی علت Variance را ثابت نمی‌کنند چون نمونه کوچک است و musician تصادفی، سایر عوامل و استرس اندازه‌نشده می‌توانند نقش داشته باشند.';
     await draft.fill(question);
     await send.tap();
     const original=id('studio-original-reply');
@@ -468,7 +469,7 @@ async function main() {
     assert.equal(await page.locator('#messages .message').count(),0);
     await original.locator('summary').tap();
     assert.ok((await original.innerText()).includes(reply));
-    reply='بوی خاک پس از باران از ماده‌ای به نام ژئوسمین است. نمونهٔ کد: `const x = "月"`';
+    reply='نرخ موفقیت گروه A برابر ۶۰ درصد و گروه B برابر ۴۰ درصد است؛ تفاوت ۲۰ واحد درصد است. این اعداد به‌تنهایی علت را ثابت نمی‌کنند. نمونهٔ کد: `const x = "月"`';
     await send.tap();
     await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===2);
     assert.equal(sent().length,7);

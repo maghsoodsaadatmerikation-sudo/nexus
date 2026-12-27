@@ -291,9 +291,13 @@ def contents(commit):
     }
 
 
-# The online-first composer increased the exact uncompressed kit by a few KB.
+# Compress only the HTML shell. Bound the expanded size before reading any member.
 # Retain a fixed 2.81 MB ceiling, exact inventory, per-file caps and byte checks.
 MAX_PHONE_ZIP = 2_810_000
+
+
+def compression(filename):
+    return zipfile.ZIP_DEFLATED if filename == BUNDLE + "/index.html" else zipfile.ZIP_STORED
 
 
 def verify(zip_file, exact_commit=None):
@@ -306,7 +310,7 @@ def verify(zip_file, exact_commit=None):
         payloads = {}
         for info in infos:
             if info.flag_bits & 1 or info.is_dir() or \
-               info.compress_type != zipfile.ZIP_STORED:
+               info.compress_type != compression(info.filename):
                 raise ValueError("unsupported ZIP entry")
             prefix = BUNDLE + "/"
             if not info.filename.startswith(prefix):
@@ -340,7 +344,7 @@ def build(output, commit):
                 info = zipfile.ZipInfo(BUNDLE + "/" + name, date_time=STAMP)
                 info.create_system = 3
                 info.external_attr = (0o100644 << 16)
-                info.compress_type = zipfile.ZIP_STORED
+                info.compress_type = compression(info.filename)
                 archive.writestr(info, payload)
     finally:
         os.umask(old_mask)
