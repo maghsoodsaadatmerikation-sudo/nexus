@@ -355,6 +355,9 @@ with sync_playwright() as pw:
     assert link.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind
     assert link.bounding_box()['height']>=44
    p.locator('summary').first.click()
+   expect(p.locator('#challenge table')).to_be_visible()
+   p.click('#challenge summary')
+   expect(p.locator('#challenge table')).to_be_hidden()
    p.locator('summary').last.click()
    p.click('#copy')
    expect(p.locator('#state')).not_to_have_text('')
