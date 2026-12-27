@@ -1,0 +1,74 @@
+"""Isolated task-switching, clipboard, mobile layout and routing checks."""
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+SITE=Path(__file__).resolve().parents[1]/"public/merikation-entry/start/index.html"
+URL="https://merikation-ai.onrender.com/start/"
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=which('chromium'))
+    p=browser.new_page(viewport={'width':320,'height':750})
+    p.set_default_timeout(3500)
+    requests,errors=[],[]
+    p.on('request',lambda r:requests.append(r.url))
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.route('**/*',lambda r:r.fulfill(path=SITE,content_type='text/html; charset=utf-8')
+            if r.request.url.split('#')[0].split('?')[0]==URL else r.abort())
+    p.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.clip=s}})")
+    def fit():
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),p.url
+    def task(name):
+        p.click('[data-task="'+name+'"]')
+        fit()
+    p.goto(URL+'?promo=private#fa&task=home')
+    for lang in 'fa en ar de fr es nl'.split():
+        p.select_option('#lang',lang)
+        assert p.locator('#localList button').count()==4
+        assert p.locator('#studioList a').count()==19
+        assert p.locator('#studioList a[rel="noopener noreferrer"]').count()==19
+        fit()
+        for term in ['پژوهش','research','csv','voice','music']:
+            p.fill('#toolFilter',term)
+            assert p.locator('#studioList a:visible').count()>=1
+            fit()
+        p.fill('#toolFilter','')
+        task('compare')
+        p.locator('#grid input').first.fill('Private decision')
+        p.select_option('#priority','0')
+        p.click('#allTools')
+        task('logic')
+        p.select_option('#logicMode','en')
+        p.fill('#logicInput','Door is open.\nIs door open?')
+        p.click('#logicCheck')
+        assert p.locator('#logicOutput [data-state=yes]').count()==1
+        p.click('#returnDesk')
+        task('write')
+        p.select_option('#replyLang',lang)
+        p.fill('#workReply','Private draft '+lang)
+        p.select_option('#replyTone','1')
+        p.select_option('#replyTone','0')
+        p.click('#restoreWork')
+        p.click('#undoWork')
+        p.click('#copyWork')
+        assert p.evaluate('window.clip')=='Private draft '+lang
+        p.click('#copyTask')
+        assert p.evaluate('window.clip')==URL+'#'+lang+'&task=write'
+        p.click('#allTools')
+        task('figures')
+        p.fill('#draft','A 42\nB ۲۰\nA no digits')
+        p.fill('#numberFilter','b')
+        assert p.inner_text('#found')=='B ۲۰'
+        p.click('#clear')
+        assert not p.input_value('#numberFilter')
+        p.click('#allTools')
+        task('compare')
+        assert p.input_value('#priority')=='0' and p.locator('#grid input').first.input_value()=='Private decision'
+        p.go_back()
+        p.wait_for_selector('#desk')
+        task('write')
+        assert p.input_value('#workReply')=='Private draft '+lang
+        p.click('#allTools')
+        assert p.evaluate('localStorage.length+sessionStorage.length')==0
+        print(lang,'passed')
+    assert len(requests)==1 and not errors,(requests,errors)
+    browser.close()
