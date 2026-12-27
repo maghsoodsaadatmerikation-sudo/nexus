@@ -295,7 +295,7 @@ function showReasons(options){
  const fmt=new Intl.NumberFormat(lang.value);
  const names=options.map((name,i)=>String.fromCharCode(65+i)+' · '+name);
  const isolate=s=>'\u2068'+s+'\u2069';
- const leader=n=>n===0?labels[13]:isolate(names[n>0?0:1])+' (+'+fmt.format(Math.abs(n))+')';
+ const leader=n=>n===0?labels[13]:isolate(names[n>0?0:1])+' (\u2066+'+fmt.format(Math.abs(n))+'\u2069)';
  $('whyTitle').textContent=t[0];
  $('whyNote').textContent=t[1];
  $('whyRows').replaceChildren(...parts.map((n,i)=>{
