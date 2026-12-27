@@ -58,6 +58,10 @@ def page(code, book):
         messages = {k: {key: v for key, v in data.items() if key not in exclude}
                     for k, data in COPY.items() if k == code or code == "en"}
 
+    if not book and code == "en":
+        for key, message in messages.items():
+            message["locale"] = LOCALES[key]
+
     def text(key, tag="span", attrs=""):
         return f'<{tag} data-text="{key}"{attrs}>{escape(t[key])}</{tag}>'
 

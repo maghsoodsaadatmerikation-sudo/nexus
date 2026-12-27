@@ -288,11 +288,35 @@ with sync_playwright() as pw:
   assert visitor.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')
   visitor.click('#share')
   assert visitor.evaluate('window.shared')=={'title':visitor.title(),'url':'https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')}
+  assert visitor.get_attribute('meta[name=description]','content')==entry_copy[code]['intro']
+  assert visitor.get_attribute('meta[property="og:title"]','content')==visitor.title()
+  assert visitor.get_attribute('meta[property="og:url"]','content')==origin+roots[code]
+  assert visitor.get_attribute('meta[property="og:locale"]','content').startswith(code+'_')
+  for tag in ['meta[property="og:image"]','meta[name="twitter:image"]']:
+   assert visitor.get_attribute(tag,'content')==origin+'/cards/compare-'+code+'.jpg'
+  visitor.click('#challenge summary')
+  visitor.click('[data-choice="1"]')
+  visitor.click('#share')
+  assert visitor.evaluate('window.shared.url')==origin+roots[code]+'#challenge'
+  other='de' if code!='de' else 'fa'
+  visitor.select_option('#language',other)
+  visitor.wait_for_url(url+roots[other]+'#challenge')
+  expect(visitor.locator('#challenge table')).to_be_visible()
+  assert not visitor.inner_text('#answer')
+  visitor.goto(url+roots[other])
+  visitor.evaluate("document.getElementById('challenge').open=false")
+  visitor.goto(url+roots[other]+'#challenge')
+  expect(visitor.locator('#challenge table')).to_be_visible()
   visitor.goto(url+roots[code]+'examples/?tracking=private#week')
   visitor.click('#share')
   assert visitor.evaluate('window.shared.url')==origin+roots[code]+'examples/#week'
   visitor.goto(url+'/index.html?utm_medium=social')
   assert visitor.locator('html').get_attribute('lang')==code
+  if code!='en':
+   visitor.click('#challenge summary')
+   visitor.select_option('#language','en')
+   expect(visitor.locator('html')).to_have_attribute('lang','en')
+   expect(visitor.locator('#challenge table')).to_be_visible()
   visitor.goto(url+'/?utm_source=sample#en')
   assert visitor.locator('html').get_attribute('lang')=='en'
   visitor.context.close()
