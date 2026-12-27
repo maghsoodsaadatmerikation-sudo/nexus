@@ -529,3 +529,53 @@ assert.match(causeNote('Rain caused flooding. Rain caused delays. Flooding cause
 assert.match(causeNote(Array.from({length:9},(_,i)=>'N'+i+' caused N'+(i+1)+'.').join(' '),'Did N0 cause N9?'),/narrow the chain/);
 assert.match(fromNotes(userNote('Text: Rain preceded flooding.'),{role:'assistant',text:'Text+: Rain caused flooding.'},userNote('Did rain cause flooding?')),/no explicit/);
 console.log('PASS 256 causal paraphrases and reversals');
+
+// What-if reasoning must never persist an assumption or treat silence as negation.
+active=S.thread('Scenarios');
+ask('Text: The draft is ready. The editor is not free. If review starts, publication moves forward. If the draft is ready and the editor is free, then review starts.',/Ask:/);
+ask('What if the editor is free?',/^Replace “the editor is not free”[\s\S]*review starts — now supported \[1\] \[4\][\s\S]*publication moves forward — now supported \[1\] \[4\] \[3\]/);
+ask('What if the draft is ready?',/No change/);
+ask('What if the editor is not free?',/No change/);
+ask('What if the editor is free?',/publication moves forward — now supported/);
+ask('Text: Rain falls. If rain falls, roads flood. If roads flood, the match stops.',/Ask:/);
+ask('What if we remove rain falls?',/roads flood — no longer supported[\s\S]*match stops — no longer supported[\s\S]*does not prove/);
+ask('What if we remove roads flood?',/only an explicit fact/);
+ask('Text+: If sprinklers run, roads flood. Sprinklers run.',/Ask:/);
+ask('What if we remove rain falls?',/No change/);
+ask('Text: If A, B. If B, A.',/Ask:/);
+ask('What if C?',/No change/);
+ask('What if A?',/b — now supported/);
+ask('Text: Lee is here. If Lee is here, Mira is free.',/Ask:/);
+ask('What if Mira is not free?',/Scenario conflict/);
+ask('Text+: Mira is not free.',/Ask:/);
+ask('What if Lee is away?',/Original notes conflict/);
+ask('Text: If rain falls or snow falls, flights stop.',/Ask:/);
+ask('What if rain falls?',/Use short statements/);
+ask('Text: If A and B and C, D. A. B.',/Ask:/);
+ask('What if C?',/d — now supported/);
+ask('What if C and E?',/Use short statements/);
+ask('Text: If X, Y.',/Ask:/);
+ask('What if C?',/No change/);
+assert.match(fromNotes(userNote('Text: If A and B, C.'),{role:'assistant',text:'Text+: B.'},userNote('What if A?')),/No change/);
+// Compare the changes with truth-table entailment for all binary implication
+// graphs on three labels and every initial set of facts (including cycles).
+let scenarioCases=0;
+for(let mask=0;mask<64;mask++)for(let seed=0;seed<8;seed++){
+ const edges=classRules.filter((_,i)=>mask&(1<<i));
+ const facts=['If idle, idle.',...edges.map(([a,b])=>'If N'+a+', N'+b+'.')];
+ for(let i=0;i<3;i++)if(seed&(1<<i))facts.push('N'+i+'.');
+ const models=Array.from({length:8},(_,i)=>i).filter(n=>edges.every(([a,b])=>!(n&(1<<a))||n&(1<<b)));
+ const entails=bits=>models.filter(n=>(n&bits)===bits).reduce((a,b)=>a&b,7);
+ for(let i=0;i<3;i++){
+  const remove=Boolean(seed&(1<<i));
+  const result=fromNotes(userNote('Text: '+facts.join(' ')),userNote('What if '+(remove?'we remove ':'')+'N'+i+'?'));
+  const before=entails(seed),after=entails(seed^(1<<i));
+  for(let j=0;j<3;j++)if(j!==i){
+   const changed=Boolean((before^after)&(1<<j));
+   assert.equal(result.includes('n'+j+' — '+(remove?'no longer':'now')+' supported'),changed,result);
+  }
+  scenarioCases++;
+ }
+}
+assert.equal(scenarioCases,1536);
+console.log('PASS 1536 hypothetical scenarios against independent truth tables');

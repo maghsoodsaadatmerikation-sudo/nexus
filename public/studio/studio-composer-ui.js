@@ -1926,7 +1926,7 @@ function documentAnswer(input,fa,read,path){
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
  const q=path.at(-1).text.trim();
- const help='I work on this device. Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
@@ -1968,6 +1968,82 @@ function englishDesk(path){
    out+='\n'+line;
   }
   return out;
+ }
+ // Compare two independent forward closures of explicit rules. Only a source
+ // fact may be replaced. A conclusion can still have other support.
+ if(/^what if\b/i.test(q)){
+  const hint='Use short statements and rules, for example “Text: The draft is ready. If the draft is ready and the editor is free, review starts.” Then ask “What if the editor is free?”';
+  const clean=s=>s.toLowerCase().replace(/\s+/g,' ').replace(/[.?]$/,'').trim();
+  const atom=s=>s.length<=64&&/^[a-z][a-z0-9-]*(?: [a-z0-9-]+){0,8}$/.test(s)&&
+   !/\b(?:and|or|if|unless|then|maybe|might|could|possibly|probably|never|neither|nor|except|without|only|may|would|should)\b/.test(s)&&
+   (!/\bnot\b/.test(s)||/^.+ (?:is|are) not .+$/.test(s)&&s.split(/\bnot\b/).length===2);
+  const input=clean(q).replace(/^what if(?: |$)/,''),remove=input.startsWith('we remove ');
+  const assumed=remove?input.slice(10):input;
+  if(!/^what if\s/i.test(q)||!atom(assumed))return hint;
+  if(rows.length>64)return 'Use at most 64 statements for a scenario.';
+  const facts=new Map(),rules=[];
+  for(const [i,row] of rows.entries()){
+   const line=clean(row);
+   if(/[?!]$/.test(row))return hint;
+   const m=/^if (.+?), (?:then )?(.+)$/.exec(line);
+   if(!m){
+    if(!atom(line))return hint;
+    if(!facts.has(line))facts.set(line,[i]);
+    continue;
+   }
+   const needs=m[1].split(' and ');
+   if(needs.length>3||!needs.every(atom)||!atom(m[2]))return hint;
+   rules.push({needs,out:m[2],i});
+  }
+  if(!rules.length)return 'Add an explicit “If …, then …” rule to test a scenario.';
+  function close(seed){
+   const proof=new Map(seed);
+   let changed=true;
+   while(changed){
+    changed=false;
+    for(const {needs,out,i} of rules){
+     if(proof.has(out)||!needs.every(x=>proof.has(x)))continue;
+     proof.set(out,[...new Set([...needs.flatMap(x=>proof.get(x)),i])]);
+     changed=true;
+    }
+   }
+   return proof;
+  }
+  const opposite=x=>x.replace(/\b(is|are)( not)? /,(_,v,n)=>v+(n?' ':' not '));
+  const baseline=close(facts),seed=new Map(facts);
+  if(remove&&!seed.has(assumed))return 'You can remove only an explicit fact from the current text.';
+  const displaced=remove?assumed:opposite(assumed);
+  const replaced=displaced!==assumed&&seed.has(displaced);
+  if(remove||replaced)seed.delete(displaced);
+  if(!remove)seed.set(assumed,[]);
+  const trial=close(seed);
+  for(const [label,map] of [['Original notes',baseline],['Scenario',trial]]){
+   for(const [k,path] of map){
+    const other=opposite(k);
+    if(k!==other&&map.has(other))return show(label+' conflict: “'+k+'” and “'+other+'”.',[...new Set([...path,...map.get(other)])]);
+   }
+  }
+  const title=remove?'Remove “'+assumed+'”':(replaced?'Replace “'+displaced+'” with ':'Assume ')+'“'+assumed+'”';
+  const ids=new Set(),changes=[];
+  const outputs=new Set(rules.map(r=>r.out));
+  for(const out of new Set([...trial.keys(),...baseline.keys()])){
+   if(!outputs.has(out))continue;
+   const before=baseline.has(out),after=trial.has(out);
+   if(before===after){
+    if(remove&&out===assumed&&after){
+     trial.get(out).forEach(i=>ids.add(i));
+     changes.push(out+' — still supported by a rule');
+    }
+    continue;
+   }
+   if(!remove&&out===assumed)continue;
+   const proof=(after?trial:baseline).get(out);
+   proof.forEach(i=>ids.add(i));
+   changes.push(out+' — '+(after?'now supported':'no longer supported')+' '+proof.map(i=>'['+(i+1)+']').join(' '));
+  }
+  if(changes.length>8||ids.size>8)return 'Please narrow the scenario to eight changes and eight supporting statements.';
+  return show(title+'. Original notes unchanged.\n'+(changes.join('\n')||'No change in supported rule conclusions.')+
+   (changes.some(s=>s.includes('no longer supported'))?'\nLoss of support does not prove the opposite.':''),[...ids]);
  }
  if(op.startsWith('summ')){
   const picks=localHighlights(source).filter(s=>rows.includes(s));
