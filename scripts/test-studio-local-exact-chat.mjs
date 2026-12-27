@@ -1,6 +1,6 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';await import('../web/studio-core.js');
 const S=globalThis.NexusStudio,composer=fs.readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8'),app=fs.readFileSync(new URL('../web/studio-app.js',import.meta.url),'utf8');
-const code=composer.slice(composer.indexOf('function exactCalc('),composer.indexOf('function needsModelSetup()'))+app.slice(app.indexOf('function commitLocalCalculation('),app.indexOf('function appendVisionResult('));
+const code=composer.slice(composer.indexOf('function localHighlights('),composer.indexOf('const highlights=document.createElement'))+composer.slice(composer.indexOf('function exactCalc('),composer.indexOf('function needsModelSetup()'))+app.slice(app.indexOf('function commitLocalCalculation('),app.indexOf('function appendVisionResult('));
 let count=0;
 function test(name,options={},expected=true){
  let thread=options.thread??S.thread('test'),started=0,local=0,answer;
@@ -329,3 +329,26 @@ selected.versions.push({id:'updated2',text:'rain.\nrain.\nrain today.\nrain now.
 ask('Document: rain',/^Paper[^]*Line 1[^]*Line 3[^]*Line 4[^]*«rain now\.»$/);
 safety=true;
 ask('Document: rain',/^support$/);
+
+// English entry, isolated from the network and from older Text blocks.
+active=S.thread('English desk');
+safety=false;
+ctx.window.location={hash:'#lang=en'};
+ask('Hello',/work on this device/);
+ask('Text: Anna will send the draft by Friday. Lee will review the budget on Monday.',/Ask:/);
+ask('When will Anna send the draft?',/\[1\] Anna will send the draft by Friday\.$/);
+ask('Deadlines',/Friday\.$/);
+ask('Action items',/\[2\] Lee will review/);
+ask('Word count',/^14 words\.$/);
+ask('Summarize',/Extractive summary/);
+ask('Text+: Anna will send the draft by Tuesday.',/Ask:/);
+ask('When will Anna send the draft?',/Friday[\s\S]+Tuesday/);
+ask('Text: The museum opens in June.',/Ask:/);
+ask('When will Anna send the draft?',/could not find/);
+ask("Word count: We're well-prepared.",/^2 words/);
+ask('Summarize: Red birds migrate. Birds rest here. The station is closed.',/Extractive summary\n\[\d\]/);
+ask('Action items: Nothing is pending.',/No explicit/);
+ask('متن: Anna will send the draft by Tuesday.',/پرسش/);
+ask('When will Anna send the draft?',/cannot answer/);
+safety=true;
+ask('Summarize: a sample passage',/^support$/);

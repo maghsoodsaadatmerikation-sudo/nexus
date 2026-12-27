@@ -806,7 +806,10 @@ function offerTool(message,result){
  offer.append(p,boundary,open,proceed,dismiss);
 }
 
-let running=false,temporaryModel=false,lastModelChoices='',chosenMode=false;
+// The English entry opens locally. Switching to online chat is explicit.
+const independentEntry=window.location?.hash==='#lang=en';
+let running=false,temporaryModel=false,lastModelChoices='',chosenMode=independentEntry;
+if(independentEntry)select.value='guide';
 function memoryCommand(value){
  const edit=/^(?:\/replace-memory(?:\s+|$)|اصلاح حافظه\s*[:：]\s*)/i.exec(value.trim());
  if(edit){
@@ -1099,7 +1102,80 @@ function documentAnswer(input,fa,read,path){
  return [header,...result].join('\n\n');
 }
 // Explicit notes stay on the selected path. Quote matching lines verbatim.
+// Extractive English answers. Only inspect the active user-authored text block.
+// No assistant echoes, project-wide searches, link following or tool execution.
+function englishDesk(path){
+ const q=path.at(-1).text.trim();
+ const help='I work on this device. Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
+ const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
+ const text=/^text\s*(\+?)[:：]\s*/i;
+ const direct=/^(?:who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are)\b/i.test(q);
+ if(!command&&(!direct||q.length>400||/^is it true that /i.test(q)))return;
+ let source=command?.[2]?.trim();
+ if(!source){
+  let base=false,parts=[],size=0;
+  for(let i=path.length-2;i>=0;i--){
+   const turn=path[i];
+   if(turn.role!=='user')continue;
+   const line=turn.text.trim(),match=text.exec(line);
+   if(/^متن\s*\+?[:：]/.test(line))break;
+   if(!match)continue;
+   const part=line.slice(match[0].length).trim();
+   if(!part)return 'Please supply a nonempty Text: passage.';
+   size+=part.length+1;
+   if(size>24001)return 'Please start a shorter Text: passage (up to 24,000 characters).';
+   parts.push(part);
+   if(!match[1]){base=true;break}
+  }
+  if(!base)return command?'Paste a passage after “Text:” or after the command and a colon.':undefined;
+  source=parts.reverse().join('\n');
+ }
+ if(source.length>24000)return 'Please use at most 24,000 characters.';
+ const op=command?.[1].toLowerCase()||'';
+ if(op.includes('word')||op==='count words'){
+  const n=(source.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[]).length;
+  return n+' word'+(n===1?'':'s')+'.';
+ }
+ const rows=source.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+ if(rows.length>400)return 'Please split the passage into fewer than 401 sentences.';
+ const quote=i=>'['+(i+1)+'] '+rows[i];
+ function show(title,ids){
+  let out=title;
+  for(const [k,i] of ids.entries()){
+   const line=quote(i);
+   if(k===8||out.length+line.length>3600)return out+'\nMore text omitted. Narrow the passage.';
+   out+='\n'+line;
+  }
+  return out;
+ }
+ if(op.startsWith('summ')){
+  const picks=localHighlights(source).filter(s=>rows.includes(s));
+  return show('Extractive summary',picks.length?picks.map(s=>rows.indexOf(s)).filter(i=>i>=0):rows.map((_,i)=>i).slice(0,2));
+ }
+ if(command){
+  const cue=op==='deadlines'?/\b(?:due|deadline|no later than|by (?:next |the |end of |[0-9]+|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))\b/i:
+   /\b(?:must|shall|needs? to|has to|have to|will|please|to[- ]do|action item|assigned to|due|deadline)\b|^\s*(?:[-*] )?(?:send|review|prepare|submit|call|schedule|finish|confirm)\b/i;
+  const ids=rows.flatMap((s,i)=>cue.test(s)?[i]:[]);
+  return ids.length?show('Possible matches from your text',ids):'No explicit matches found in this text.';
+ }
+ const skip=new Set('a an the this that what which when where why how who many much is are was were do did does can will to from about for in at on of by my our it and'.split(' '));
+ const terms=s=>new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!skip.has(w)).map(w=>w.length>4?w.replace(/(?:ies|s)$/g,m=>m==='ies'?'y':''):w));
+ const keys=[...terms(q)];
+ if(!keys.length||keys.length>24)return 'Ask about a specific name or topic in the passage.';
+ const hits=rows.map((s,i)=>{
+  const set=terms(s);
+  return {i,n:keys.filter(k=>set.has(k)).length};
+ }).sort((a,b)=>b.n-a.n||a.i-b.i);
+ if(!hits.length||hits[0].n<Math.ceil(keys.length*0.75))return 'I could not find enough matching words in your text. Try the wording used in the passage.';
+ const ids=hits.filter(h=>h.n===hits[0].n).map(h=>h.i);
+ return show('Matching passages from your text',ids);
+}
 function noteAnswer(path,fa){
+ if(!fa){
+  const found=englishDesk(path);
+  if(found)return found;
+ }
 const q=path.at(-1).text.trim(),label=/^(?:text|متن)\s*(\+?)[:：]\s*/i;
 const ask=/^(?:ask|پرسش|سوال|سؤال)\s*[:：]\s*/i;
 const source=label.test(q);
@@ -1241,7 +1317,7 @@ function refresh(){
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
- $('message').placeholder=words('Write a message…','پیامت را بنویس…');
+ $('message').placeholder=!model&&locale==='en'?'Try “Help” or “Summarize: …”':words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
  highlights.hidden=!$('message').value.trim()||state.busy;
@@ -1261,6 +1337,7 @@ function refresh(){
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
+ if(!model&&locale==='en'&&!memory&&!planning&&!privateChat&&!tool)send.textContent='Send locally';
  if(state.answering)send.textContent=words('Stop','توقف');
  // Startup preserves local guidance and intentional tool commands.
  const exact=!memory&&!planning&&!privateChat&&!tool&&exactOffer($('message').value,state);
@@ -1442,6 +1519,7 @@ modelSelect.addEventListener('change',()=>{
 select.addEventListener('change',()=>{
  chosenMode=true;temporaryModel=false;clearOffer();closeDirectory();
  if(select.value!=='model')window.NexusStudioUI.revokeDirectChat?.();
+ else if(independentEntry&&window.NexusStudioUI.publicChatState().selected)void window.NexusStudioUI.checkPublicChat();
  window.NexusStudioUI.revokeModelReview?.();
  refresh();
 });
@@ -1466,7 +1544,7 @@ document.addEventListener('nexus-studio-state',refresh);
 document.addEventListener('nexus-studio-chat-layout',refresh);
 document.addEventListener('nexus-studio-open-chat',()=>{
  clearOffer();closeDirectory();
- if(select.value==='guide'){temporaryModel=true;select.value='model'}
+ if(!independentEntry&&select.value==='guide'){temporaryModel=true;select.value='model'}
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });

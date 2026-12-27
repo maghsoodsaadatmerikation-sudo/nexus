@@ -83,7 +83,7 @@ install.onclick=async()=>{
 };
 if(base.origin==='https://nexus-studio-merikation.onrender.com'){
  $('gateway').value='https://nexus-studio-connections.onrender.com';
- void window.NexusStudioUI.checkPublicChat();
+ if(window.NexusStudioCompose?.mode()!=='guide'||location.hash!=='#lang=en')void window.NexusStudioUI.checkPublicChat();
 }
 const modelClick=$('check-model').onclick;
 $('check-model').onclick=e=>{if($('model-engine').value==='device'||$('gateway').value.trim())return modelClick(e);$('model-status').textContent=text('No model hosted here. Local guide is available.','اینجا مدلی میزبانی نمی‌شود؛ راهنمای محلی در دسترس است.')};
