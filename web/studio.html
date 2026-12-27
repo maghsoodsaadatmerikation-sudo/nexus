@@ -7021,7 +7021,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer.” Ask “Is Ada a mentor?” Use “Check: review starts” to test a conclusion against your If rules. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Show notes” for sentence numbers. Use “Correct [2]: Ada is a poet.” to replace sentence 2 or “Undo correction” to restore it. Try “Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer.” Ask “Is Ada a mentor?” Use “Check: review starts” to test a conclusion against your If rules. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
@@ -7064,6 +7064,7 @@ function englishDesk(path){
   }
   return out;
  }
+ if(/^show notes[.!?]?$/i.test(q))return show('Current notes',rows.map((_,i)=>i));
  // Compare two independent forward closures of explicit rules. Only a source
  // fact may be replaced. A conclusion can still have other support.
  const goal=check&&(check[1].toLowerCase()==='check:'||rows.some(r=>/^if /i.test(r)))?check[2].toLowerCase().replace(/\s+/g,' ').trim():'';
@@ -7449,8 +7450,57 @@ function englishDesk(path){
  const ids=hits.filter(h=>h.n===hits[0].n).map(h=>h.i);
  return show('Matching passages from your text',ids);
 }
+// Rebuild the current notes without changing the saved conversation.
+function reviseNotes(path){
+ const edit=/^(?:correct\b.*:|undo correction[.!]?$)/i;
+ const last=path.length-1,request=path[last].text.trim();
+ let start=last,needed=false;
+ for(;start>=0;start--){
+  if(path[start].role!=='user')continue;
+  const s=path[start].text.trim();
+  if(/^(?:text|متن)\s*[:：]/i.test(s))break;
+  if(edit.test(s))needed=true;
+ }
+ if(!needed)return path;
+ const current=edit.test(request);
+ if(start<0||!/^text\s*[:：]/i.test(path[start].text.trim()))return current?'Start with Text: …':path;
+ const rows=[],stack=[];
+ let cut=start,bytes=0,snapshot;
+ for(let i=start;i<last+Number(current);i++){
+  if(path[i].role!=='user')continue;
+  const line=path[i].text.trim(),label=/^text\s*\+?[:：]\s*/i.exec(line);
+  if(label){
+   const part=line.slice(label[0].length);
+   if(!part||part.length>24000)return 'Start a new, shorter Text: passage.';
+   bytes+=part.length+1;
+   rows.push(...part.split(/\n+|(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean));
+   if(bytes>24001||rows.length>400)return 'Start a new Text: passage with at most 400 sentences and 24,000 characters.';
+   continue;
+  }
+  if(!edit.test(line))continue;
+  const m=/^correct \[([1-9]\d{0,2})\]:[ \t]*(.{1,300})$/i.exec(line);
+  const undo=/^undo correction[.!]?$/i.test(line);
+  const [k,value]=undo?(stack.at(-1)||[]):[Number(m?.[1])-1,m?.[2].trim()];
+  if(!rows[k]||!value||/[.!?]\s|[\r\n]/.test(value)||bytes+value.length-rows[k].length>24001){
+   if(i===last)return undo?'Nothing to undo in these notes.':'Use an existing number and one sentence, e.g. Correct [2]: Ada is a teacher. (300 characters maximum).';
+   continue;
+  }
+  const clip=s=>s.length>350?s.slice(0,349)+'…':s;
+  const reply='Updated ['+(k+1)+'] from “'+clip(rows[k])+'” to “'+clip(value)+'”\nAsk again to check the result.';
+  if(i===last)return reply;
+  const ack=path[i+1];
+  if(ack?.role!=='assistant'||ack.origin!=='guide'||ack.text!==reply)continue;
+  if(undo)stack.pop();else stack.push([k,rows[k]]);
+  bytes+=value.length-rows[k].length;
+  rows[k]=value;
+  cut=i; snapshot=rows.join("\n");
+ }
+ return cut===start?path:[{role:"user",text:"Text: "+snapshot},...path.slice(cut+1)];
+}
 function noteAnswer(path,fa){
  if(!fa){
+  path=reviseNotes(path);
+  if(typeof path==='string')return path;
   const found=englishDesk(path);
   if(found)return found;
  }

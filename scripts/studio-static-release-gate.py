@@ -32,7 +32,7 @@ STAMP = (2020, 1, 1, 0, 0, 0)
 OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Bounded source-review ZIP (stored bytes); keep a small margin for the
 # English local passage, category, causal, scenario, definition, clarification and paraphrase tools. Phone-local distribution has its own cap.
-MAX_ZIP = 2_830_000
+MAX_ZIP = 2_832_000
 
 
 def sha(data):

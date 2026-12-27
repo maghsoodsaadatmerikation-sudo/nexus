@@ -686,3 +686,26 @@ for(let n=1;n<=3;n++){
 }
 assert.equal(definitionCases,423);
 console.log('PASS 423 definition questions against independent truth tables');
+ask('Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is not a volunteer.',/Ask:/);
+ask('Is Ada a mentor?',/^No\./);
+ask('Correct [3]: Ada is a volunteer.',/^Updated \[3\] from “Ada is not a volunteer.”/);
+ask('Is Ada a mentor?',/^Yes\.[\s\S]*\[3\] Ada is a volunteer\./);
+ask('Why?',/meets every requirement/);
+ask('Correct [1]: A mentor means a doctor.',/^Updated/);
+ask('Is Ada a mentor?',/Missing evidence for doctor/);
+ask('Undo correction',/^Updated \[1\]/);
+ask('Text+: Lee is a reader.',/Ask:/);
+ask('Correct [4]: Lee is a writer.',/^Updated/);
+ask('Ask: writer',/Lee is a writer/);
+ask('Correct [5]: Ada is a writer.',/^Use an existing/);
+ask('Correct [3]: Ada is a writer. Lee is a poet.',/^Use an existing/);
+ask('Undo correction',/^Updated \[4\]/);
+ask('Is Lee a reader?',/^Yes/);
+ask('Is Ada a mentor?',/^Yes/);
+ask('Undo correction',/^Updated \[3\]/);
+ask('Is Ada a mentor?',/^No/);
+ask('Undo correction',/^Nothing to undo/);
+ask('Text: Ada is a reader.',/Ask:/);
+ask('Undo correction',/^Nothing to undo/);
+assert.match(fromNotes(single,userNote('Correct [1]: Ada is a poet.'),guideTurn('Rejected'),userNote('Is Ada a writer?')),/^Yes/);
+ask('Show notes',/Current notes\n\[1\] Ada is a reader/);
