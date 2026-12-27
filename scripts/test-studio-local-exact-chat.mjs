@@ -579,3 +579,54 @@ for(let mask=0;mask<64;mask++)for(let seed=0;seed<8;seed++){
 }
 assert.equal(scenarioCases,1536);
 console.log('PASS 1536 hypothetical scenarios against independent truth tables');
+
+// A reply belongs to a verified guide question on this branch, never to the notes.
+active=S.thread('Clarification');
+ask('Text: The draft is ready. If the draft is ready and the editor is free, review starts. If review starts, publication moves forward.',/Ask:/);
+ask('Check: publication moves forward',/^Is this true: “the editor is free”[\s\S]*\[3\]/);
+const openCheck=active;
+ask('Yes.',/^Supported: publication moves forward[\s\S]*“the editor is free” = yes/);
+ask('Can we conclude that publication moves forward?',/^Is this true: “the editor is free”/);
+active=openCheck;
+ask('No',/^Undetermined/);
+active=openCheck;
+ask('Unsure',/^Undetermined/);
+ask('Text: If the editor is free, review starts. If the backup is free, review starts.',/Ask:/);
+ask('Check: review starts?',/^Is this true: “the editor is free”/);
+ask('No',/^Is this true: “the backup is free”/);
+ask('Yes',/^Supported: review starts/);
+ask('Text: If Lee is here, the room is open. If Lee is not here, the room is not open.',/Ask:/);
+ask('Check: the room is open',/^Is this true: “lee is here”/);
+ask('No',/^The opposite is supported: the room is not open/);
+ask('Text: If A, B. If B, A.',/Ask:/);
+ask('Check: A',/^Undetermined/);
+ask('Text: If A and B, C.',/Ask:/);
+ask('Check: C',/^Is this true: “a”/);
+ask('Yes',/^Is this true: “b”/);
+ask('Text: If X, Y.',/Ask:/);
+ask('Yes',/cannot answer/);
+const guideTurn=text=>({role:'assistant',origin:'guide',text});
+const pendingCheck=[userNote('Text: If A, B.'),userNote('Check: B')];
+const originalQuestion=fromNotes(...pendingCheck);
+for(const old of [{...guideTurn(originalQuestion),origin:'model'},guideTurn(originalQuestion+'!')])
+ assert.doesNotMatch(fromNotes(...pendingCheck,old,userNote('Yes')),/^Supported/);
+let dialogues=0;
+for(let mask=0;mask<8;mask++)for(let code=0;code<27;code++){
+ const leaves=['alpha','beta','gamma'];
+ const fixed=leaves.filter((_,i)=>mask&(1<<i));
+ const turns=[userNote('Text: '+[...fixed,'If alpha and beta, first','If first and gamma, final'].join('. ')+'.'),userNote('Check: final')];
+ const visited=new Set();
+ let out=fromNotes(...turns);
+ while(out.startsWith('Is this true:')){
+  const key=out.match(/“([^”]+)”/)[1];
+  assert.ok(leaves.includes(key)&&!fixed.includes(key)&&!visited.has(key));
+  visited.add(key);
+  turns.push(guideTurn(out),userNote(['Yes','No','Unsure'][Math.floor(code/3**leaves.indexOf(key))%3]));
+  out=fromNotes(...turns);
+ }
+ const supported=leaves.every((k,i)=>fixed.includes(k)||Math.floor(code/3**i)%3===0);
+ assert.ok(out.startsWith(supported?'Supported:':'Undetermined.'),out);
+ dialogues++;
+}
+assert.equal(dialogues,216);
+console.log('PASS 216 English clarification dialogues');

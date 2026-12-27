@@ -1105,13 +1105,24 @@ function documentAnswer(input,fa,read,path){
 // Extractive English answers. Only inspect the active user-authored text block.
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
- const q=path.at(-1).text.trim();
- const help='I work on this device. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ let q=path.at(-1).text.trim();
+ const replies=[];
+ let pos=path.length-1;
+ while(/^(yes|no|unsure)[.!]?$/i.test(q)){
+  const turn=path[pos-1];
+  if(replies.length>=8||turn?.role!=='assistant'||!turn.text.startsWith('Is this true: “')||path[pos-2]?.role!=='user')return;
+  replies.unshift({turn,value:q.toLowerCase().replace(/[.!]$/,'')});
+  pos-=2;
+  q=path[pos].text.trim();
+ }
+ const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
+ if(replies.length&&!check)return;
+ const help='I work on this device. Use “Check: review starts” to test a conclusion against your If rules. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
  const direct=/^(?:who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
- if(!command&&(!direct||q.length>400||/^is it true that /i.test(q)))return;
+ if(!command&&((!direct&&!check)||q.length>400||/^is it true that /i.test(q)))return;
  let source=command?.[2]?.trim();
  if(!source){
   let base=false,parts=[],size=0;
@@ -1128,7 +1139,7 @@ function englishDesk(path){
    parts.push(part);
    if(!match[1]){base=true;break}
   }
-  if(!base)return command?'Paste a passage after “Text:” or after the command and a colon.':undefined;
+  if(!base)return command||check?.[1].toLowerCase()==="check:"?'Paste a passage after “Text:” or after the command and a colon.':undefined;
   source=parts.reverse().join('\n');
  }
  if(source.length>24000)return 'Please use at most 24,000 characters.';
@@ -1151,7 +1162,8 @@ function englishDesk(path){
  }
  // Compare two independent forward closures of explicit rules. Only a source
  // fact may be replaced. A conclusion can still have other support.
- if(/^what if\b/i.test(q)){
+ const goal=check&&(check[1].toLowerCase()==='check:'||rows.some(r=>/^if /i.test(r)))?check[2].toLowerCase().replace(/\s+/g,' ').trim():'';
+ if(goal||/^what if\b/i.test(q)){
   const hint='Use short statements and rules, for example “Text: The draft is ready. If the draft is ready and the editor is free, review starts.” Then ask “What if the editor is free?”';
   const clean=s=>s.toLowerCase().replace(/\s+/g,' ').replace(/[.?]$/,'').trim();
   const atom=s=>s.length<=64&&/^[a-z][a-z0-9-]*(?: [a-z0-9-]+){0,8}$/.test(s)&&
@@ -1159,7 +1171,7 @@ function englishDesk(path){
    (!/\bnot\b/.test(s)||/^.+ (?:is|are) not .+$/.test(s)&&s.split(/\bnot\b/).length===2);
   const input=clean(q).replace(/^what if(?: |$)/,''),remove=input.startsWith('we remove ');
   const assumed=remove?input.slice(10):input;
-  if(!/^what if\s/i.test(q)||!atom(assumed))return hint;
+  if(goal?!atom(goal):(!/^what if\s/i.test(q)||!atom(assumed)))return hint;
   if(rows.length>64)return 'Use at most 64 statements for a scenario.';
   const facts=new Map(),rules=[];
   for(const [i,row] of rows.entries()){
@@ -1190,6 +1202,37 @@ function englishDesk(path){
    return proof;
   }
   const opposite=x=>x.replace(/\b(is|are)( not)? /,(_,v,n)=>v+(n?' ':' not '));
+  if(goal){
+   // Replay only consecutive replies to our own matching local questions.
+   // Keep the assumptions separate from the user's notes and any later check.
+   const answers=[],skip=new Set(),outputs=new Set(rules.map(r=>r.out));
+   const other=x=>opposite(x)===x?null:opposite(x);
+   const cite=ids=>[...new Set(ids.filter(i=>typeof i==='number'))];
+   const trail=()=>answers.length?'\nFor this check: '+answers.join(', ')+'.':'';
+   for(let step=0;step<=8;step++){
+    const known=close(facts);
+    for(const [k,why] of known)if(known.has(other(k)))
+     return show('Conflicting evidence for “'+k+'”.'+trail(),cite([...why,...known.get(other(k))]));
+    const proved=known.has(goal),proof=known.get(goal)||known.get(other(goal));
+    if(proof)return show((proved?'Supported: ':'The opposite is supported: ')+(proved?goal:other(goal))+'.'+trail(),cite(proof));
+    // Find a possible proof with unanswered, non-derived premises as leaves.
+    const possible=new Map(facts);
+    for(const {needs} of rules)for(const k of needs)
+     if(!outputs.has(k)&&!known.has(k)&&!known.has(other(k))&&!skip.has(k))possible.set(k,[k]);
+    const options=close(possible),route=options.get(goal)||options.get(other(goal));
+    const need=route?.find(x=>typeof x==='string');
+    if(!need||step===8)return 'Undetermined. The available facts and rules do not settle “'+goal+'”.'+trail();
+    const prompt='Is this true: “'+need+'”?\nReply Yes, No or Unsure. Answers apply only to this check.';
+    const question=show(prompt+trail(),cite(route));
+    if(step===replies.length)return question;
+    const {turn,value}=replies[step];
+    if(turn.origin!=='guide'||turn.text!==question)return 'Start a new check with “Check: …”.';
+    if(value==='yes')facts.set(need,[]);
+    if(value==='no'&&other(need))facts.set(other(need),[]);
+    if(value!=='yes'){skip.add(need);if(other(need))skip.add(other(need))}
+    answers.push('“'+need+'” = '+value);
+   }
+  }
   const baseline=close(facts),seed=new Map(facts);
   if(remove&&!seed.has(assumed))return 'You can remove only an explicit fact from the current text.';
   const displaced=remove?assumed:opposite(assumed);
