@@ -10,8 +10,17 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:sent.append(r.url))
   p.context.set_offline(True)
-  p.goto(Path('MERIKATION_English_Offline_v13.html').resolve().as_uri())
+  p.goto(Path('MERIKATION_English_Offline_v14.html').resolve().as_uri())
   assert not errors,errors
+  p.click('#linkDemo');p.click('#send')
+  assert 'Yes. Kai' in p.locator('.assistant').last.inner_text()
+  assert '[1] Kai is a teacher.' in p.locator('.assistant').last.inner_text()
+  p.click('#unclear');p.click('#send')
+  assert 'Correct [3]' in p.locator('.assistant').last.inner_text()
+  for q,v in [('Correct [3]: Lee is a writer.', 'Updated'),('Who is a writer?', 'Lee is a writer.'),('Undo correction', 'Updated'),('Who is a writer?', 'Which name')]:
+   p.fill('#draft',q);p.click('#send')
+   assert v in p.locator('.assistant').last.inner_text()
+  p.click('#clear')
   p.click('#extract');p.click('#send')
   assert 'Ada is a teacher. Ada is a writer.' in p.locator('.assistant').last.inner_text()
   p.click('#writers')

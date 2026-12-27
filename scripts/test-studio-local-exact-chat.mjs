@@ -838,3 +838,37 @@ ask('Text: Ada is not a teacher but a writer. Lee is a teacher but not a writer.
 ask('Who is a writer?',/^Ada is a writer\./);
 ask('And Lee?',/^No\. Lee is not a writer/);
 ask('Is Ada a teacher?',/^No\./);
+ask('Text: Ada is a teacher. She is a writer. She is also an editor.',/Ask:/);
+ask('Is she an editor?',/^Yes\. Ada[\s\S]*\[1\] Ada is a teacher\.\n\[3\] She is also an editor\.$/);
+ask('What do we know about her?',/^Ada is a teacher. Ada is a writer. Ada is an editor/);
+ask('Text: Kai is a teacher. They are a writer.',/Ask:/);
+ask('Are they a writer?',/^Yes\. Kai/);
+ask('Text: Ada is a teacher. Lee is a teacher. She is a writer.',/Ask:/);
+ask('Is Ada a writer?',/^Which name.*Correct \[3\]/);
+ask('Correct [3]: Lee is a writer.',/^Updated/);
+ask('Who is a writer?',/^Lee is a writer\.\n\[3\] Lee is a writer\.$/);
+ask('Undo correction',/^Updated/);
+ask('Who is a writer?',/^Which name/);
+ask('Text: She is a reader.',/Ask:/);
+ask('Is Lee a reader?',/^Which name/);
+ask('Text: A mentor means a teacher and a volunteer. Kim is a teacher. He is a volunteer.',/Ask:/);
+ask('Who qualifies as a mentor?',/Kim qualifies[\s\S]*\[3\] He is a volunteer/);
+let links=0;
+for(const word of ['She','He','It','They']){
+ const verb=word==='They'?'are':'is';
+ for(const name of ['Kai','Ari','Nova']){
+  for(const [predicate,expected] of [['a writer','Yes'],['not a writer','No'],['also a writer','Yes'],['a reader and a writer','Yes']]){
+   const notes=name+' is a teacher. '+word+' '+verb+' '+predicate+'.';
+   const answer=fromNotes(userNote('Text: '+notes),userNote('Is '+name+' a writer?'));
+   assert.ok(answer.startsWith(expected+'. '+name),answer);
+   assert.equal(answer.split('\n').slice(1).join(' '),'[1] '+notes.replace('. ','. [2] '));
+   links++;
+  }
+  for(const prefix of ['',name+' met Lee. ',name+' is a teacher. Lee is a teacher. ',name+' is a teacher. Lee arrived. ']){
+   const answer=fromNotes(userNote('Text: '+prefix+word+' '+verb+' a writer.'),userNote('Is '+name+' a writer?'));
+   assert.match(answer,/^Which name/,answer);links++;
+  }
+ }
+}
+assert.equal(links,96);
+console.log('PASS 96 pronoun resolution and ambiguity checks');

@@ -1985,8 +1985,10 @@ function englishDesk(path){
  }
  const rows=source.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
  if(rows.length>400)return 'Please split the passage into fewer than 401 sentences.';
+ const anchors=new Map();
  const quote=i=>'['+(i+1)+'] '+rows[i];
  function show(title,ids){
+  if(anchors.size)ids=[...new Set(ids.flatMap(i=>anchors.has(i)?[anchors.get(i),i]:[i]))];
   let out=title;
   for(const [k,i] of ids.entries()){
    const line=quote(i);
@@ -2136,7 +2138,7 @@ function englishDesk(path){
  const why=explain.test(q);
  if(why||/^what about /i.test(phrasing(q)))while(prior.length&&explain.test(prior[0]))prior.shift();
  const reasonRequested=/^why is /i.test(q);
- const question=why?prior.shift():phrasing(q);
+ const question=(why?prior.shift():phrasing(q))?.replace(/^are they (an? )/i,'Is they $1');
  if(!question)return 'Ask a comparison or category question about this text first.';
  // Report claims from the current notes. A path is not a direct causal claim.
  const cq=question.toLowerCase();
@@ -2217,7 +2219,7 @@ function englishDesk(path){
  const reportFor=s=>/^who (?:qualifies|counts) as (an?) (.+)$/i.exec(s)||/^explain (?:whether|why) ([a-z][\w-]{0,31}) (?:qualifies as|is) (an?) (.+)$/i.exec(s);
  const about=/^what about ([a-z][\w-]{0,31})$/i,follow=about.exec(question);
  const report=reportFor(follow?prior.find(s=>!about.test(s)&&!explain.test(s))||'':question);
- const person=follow?.[1]||(report?.length===4&&report[1]);
+ let person=follow?.[1]||(report?.length===4&&report[1]);
  if(/^who is /i.test(question)||report||lookup||/^(?:is |what about )/i.test(question)){
   for(const [i,row] of rows.entries()){
    const m=/^(?:an? )?(.+?) (?:means|is defined as) an? (.+)$/.exec(row.toLowerCase().replace(/\s+/g,' ').replace(/\.$/,''));
@@ -2245,12 +2247,32 @@ function englishDesk(path){
  // Keep source indices even when one sentence supplies several roles.
  const profile=/^what (?:do (?:we|you) know|can you tell me) about ([a-z][\w-]{0,31})$/i.exec(question);
  const who=/^who is (an?) (.+)$/i.exec(question);
- const facts=[];
+ const facts=[],subjects=new Set(),unresolved=[];
+ const pronoun=/^(?:he|she|they|it)$/i;
+ let focus,blocked=false;
+ const bind=word=>focus&&!blocked&&subjects.size===1&&(!focus.word||word.toLowerCase()===focus.word);
+ const clarify='Which name does the pronoun refer to? Please repeat the question with a name.';
+
  if(profile||who||report||query)for(const [i,row] of rows.entries()){
-  if(row.length>400)continue;
-  const line=cleanFact(row).replace(/\.$/,'');
+  const previous=focus;
+  if(row.length>400){blocked=true;continue}
+  let line=cleanFact(row).replace(/\.$/,'');
+  const ref=/^(he|she|it|they) /i.exec(line)?.[1].toLowerCase();
+  if(ref){
+   if(!bind(ref)){if(/ (?:is|are|aren['’]t|as) (?:also |not |both )?an? /i.test(line))unresolved.push(i);blocked=true;continue}
+   line=line.slice(ref.length+1);
+   if(ref==='they'){
+    if(!/^(?:are|aren['’]t|work as|serve as|volunteer as) /i.test(line)){blocked=true;continue}
+    line=line.replace(/^are /i,'is ').replace(/^aren['’]t /i,'is not ').replace(/^(work|serve|volunteer) as /i,'$1s as ');
+   }
+   line=previous.name+' '+line;
+  }
+  focus=null;
   const match=/^([a-z][\w-]{0,31})(?:, (an? [^,]+),)? (?:also )?(is|works as|serves as|volunteers as) (.+)$/i.exec(line);
-  if(!match||/^(?:who|he|she|it|this|that|there|someone|everyone|nobody|what|each|every|no|one|either|neither)$/i.test(match[1]))continue;
+  if(!match||/^(?:they|i|you|we|who|he|she|it|this|that|there|someone|everyone|nobody|what|each|every|no|one|either|neither)$/i.test(match[1])){
+   if(!/^(?:every|each|no) .+ is an? /i.test(line)&&!/^an? .+ (?:means|is defined as) an? /i.test(line))blocked=true;
+   continue;
+  }
   const [,name,extra,verb,tail]=match;
   const parts=tail.replace(/^(?:also|both) /i,'').replace(/, (?:and )?(?=an? )/gi,' and ').replace(/, but /gi,' but ').split(/ (?:and|but) /i);
   if(parts.length>3||parts.length>1&&/^not /i.test(parts[0])&&!(parts.length===2&&/ but /i.test(tail)))continue;
@@ -2262,7 +2284,22 @@ function englishDesk(path){
    if(term(role)&&!/\b(?:as|from|at|in|to|on|for|by|until|when|today|now|formerly|possibly|probably|allegedly|perhaps|once|may|might|was|could|seems|would|should|must|still|also|both)\b/.test(role))
     return {name,key:name.toLowerCase(),role:(m[1]?'!':'')+role,label:m[0].toLowerCase(),i};
   });
-  if(items.every(Boolean))facts.push(...items);
+  if(items.every(Boolean)){
+   facts.push(...items);
+   subjects.add(name.toLowerCase());
+   focus={name,word:ref,index:ref?previous.index:i};
+   if(ref)anchors.set(i,previous.index);
+  }else blocked=true;
+ }
+ if(profile)profile[1]=({__proto__:null,her:'she',him:'he',them:'they'})[profile[1].toLowerCase()]||profile[1];
+ const target=query||profile;
+ if(target&&pronoun.test(target[1])){
+  if(!bind(target[1]))return clarify;
+  target[1]=focus.name;
+ }
+ if(unresolved.length){
+  const i=unresolved[0];
+  return show('Which name does “'+rows[i].split(/\s/)[0]+'” refer to? Rewrite this sentence with a name using “Correct ['+(i+1)+']: …”.',[i]);
  }
  if(profile){
   const found=facts.filter(f=>f.key===profile[1].toLowerCase());
@@ -2272,6 +2309,10 @@ function englishDesk(path){
   if(lines.length>8)return 'Ask about a specific role to narrow the answer.';
   const conflict=found.some(f=>found.some(g=>g.role==='!'+f.role));
   return show((conflict?'The notes conflict. ':'')+lines.join(' '),[...new Set(unique.map(f=>f.i))]);
+ }
+ if(report&&pronoun.test(person)){
+  if(!bind(person))return clarify;
+  person=focus.name;
  }
  if(report||who){
   const [article,category]=(report||who).slice(-2),role=category.toLowerCase(),def=definitions.get(role);
