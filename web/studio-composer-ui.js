@@ -987,6 +987,66 @@ function localReference(input,fa){
  if(/^(?:(?:which|what) planet is closest to the sun|نزدیک ترین سیاره به خورشید (?:کدام است|چیست))$/.test(q))return label(say('Mercury','عطارد'));
  if(/^(?:(?:what|which) is the largest planet in (?:the|our) solar system|بزرگ ترین سیاره منظومه شمسی (?:کدام است|چیست))$/.test(q))return label(say('Jupiter','مشتری'));
 }
+// Return excerpts only. Never invoke a tool or interpret commands in document text.
+function documentAnswer(input,fa,read,path){
+ const m=/^(?:document|سند)\s*(\+?)[:：]/i.exec(input.trim());
+ if(!m)return;
+ const say=(en,pe)=>fa?pe:en;
+ const source=read();
+ if(!source)return say('Use a regular chat and save any document edits first.','از گفت‌وگوی عادی استفاده کن و تغییرات سند را ذخیره کن.');
+ const question=input.trim().slice(m[0].length).trim();
+ const tokens=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'')
+  .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).match(/[\p{L}\p{N}]+/gu)||[];
+ const stop=new Set(tokens('a an the and is are does did do was were what who when where why how in to at about of for on from this that با و یا از تا به در چه کدام آیا را چگونه کجا چرا چیست است بود شده شود می که برای درباره این آن'));
+ const keys=[...new Set(tokens(question).filter(w=>!stop.has(w)))];
+ if(!keys.length||keys.length>24||question.length>400)return say('Use 1–24 keywords.','بین ۱ تا ۲۴ کلیدواژه بنویس.');
+ const selected=source.selected,version=selected?.versions.at(-1);
+ if(!version?.text.trim())return say('Select a document and save a text version first.','ابتدا سند را انتخاب کن و یک نسخهٔ متنی ذخیره کن.');
+ const hits=[],seen=new Set;
+ // Rank verbatim passages by term coverage, then by proximity.
+ for(const [index,line] of version.text.split(/\r\n?|\n/).entries()){
+  for(const part of line.matchAll(/.+?(?:[.!?؟。](?=\s)|$)/gu)){
+   const raw=part[0],sentence=raw.trim();
+   if(!sentence)continue;
+   const matches=[];
+   for(const t of raw.matchAll(/[\p{L}\p{M}\p{N}]+/gu)){
+    const word=tokens(t[0])[0];
+    if(keys.includes(word))matches.push([word,t.index,t.index+t[0].length]);
+   }
+   if(!matches.length)continue;
+   const counts=new Map;
+   let left=0,best=0,start=0,end=0;
+   for(const [word,,last] of matches){
+    counts.set(word,(counts.get(word)||0)+1);
+    while(counts.size&&(last-matches[left][1]>380||counts.get(matches[left][0])>1)){
+     const key=matches[left++][0],n=counts.get(key)-1;
+     if(n)counts.set(key,n);else counts.delete(key);
+    }
+    if(!counts.size)continue;
+    const first=matches[left][1];
+    if(counts.size>best||counts.size===best&&last-first<end-start){
+     best=counts.size;start=first;end=last;
+    }
+   }
+   if(best*2<=keys.length)continue;
+   const lo=Math.max(0,start-100),hi=Math.min(raw.length,Math.max(end+100,lo+360));
+   const excerpt=raw.slice(lo,hi).trim();
+   if(seen.has(excerpt))continue;
+   seen.add(excerpt);
+   hits.push({score:best,span:end-start,line:index+1,offset:part.index+lo+raw.slice(lo,hi).search(/\S/u)+1,
+    quote:(lo?'…':'')+excerpt+(hi<raw.length?'…':'')});
+  }
+ }
+ if(!hits.length)return say('No clear match in the selected document.','در سند انتخاب‌شده بخش مرتبطی پیدا نشد.');
+ hits.sort((a,b)=>b.score-a.score||a.span-b.span);
+ const header=selected.title+' · '+say('version ','نسخهٔ ')+selected.versions.length+' · '+version.id.slice(0,8);
+ const result=hits.slice(0,3).map(h=>say('Line ','سطر ')+h.line+' · '+say('column ','ستون ')+h.offset+' · '+h.score+'/'+keys.length+'\n«'+h.quote+'»');
+ if(m[1]){
+  const notes=noteAnswer([...path().slice(0,-1),{role:'user',text:'Ask: '+question}],fa);
+  result.push(say('Chat notes','یادداشت‌های گفت‌وگو')+'\n'+notes);
+ }
+ return [header,...result].join('\n\n');
+}
 // Explicit notes stay on the selected path. Quote matching lines verbatim.
 function noteAnswer(path,fa){
 const q=path.at(-1).text.trim(),label=/^(?:text|متن)\s*(\+?)[:：]\s*/i;
@@ -1226,8 +1286,8 @@ function refresh(){
  model?
  words('The review shows what will be sent and where. The provider may charge for use.',
     'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
- words('Local guide only — not generative AI. It cannot read attached files or contact a provider. Try “Offline knowledge” or send “Text: …” then “Ask: …”.',
-    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد. «دانش آفلاین» را امتحان کن یا اول «متن: …» و سپس «پرسش: …» را بفرست.');
+ words('Local guide only — not generative AI. It cannot read attached files or contact a provider. Try “Offline knowledge” or send “Text: …” then “Ask: …”. “Document: …” quotes the selected saved document into chat.',
+    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد. «دانش آفلاین» را امتحان کن یا اول «متن: …» و سپس «پرسش: …» را بفرست. «سند: …» بخشی از سند ذخیره‌شده را در گفت‌وگو نقل می‌کند.');
  storage.textContent=state.vaultUnlocked?
  state.lossRisk?
   words('Work is not fully saved. Drafts stay in this tab.',
@@ -1358,6 +1418,6 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={solveLocal,localReference,noteAnswer,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={solveLocal,localReference,noteAnswer,documentAnswer,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();

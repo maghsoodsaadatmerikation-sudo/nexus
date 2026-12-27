@@ -1444,7 +1444,8 @@ function localGuide(input,thread){
  return NexusSupport.reply(plan,supportFarsi(input));
  if(!plan&&!study&&['fa','en'].includes(code)&&!$('use-astrology').checked){
  const fa=answerLanguage==='auto'?/[آ-ی]/.test(input):code==='fa';
- const answer=window.NexusStudioCompose?.solveLocal(input,answerLanguage)||window.NexusStudioCompose?.localReference(input,fa)||
+ const answer=window.NexusStudioCompose?.documentAnswer(input,fa,()=>thread.isolated||editorDirty?null:{selected:doc()},()=>S.path(thread))||
+ window.NexusStudioCompose?.solveLocal(input,answerLanguage)||window.NexusStudioCompose?.localReference(input,fa)||
  window.NexusStudioCompose?.noteAnswer(S.path(thread),fa);
  if(answer)return answer;
  }

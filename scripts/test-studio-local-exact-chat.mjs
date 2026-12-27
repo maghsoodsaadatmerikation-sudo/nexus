@@ -57,7 +57,7 @@ const button={},ctx={
  installThread:t=>{active=t;return true},status:x=>assert.fail(x),showSafetyNote:()=>assert.fail('unexpected failure')
 };
 vm.runInNewContext(code+guideCode+app.slice(app.indexOf("$('guide').onclick="),app.indexOf("$('prepare').onclick="))+
- '\nwindow.NexusStudioCompose={solveLocal,localReference,noteAnswer}',ctx);
+ '\nwindow.NexusStudioCompose={solveLocal,localReference,noteAnswer,documentAnswer}',ctx);
 function ask(input,pattern){
  draft=input;button.onclick();
  const reply=S.path(active).at(-1);
@@ -235,3 +235,32 @@ ctx.answerLanguage='fa';ask('Capital of Japan?',/توکیو/);
 ctx.answerLanguage='en';ask('پایتخت کانادا کجاست؟',/Ottawa/);
 ctx.answerLanguage='auto';
 safety=true;ask('Capital of Japan?',/^support$/);
+safety=false;
+active=S.thread('reading');
+let reads=0;
+const selected={title:'Paper',versions:[{id:'00000000',text:'Old private draft'},{id:'abcdef1234',text:'Introduction.\r\nRain falls. The rainfall was 3.75 mm.\nدر تهران ۱۲ پرنده دیده شد.'}]};
+ctx.doc=()=>{reads++;return selected};
+ctx.editorDirty=false;
+ask('Text: Rainfall was measured on Monday.',/Ask:/);
+ask('Ask: rainfall',/Monday/);
+assert.equal(reads,0);
+ask('Document: rainfall',/^Paper · version 2 · abcdef12\n\nLine 2 · column 13 · 1\/1\n«The rainfall was 3\.75 mm\.»$/);
+ask('Document+: rainfall',/3\.75 mm\.[\s\S]*Chat notes[\s\S]*Monday/);
+ask('سند: تهران 12 پرنده',/سطر 3 · ستون 1 · 3\/3\n«در تهران ۱۲ پرنده دیده شد\./);
+ask('Document: private draft',/^No clear match/);
+ask('Document: rainfall Jupiter',/^No clear match/);
+ask('Document: the',/keywords/);
+const before=reads;
+ctx.editorDirty=true;
+ask('Document: Rain',/regular chat/);
+ctx.editorDirty=false;
+active={...S.thread('private'),isolated:true};
+ask('Document: Rain',/regular chat/);
+assert.equal(reads,before);
+active=S.thread('revision');
+selected.versions.push({id:'updated1',text:'x'.repeat(98000)+' Rainfall appears here.'});
+ask('Document: Rainfall',/version 3 · updated1[\s\S]*Rainfall appears here/);
+selected.versions.push({id:'updated2',text:'rain.\nrain.\nrain today.\nrain now.\nrain again.'});
+ask('Document: rain',/^Paper[^]*Line 1[^]*Line 3[^]*Line 4[^]*«rain now\.»$/);
+safety=true;
+ask('Document: rain',/^support$/);
