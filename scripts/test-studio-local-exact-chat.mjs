@@ -352,3 +352,46 @@ ask('متن: Anna will send the draft by Tuesday.',/پرسش/);
 ask('When will Anna send the draft?',/cannot answer/);
 safety=true;
 ask('Summarize: a sample passage',/^support$/);
+
+// Compare both directions, conflicting evidence, fresh notes and unrelated dimensions.
+safety=false;
+active=S.thread('Order');
+ask('Text: Review is before Launch. Review is after Draft.',/Ask:/);
+ask('Is Draft before Launch?',/^Yes,[\s\S]*\[2\][\s\S]*\[1\]/);
+ask('Is Draft after Launch?',/^No, the text supports the reverse order/);
+ask('Is Draft heavier than Launch?',/does not establish/);
+ask('Text+: Launch is before Review.',/Ask:/);
+ask('Is Draft before Launch?',/^Conflicting/);
+ask('Text: Ada is taller than Ben. Cy is shorter than Ben.',/Ask:/);
+ask('Is Ada taller than Cy?',/^Yes,/);
+ask('Is Draft before Launch?',/does not establish/);
+ask('Text: Ada is not older than Ben. Ben is older than Cy.',/Ask:/);
+ask('Is Ada older than Cy?',/does not establish/);
+ask('Is Ada older than Ada?',/different names/);
+ask('Text: C is lighter than B. A is heavier than B. A is heavier than C.',/Ask:/);
+ask('Is A heavier than C?',/^Yes,[^\n]*\n\[3\] A is heavier than C\.$/);
+ask('Text: '+Array.from({length:9},(_,i)=>'N'+i+' is before N'+(i+1)+'.').join(' '),/Ask:/);
+ask('Is N0 before N9?',/eight steps/);
+// Independent transitive closure over every three-name directed graph.
+let orderChecks=0;
+for(let mask=0;mask<64;mask++){
+ const matrix=Array.from({length:3},()=>Array(3).fill(false)),facts=['Other notes.'];
+ let bit=0;
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j&&(mask&(1<<bit++))){
+  matrix[i][j]=true;facts.push('N'+i+' is older than N'+j+'.');
+ }
+ for(let k=0;k<3;k++)for(let i=0;i<3;i++)for(let j=0;j<3;j++)
+  matrix[i][j]||=matrix[i][k]&&matrix[k][j];
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
+  const conflict=matrix.some((row,k)=>row[k]&&(matrix[i][k]||matrix[j][k]));
+  const expected=conflict?'Conflicting':matrix[i][j]?'Yes,':matrix[j][i]?'No,':'The text does not establish';
+  const answer=ctx.window.NexusStudioCompose.noteAnswer([
+   {role:'user',text:'Text: '+facts.join(' ')},
+   {role:'assistant',text:'Text: N0 is older than N1.'},
+   {role:'user',text:'Is N'+i+' older than N'+j+'?'}],false);
+  assert.ok(answer.startsWith(expected),JSON.stringify({mask,i,j,answer,expected}));
+  orderChecks++;
+ }
+}
+assert.equal(orderChecks,384);
+console.log('PASS 384 English order comparisons against independent closure');

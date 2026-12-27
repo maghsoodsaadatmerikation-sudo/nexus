@@ -7010,7 +7010,7 @@ function documentAnswer(input,fa,read,path){
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
  const q=path.at(-1).text.trim();
- const help='I work on this device. Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Text: A is before B. B is before C.” then “Is A before C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
@@ -7062,6 +7062,43 @@ function englishDesk(path){
    /\b(?:must|shall|needs? to|has to|have to|will|please|to[- ]do|action item|assigned to|due|deadline)\b|^\s*(?:[-*] )?(?:send|review|prepare|submit|call|schedule|finish|confirm)\b/i;
   const ids=rows.flatMap((s,i)=>cue.test(s)?[i]:[]);
   return ids.length?show('Possible matches from your text',ids):'No explicit matches found in this text.';
+ }
+ // Strict order, one dimension per query. Follow either wording of each edge.
+ const order=/^is ([a-z][\w-]{0,31}) (before|after|older than|younger than|taller than|shorter than|heavier than|lighter than) ([a-z][\w-]{0,31})[?.]?$/i.exec(q.toLowerCase());
+ if(order){
+  const [,a,rel,b]=order,types=['before','after','older than','younger than','taller than','shorter than','heavier than','lighter than'];
+  const inverse=types[types.indexOf(rel)^1],edges=[];
+  for(const [i,row] of rows.entries()){
+   const m=/^([a-z][\w-]{0,31}) is ([a-z ]+) ([a-z][\w-]{0,31})\.?$/.exec(row.toLowerCase());
+   if(m&&m[2]===rel)edges.push([m[1],m[3],i]);
+   if(m&&m[2]===inverse)edges.push([m[3],m[1],i]);
+  }
+  function reach(start){
+   const seen=new Map([[start,[]]]);
+   for(const [x,proof] of seen)for(const [u,v,i] of edges)
+    if(u===x&&!seen.has(v))seen.set(v,[...proof,i]);
+   return seen;
+  }
+  const left=reach(a),right=reach(b),yes=left.get(b),no=right.get(a);
+  if(a===b)return 'Compare two different names.';
+  // Reject a cycle even when only an intermediate name belongs to it.
+  const active=new Set(),done=new Set();
+  function cycle(x){
+   if(active.has(x))return [];
+   if(done.has(x))return;
+   active.add(x);
+   for(const [u,v,i] of edges)if(u===x){
+    const chain=cycle(v);
+    if(chain)return [i,...chain];
+   }
+   active.delete(x);
+   done.add(x);
+  }
+  const conflict=cycle(a)||cycle(b);
+  if(conflict)return show('Conflicting order in your text',conflict);
+  if(!yes&&!no)return 'The text does not establish this order.';
+  if((yes||no).length>8)return 'Please shorten the chain to eight steps.';
+  return show(yes?'Yes, according to your text.':'No, the text supports the reverse order.',yes||no);
  }
  const skip=new Set('a an the this that what which when where why how who many much is are was were do did does can will to from about for in at on of by my our it and'.split(' '));
  const terms=s=>new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!skip.has(w)).map(w=>w.length>4?w.replace(/(?:ies|s)$/g,m=>m==='ies'?'y':''):w));
