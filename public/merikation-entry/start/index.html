@@ -18,6 +18,7 @@
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
 #stability{overflow-wrap:anywhere}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
+#why{overflow-wrap:anywhere}#whyRows>div{padding:9px 0;border-top:1px solid #ffffff24}#whyRows small,#forecastLabel,#whyTotal{display:block}#whyTotal{color:#8ceac4;margin:8px 0 16px}#forecast{width:100%;margin:6px 0}#forecastResult{color:#dfcbff}
 </style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Compare two choices","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl"],"description":"Compare two choices by changing the weight of benefit, feasibility or reversibility. Scores are calculated in your browser."}</script>
 </head>
 <body><main><header><a id="home" target="_blank" rel="noopener" href="/" dir="ltr"><b>MERIKATION AI</b></a><select id="lang" aria-label="Language"></select></header>
@@ -32,6 +33,10 @@
 <div class="line"><button type="button" id="copyBrief"></button><span id="copyState" role="status"></span></div>
 <textarea id="manual" hidden readonly rows="9" aria-labelledby="briefTitle" autocomplete="off" spellcheck="false"></textarea>
 </details>
+<details id="why"><summary id="whyTitle"></summary>
+<p id="whyNote"></p><div id="whyRows"></div><strong id="whyTotal"></strong>
+<label for="forecast" id="forecastLabel"></label><select id="forecast" autocomplete="off"></select>
+<div role="status" id="forecastResult"></div><small id="forecastNote"></small></details>
 <details id="stability"><summary id="stabilityTitle"></summary>
 <p id="stabilityNote"></p><strong id="stabilityTotal"></strong>
 <div id="stabilityRows"></div></details>
@@ -212,7 +217,7 @@ function applyScores(action){
    if(!saved)return syncScores();
    clearReport();task.value='skip';
    scores.forEach((s,i)=>s.value=String(saved.values[i]));
-   priority.value=String(saved.weight);restoredColumns=true;refreshNames();render();
+   $('forecast').value='';priority.value=String(saved.weight);restoredColumns=true;refreshNames();render();
   }else localStorage.removeItem(scoreKey);
   syncScores(words[action]);
  }catch{syncScores(labels[26])}
@@ -270,12 +275,52 @@ function showSensitivity(options){
   return row;
  }));
 }
+const rationale={
+ en:"Why this result?|Each row shows the weighted advantage, then the leader if that row is removed. Other weights stay fixed.|Without this row|Overall lead|Expected result (optional)|No prediction|The scores match your prediction.|The scores differ from your prediction. Check the ratings and weights.|Prediction stays on this page and is excluded from copies and saved scores.",
+ fa:"چرا این نتیجه به دست آمد؟|هر ردیف نشان می‌دهد با وزن فعلی چند امتیاز به نفع کدام گزینه است و با حذف آن ردیف کدام گزینه جلو می‌افتد. وزن‌های دیگر ثابت می‌مانند.|بدون این معیار|برتری نهایی|نتیجهٔ مورد انتظار (اختیاری)|بدون پیش‌بینی|نتیجه با پیش‌بینی‌ات همخوان است.|نتیجه با پیش‌بینی‌ات فرق دارد. امتیازها و وزن‌ها را بازبینی کن.|پیش‌بینی فقط در همین صفحه می‌ماند و در متن کپی‌شده یا امتیازهای ذخیره‌شده نمی‌آید.",
+ ar:"لماذا هذه النتيجة؟|يعرض كل صف فارق النقاط بعد الترجيح ثم المتصدّر عند حذف الصف مع ثبات بقية الأوزان.|بدون هذا المعيار|الفارق النهائي|النتيجة المتوقعة (اختياري)|بلا توقّع|تتوافق النتيجة مع توقّعك.|تختلف النتيجة عن توقّعك. راجع الدرجات والأوزان.|يبقى التوقّع في هذه الصفحة ولا يُنسخ أو يُحفظ مع الدرجات.",
+ de:"Wie entsteht das Ergebnis?|Jede Zeile zeigt den gewichteten Vorsprung und wer ohne diese Zeile führt. Die übrigen Gewichte bleiben gleich.|Ohne dieses Kriterium|Gesamtvorsprung|Erwartetes Ergebnis (optional)|Keine Prognose|Das Ergebnis entspricht deiner Prognose.|Das Ergebnis weicht von deiner Prognose ab. Prüfe Punkte und Gewichte.|Die Prognose bleibt auf dieser Seite und wird weder kopiert noch mit den Punkten gespeichert.",
+ fr:"Pourquoi ce résultat ?|Chaque ligne indique l’avance pondérée puis le résultat sans ce critère. Les autres poids restent fixes.|Sans ce critère|Avance finale|Résultat attendu (facultatif)|Aucune prévision|Le résultat correspond à votre prévision.|Le résultat diffère de votre prévision. Vérifiez les notes et les poids.|La prévision reste sur cette page, sans être copiée ni enregistrée avec les notes.",
+ es:"¿Por qué este resultado?|Cada fila muestra la ventaja ponderada y quién lideraría sin ese criterio. Los demás pesos se mantienen fijos.|Sin este criterio|Ventaja total|Resultado esperado (opcional)|Sin predicción|El resultado coincide con tu predicción.|El resultado difiere de tu predicción. Revisa las puntuaciones y los pesos.|La predicción se queda en esta página y no se copia ni se guarda con las puntuaciones.",
+ nl:"Hoe komt deze uitslag tot stand?|Elke rij toont de gewogen voorsprong en wie zonder die rij voorop zou staan. De overige gewichten blijven gelijk.|Zonder dit criterium|Totale voorsprong|Verwachte uitkomst (optioneel)|Geen voorspelling|De uitkomst klopt met je voorspelling.|De uitkomst wijkt af van je voorspelling. Controleer de scores en de weging.|De voorspelling blijft op deze pagina en wordt niet gekopieerd of opgeslagen met de scores."
+};
+function explainScores(values,weight){
+ const parts=[0,1,2].map(i=>(values[2*i]-values[2*i+1])*(i===weight?2:1));
+ const margin=parts.reduce((sum,n)=>sum+n,0);
+ return {parts,margin,without:parts.map(n=>margin-n)};
+}
+function showReasons(options){
+ const t=rationale[lang.value].split('|'), weight=Number(priority.value);
+ const {parts,margin,without}=explainScores(scores.map(s=>Number(s.value)),weight);
+ const fmt=new Intl.NumberFormat(lang.value);
+ const names=options.map((name,i)=>String.fromCharCode(65+i)+' · '+name);
+ const isolate=s=>'\u2068'+s+'\u2069';
+ const leader=n=>n===0?labels[13]:isolate(names[n>0?0:1])+' (\u2066+'+fmt.format(Math.abs(n))+'\u2069)';
+ $('whyTitle').textContent=t[0];
+ $('whyNote').textContent=t[1];
+ $('whyRows').replaceChildren(...parts.map((n,i)=>{
+  const row=document.createElement('div'), head=document.createElement('strong'), alt=document.createElement('small');
+  head.textContent=labels[6+i]+(weight===i?' ×2':'')+' · '+leader(n);
+  alt.textContent=t[2]+' → '+leader(without[i]);
+  row.append(head,alt);
+  return row;
+ }));
+ $('whyTotal').textContent=t[3]+' · '+leader(margin);
+ $('forecastLabel').textContent=t[4];
+ const pick=$('forecast'), before=pick.value;
+ pick.replaceChildren(new Option(t[5],''),new Option(names[0],'1'),new Option(names[1],'-1'),new Option(labels[13],'0'));
+ pick.value=before;
+ $('forecastNote').textContent=t[8];
+ $('forecastResult').textContent=before===''?'':t[Number(before)===Math.sign(margin)?6:7];
+}
+$('forecast').onchange=()=>showReasons(names.map(n=>n.value.trim()||n.placeholder));
 function render(){
  $('keepState').textContent='';
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=names.map(n=>n.value.trim()||n.placeholder);
  showBrief(namesNow,total);
  showSensitivity(namesNow);
+ showReasons(namesNow);
  scores.forEach((s,i)=>s.setAttribute('aria-label',namesNow[i%2]+' · '+labels[6+Math.floor(i/2)]));
  const swings=[];
  for(let i=0;i<3;i++){
@@ -317,6 +362,7 @@ function translate(){
  priority.value=before;render();
 }
 function reset(){
+ $('forecast').value='';
  $('rateComparison').hidden=true;
  clearReport();task.value='skip';
  restoredColumns=false;refreshNames();
