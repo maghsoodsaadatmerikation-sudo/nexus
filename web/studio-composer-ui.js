@@ -1317,7 +1317,7 @@ function refresh(){
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
- $('message').placeholder=!model&&locale==='en'?'Try “Help” or “Summarize: …”':words('Write a message…','پیامت را بنویس…');
+ $('message').placeholder=independentEntry&&!model&&locale==='en'?'Try “Help” or “Summarize: …”':words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
  highlights.hidden=!$('message').value.trim()||state.busy;
@@ -1337,7 +1337,7 @@ function refresh(){
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
- if(!model&&locale==='en'&&!memory&&!planning&&!privateChat&&!tool)send.textContent='Send locally';
+ if(independentEntry&&!model&&locale==='en'&&!memory&&!planning&&!privateChat&&!tool)send.textContent='Send locally';
  if(state.answering)send.textContent=words('Stop','توقف');
  // Startup preserves local guidance and intentional tool commands.
  const exact=!memory&&!planning&&!privateChat&&!tool&&exactOffer($('message').value,state);

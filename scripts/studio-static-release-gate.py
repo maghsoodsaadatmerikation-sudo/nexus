@@ -31,8 +31,8 @@ STAMP = (2020, 1, 1, 0, 0, 0)
 # production owner-authorized release, nor the real public-origin browser tests.
 OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Bounded source-review ZIP (stored bytes); keep a small margin for the
-# exact bilingual arithmetic module. Phone-local distribution has its own cap.
-MAX_ZIP = 2_805_000
+# English local passage tools. Phone-local distribution has its own cap.
+MAX_ZIP = 2_810_000
 
 
 def sha(data):
