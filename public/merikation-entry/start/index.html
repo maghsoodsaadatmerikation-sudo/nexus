@@ -15,6 +15,8 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <link rel="canonical" href="https://merikation-ai.onrender.com/start/">
 <style>
+#logic{overflow-wrap:anywhere}#logicInput{margin:10px 0;white-space:pre;font:16px/1.5 system-ui}#logicInput::placeholder{color:#bdb9ce}#logicCheck{background:#94f3cf;color:#10181a;font-weight:650}#logicOutput>div{border-inline-start:3px solid #cdb4ff;padding-inline-start:10px;margin:12px 0}#logicOutput [data-state=both]{border-color:#ffb978;color:#ffca94}#logic small{display:block;margin:6px 0}#logic button:disabled{opacity:.55;cursor:default}
+
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
 </style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Compare two choices","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl"],"description":"Compare two choices by changing the weight of benefit, feasibility or reversibility. Scores are calculated in your browser."}</script>
@@ -38,6 +40,11 @@
 </details></section>
 <footer><button id="reset"></button><a class="primary" id="chat" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
 <p id="notice"></p>
+<details id="logic"><summary id="logicTitle"></summary>
+<label id="logicHelp" for="logicInput"></label>
+<textarea id="logicInput" rows="6" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+<div class="line"><button id="logicCheck"></button><button id="logicExample"></button><button id="logicClear"></button></div>
+<div role="status" id="logicOutput"></div><small id="logicNote"></small></details>
 <details id="extract"><summary id="extractTitle">Find figures in a draft on this device</summary>
 <label for="draft" id="hint"></label><textarea rows="4" dir="auto" id="draft" autocomplete="off" spellcheck="false" maxlength="30000"></textarea>
 <button id="clear"></button><output id="found" dir="auto" aria-live="polite"></output></details>
@@ -86,6 +93,97 @@ fr:'Le résultat change en donnant deux fois plus de poids à ce critère|Double
 nl:'De uitslag verandert als dit criterium dubbel telt|Geen enkel criterium verandert op zichzelf de uitslag als het dubbel telt.|Getallen offline nakijken|Plak tekst om maximaal 20 regels met cijfers te zien, zoals datums en bedragen. Controleer het origineel. Zonder AI of upload.|Wissen|Geen regels met cijfers|Feedbackmail opstellen|Taal en privacy beoordelen'
 };
 let labels,more;
+const logicWords={
+ en:"Check facts and rules|One line per statement, up to 48. Use the same label each time, with underscores for spaces. + means yes, − means no, & means both, -> means implies and ? asks about a label.|Try example|Clear|Check|Incorrect format on line|Conflict|Supported|Denied|Unknown|Source lines|Forward rules only. Both sides of a conflict can trigger rules. Check the source lines before relying on an answer. Runs locally.|Enrolled Paid Access Invited",
+ fa:"بررسی تناقض و نتیجه‌گیری|حداکثر ۴۸ خط، هر خط یک گزاره. نام هر گزاره را یکسان بنویس و به‌جای فاصله از _ استفاده کن. + یعنی تأیید، − یعنی رد، & یعنی هر دو، -> یعنی نتیجه و ? برای پرسش است.|آزمایش نمونه|پاک کردن|بررسی|قالب نادرست در خط|تناقض|تأیید شده|رد شده|نامشخص|خطوط مبنا|فقط در جهت پیکان استدلال می‌شود. در صورت تناقض هر دو طرف می‌توانند قواعد بعدی را فعال کنند. پیش از اتکا به نتیجه، خطوط مبنا را بررسی کن. پردازش روی دستگاه است.|ثبت‌نام پرداخت دسترسی دعوت",
+ ar:"فحص التناقضات والاستنتاجات|عبارة واحدة في كل سطر، حتى 48 سطرًا. استخدم الاسم نفسه وضع _ بدل المسافة. + للإثبات و− للنفي و& لاجتماع الشرطين و-> للاستنتاج و? للسؤال.|جرّب المثال|مسح|تحقّق|صيغة غير صحيحة في السطر|تناقض|مثبت|منفي|غير معلوم|أسطر المصدر|يعمل الاستنتاج باتجاه السهم فقط. يمكن لطرفي التناقض تفعيل قواعد أخرى. راجع أسطر المصدر قبل الاعتماد على النتيجة. المعالجة محلية.|تسجيل دفع وصول دعوة",
+ de:"Aussagen und Regeln prüfen|Eine Aussage pro Zeile, maximal 48. Gleiche Bezeichnung verwenden, Leerzeichen durch _ ersetzen. + ja, − nein, & beide, -> daraus folgt, ? Frage.|Beispiel testen|Leeren|Prüfen|Formatfehler in Zeile|Widerspruch|Bestätigt|Verneint|Unbekannt|Quellzeilen|Nur in Pfeilrichtung. Beide Seiten eines Widerspruchs können Regeln auslösen. Prüfe die Quellen vor der Nutzung. Lokale Berechnung.|Anmeldung Zahlung Zugang Einladung",
+ fr:"Vérifier les faits et les règles|Une ligne par énoncé, 48 maximum. Gardez le même libellé et remplacez les espaces par _. + oui, − non, & les deux, -> implique, ? question.|Essayer l’exemple|Effacer|Vérifier|Format incorrect à la ligne|Contradiction|Confirmé|Nié|Inconnu|Lignes sources|Uniquement dans le sens de la flèche. Les deux côtés d’une contradiction peuvent activer des règles. Vérifiez les sources avant toute utilisation. Calcul local.|Inscription Paiement Accès Invitation",
+ es:"Comprobar hechos y reglas|Una afirmación por línea, hasta 48. Usa la misma etiqueta y sustituye los espacios por _. + sí, − no, & ambos, -> implica, ? pregunta.|Probar ejemplo|Borrar|Comprobar|Formato incorrecto en la línea|Contradicción|Confirmado|Negado|Desconocido|Líneas de origen|Solo en el sentido de la flecha. Ambos lados de una contradicción pueden activar reglas. Revisa las fuentes antes de usar el resultado. Cálculo local.|Inscripción Pago Acceso Invitación",
+ nl:"Feiten en regels toetsen|Eén uitspraak per regel, maximaal 48. Gebruik steeds hetzelfde label en vervang spaties door _. + ja, − nee, & beide, -> impliceert, ? vraag.|Voorbeeld proberen|Wissen|Toetsen|Ongeldige invoer op regel|Tegenstrijdig|Bevestigd|Ontkend|Onbekend|Bronregels|Alleen in de richting van de pijl. Beide kanten van een tegenspraak kunnen regels activeren. Controleer eerst de bronnen. Lokale verwerking.|Inschrijving Betaling Toegang Uitnodiging"
+};
+// Explicit signed facts and finite forward chaining. Never infer a negation from absence.
+function inferStatements(raw){
+ const label=/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_\u200c-]{0,47}$/u;
+ const literal=s=>/^[+-]/.test(s)&&label.test(s.slice(1));
+ const proofs=new Map(), rules=[], names=new Set(), questions=new Set();
+ const lines=raw.replace(/(?:\r\n|\n|\r)$/,'').split(/\r\n?|\n/,49);
+ if(lines.length>48)return {error:49};
+ for(let i=0;i<lines.length;i++){
+  const n=i+1;
+  if(lines[i].length>512)return {error:n};
+  const line=lines[i].trim().normalize('NFC').replaceAll('−','-').replaceAll('→','->').replace(/^؟/,'?');
+  if(!line)continue;
+  if(line.startsWith('?')&&label.test(line.slice(1))){
+   questions.add(line.slice(1));continue;
+  }
+  const parts=line.split('->').map(s=>s.trim());
+  if(parts.length===1&&literal(line)){
+   if(!proofs.has(line))proofs.set(line,[n]);
+   names.add(line.slice(1));continue;
+  }
+  const needs=parts[0].split('&').map(s=>s.trim());
+  if(parts.length!==2||needs.length>8||!needs.every(literal)||!literal(parts[1]))return {error:n};
+  rules.push({needs,out:parts[1],n});
+  names.add(parts[1].slice(1));
+ }
+ let changed;
+ do{
+  changed=false;
+  for(const {needs,out,n} of rules){
+   if(proofs.has(out)||!needs.every(s=>proofs.has(s)))continue;
+   proofs.set(out,[...new Set(needs.flatMap(s=>proofs.get(s)).concat(n))]);
+   changed=true;
+  }
+ }while(changed);
+ const results=Array.from(new Set([...questions,...names]),name=>{
+  const yes=proofs.get('+'+name), no=proofs.get('-'+name);
+  return {name,yes,no,asked:questions.has(name),state:yes&&no?'both':yes?'yes':no?'no':'unknown'};
+ });
+ return {results:results.filter(r=>r.asked||r.state==='both'||!questions.size)};
+}
+const logicBox=$('logicInput');
+function checkLogic(){
+ const t=logicWords[lang.value].split('|'), panel=$('logicOutput');
+ panel.replaceChildren();
+ const data=inferStatements(logicBox.value);
+ if(data.error){panel.textContent=t[5]+' '+data.error;return}
+ for(const r of data.results){
+  const row=document.createElement('div'), head=document.createElement('strong'), name=document.createElement('bdi');
+  name.textContent=r.name;
+  row.dataset.state=r.state;
+  head.append(name,' · ',t[{both:6,yes:7,no:8,unknown:9}[r.state]]);
+  row.append(head);
+  for(const sign of ['yes','no']){
+   if(!r[sign])continue;
+   const source=document.createElement('small'), trace=document.createElement('bdi');
+   trace.dir='ltr';trace.textContent=r[sign].join(', ');
+   source.append(t[sign==='yes'?7:8]+' · '+t[10]+' ',trace);
+   row.append(source);
+  }
+  panel.append(row);
+ }
+}
+function translateLogic(){
+ const t=logicWords[lang.value].split('|');
+ ['logicTitle','logicHelp','logicExample','logicClear','logicCheck'].forEach((id,i)=>$(id).textContent=t[i]);
+ $('logicNote').textContent=t[11];
+ logicBox.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
+ const [a,b,c,d]=t[12].split(' ');
+ logicBox.placeholder='+'+a+'\n+'+b+'\n+'+a+' & +'+b+' -> +'+c+'\n+'+c+' -> +'+d+'\n-'+d+'\n?'+d;
+ if($('logicOutput').hasChildNodes())checkLogic();
+}
+logicBox.oninput=()=>{
+ $('logicOutput').replaceChildren();
+ $('logicExample').disabled=!!logicBox.value.trim();
+};
+$('logicCheck').onclick=()=>{if(!logicBox.value.trim())logicBox.focus();else checkLogic()};
+$('logicClear').onclick=()=>{logicBox.value='';logicBox.oninput();logicBox.focus()};
+$('logicExample').onclick=()=>{
+ if(logicBox.value.trim())return;
+ logicBox.value=logicBox.placeholder;
+ logicBox.oninput();checkLogic();
+};
 function scan(){
  const raw=$('draft').value;
  const lines=raw.split(/\r?\n/).filter(line=>/\p{Nd}/u.test(line)).slice(0,20);
@@ -252,6 +350,7 @@ function translate(){
  labels=texts[lang.value];document.title='MERIKATION AI · '+labels[1];document.documentElement.lang=lang.value;
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
+ translateLogic();
  const parts=survey[lang.value].split('|');
  $('taskLabel').textContent=parts[0];
  task.replaceChildren(...['skip','first','repeat','stuck'].map((v,i)=>new Option(parts[i+1],v)));
