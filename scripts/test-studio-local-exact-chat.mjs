@@ -447,3 +447,43 @@ for(let mask=0;mask<64;mask++)for(let fact=0;fact<3;fact++)for(const positive of
 }
 assert.equal(classCases,1152);
 console.log('PASS '+classCases+' English membership checks');
+
+// English paraphrases and explanations must preserve direction and citations.
+active=S.thread('Paraphrases');
+ask('Text: Review follows Draft. Review comes before Launch.',/Ask:/);
+ask('Which comes first, Launch or Draft?',/^Draft comes before Launch[\s\S]*\[1\][\s\S]*\[2\]/);
+ask('Why?',/Draft → Review → Launch/);
+ask('Does Launch follow Draft?',/^Yes,/);
+ask('Can you tell me whether Draft is after Launch?',/^No,/);
+ask('Text: Mira is a poet. Each poet is a writer. Every writer is a reader. Leo isn’t a reader.',/Ask:/);
+ask('Can we conclude that Mira is a reader?',/^Yes\. Mira/);
+ask('How do you know?',/\[1\] poet → \[2\] writer → \[3\] reader/);
+ask('How about Leo?',/^No\. Leo/);
+ask('Is Leo a poet?',/^No\. Leo/);
+ask('Show me the evidence.',/not reader → \[3\] not writer → \[2\] not poet/);
+ask('Text: Ben is a pilot.',/Ask:/);
+ask('Why?',/Ask a comparison/);
+ask('Text: Ada does not precede Ben. Ben might come before Kim.',/Ask:/);
+ask('Does Ada precede Kim?',/does not establish/);
+ask('Text: Lead weighs more than Wax. Foam weighs less than Wax.',/Ask:/);
+ask('Does Foam weigh more than Lead?',/^No,/);
+ask('Which is lighter, Lead or Foam?',/^Foam is lighter than Lead/);
+ask('Why?',/Foam → Wax → Lead/);
+let paraphrases=0;
+for(const first of ['A precedes B.','B follows A.','A happens before B.','B occurs after A.'])
+ for(const second of ['B comes before C.','C comes after B.','B is before C.','C follows B.'])
+  for(const rows of [[first,second],[second,first]]){
+   const note=userNote('Text: '+rows.join(' '));
+   for(const [q,expected] of [
+    ['Does A precede C?','Yes,'],['Does C follow A?','Yes,'],
+    ['Does A occur after C?','No,'],['Does C happen before A?','No,'],
+    ['Which comes first, C or A?','A comes before C'],['Which comes last: A or C?','C comes after A'],
+    ['Please tell me if A is before C?','Yes,'],['Is B before Z?','The text does not establish']
+   ]){
+    const ans=fromNotes(note,userNote(q));
+    assert.ok(ans.startsWith(expected),JSON.stringify({rows,q,ans}));
+    paraphrases++;
+   }
+  }
+assert.equal(paraphrases,256);
+console.log('PASS 256 equivalent and reversed English order questions');

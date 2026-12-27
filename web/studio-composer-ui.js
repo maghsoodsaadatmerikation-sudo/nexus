@@ -1106,11 +1106,11 @@ function documentAnswer(input,fa,read,path){
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
  const q=path.at(-1).text.trim();
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A is before B. B is before C.” then “Is A before C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
- const direct=/^(?:who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are)\b/i.test(q);
+ const direct=/^(?:who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
  if(!command&&(!direct||q.length>400||/^is it true that /i.test(q)))return;
  let source=command?.[2]?.trim();
  if(!source){
@@ -1159,20 +1159,39 @@ function englishDesk(path){
   const ids=rows.flatMap((s,i)=>cue.test(s)?[i]:[]);
   return ids.length?show('Possible matches from your text',ids):'No explicit matches found in this text.';
  }
+ // Normalize complete, bounded questions only. Keep the original text for citations.
+ function phrasing(raw){
+  if(raw.length>400)return raw;
+  return raw.replace(/\s+/g,' ').replace(/[?.!]$/,'').trim()
+   .replace(/^(?:please (?:tell me )?|(?:could|can|would) you (?:please )?tell me )/i,'')
+   .replace(/^(?:can (?:we|i) conclude that|does it follow that|is it correct that|do (?:we|you) know (?:if|whether)|whether|if) ([a-z][\w-]{0,31}) is /i,'Is $1 ')
+   .replace(/^why is /i,'Is ')
+   .replace(/^how about /i,'What about ')
+   .replace(/^does ([a-z][\w-]{0,31}) (?:come|happen|occur) (before|after) /i,'Is $1 $2 ')
+   .replace(/^does ([a-z][\w-]{0,31}) precede /i,'Is $1 before ')
+   .replace(/^does ([a-z][\w-]{0,31}) follow /i,'Is $1 after ')
+   .replace(/^does ([a-z][\w-]{0,31}) weigh (more|less) than /i,(_,x,r)=>'Is '+x+(r.toLowerCase()==='more'?' heavier':' lighter')+' than ');
+ }
+ const prior=[];
+ for(let i=path.length-2;i>=0&&prior.length<16;i--){
+  if(path[i].role!=='user')continue;
+  const s=path[i].text.trim();
+  if(/^(?:text|متن)\s*\+?[:：]/i.test(s))break;
+  prior.push(phrasing(s));
+ }
+ const explain=/^(?:why|how do you know|show (?:me )?the evidence)[?.!]?$/i;
+ const why=explain.test(q);
+ if(why||/^what about /i.test(phrasing(q)))while(prior.length&&explain.test(prior[0]))prior.shift();
+ const question=why?prior.shift():phrasing(q);
+ if(!question)return 'Ask a comparison or category question about this text first.';
  // Controlled English class membership. A negative needs its own proof.
  const membership=/^is ([a-z][\w-]{0,31}) (an?) ([a-z][\w-]{0,31})[?.]?$/i;
- let query=membership.exec(q);
- const follow=/^what about ([a-z][\w-]{0,31})[?.]?$/i.exec(q);
+ let query=membership.exec(question);
+ const about=/^what about ([a-z][\w-]{0,31})$/i;
+ const follow=about.exec(question);
  if(follow){
-  for(let i=path.length-2;i>=0;i--){
-   const turn=path[i];
-   if(turn.role!=='user')continue;
-   const prior=turn.text.trim();
-   if(/^what about [a-z][\w-]{0,31}[?.]?$/i.test(prior))continue;
-   query=membership.exec(prior);
-   if(query)query[1]=follow[1];
-   break;
-  }
+  query=membership.exec(prior.find(s=>!about.test(s)&&!explain.test(s))||'');
+  if(query)query[1]=follow[1];
  }
  if(query){
   const [,name,article,category]=query,goal=category.toLowerCase();
@@ -1182,7 +1201,7 @@ function englishDesk(path){
    edges.push([a,b,i],[flip(b),flip(a),i]);
   }
   for(const [i,row] of rows.entries()){
-   const line=row.toLowerCase();
+   const line=row.toLowerCase().replace(/\s+/g,' ').replace(/ isn['’]t /,' is not ').replace(/^each /,'every ');
    const fact=/^([a-z][\w-]{0,31}) is (not )?an? ([a-z][\w-]{0,31})\.?$/.exec(line);
    if(fact&&fact[1]===name.toLowerCase()){
     const k=(fact[2]?'!':'')+fact[3];
@@ -1191,7 +1210,6 @@ function englishDesk(path){
    const rule=/^(every|no) ([a-z][\w-]{0,31}) is an? ([a-z][\w-]{0,31})\.?$/.exec(line);
    if(rule)imply(rule[2],(rule[1]==='no'?'!':'')+rule[3],i);
   }
-  if(known.size||edges.length){
    // Insertion order gives a shortest proof. Cycles cannot add a label twice.
    function close(map){
     for(const [k,proof] of map)for(const [a,b,i] of edges)
@@ -1209,16 +1227,32 @@ function englishDesk(path){
     return 'The text does not establish whether '+name+' belongs to the category “'+category+'”.';
    }
    if(proof.length>8)return 'Please shorten the chain to eight steps.';
+   if(why){
+    let label=yes?goal:'!'+goal;
+    const steps=[];
+    for(const i of [...proof].reverse()){
+     steps.unshift('['+(i+1)+'] '+label.replace(/^!/,'not '));
+     if(i!==proof[0])label=edges.find(([,b,j])=>b===label&&j===i)[0];
+    }
+    return show(name+' — '+steps.join(' → '),proof);
+   }
    return show((yes?'Yes. ':'No. ')+name+(yes?' is ':' is not ')+article.toLowerCase()+' '+category+' according to your text.',proof);
-  }
  }
  // Strict order, one dimension per query. Follow either wording of each edge.
- const order=/^is ([a-z][\w-]{0,31}) (before|after|older than|younger than|taller than|shorter than|heavier than|lighter than) ([a-z][\w-]{0,31})[?.]?$/i.exec(q.toLowerCase());
+ const pair=/^(?:who|which) (?:is|comes) (older|younger|taller|shorter|heavier|lighter|first|last)(?:,|:)? ([a-z][\w-]{0,31}) (?:or|and) ([a-z][\w-]{0,31})$/i.exec(question);
+ const relation=pair?.[1].toLowerCase();
+ const dimension=relation==='first'?'before':relation==='last'?'after':relation+' than';
+ const order=pair?['',pair[2].toLowerCase(),dimension,pair[3].toLowerCase()]:
+ /^is ([a-z][\w-]{0,31}) (before|after|older than|younger than|taller than|shorter than|heavier than|lighter than) ([a-z][\w-]{0,31})$/i.exec(question.toLowerCase());
+ if(why&&!query&&!order)return 'I can explain a previous comparison or category question from this text.';
  if(order){
   const [,a,rel,b]=order,types=['before','after','older than','younger than','taller than','shorter than','heavier than','lighter than'];
   const inverse=types[types.indexOf(rel)^1],edges=[];
   for(const [i,row] of rows.entries()){
-   const m=/^([a-z][\w-]{0,31}) is ([a-z ]+) ([a-z][\w-]{0,31})\.?$/.exec(row.toLowerCase());
+   const m=/^([a-z][\w-]{0,31}) is ([a-z ]+) ([a-z][\w-]{0,31})\.?$/.exec(row.toLowerCase().replace(/\s+/g,' ')
+    .replace(/ (?:comes|happens|occurs) (before|after) /,' is $1 ')
+    .replace(/ precedes /,' is before ').replace(/ follows /,' is after ')
+    .replace(/ weighs more than /,' is heavier than ').replace(/ weighs less than /,' is lighter than '));
    if(m&&m[2]===rel)edges.push([m[1],m[3],i]);
    if(m&&m[2]===inverse)edges.push([m[3],m[1],i]);
   }
@@ -1247,11 +1281,23 @@ function englishDesk(path){
   if(conflict)return show('Conflicting order in your text',conflict);
   if(!yes&&!no)return 'The text does not establish this order.';
   if((yes||no).length>8)return 'Please shorten the chain to eight steps.';
+  if(why){
+   const proof=yes||no;
+   const chain=[yes?a:b,...proof.map(i=>edges.find(e=>e[2]===i)[1])];
+   const names=proof.flatMap(i=>rows[i].split(/[^a-z0-9_-]+/i));
+   const display=x=>names.find(w=>w.toLowerCase()===x)||x;
+   return show('Following “'+rel+'” in your notes gives '+chain.map(display).join(' → ')+'.',proof);
+  }
+  if(pair){
+   const [winner,other]=yes?[pair[2],pair[3]]:[pair[3],pair[2]];
+   const verb=['first','last'].includes(relation)?' comes '+dimension:' is '+dimension;
+   return show(winner+verb+' '+other+' according to your text.',yes||no);
+  }
   return show(yes?'Yes, according to your text.':'No, the text supports the reverse order.',yes||no);
  }
  const skip=new Set('a an the this that what which when where why how who many much is are was were do did does can will to from about for in at on of by my our it and'.split(' '));
  const terms=s=>new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!skip.has(w)).map(w=>w.length>4?w.replace(/(?:ies|s)$/g,m=>m==='ies'?'y':''):w));
- const keys=[...terms(q)];
+ const keys=[...terms(question)];
  if(!keys.length||keys.length>24)return 'Ask about a specific name or topic in the passage.';
  const hits=rows.map((s,i)=>{
   const set=terms(s);
