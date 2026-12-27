@@ -1721,6 +1721,218 @@ function localLogic(q){
  return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
  }catch{return null}
 }
+// Reviewed, finite reference tables. Match complete questions only in Local Guide.
+function localReference(input,fa){
+ if(input.length>180)return;
+ const key=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F]/gu,'')
+  .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).replace(/[\s‌]+/g,' ').trim();
+ const q=key(input).replace(/[?؟.]+$/,'').trim();
+ const say=(en,persian)=>fa?persian:en;
+ const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
+ if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
+  'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
+  'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
+ const places=[
+ ['Iran','ایران','Tehran','تهران'],['Canada','کانادا','Ottawa','اتاوا'],
+ ['France','فرانسه','Paris','پاریس'],['Japan','ژاپن','Tokyo','توکیو'],
+ ['Australia','استرالیا','Canberra','کانبرا'],['Italy','ایتالیا','Rome','رم'],
+ ['Germany','آلمان','Berlin','برلین'],['Spain','اسپانیا','Madrid','مادرید'],
+ ['Portugal','پرتغال','Lisbon','لیسبون'],['Brazil','برزیل','Brasília','برازیلیا'],
+ ['Argentina','آرژانتین','Buenos Aires','بوئنوس آیرس'],['Mexico','مکزیک','Mexico City','مکزیکوسیتی'],
+ ['the United States','آمریکا','Washington, D.C.','واشینگتن دی‌سی'],
+ ['the United Kingdom','بریتانیا','London','لندن'],['Ireland','ایرلند','Dublin','دوبلین'],
+ ['India','هند','New Delhi','دهلی نو'],['China','چین','Beijing','پکن'],
+ ['South Korea','کره جنوبی','Seoul','سئول'],['Russia','روسیه','Moscow','مسکو'],
+ ['Türkiye','ترکیه','Ankara','آنکارا'],['Iraq','عراق','Baghdad','بغداد'],
+ ['Pakistan','پاکستان','Islamabad','اسلام‌آباد'],['Armenia','ارمنستان','Yerevan','ایروان'],
+ ['Azerbaijan','جمهوری آذربایجان','Baku','باکو'],['Georgia','گرجستان','Tbilisi','تفلیس'],
+ ['Uzbekistan','ازبکستان','Tashkent','تاشکند'],['Tajikistan','تاجیکستان','Dushanbe','دوشنبه'],
+ ['the United Arab Emirates','امارات متحده عربی','Abu Dhabi','ابوظبی'],
+ ['Qatar','قطر','Doha','دوحه'],['Oman','عمان','Muscat','مسقط'],
+ ['Saudi Arabia','عربستان سعودی','Riyadh','ریاض'],['Egypt','مصر','Cairo','قاهره'],
+ ['Greece','یونان','Athens','آتن'],['Austria','اتریش','Vienna','وین'],
+ ['Sweden','سوئد','Stockholm','استکهلم'],['Norway','نروژ','Oslo','اسلو'],
+ ['Finland','فنلاند','Helsinki','هلسینکی'],['Denmark','دانمارک','Copenhagen','کپنهاگ'],
+ ['Belgium','بلژیک','Brussels','بروکسل'],['Poland','لهستان','Warsaw','ورشو'],
+ ['New Zealand','نیوزیلند','Wellington','ولینگتون'],['Thailand','تایلند','Bangkok','بانکوک']
+ ];
+ const capital=/^(?:(?:what is |what's |where is )?(?:the )?capital(?: city)? of (.+)|پایتخت (.+?)(?: کجاست| کدام است| چیست| کدام شهر است| چیه| کجاس)?)$/.exec(q);
+ const reverse=/^(?:which country has (.+) as its capital|(.+) پایتخت کدام کشور است)$/.exec(q);
+ if(capital||reverse){
+  const m=capital||reverse,term=m[1]||m[2];
+  const aliases=new Map([['usa','the united states'],['us','the united states'],['uk','the united kingdom'],['turkey','türkiye'],['uae','the united arab emirates'],['ایالات متحده آمریکا','آمریکا'],['امارات','امارات متحده عربی']]);
+  const name=capital?aliases.get(term)||term:term;
+  for(const [country,c,city,t] of places){
+   const names=capital?[country,c,country.replace(/^the /,'')]:[city,t];
+   if(names.some(v=>key(v)===name))return label(say(city+' is the capital of '+country+'.','پایتخت '+c+'، '+t+' است.'));
+  }
+  return label(say('No matching capital in this list.','در فهرست پایتخت‌ها پیدا نشد.'));
+ }
+ // Atomic number, symbol, English and Persian name.
+ const elements=[
+ [1,'H','Hydrogen','هیدروژن'],[2,'He','Helium','هلیوم'],[3,'Li','Lithium','لیتیم'],
+ [4,'Be','Beryllium','بریلیم'],[5,'B','Boron','بور'],[6,'C','Carbon','کربن'],
+ [7,'N','Nitrogen','نیتروژن'],[8,'O','Oxygen','اکسیژن'],[9,'F','Fluorine','فلوئور'],
+ [10,'Ne','Neon','نئون'],[11,'Na','Sodium','سدیم'],[12,'Mg','Magnesium','منیزیم'],
+ [13,'Al','Aluminium','آلومینیوم'],[14,'Si','Silicon','سیلیسیم'],[15,'P','Phosphorus','فسفر'],
+ [16,'S','Sulfur','گوگرد'],[17,'Cl','Chlorine','کلر'],[18,'Ar','Argon','آرگون'],
+ [19,'K','Potassium','پتاسیم'],[20,'Ca','Calcium','کلسیم'],[21,'Sc','Scandium','اسکاندیم'],
+ [22,'Ti','Titanium','تیتانیوم'],[23,'V','Vanadium','وانادیم'],[24,'Cr','Chromium','کروم'],
+ [25,'Mn','Manganese','منگنز'],[26,'Fe','Iron','آهن'],[27,'Co','Cobalt','کبالت'],
+ [28,'Ni','Nickel','نیکل'],[29,'Cu','Copper','مس'],[30,'Zn','Zinc','روی'],
+ [35,'Br','Bromine','برم'],[36,'Kr','Krypton','کریپتون'],[47,'Ag','Silver','نقره'],
+ [50,'Sn','Tin','قلع'],[53,'I','Iodine','ید'],[54,'Xe','Xenon','زنون'],
+ [78,'Pt','Platinum','پلاتین'],[79,'Au','Gold','طلا'],[80,'Hg','Mercury','جیوه'],
+ [82,'Pb','Lead','سرب'],[92,'U','Uranium','اورانیوم']
+ ];
+ const el=/^(?:(?:what is |what's )?(?:the )?(?:atomic number|(?:chemical )?symbol) of (.+)|(?:element |which element has atomic number )(\d+)|(?:عدد اتمی|نماد شیمیایی|نماد) (.+?)(?: چند است| چندست| چنده| چیست| کدام است| چیه)?|عنصر (?:شماره |با عدد اتمی )?(\d+)(?: چیست| کدام است)?)$/.exec(q);
+ if(el){
+  const term=el.slice(1).find(Boolean);
+  for(const [n,s,en,pe] of elements){
+   const symbol=key(s)===term&&new RegExp('(?:^|\\s)'+s+'(?=\\s|[?؟.]|$)').test(input);
+   if(symbol||[String(n),key(en),key(pe)].includes(term)||(n===13&&term==='aluminum')||(n===3&&term==='لیتیوم'))
+    return label(say(en+' ('+s+') has atomic number '+n+'.','عدد اتمی '+pe+' ('+s+') برابر '+n+' است.'));
+  }
+  return label(say('No matching element in this list.','در فهرست عناصر پیدا نشد.'));
+ }
+ const planets=[['Mercury','عطارد'],['Venus','زهره'],['Earth','زمین'],['Mars','مریخ'],
+  ['Jupiter','مشتری'],['Saturn','زحل'],['Uranus','اورانوس'],['Neptune','نپتون']];
+ if(/^(?:how many planets are (?:there )?in (?:the|our) solar system|منظومه شمسی چند سیاره دارد|ترتیب سیارات منظومه شمسی|planets in order from the sun)$/.test(q))
+  return label(say('8 planets in order from the Sun: ','۸ سیاره به ترتیب از خورشید: ')+planets.map(p=>p[fa?1:0]).join(fa?'، ':', '));
+ const order=/^(?:(?:what|which) (?:is the )?(first|second|third|fourth|fifth|sixth|seventh|eighth) planet from the sun|(اولین|دومین|سومین|چهارمین|پنجمین|ششمین|هفتمین|هشتمین) سیاره از خورشید(?: چیست| کدام است)?)$/.exec(q);
+ if(order){
+  const i=order[1]?'first second third fourth fifth sixth seventh eighth'.split(' ').indexOf(order[1]):'اولین دومین سومین چهارمین پنجمین ششمین هفتمین هشتمین'.split(' ').indexOf(order[2]);
+  return label(planets[i][fa?1:0]);
+ }
+ if(/^(?:(?:which|what) planet is closest to the sun|نزدیک ترین سیاره به خورشید (?:کدام است|چیست))$/.test(q))return label(say('Mercury','عطارد'));
+ if(/^(?:(?:what|which) is the largest planet in (?:the|our) solar system|بزرگ ترین سیاره منظومه شمسی (?:کدام است|چیست))$/.test(q))return label(say('Jupiter','مشتری'));
+}
+// Return excerpts only. Never invoke a tool or interpret commands in document text.
+function documentAnswer(input,fa,read,path){
+ const m=/^(?:document|سند)\s*(\+?)[:：]/i.exec(input.trim());
+ if(!m)return;
+ const say=(en,pe)=>fa?pe:en;
+ const source=read();
+ if(!source)return say('Use a regular chat and save any document edits first.','از گفت‌وگوی عادی استفاده کن و تغییرات سند را ذخیره کن.');
+ const question=input.trim().slice(m[0].length).trim();
+ const tokens=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'')
+  .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).match(/[\p{L}\p{N}]+/gu)||[];
+ const stop=new Set(tokens('a an the and is are does did do was were what who when where why how in to at about of for on from this that با و یا از تا به در چه کدام آیا را چگونه کجا چرا چیست است بود شده شود می که برای درباره این آن'));
+ const keys=[...new Set(tokens(question).filter(w=>!stop.has(w)))];
+ if(!keys.length||keys.length>24||question.length>400)return say('Use 1–24 keywords.','بین ۱ تا ۲۴ کلیدواژه بنویس.');
+ const selected=source.selected,version=selected?.versions.at(-1);
+ if(!version?.text.trim())return say('Select a document and save a text version first.','ابتدا سند را انتخاب کن و یک نسخهٔ متنی ذخیره کن.');
+ const hits=[],seen=new Set;
+ // Rank verbatim passages by term coverage, then by proximity.
+ for(const [index,line] of version.text.split(/\r\n?|\n/).entries()){
+  for(const part of line.matchAll(/.+?(?:[.!?؟。](?=\s)|$)/gu)){
+   const raw=part[0],sentence=raw.trim();
+   if(!sentence)continue;
+   const matches=[];
+   for(const t of raw.matchAll(/[\p{L}\p{M}\p{N}]+/gu)){
+    const word=tokens(t[0])[0];
+    if(keys.includes(word))matches.push([word,t.index,t.index+t[0].length]);
+   }
+   if(!matches.length)continue;
+   const counts=new Map;
+   let left=0,best=0,start=0,end=0;
+   for(const [word,,last] of matches){
+    counts.set(word,(counts.get(word)||0)+1);
+    while(counts.size&&(last-matches[left][1]>380||counts.get(matches[left][0])>1)){
+     const key=matches[left++][0],n=counts.get(key)-1;
+     if(n)counts.set(key,n);else counts.delete(key);
+    }
+    if(!counts.size)continue;
+    const first=matches[left][1];
+    if(counts.size>best||counts.size===best&&last-first<end-start){
+     best=counts.size;start=first;end=last;
+    }
+   }
+   if(best*2<=keys.length)continue;
+   const lo=Math.max(0,start-100),hi=Math.min(raw.length,Math.max(end+100,lo+360));
+   const excerpt=raw.slice(lo,hi).trim();
+   if(seen.has(excerpt))continue;
+   seen.add(excerpt);
+   hits.push({score:best,span:end-start,line:index+1,offset:part.index+lo+raw.slice(lo,hi).search(/\S/u)+1,
+    quote:(lo?'…':'')+excerpt+(hi<raw.length?'…':'')});
+  }
+ }
+ if(!hits.length)return say('No clear match in the selected document.','در سند انتخاب‌شده بخش مرتبطی پیدا نشد.');
+ hits.sort((a,b)=>b.score-a.score||a.span-b.span);
+ const header=selected.title+' · '+say('version ','نسخهٔ ')+selected.versions.length+' · '+version.id.slice(0,8);
+ const result=hits.slice(0,3).map(h=>say('Line ','سطر ')+h.line+' · '+say('column ','ستون ')+h.offset+' · '+h.score+'/'+keys.length+'\n«'+h.quote+'»');
+ if(m[1]){
+  const notes=noteAnswer([...path().slice(0,-1),{role:'user',text:'Ask: '+question}],fa);
+  result.push(say('Chat notes','یادداشت‌های گفت‌وگو')+'\n'+notes);
+ }
+ return [header,...result].join('\n\n');
+}
+// Explicit notes stay on the selected path. Quote matching lines verbatim.
+function noteAnswer(path,fa){
+const q=path.at(-1).text.trim(),label=/^(?:text|متن)\s*(\+?)[:：]\s*/i;
+const ask=/^(?:ask|پرسش|سوال|سؤال)\s*[:：]\s*/i;
+const source=label.test(q);
+const prove=/^(?:prove|اثبات)\s*[:：]\s*/i.exec(q)?.[0];
+const question=/^(?:آیا |is it true that )/i.exec(q)?.[0];
+if(!source&&!prove&&!question&&!ask.test(q))return;
+const say=(en,faText)=>fa?faText:en;
+let body='',base=false;
+for(let i=path.length-1;i>=0;i--){
+const n=path[i],s=n.role==='user'&&n.text.trim(),m=s&&label.exec(s);
+if(!m)continue;
+body=s.slice(m[0].length)+'\n'+body;
+if(body.length>24001)return say('Start a shorter Text:','متن کوتاه‌تر بده.');
+if(!m[1]){base=!!s.slice(m[0].length).trim();break}
+}
+if(!base||!body.trim())return question?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
+if(source)return say('Ask: … or Prove: … • Text+: A ~ B (same meaning), !A (negation).','پرسش: … یا اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
+ if(prove||question){
+const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
+const atom=s=>s&&s.length<=48&&/^!?[\p{L}\p{N}_ ‌]+$/u.test(s);
+const natural=!/->|→/.test(body)&&rows.some(s=>/^if\s/i.test(s));
+const flip=x=>x.startsWith('!')?x.slice(1):'!'+x;
+const alias=/~| هم‌معنی است با | is synonymous with /i;
+const normal=s=>(natural?s.toLowerCase():s).trim().replace(/\s+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/^!\s+/,'!').replace(/^(.+) نیست$/,'!$1 است').replace(/^(.+) is not (\w+)$/,'!$1 is $2');
+const goal=normal(q.slice((prove||question).length).replace(/[?؟.]$/,'')),known=new Map;
+const rules=rows.map(s=>{
+if(s.length>200)return [''];
+if(alias.test(s)){
+const r=s.split(alias).map(normal);
+return r.length===2&&!r.some(x=>x.startsWith('!'))?r:[''];
+}
+if(!/^(if|اگر)\s/i.test(s))return s.split(/->|→/).map(normal);
+const m=/^if\s+([^,]+),\s*(?:then\s+)?(.+)$/i.exec(s)||/^اگر\s+([^،,]+)[،,]\s*(?:آنگاه\s+)?(.+)$/.exec(s);
+return m&&!m.slice(1).some(x=>/^(?:if|then|اگر|آنگاه)(?:\s|$)/i.test(x.trim()))?m.slice(1).map(normal):[''];
+});
+if(!atom(goal)||!rows.length||rows.length>48||rules.some(r=>r.length>2||!r.every(atom)))return say('Use Text: A; A -> B','نمونه متن: الف؛ الف → ب');
+const edges=[];
+for(const [i,[a,b]] of rules.entries()){
+if(!b){if(!known.has(a))known.set(a,[i]);continue}
+edges.push([a,b,i]);
+if(alias.test(rows[i]))edges.push([b,a,i],[flip(a),flip(b),i],[flip(b),flip(a),i]);
+}
+for(const [x,path] of known)for(const [a,b,i] of edges)if(a===x&&!known.has(b))known.set(b,[...path,i]);
+const cite=x=>known.get(x).map(i=>'['+(i+1)+'] '+rows[i]).join('\n');
+for(const x of known.keys())if(known.has(flip(x)))return say('Conflict','تناقض')+'\n'+cite(x)+'\n↔\n'+cite(flip(x));
+return known.has(goal)?say('Proof from text','اثبات از متن')+'\n'+cite(goal):say('Not derived.','نتیجه به دست نیامد.')+(known.has(flip(goal))?say(' Opposite supported:',' شواهد خلاف آن:')+'\n'+cite(flip(goal)):'');
+}
+const words=s=>new Set(s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu));
+ const keys=words(q.replace(ask,''));
+ for(const w of words('the a an is was are did do does what when who where how why of in to for on and at which از به را در و چه کی کجا چرا چگونه است بود شد می برای با که زمانی تاریخی'))keys.delete(w);
+ let best=0,result='';
+ if(keys.size&&keys.size<=32){
+ let i=0;
+ for(const line of body.split(/\n+|(?<=[.!?؟])\s+/u)){
+ i++;
+ const set=words(line);
+ let score=0;
+ for(const key of keys)if(set.has(key))score++;
+ if(score>best){best=score;result='['+i+'] '+line.trim()}
+ }
+ }
+ return best&&best*2>keys.size?say('Closest passage ','نزدیک‌ترین بخش ')+result.slice(0,900)+(result.length>900?'…':''):
+ say('No clear match. Try keywords from the text.','بخش مرتبطی پیدا نشد. واژه‌های متن را امتحان کن.');
+}
 function exactOffer(input,state){
  const ui=window.NexusStudioUI;
  if((select.value!=='guide'&&(reviewPublic||!ui.publicChatState().selected))||
@@ -1729,11 +1941,15 @@ function exactOffer(input,state){
  ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
  const language=$('answer-language').value;
  if(!['auto','en','fa'].includes(language))return null;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
  const {projectId,threadId,head,branchBase}=ui.selection();
  if(head!==null||branchBase!==undefined)return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
+ return solveLocal(input,language);
+}
+function solveLocal(input,language){
+ const ui=window.NexusStudioUI;
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input);if((!result&&!logic&&!algebra)||ui.isSafetyPrompt(input))return null;
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  if(algebra){
  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
@@ -1890,8 +2106,8 @@ function refresh(){
  model?
  words('The review shows what will be sent and where. The provider may charge for use.',
     'پیش‌نمایش، متن ارسالی و مقصد را نشان می‌دهد. ارائه‌دهنده ممکن است هزینه بگیرد.'):
- words('Local guide only — not generative AI. It cannot read attached files or contact a provider.',
-    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد.');
+ words('Local guide only — not generative AI. It cannot read attached files or contact a provider. Try “Offline knowledge” or send “Text: …” then “Ask: …”. “Document: …” quotes the selected saved document into chat.',
+    'فقط راهنمای محلی است، نه هوش مصنوعی مولد؛ فایل پیوست نمی‌خواند یا با ارائه‌دهنده تماس نمی‌گیرد. «دانش آفلاین» را امتحان کن یا اول «متن: …» و سپس «پرسش: …» را بفرست. «سند: …» بخشی از سند ذخیره‌شده را در گفت‌وگو نقل می‌کند.');
  storage.textContent=state.vaultUnlocked?
  state.lossRisk?
   words('Work is not fully saved. Drafts stay in this tab.',
@@ -2022,7 +2238,7 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={solveLocal,localReference,noteAnswer,documentAnswer,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
 /* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */

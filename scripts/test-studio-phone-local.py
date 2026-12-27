@@ -47,6 +47,9 @@ class StudioLocalTests(unittest.TestCase):
         self.assertTrue(kit.verify(self.zip, exact_commit=COMMIT))
         with zipfile.ZipFile(self.zip) as archive:
             names = archive.namelist()
+            for item in archive.infolist():
+                expected = zipfile.ZIP_DEFLATED if item.filename == kit.BUNDLE + "/index.html" else zipfile.ZIP_STORED
+                self.assertEqual(item.compress_type, expected)
             self.assertEqual(len(names), 25)
             self.assertIn(kit.BUNDLE + '/vendor/astronomy-2.1.19.min.js', names)
             self.assertEqual(
@@ -96,23 +99,42 @@ class StudioLocalTests(unittest.TestCase):
     def test_tampered_zip_extra_file_and_wrong_commit_refused(self):
         self.bundle()
         with zipfile.ZipFile(self.zip) as archive:
-            entries = {i.filename: archive.read(i) for i in archive.infolist()}
+            entries = [(i, archive.read(i)) for i in archive.infolist()]
         altered = self.root / "altered.zip"
         with zipfile.ZipFile(altered, "w") as archive:
-            for name, data in entries.items():
-                if name.endswith("/device-check.html"):
+            for info, data in entries:
+                if info.filename.endswith("/device-check.html"):
                     data += b"<script>UNREVIEWED</script>"
-                archive.writestr(name, data)
-        with self.assertRaises(ValueError):
+                archive.writestr(info, data)
+        with self.assertRaisesRegex(ValueError, "content differs"):
             kit.verify(altered)
         with zipfile.ZipFile(altered, "w") as archive:
-            for name, data in entries.items():
-                archive.writestr(name, data)
+            for info, data in entries:
+                archive.writestr(info, data)
             archive.writestr(kit.BUNDLE + "/secret/private-key.pem", b"synthetic")
         with self.assertRaises(ValueError):
             kit.verify(altered)
         with self.assertRaises(ValueError):
             kit.verify(self.zip, exact_commit="f" * 40)
+
+    def test_expanded_shell_and_compression_policy(self):
+        self.bundle()
+        with zipfile.ZipFile(self.zip) as archive:
+            entries = [(i, archive.read(i)) for i in archive.infolist()]
+        for oversized in (False, True):
+            altered = self.root / "different.zip"
+            with zipfile.ZipFile(altered, "w") as archive:
+                for info, data in entries:
+                    name = info.filename
+                    method = kit.compression(name)
+                    if oversized and name == kit.BUNDLE + "/index.html":
+                        data = b"x" * (kit.STUDIO_INDEX_LIMIT + 1)
+                    elif not oversized and name == kit.BUNDLE + "/README.txt":
+                        # Isolate a wrong compression method without hitting the archive cap.
+                        method = zipfile.ZIP_DEFLATED
+                    archive.writestr(info, data, compress_type=method)
+            with self.assertRaisesRegex(ValueError, "unsafe ZIP entry" if oversized else "unsupported ZIP entry"):
+                kit.verify(altered)
 
     def run_server(self, location):
         # Disposable loopback port, no listening on external interfaces.

@@ -45,3 +45,222 @@ test('algebra with review',{input:'algebra: x=1',review:true},false);
 test('algebra with history',{input:'algebra: x=1',thread:S.append(S.thread('t'),'user','Hi','human')},false);
 test('algebra with attachments',{input:'algebra: x=1',state:{hasChatAttachments:true}},false);
 console.log('Total '+count);
+
+// Exercise the actual guide handler without a model, gateway or fetch.
+const guideCode=app.slice(app.indexOf('function localGuideLanguage('),app.indexOf("$('guide').onclick="));
+let active=S.thread('notes'),draft='',safety=false;
+const button={},ctx={
+ S,language:'en',answerLanguage:'auto',chatAttachments:[],window:{NexusStudioUI:{isSafetyPrompt:()=>safety}},
+ $:id=>id==='guide'?button:{checked:false},NexusSupport:{plan:()=>safety?{safety:true}:null,reply:()=>'support'},
+ supportFarsi:()=>false,NexusLocales:{guide:()=>'generic'},
+ candidate:()=>S.append(active,'user',draft,'human'),
+ installThread:t=>{active=t;return true},status:x=>assert.fail(x),showSafetyNote:()=>assert.fail('unexpected failure')
+};
+vm.runInNewContext(code+guideCode+app.slice(app.indexOf("$('guide').onclick="),app.indexOf("$('prepare').onclick="))+
+ '\nwindow.NexusStudioCompose={solveLocal,localReference,noteAnswer,documentAnswer}',ctx);
+function ask(input,pattern){
+ draft=input;button.onclick();
+ const reply=S.path(active).at(-1);
+ assert.equal(reply.origin,'guide');assert.equal(reply.model_receipt,undefined);
+ assert.match(reply.text,pattern);console.log('PASS guide '+input.slice(0,36));
+}
+ask('Ask: Paris?',/Start with Text/);
+ask('Text: Rome is in Italy. Paris is in France.',/Ask:/);
+ask('Ask: Where is Paris?',/\[2\] Paris is in France\.$/);
+ask('Ask: Tokyo?',/No clear match/);
+const prior=active;
+ask('متن: مریم در تهران است. سینا در یزد است.',/پرسش/);
+ask('پرسش: سينا کجا است؟',/\[2\] سینا در یزد است\.$/);
+ask('Ask: Paris?',/No clear match/);
+ask('جبر: ۲x=۷',/x = 7\/2$/);
+ask('1/3',/1\/3$/);
+ask('logic: A; A -> B |= B',/Entailed\.$/);
+ask('What else?',/^generic$/);
+active=prior;
+ask('Ask: Rome?',/\[1\] Rome is in Italy/);
+ask('Text: '+('a '.repeat(4000)),/Ask:/);
+ask('Ask: a',/No clear/);
+safety=true;ask('Ask: Rome?',/^support$/);
+safety=false;
+ask('Text: B -> C; A -> B; A; C -> D',/Prove/);
+ask('Prove: D',/^Proof from text\n\[3\] A\n\[2\] A -> B\n\[1\] B -> C\n\[4\] C -> D$/);
+ask('Prove: A',/\[3\] A$/);
+ask('Prove: E',/^Not derived/);
+ask('Text: A -> B; B -> A',/Prove/);
+ask('Prove: A',/^Not derived/);
+ask('Text: B; A -> B',/Prove/);
+ask('Prove: A',/^Not derived/);
+ask('Text: A; A -> B; B -> C; A -> C',/Prove/);
+ask('Prove: C',/^Proof from text\n\[1\] A\n\[4\] A -> C$/);
+ask('Text: A; A -> B -> C',/Prove/);
+ask('Prove: C',/Use Text/);
+ask('Text: '+Array(49).fill('X').join(';'),/Prove/);
+ask('Prove: X',/Use Text/);
+ask('متن: باران؛ باران → خیسی زمین؛ خیسی زمین → لغزندگی',/اثبات/);
+ask('اثبات: لغزندگی',/^اثبات از متن\n\[1\] باران\n\[2\] باران → خیسی زمین\n\[3\] خیسی زمین → لغزندگی$/);
+ask('اثبات: برف',/نتیجه به دست نیامد/);
+ask('Prove: A',/^Not derived/);
+active=S.thread('separate');
+ask('Prove: A',/Start with Text/);
+// Compare shortest proofs against repeated relaxation over every nonempty three-node graph.
+const solve=vm.runInNewContext(code+";noteAnswer",{});
+let graphs=0
+for(let mask=0;mask<512;mask++){
+ const facts=[],d=Array(3).fill(Infinity)
+ let k=0
+ for(let i=0;i<3;i++)if(mask&(1<<k++)){d[i]=0;facts.push(String(i))}
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j&&mask&(1<<k++))facts.push(i+' -> '+j)
+ if(!facts.length)continue
+ for(let n=0;n<3;n++)for(const r of facts)if(r.includes('->'))d[r.at(-1)]=Math.min(d[r.at(-1)],d[r[0]]+1)
+ for(let i=0;i<3;i++){
+ const result=solve([{role:'user',text:'Text: '+facts.join(';')},{role:'user',text:'Prove: '+i}],false)
+ if(!isFinite(d[i]))assert.equal(result,'Not derived.')
+ else {assert.equal(result.split('\n').length,d[i]+2);assert.equal(result.at(-1),String(i))}
+ graphs++
+ }
+}
+assert.equal(graphs,1533);console.log("PASS 1533 shortest proof cases")
+ask('Text+: If it rains, the track gets wet.',/Start with Text/);
+ask('Text: It rains. If it rains, then the track gets wet.',/Text\+/);
+ask('Text+: If the track gets wet, practice stops.',/Text\+/);
+ask('Is it true that practice stops?',/^Proof from text\n\[1\] It rains\n\[2\] If it rains, then the track gets wet\n\[3\] If the track gets wet, practice stops$/);
+ask('Is it true that practice continues?',/^Not derived/);
+ask('Ask: practice stops',/If the track gets wet/);
+const branch=active;
+ask('Text: The track gets wet. If it rains, the track gets wet.',/Text\+/);
+ask('Is it true that it rains?',/^Not derived/);
+ask('Prove: practice stops',/^Not derived/);
+active=branch;
+ask('Prove: Practice stops.',/^Proof from text/);
+ask('متن: باران می‌بارد. اگر باران می‌بارد، زمین خیس می‌شود.',/متن\+/);
+ask('متن+: اگر زمین خیس می‌شود، آنگاه مسیر لغزنده است.',/متن\+/);
+ask('آیا مسیر لغزنده است؟',/^اثبات از متن\n\[1\] باران می‌بارد\n\[2\] اگر باران می‌بارد، زمین خیس می‌شود\n\[3\] اگر زمین خیس می‌شود، آنگاه مسیر لغزنده است$/);
+ask('آیا مسیر لغزنده نیست؟',/نتیجه به دست نیامد/);
+ask('متن: كتاب باز است. اگر کتاب باز است، نور هست.',/متن\+/);
+ask('آیا نور هست؟',/^اثبات/);
+ask('Text: A. If A then B.',/Text\+/);
+ask('Prove: B',/Use Text/);
+ask('Text: A. If A, then if B, C.',/Text\+/);
+ask('Prove: C',/Use Text/);
+ask('Text: It does not rain. If it rains, practice stops.',/Text\+/);
+ask('Is it true that practice stops?',/Not derived/);
+ask('Text: '+('a'.repeat(18000)),/Text\+/);
+ask('Text+: '+('b'.repeat(7000)),/shorter/);
+ask('Text: A',/Text\+/);
+ask('Prove: A',/Proof from text/);
+ask('Text: A; a -> B; If C, D',/Text\+/);
+ask('Prove: B',/Not derived/);
+ask('Text:',/Start with Text/);
+ask('Text+: A',/Start with Text/);
+ask('Prove: A',/Start with Text/);
+ask('Text: A; A ~ B; B ~ C; C -> D',/Text\+/);
+ask('Prove: D',/^Proof from text\n\[1\] A\n\[2\] A ~ B\n\[3\] B ~ C\n\[4\] C -> D$/);
+ask('Text+: !D',/Text\+/);
+ask('Prove: D',/^Conflict\n\[5\] !D\n↔\n\[1\] A[\s\S]*\[4\] C -> D$/);
+ask('Text: B; A is synonymous with B',/Text\+/);
+ask('Prove: A',/Proof from text\n\[1\] B\n\[2\] A is synonymous with B$/);
+ask('Text: A ~ B; B ~ C; C ~ A',/Text\+/);
+ask('Prove: C',/^Not derived\.$/);
+ask('Text+: ! C',/Text\+/);
+ask('Prove: A',/^Not derived\. Opposite supported:\n\[4\] ! C\n\[3\] C ~ A$/);
+ask('Prove: !A',/^Proof from text/);
+ask('Text: The gate is open. The gate is not open.',/Text\+/);
+ask('Is it true that The gate is open?',/^Conflict\n\[1\] The gate is open\n↔\n\[2\] The gate is not open$/);
+ask('Text: A; A -> B; !B; B -> C',/Text\+/);
+ask('Prove: C',/^Conflict/);
+ask('Text: A; !B; B -> C',/Text\+/);
+ask('Prove: C',/^Not derived\.$/);
+ask('Text: A ~ !B; A',/Text\+/);
+ask('Prove: B',/Use Text/);
+ask('Text: A ~ B ~ C; A',/Text\+/);
+ask('Prove: C',/Use Text/);
+ask('متن: در باز است. در باز است هم‌معنی است با ورودی باز است.',/متن\+/);
+ask('آیا ورودی باز است؟',/^اثبات از متن\n\[1\] در باز است\n\[2\]/);
+ask('متن+: ورودی باز نیست.',/متن\+/);
+ask('آیا در باز است؟',/^تناقض\n\[1\] در باز است\n↔\n\[3\] ورودی باز نیست\n\[2\]/);
+ask('متن: در باز نیست.',/متن\+/);
+ask('آیا در باز است؟',/شواهد خلاف آن:\n\[1\] در باز نیست$/);
+ask('آیا ورودی باز است؟',/^نتیجه به دست نیامد\.$/);
+ask('متن: هوا سرد است. اگر هوا سرد است، مسیر امن نیست. مسیر امن است.',/متن\+/);
+ask('آیا مسیر امن است؟',/^تناقض\n\[3\] مسیر امن است\n↔\n\[1\] هوا سرد است\n\[2\]/);
+// Independent closure check across all subsets of signed facts, aliases and implications.
+const signed=['A','!A','B','!B'],pool=[...signed,'A ~ B','A -> B','B -> !A','!A -> !B'];
+let checks=0;
+for(let mask=1;mask<256;mask++){
+ const rows=pool.filter((_,i)=>mask&(1<<i));
+ const present=signed.map(x=>rows.includes(x));
+ for(let pass=0;pass<4;pass++){
+  if(mask&16){present[0]=present[2]=present[0]||present[2];present[1]=present[3]=present[1]||present[3]}
+  if(mask&32)present[2]||=present[0];
+  if(mask&64)present[1]||=present[2];
+  if(mask&128)present[3]||=present[1];
+ }
+ const conflict=present[0]&&present[1]||present[2]&&present[3];
+ for(const [i,target] of signed.entries()){
+  const result=solve([{role:'user',text:'Text: '+rows.join('; ')},{role:'user',text:'Prove: '+target}],false);
+  assert.match(result,conflict?/^Conflict\n[\s\S]+↔\n/:present[i]?/^Proof from text/:present[i^1]?/Opposite supported/:/^Not derived\.$/);
+  checks++;
+ }
+}
+assert.equal(checks,1020);console.log('PASS 1020 signed inference cases');
+// Fresh local session, no notes and no provider.
+active=S.thread('offline reference');
+ask('دانش آفلاین',/پایتخت کانادا/);
+ask('پایتخت کانادا کجاست؟',/پایتخت کانادا، اتاوا است/);
+ask('What is the capital of Australia?',/Canberra is the capital of Australia/);
+ask('Where is the capital of the United States?',/Washington, D.C./);
+ask('Which country has Tokyo as its capital?',/Japan/);
+ask('تهران پایتخت کدام کشور است؟',/ایران/);
+ask('پايتخت تركيه چيه؟',/آنکارا/);
+ask('What is the capital of Atlantis?',/No matching capital/);
+ask('What is the capital of France and Japan?',/No matching capital/);
+ask('What was the capital of Iran in 1700?',/^generic$/);
+ask('عدد اتمی اکسیژن چند است؟',/اکسیژن \(O\) برابر 8/);
+ask('عنصر شماره ۲۶ چیست؟',/آهن \(Fe\)/);
+ask('عنصر با عدد اتمی ٧٩ کدام است؟',/طلا \(Au\)/);
+ask('What is the chemical symbol of sodium?',/Sodium \(Na\)/);
+ask('Atomic number of Co?',/Cobalt \(Co\).*27/);
+ask('Atomic number of CO?',/No matching element/);
+ask('Which element has atomic number 6?',/Carbon/);
+ask('Element 999',/No matching element/);
+ask('How many planets are in our solar system?',/8 planets.*Mercury.*Neptune/);
+ask('سومین سیاره از خورشید کدام است؟',/زمین$/);
+ask('نزدیک‌ترین سیاره به خورشید کدام است؟',/عطارد$/);
+ask('What is the largest planet in the solar system?',/Jupiter$/);
+ask('What is the seventh planet from the Sun?',/Uranus$/);
+ask('Text: The capital of Atlantis is Seaside.',/Text\+/);
+ask('Ask: Atlantis',/Seaside/);
+ask('What is the capital of Atlantis?',/No matching capital/);
+ctx.answerLanguage='fa';ask('Capital of Japan?',/توکیو/);
+ctx.answerLanguage='en';ask('پایتخت کانادا کجاست؟',/Ottawa/);
+ctx.answerLanguage='auto';
+safety=true;ask('Capital of Japan?',/^support$/);
+safety=false;
+active=S.thread('reading');
+let reads=0;
+const selected={title:'Paper',versions:[{id:'00000000',text:'Old private draft'},{id:'abcdef1234',text:'Introduction.\r\nRain falls. The rainfall was 3.75 mm.\nدر تهران ۱۲ پرنده دیده شد.'}]};
+ctx.doc=()=>{reads++;return selected};
+ctx.editorDirty=false;
+ask('Text: Rainfall was measured on Monday.',/Ask:/);
+ask('Ask: rainfall',/Monday/);
+assert.equal(reads,0);
+ask('Document: rainfall',/^Paper · version 2 · abcdef12\n\nLine 2 · column 13 · 1\/1\n«The rainfall was 3\.75 mm\.»$/);
+ask('Document+: rainfall',/3\.75 mm\.[\s\S]*Chat notes[\s\S]*Monday/);
+ask('سند: تهران 12 پرنده',/سطر 3 · ستون 1 · 3\/3\n«در تهران ۱۲ پرنده دیده شد\./);
+ask('Document: private draft',/^No clear match/);
+ask('Document: rainfall Jupiter',/^No clear match/);
+ask('Document: the',/keywords/);
+const before=reads;
+ctx.editorDirty=true;
+ask('Document: Rain',/regular chat/);
+ctx.editorDirty=false;
+active={...S.thread('private'),isolated:true};
+ask('Document: Rain',/regular chat/);
+assert.equal(reads,before);
+active=S.thread('revision');
+selected.versions.push({id:'updated1',text:'x'.repeat(98000)+' Rainfall appears here.'});
+ask('Document: Rainfall',/version 3 · updated1[\s\S]*Rainfall appears here/);
+selected.versions.push({id:'updated2',text:'rain.\nrain.\nrain today.\nrain now.\nrain again.'});
+ask('Document: rain',/^Paper[^]*Line 1[^]*Line 3[^]*Line 4[^]*«rain now\.»$/);
+safety=true;
+ask('Document: rain',/^support$/);
