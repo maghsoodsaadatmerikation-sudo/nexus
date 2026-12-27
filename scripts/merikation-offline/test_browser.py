@@ -10,8 +10,16 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:sent.append(r.url))
   p.context.set_offline(True)
-  p.goto(Path('MERIKATION_English_Offline_v10.html').resolve().as_uri())
+  p.goto(Path('MERIKATION_English_Offline_v11.html').resolve().as_uri())
   assert not errors,errors
+  p.click('#talk');p.click('#send')
+  assert 'Yes. Ada' in p.locator('.assistant').last.inner_text()
+  p.click('#nextName')
+  assert 'No. Lee' in p.locator('.assistant').last.inner_text()
+  for q,v in [('How did you reach that conclusion?', 'not mentor'),('What makes Ada a mentor?', 'every requirement'),('Isn’t Lee a mentor?', 'Lee is not a mentor'),('Give me a quick summary', 'Extractive summary')]:
+   p.fill('#draft',q);p.click('#send')
+   assert v in p.locator('.assistant').last.inner_text()
+  p.click('#clear')
   p.click('#revise')
   assert 'No. Ada' in p.locator('.assistant').last.inner_text()
   p.click('#send')

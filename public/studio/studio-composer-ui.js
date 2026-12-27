@@ -1922,7 +1922,6 @@ function documentAnswer(input,fa,read,path){
  return [header,...result].join('\n\n');
 }
 // Explicit notes stay on the selected path. Quote matching lines verbatim.
-// Extractive English answers. Only inspect the active user-authored text block.
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
  let q=path.at(-1).text.trim();
@@ -1937,11 +1936,27 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Show notes” for sentence numbers. Use “Correct [2]: Ada is a poet.” to replace sentence 2 or “Undo correction” to restore it. Try “Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer.” Ask “Is Ada a mentor?” Use “Check: review starts” to test a conclusion against your If rules. Try “Text: If the draft is ready, review starts.” then “What if the draft is ready?” Try “Text: Rain caused flooding. Flooding led to delays.” then “What caused the delays?” Try “Text: Ada is a poet. Every poet is a writer.” then “Is Ada a writer?” Try “Text: A precedes B. B comes before C.” then “Which comes first, A or C?” Try “Text: …” followed by a question, “Summarize”, “Action items” or “Word count”. I can also solve “algebra: 3x + 2 = 11” and calculate “25% of 80”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
+ function natural(s){
+  if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
+  return s.replace(/\s+/g,' ').replace(/[?.!]$/,'').trim()
+   .replace(/^(?:based on|according to|from) (?:my|our|these|the) (?:notes|text|passage),? /i,'')
+   .replace(/^(?:would|could|can) you (?:please )?(?:consider|call) ([a-z][\w-]{0,31}) (an? .+)$/i,'Is $1 $2')
+   .replace(/^(?:(?:can|could|would) you (?:please )?|please )(?:(?:tell me|check|confirm) )?(?=(?:if|whether|is|what|how|which|give|sum|explain|show|does|would|why|who|when|where)\b)/i,'')
+   .replace(/^(?:does|would) ([a-z][\w-]{0,31}) (?:count|qualify) as (an? .+)$/i,'Is $1 $2')
+   .replace(/^and ([a-z][\w-]{0,31})$/i,'What about $1')
+   .replace(/^what makes ([a-z][\w-]{0,31}) (an? .+)$/i,'Why is $1 $2')
+   .replace(/^(?:how did you (?:reach that conclusion|work that out)|why do you think so|explain (?:that|your answer))$/i,'Why')
+   .replace(/^which comes (earlier|later)(?=[,: ]|$)/i,(_,r)=>'Which comes '+(r.toLowerCase()==='earlier'?'first':'last'))
+   .replace(/^(?:give me (?:a )?(?:quick |short |brief )?summary|sum (?:this|it) up|summari[sz]e)(?: of (?:my notes|this|the text)| (?:my notes|this|the text))?$/i,'Summary')
+   .replace(/^(?:what are|show me) (?:my|the) (deadlines|action items)$/i,'$1')
+   .replace(/^how many words (?:are there|are in (?:my notes|the text|this passage))$/i,'Word count');
+ }
+ if(!/[:：]/.test(q)&&!/^if /i.test(q))q=natural(q).replace(/^(?:if|whether) ([a-z][\w-]{0,31}) is /i,'Is $1 ');
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
- const direct=/^(?:who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
+ const direct=/^(?:isn['’]t|who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
  if(!command&&((!direct&&!check)||q.length>400||/^is it true that /i.test(q)))return;
  let source=command?.[2]?.trim();
  if(!source){
@@ -2025,7 +2040,6 @@ function englishDesk(path){
   const opposite=x=>x.replace(/\b(is|are)( not)? /,(_,v,n)=>v+(n?' ':' not '));
   if(goal){
    // Replay only consecutive replies to our own matching local questions.
-   // Keep the assumptions separate from the user's notes and any later check.
    const answers=[],skip=new Set(),outputs=new Set(rules.map(r=>r.out));
    const other=x=>opposite(x)===x?null:opposite(x);
    const cite=ids=>[...new Set(ids.filter(i=>typeof i==='number'))];
@@ -2099,12 +2113,11 @@ function englishDesk(path){
   const ids=rows.flatMap((s,i)=>cue.test(s)?[i]:[]);
   return ids.length?show('Possible matches from your text',ids):'No explicit matches found in this text.';
  }
- // Normalize complete, bounded questions only. Keep the original text for citations.
  function phrasing(raw){
   if(raw.length>400)return raw;
   return raw.replace(/\s+/g,' ').replace(/[?.!]$/,'').trim()
-   .replace(/^(?:please (?:tell me )?|(?:could|can|would) you (?:please )?tell me )/i,'')
    .replace(/^(?:can (?:we|i) conclude that|does it follow that|is it correct that|do (?:we|you) know (?:if|whether)|whether|if) ([a-z][\w-]{0,31}) is /i,'Is $1 ')
+   .replace(/^isn['’]t ([a-z][\w-]{0,31}) (an? .+)$/i,'Is $1 $2')
    .replace(/^why is /i,'Is ')
    .replace(/^how about /i,'What about ')
    .replace(/^does ([a-z][\w-]{0,31}) (?:come|happen|occur) (before|after) /i,'Is $1 $2 ')
@@ -2117,11 +2130,12 @@ function englishDesk(path){
   if(path[i].role!=='user')continue;
   const s=path[i].text.trim();
   if(/^(?:text|متن)\s*\+?[:：]/i.test(s))break;
-  prior.push(phrasing(s));
+  prior.push(phrasing(natural(s)));
  }
  const explain=/^(?:why|how do you know|show (?:me )?the evidence)[?.!]?$/i;
  const why=explain.test(q);
  if(why||/^what about /i.test(phrasing(q)))while(prior.length&&explain.test(prior[0]))prior.shift();
+ const reasonRequested=/^why is /i.test(q);
  const question=why?prior.shift():phrasing(q);
  if(!question)return 'Ask a comparison or category question about this text first.';
  // Report claims from the current notes. A path is not a direct causal claim.
@@ -2217,7 +2231,6 @@ function englishDesk(path){
   if(found)return show('Your definition',[found.i]);
   if(/^what does /i.test(question))return 'No definition found in these notes. Try “Text+: A mentor means a teacher and a volunteer.”';
  }
- // Controlled English class membership. A negative needs its own proof.
  const membership=/^is ([a-z][\w-]{0,31}) (an?) (.+?)[?.]?$/i;
  let query=membership.exec(question);
  const about=/^what about ([a-z][\w-]{0,31})$/i;
@@ -2246,7 +2259,6 @@ function englishDesk(path){
    if(definitions.size>32)return 'Please use at most 32 definitions per Text block.';
    const joins=[];
    for(const [key,{parts,i}] of definitions){
-    // Membership implies each part. Only all parts together imply membership.
     for(const part of parts)imply(key,part,i);
     joins.push([parts,key,i]);
     for(const part of parts)joins.push([[flip(key),...parts.filter(p=>p!==part)],flip(part),i]);
@@ -2280,13 +2292,13 @@ function englishDesk(path){
     return 'The text does not establish whether '+name+' belongs to the category “'+category+'”.';
    }
    if(proof.length>8)return 'Please shorten the chain to eight steps.';
-   if(why&&proof.some(i=>joins.some(j=>j[2]===i))){
+   if((why||reasonRequested&&yes)&&proof.some(i=>joins.some(j=>j[2]===i))){
     const def=definitions.get(goal);
     if(yes&&def&&proof.includes(def.i))
      return show(name+' meets every requirement for “'+category+'” in your definition: '+def.parts.join(' and ')+'.',proof);
     return show('Your facts and definitions support this conclusion about '+name+': '+(yes?'':'not ')+category+'.',proof);
    }
-   if(why){
+   if(why||reasonRequested&&yes){
     let label=yes?goal:'!'+goal;
     const steps=[];
     for(const i of [...proof].reverse()){
@@ -2295,9 +2307,8 @@ function englishDesk(path){
     }
     return show(name+' — '+steps.join(' → '),proof);
    }
-   return show((yes?'Yes. ':'No. ')+name+(yes?' is ':' is not ')+article.toLowerCase()+' '+category+' according to your text.',proof);
+   return show((/^isn['’]t /i.test(q)?'':yes?'Yes. ':'No. ')+name+(yes?' is ':' is not ')+article.toLowerCase()+' '+category+' according to your text.',proof);
  }
- // Strict order, one dimension per query. Follow either wording of each edge.
  const pair=/^(?:who|which) (?:is|comes) (older|younger|taller|shorter|heavier|lighter|first|last)(?:,|:)? ([a-z][\w-]{0,31}) (?:or|and) ([a-z][\w-]{0,31})$/i.exec(question);
  const relation=pair?.[1].toLowerCase();
  const dimension=relation==='first'?'before':relation==='last'?'after':relation+' than';
@@ -2366,7 +2377,6 @@ function englishDesk(path){
  const ids=hits.filter(h=>h.n===hits[0].n).map(h=>h.i);
  return show('Matching passages from your text',ids);
 }
-// Rebuild the current notes without changing the saved conversation.
 function reviseNotes(path){
  const edit=/^(?:correct\b.*:|undo correction[.!]?$)/i;
  const last=path.length-1,request=path[last].text.trim();

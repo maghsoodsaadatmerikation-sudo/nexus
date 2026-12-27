@@ -709,3 +709,41 @@ ask('Text: Ada is a reader.',/Ask:/);
 ask('Undo correction',/^Nothing to undo/);
 assert.match(fromNotes(single,userNote('Correct [1]: Ada is a poet.'),guideTurn('Rejected'),userNote('Is Ada a writer?')),/^Yes/);
 ask('Show notes',/Current notes\n\[1\] Ada is a reader/);
+const conversational='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer. Lee is not a teacher. Kai is a teacher. Jo is a mentor. Jo is not a volunteer.';
+ask(conversational,/Ask:/);
+ask('Would Ada count as a mentor?',/^Yes\. Ada/);
+ask('And Lee?',/^No\. Lee/);
+ask('How did you reach that conclusion?',/not mentor/);
+ask('What makes Ada a mentor?',/every requirement/);
+ask('What makes Lee a mentor?',/^No\. Lee/);
+ask('Isn’t Lee a mentor?',/^Lee is not a mentor/);
+ask("Isn't Ada a mentor?",/^Ada is a mentor/);
+ask('And Kai?',/Missing evidence for volunteer/);
+ask('And Jo?',/^Conflicting/);
+let variants=0;
+for(const name of ['Ada','Lee','Kai','Jo']){
+ const answer=q=>fromNotes(userNote(conversational),userNote(q));
+ const expected=answer('Is '+name+' a mentor?');
+ for(const lead of ['', 'Based on my notes, ', 'According to the text, ', 'From these notes, ']){
+  for(const form of ['Would X count as a mentor?', 'Does X qualify as a mentor?', 'Could you check whether X is a mentor?', 'Would you consider X a mentor?', 'Can you tell me if X is a mentor?', 'Could you please call X a mentor?']){
+   const q=lead+form.replace('X',name);
+   assert.equal(answer(q),expected,q);
+   variants++;
+  }
+ }
+}
+assert.equal(variants,96);
+console.log('PASS 96 paraphrases across supported, excluded, missing and conflicting evidence');
+ask('Text: Draft comes before Review. Review comes before Launch. Lee will submit the report by Friday.',/Ask:/);
+ask('Which comes earlier, Draft or Launch?',/^Draft comes before Launch/);
+ask('Which comes later, Draft or Launch?',/^Launch comes after Draft/);
+ask('Can you explain that?',/^Following/);
+ask('Can you give me a quick summary?',/^Extractive summary/);
+ask('What are my deadlines?',/\[3\] Lee/);
+ask('Please show me the action items.',/\[3\] Lee/);
+ask('How many words are in my notes?',/^15 words/);
+ask('Text: Lee is a teacher.',/Ask:/);
+assert.doesNotMatch(fromNotes(userNote(conversational),userNote('Would Ada count as a mentor?'),userNote('Text: Lee is a teacher.'),userNote('And Lee?')),/^(Yes|No)\./);
+for(const q of ['Would Ada count as a mentor or a pilot?', 'Does Ada not qualify as a mentor?', 'What if Ada is a mentor?', 'Would Ada count as a mentor if she were a teacher?']){
+ assert.doesNotMatch(fromNotes(userNote(conversational),userNote(q))||'',/^(Yes|No)\./,q);
+}
