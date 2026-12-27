@@ -1925,6 +1925,27 @@ function documentAnswer(input,fa,read,path){
 // No assistant echoes, project-wide searches, link following or tool execution.
 function englishDesk(path){
  let q=path.at(-1).text.trim();
+ // One pass over plain prose. Quoted and technical text stays untouched.
+ function rewrite(s){
+  if(!s||s.length>2000)return 'Use Rewrite: followed by up to 2,000 characters.';
+  const words=new Map([
+   ['in order to','to'],['due to the fact that','because'],['prior to','before'],
+   ['subsequent to','after'],['at the present time','now'],['in the event that','if'],
+   ['make a decision','decide'],['made a decision','decided'],['in spite of the fact that','although'],
+   ['utilize','use'],['utilizes','uses'],['utilized','used'],['utilizing','using'],
+   ['on a daily basis','daily'],['on a weekly basis','weekly']
+  ]);
+  if(/["“”‘`<>@/]|(?:^|\W)'|(?:'|’)(?:\W|$)/.test(s))return 'Please send plain prose without quotations, links or code.';
+  const pattern=new RegExp('(?<![\\w-])(?:'+[...words.keys()].join('|')+')(?![\\w-])','gi');
+  const result=s.replace(pattern,(token,i)=>{
+   const lower=token.toLowerCase(),value=words.get(lower);
+   if(token!==lower&&(i!==0&&!/[.!?] $/.test(s.slice(0,i))||token.slice(1)!==lower.slice(1)))return token;
+   return token===lower?value:value[0].toUpperCase()+value.slice(1);
+  });
+  return result===s?'No supported wording change found. The text is unchanged.':'Plain English\n'+result;
+ }
+ const edit=/^(?:rewrite|rephrase|simplify)(?:\s*:\s*([\s\S]*)| \[(\d{1,3})\])$/i.exec(q);
+ if(edit&&!edit[2])return rewrite(edit[1]);
  const replies=[];
  let pos=path.length-1;
  while(/^(yes|no|unsure)[.!]?$/i.test(q)){
@@ -1957,7 +1978,7 @@ function englishDesk(path){
  const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
  const direct=/^(?:explain|isn['’]t|who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
- if(!command&&((!direct&&!check)||q.length>400||/^is it true that /i.test(q)))return;
+ if(!edit&&!command&&((!direct&&!check)||q.length>400||/^is it true that /i.test(q)))return;
  let source=command?.[2]?.trim();
  if(!source){
   let base=false,parts=[],size=0;
@@ -1974,7 +1995,7 @@ function englishDesk(path){
    parts.push(part);
    if(!match[1]){base=true;break}
   }
-  if(!base)return command||check?.[1].toLowerCase()==="check:"?'Paste a passage after “Text:” or after the command and a colon.':undefined;
+  if(!base)return edit||command||check?.[1].toLowerCase()==="check:"?'Paste a passage after “Text:” or after the command and a colon.':undefined;
   source=parts.reverse().join('\n');
  }
  if(source.length>24000)return 'Please use at most 24,000 characters.';
@@ -1996,6 +2017,10 @@ function englishDesk(path){
    out+='\n'+line;
   }
   return out;
+ }
+ if(edit){
+  const i=Number(edit[2])-1;
+  return rows[i]?show(rewrite(rows[i]),[i]):'Use a sentence number from Show notes.';
  }
  if(/^show notes[.!?]?$/i.test(q))return show('Current notes',rows.map((_,i)=>i));
  // Compare two independent forward closures of explicit rules. Only a source
@@ -2270,7 +2295,7 @@ function englishDesk(path){
   focus=null;
   const match=/^([a-z][\w-]{0,31})(?:, (an? [^,]+),)? (?:also )?(is|works as|serves as|volunteers as) (.+)$/i.exec(line);
   if(!match||/^(?:they|i|you|we|who|he|she|it|this|that|there|someone|everyone|nobody|what|each|every|no|one|either|neither)$/i.test(match[1])){
-   if(!/^(?:every|each|no) .+ is an? /i.test(line)&&!/^an? .+ (?:means|is defined as) an? /i.test(line))blocked=true;
+   if(!/ (?:is synonymous with|~) /.test(line)&&!/^(?:every|each|no) .+ is an? /i.test(line)&&!/^an? .+ (?:means|is defined as) an? /i.test(line))blocked=true;
    continue;
   }
   const [,name,extra,verb,tail]=match;
@@ -2346,6 +2371,10 @@ function englishDesk(path){
   for(const f of facts)if(f.key===name.toLowerCase()&&!known.has(f.role))known.set(f.role,[f.i]);
   for(const [i,row] of rows.entries()){
    const line=cleanFact(row).toLowerCase().replace(/^each /,'every ');
+   const alias=/^(?:an? )?(.+?) (?:is synonymous with|~) (?:an? )?(.+?)\.?$/.exec(line);
+   if(alias&&term(alias[1])&&term(alias[2])){
+    imply(alias[1],alias[2],i);imply(alias[2],alias[1],i);
+   }
    const rule=/^(every|no) (.+?) is an? (.+?)\.?$/.exec(line);
    if(rule&&term(rule[2])&&term(rule[3]))imply(rule[2],(rule[1]==='no'?'!':'')+rule[3],i);
   }
@@ -2476,7 +2505,13 @@ function englishDesk(path){
   return show(yes?'Yes, according to your text.':'No, the text supports the reverse order.',yes||no);
  }
  const skip=new Set('a an the this that what which when where why how who many much is are was were do did does can will to from about for in at on of by my our it and'.split(' '));
- const terms=s=>new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!skip.has(w)).map(w=>w.length>4?w.replace(/(?:ies|s)$/g,m=>m==='ies'?'y':''):w));
+ // Search hints only. These groups never create logical equivalences.
+ const synonyms=new Map();
+ for(const group of ['purchase buy bought purchased','begin start began started','finish end finished ended','location place','cost price','assist help','postpone delay postponed delayed','arrive reach arrived reached','error mistake','require need','use utilize']){
+  const list=group.split(' ');
+  for(const word of list)synonyms.set(word,list[0]);
+ }
+ const terms=s=>new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!skip.has(w)).map(w=>synonyms.get(w)||(w.length>4?w.replace(/(?:ies|s)$/g,m=>m==='ies'?'y':''):w)));
  const keys=[...terms(question)];
  if(!keys.length||keys.length>24)return 'Ask about a specific name or topic in the passage.';
  const hits=rows.map((s,i)=>{

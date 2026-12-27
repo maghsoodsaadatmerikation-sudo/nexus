@@ -872,3 +872,41 @@ for(const word of ['She','He','It','They']){
 }
 assert.equal(links,96);
 console.log('PASS 96 pronoun resolution and ambiguity checks');
+ask('Rewrite: We may not utilize 12 samples prior to Friday.',/^Plain English\nWe may not use 12 samples before Friday\.$/);
+ask('Rephrase: In the event that it rains, we will not travel.',/^Plain English\nIf it rains, we will not travel\.$/);
+ask('Simplify: Due to the fact that Lee called, I made a decision.',/Because Lee called, I decided\./);
+ask('Rewrite: We said "utilize" twice.',/Please send plain prose/);
+ask('Rewrite: We will use the draft.',/unchanged/);
+ask('Text: The meeting started at noon. Ada is a pilot. Pilot is synonymous with aviator. We may not utilize 12 samples prior to Friday.',/Ask:/);
+ask('When did the meeting begin?',/\[1\] The meeting started at noon\./);
+ask('Is Ada an aviator?',/^Yes\.[\s\S]*\[3\] Pilot is synonymous with aviator\./);
+ask('Why?',/pilot → \[3\] aviator/);
+ask('Rewrite [4]',/may not use 12 samples before Friday\.\n\[4\] We may not utilize/);
+ask('Show notes',/\[4\] We may not utilize/);
+ask('Rewrite [9]',/^Use a sentence number/);
+ask('Correct [3]: Pilot is synonymous with flyer.',/^Updated/);
+ask('Is Ada an aviator?',/does not establish/);
+ask('Is Ada a flyer?',/^Yes/);
+ask('Undo correction',/^Updated/);
+ask('Is Ada an aviator?',/^Yes/);
+ask('Text: Ada is not an aviator. Pilot ~ aviator.',/Ask:/);
+ask('Is Ada a pilot?',/^No/);
+ask('Text+: Ada is a pilot.',/Ask:/);
+ask('Is Ada an aviator?',/^Conflicting/);
+ask('Text: Ada is a pilot.',/Ask:/);
+ask('Is Ada an aviator?',/does not establish/);
+let rewriteCases=0;
+for(const modal of ['may','might','could','should','must','will']){
+ for(const polarity of ['',' not']){
+  for(const amount of ['0','12','2.75','30%']){
+   for(const [a,b] of [['prior to','before'],['subsequent to','after']]){
+    const prefix='Jean-Luc '+modal+polarity;
+    const input=prefix+' utilize '+amount+' units '+a+' June 18.';
+    assert.equal(fromNotes(userNote('Rewrite: '+input)),'Plain English\n'+prefix+' use '+amount+' units '+b+' June 18.');
+    rewriteCases++;
+   }
+  }
+ }
+}
+assert.equal(rewriteCases,96);
+console.log('PASS 96 rewrite checks for modality, negation, names, figures and dates');
