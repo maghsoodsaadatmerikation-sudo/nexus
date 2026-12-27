@@ -1944,8 +1944,35 @@ function englishDesk(path){
   });
   return result===s?'No supported wording change found. The text is unchanged.':'Plain English\n'+result;
  }
- const edit=/^(?:rewrite|rephrase|simplify)(?:\s*:\s*([\s\S]*)| \[(\d{1,3})\])$/i.exec(q);
- if(edit&&!edit[2])return rewrite(edit[1]);
+ function grammar(s){
+  if(!s||s.length>2000)return 'Use Grammar: followed by up to 2,000 characters.';
+  if(/["“”‘`<>@/{}]|(?:^|\W)'|(?:'|’)(?:\W|$)/.test(s))return 'Please send plain prose without quotations, links or code.';
+  const changes=new Set();
+  const fix=(a,b,why)=>{
+   if(a!==b)changes.add(a+' → '+b+' ('+why+')');
+   return b;
+  };
+  const verbs=new Map('goes:go went:go has:have does:do studies:study reads:read writes:write works:work makes:make needs:need likes:like arrives:arrive teaches:teach plays:play wants:want'.split(' ').map(x=>x.split(':')));
+  const result=s.replace(/(^|[.!?]\s+)(I|[Hh]e|[Ss]he|[Ii]t|[Tt]hey|[Ww]e|[Yy]ou) (am|is|are|has|have|do|does|don['’]t|doesn['’]t|can|could|will|would|may|might|must|should|did)(?![\w'’-])( not)?( [a-z]+(?![\w'’-]))?/g,
+   (_,start,subject,aux,neg='',next='')=>{
+    const third=/^(he|she|it)$/i.test(subject);
+    let form=aux;
+    if(/^(am|is|are)$/.test(aux))form=subject==='I'?'am':third?'is':'are';
+    if(/^ha/.test(aux))form=third?'has':'have';
+    if(/^do/.test(aux))form=(third?'does':'do')+aux.replace(/^does|^do/,'');
+    if(!/^(am|is|are|has|have)$/.test(form)&&verbs.has(next.slice(1))&&!(/^(do|does|did)$/.test(form)&&!neg&&/^ (studies|plays|works|needs|likes|reads|wants)$/.test(next)))
+     next=' '+fix(next.slice(1),verbs.get(next.slice(1)),'base verb after '+form);
+    return start+subject+' '+fix(aux,form,'agreement with '+subject)+neg+next;
+   }).replace(/\b([Aa]n?) (hour|honest|honor|honour|apple|artist|editor|engineer|idea|example|umbrella|university|useful|European|one-time|teacher|writer|student|book|project|report)\b(?!-)/g,(_,a,w)=>{
+    const vowel=/^(hour|hon|apple|artist|editor|engineer|idea|example|umbrella)/.test(w);
+    return fix(a,a[0]+(vowel?'n':''),'initial sound of '+w)+' '+w;
+   });
+  if(!changes.size)return 'No issue found by these limited grammar rules.';
+  return 'Suggested correction\n'+result+'\n\n'+[...changes].slice(0,8).join('\n')+(changes.size>8?'\nMore changes in the suggestion.':'');
+ }
+ const transform=/^(?:check |fix )?grammar\b/i.test(q)?grammar:rewrite;
+ const edit=/^(?:(?:check |fix )?grammar|rewrite|rephrase|simplify)(?:\s*:\s*([\s\S]*)| \[(\d{1,3})\])$/i.exec(q);
+ if(edit&&!edit[2])return transform(edit[1]);
  const replies=[];
  let pos=path.length-1;
  while(/^(yes|no|unsure)[.!]?$/i.test(q)){
@@ -2020,7 +2047,7 @@ function englishDesk(path){
  }
  if(edit){
   const i=Number(edit[2])-1;
-  return rows[i]?show(rewrite(rows[i]),[i]):'Use a sentence number from Show notes.';
+  return rows[i]?show(transform(rows[i]),[i]):'Use a sentence number from Show notes.';
  }
  if(/^show notes[.!?]?$/i.test(q))return show('Current notes',rows.map((_,i)=>i));
  // Compare two independent forward closures of explicit rules. Only a source

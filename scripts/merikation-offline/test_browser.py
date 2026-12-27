@@ -10,8 +10,15 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:sent.append(r.url))
   p.context.set_offline(True)
-  p.goto(Path('MERIKATION_English_Offline_v15.html').resolve().as_uri())
+  p.goto(Path('MERIKATION_English_Offline_v16.html').resolve().as_uri())
   assert not errors,errors
+  p.click('#grammar');p.click('#send')
+  assert 'She does not work on Friday. They are ready. He has an idea.' in p.locator('.assistant').last.inner_text()
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  for q,v in [('Text: She have a idea.', 'Ask:'),('Grammar [1]', 'She has an idea.'),('Show notes', 'She have a idea.'),('Grammar: They are ready.', 'No issue found')]:
+   p.fill('#draft',q);p.click('#send')
+   assert v in p.locator('.assistant').last.inner_text()
+  p.click('#clear')
   p.click('#plain');p.click('#send')
   assert 'If the shipment is delayed, we may not use 12 samples before Friday.' in p.locator('.assistant').last.inner_text()
   for q,v in [('Text: The meeting started at noon. Ada is a pilot. Pilot is synonymous with aviator. We may not utilize 12 samples.', 'Ask:'),('When did the meeting begin?', '[1] The meeting started'),('Is Ada an aviator?', 'Yes. Ada'),('Rewrite [4]', 'may not use 12 samples'),('Show notes', 'may not utilize 12 samples')]:

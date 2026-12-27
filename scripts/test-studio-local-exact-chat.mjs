@@ -910,3 +910,42 @@ for(const modal of ['may','might','could','should','must','will']){
 }
 assert.equal(rewriteCases,96);
 console.log('PASS 96 rewrite checks for modality, negation, names, figures and dates');
+ask('Grammar: She do not works on Friday. They is ready. He has a idea.',/^Suggested correction\nShe does not work on Friday. They are ready. He has an idea\./);
+ask('Check grammar: She has an umbrella. I am a student.',/^No issue found/);
+ask('Fix grammar: They has an university degree.',/They have a university degree/);
+ask('Grammar: She said "They is here."',/^Please send plain prose/);
+ask('Text: I is a teacher. He have a idea.',/Ask:/);
+ask('Grammar [2]',/He has an idea\.[\s\S]*\[2\] He have a idea\./);
+ask('Show notes',/\[2\] He have a idea\./);
+ask('Grammar [9]',/^Use a sentence number/);
+let grammarCases=0;
+function checkGrammar(input,expected){
+ const reply=fromNotes(userNote('Grammar: '+input));
+ if(input===expected)assert.match(reply,/^No issue found/,input);
+ else assert.equal(reply.split('\n')[1],expected,input);
+ grammarCases++;
+}
+for(const who of ['I','He','She','It','They','We','You']){
+ const third=['He','She','It'].includes(who);
+ for(const form of ['am','is','are','has','have','do','does']){
+  const right=['am','is','are'].includes(form)?who==='I'?'am':third?'is':'are':form.startsWith('h')?third?'has':'have':third?'does':'do';
+  const rest=form.startsWith('h')?' 12 samples.':form.startsWith('d')?' not agree.':' ready.';
+  checkGrammar(who+' '+form+rest,who+' '+right+rest);
+ }
+}
+for(const modal of ['can','could','will','would','may','might','must','should']){
+ for(const neg of ['',' not']){
+  for(const [a,b] of [['goes','go'],['studies','study'],['writes','write'],['write','write']]){
+   const prefix='She '+modal+neg+' ';
+   checkGrammar(prefix+a+' on June 12.',prefix+b+' on June 12.');
+  }
+ }
+}
+for(const phrase of ['an hour','a university','an editor','a useful guide','an honest answer','a European city','a one-time fee','an umbrella']){
+ const right='It is '+phrase+'.';
+ checkGrammar(right,right);
+ checkGrammar(right.replace(/^It is (an?) /,(_,a)=>'It is '+(a==='a'?'an':'a')+' '),right);
+}
+for(const input of ['They did studies in May.',"I don't know.",'If I were you, I would wait.','She has written 2 reports.','They are ready.'])checkGrammar(input,input);
+assert.equal(grammarCases,134);
+console.log('PASS 134 grammar corrections and unchanged controls');
