@@ -791,3 +791,50 @@ for(let n=1;n<=3;n++){
 }
 assert.equal(reportCases,84);
 console.log('PASS 84 multi-sentence evidence combinations and their citations');
+const paragraph13='Text: Ada, a teacher, also works as a writer. Lee is a teacher but not a writer. Noor works as a teacher and volunteers as a coach. Every teacher is an educator.';
+ask(paragraph13,/Ask:/);
+ask('Who is an educator?',/^Ada is an educator. Lee is an educator. Noor is an educator.[\s\S]*\[4\] Every teacher is an educator/);
+ask('What do we know about Noor?',/^Noor is a teacher. Noor is a coach.\n\[3\] Noor works as a teacher and volunteers as a coach\.$/);
+ask('Is Lee a writer?',/^No\./);
+ask('Who is a writer?',/^Ada is a writer.\n\[1\] Ada, a teacher, also works as a writer\.$/);
+ask('What can you tell me about Ada?',/^Ada is a teacher. Ada is a writer/);
+ask('Correct [1]: Ada is a teacher and a pilot.',/^Updated/);
+ask('Who is a writer?',/^I found no confirmed match/);
+ask('Is Ada a pilot?',/^Yes/);
+ask('Undo correction',/^Updated/);
+ask('Is Ada a pilot?',/^The text does not establish/);
+ask('Text+: Ada is not a writer.',/Ask:/);
+ask('Who is a writer?',/^The notes conflict about Ada/);
+ask('What do we know about Ada?',/^The notes conflict/);
+ask('Text: A mentor means a teacher and a volunteer. Ana is both a teacher and a volunteer.',/Ask:/);
+ask('Who qualifies as a mentor?',/Ana qualifies[\s\S]*\[2\] Ana is both a teacher and a volunteer\.$/);
+ask('Who is a mentor?',/^Ana is a mentor\./);
+ask('Text: Ed is an author, a teacher, and an editor.',/Ask:/);
+ask('What do we know about Ed?',/^Ed is an author. Ed is a teacher. Ed is an editor\./);
+let extractionCases=0;
+for(const name of ['Mina','Jean-Luc','Taylor']){
+ for(const [phrase,teacher,writer] of [
+  [' is a teacher and a writer',1,1],[' is both a teacher and a writer',1,1],
+  [', a teacher, is also a writer',1,1],[' works as a writer and serves as a teacher',1,1],
+  [' is a teacher but not a writer',1,-1],[' is a writer, but is not a teacher',-1,1],
+  [', a writer, is not a teacher',-1,1],[' is a teacher or a writer',0,0],
+  [' might be a teacher and a writer',0,0],[' is not a teacher and a writer',0,0],
+  [' was a teacher and a writer',0,0],[' is a teacher and possibly a writer',0,0],
+  [' is a writer if Lee is a teacher',0,0],[' wants to be a teacher and a writer',0,0],
+  [' is a teacher and Lee is a writer',0,0],[' is a former teacher and a writer',0,1]
+ ]){
+  const sentence=name+phrase+'.';
+  for(const [role,status] of [['teacher',teacher],['writer',writer]]){
+   const out=fromNotes(userNote('Text: '+sentence),userNote('Is '+name+' a '+role+'?'));
+   assert.match(out,status===1?/^Yes\./:status===-1?/^No\./:/^The text does not establish/,sentence+' '+out);
+   if(status)assert.equal(out.split('\n')[1],'[1] '+sentence);
+   extractionCases++;
+  }
+ }
+}
+assert.equal(extractionCases,96);
+console.log('PASS 96 English extraction checks with citation and ambiguity guards');
+ask('Text: Ada is not a teacher but a writer. Lee is a teacher but not a writer.',/Ask:/);
+ask('Who is a writer?',/^Ada is a writer\./);
+ask('And Lee?',/^No\. Lee is not a writer/);
+ask('Is Ada a teacher?',/^No\./);

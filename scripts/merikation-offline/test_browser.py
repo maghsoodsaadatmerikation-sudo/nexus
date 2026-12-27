@@ -10,8 +10,17 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:sent.append(r.url))
   p.context.set_offline(True)
-  p.goto(Path('MERIKATION_English_Offline_v12.html').resolve().as_uri())
+  p.goto(Path('MERIKATION_English_Offline_v13.html').resolve().as_uri())
   assert not errors,errors
+  p.click('#extract');p.click('#send')
+  assert 'Ada is a teacher. Ada is a writer.' in p.locator('.assistant').last.inner_text()
+  p.click('#writers')
+  assert 'Ada is a writer.' in p.locator('.assistant').last.inner_text()
+  assert 'Lee' not in p.locator('.assistant').last.inner_text()
+  for q,v in [('And Lee?', 'No. Lee is not a writer'),('What do we know about Noor?', 'Noor is a coach.'),('Correct [3]: Noor is a pilot.', 'Updated'),('Is Noor a coach?', 'does not establish')]:
+   p.fill('#draft',q);p.click('#send')
+   assert v in p.locator('.assistant').last.inner_text()
+  p.click('#clear')
   p.click('#team');p.click('#send')
   group=p.locator('.assistant').last.inner_text()
   assert all(t in group for t in ['Ada qualifies','Lee is not a teacher','whether Kai is a volunteer','[5] Kai is a teacher.'])

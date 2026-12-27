@@ -2218,7 +2218,7 @@ function englishDesk(path){
  const about=/^what about ([a-z][\w-]{0,31})$/i,follow=about.exec(question);
  const report=reportFor(follow?prior.find(s=>!about.test(s)&&!explain.test(s))||'':question);
  const person=follow?.[1]||(report?.length===4&&report[1]);
- if(report||lookup||/^(?:is |what about )/i.test(question)){
+ if(/^who is /i.test(question)||report||lookup||/^(?:is |what about )/i.test(question)){
   for(const [i,row] of rows.entries()){
    const m=/^(?:an? )?(.+?) (?:means|is defined as) an? (.+)$/.exec(row.toLowerCase().replace(/\s+/g,' ').replace(/\.$/,''));
    if(!m||!term(m[1]))continue;
@@ -2238,29 +2238,59 @@ function englishDesk(path){
  const membership=/^is ([a-z][\w-]{0,31}) (an?) (.+?)[?.]?$/i;
  let query=membership.exec(question);
  if(follow){
-  query=membership.exec(prior.find(s=>!about.test(s)&&!explain.test(s))||'');
+  const previous=prior.find(s=>!about.test(s)&&!explain.test(s))||'';
+  query=membership.exec(previous.replace(/^who is (an? )/i,'Is '+follow[1]+' $1'));
   if(query)query[1]=follow[1];
  }
- const factPattern=/^([a-z][\w-]{0,31}) is (not )?an? (.+?)\.?$/i;
- if(report){
-  const [article,category]=report.slice(-2),role=category.toLowerCase(),def=definitions.get(role);
-  if(!def)return 'Define the role first. Try “Text+: A mentor means a teacher and a volunteer.”';
+ // Keep source indices even when one sentence supplies several roles.
+ const profile=/^what (?:do (?:we|you) know|can you tell me) about ([a-z][\w-]{0,31})$/i.exec(question);
+ const who=/^who is (an?) (.+)$/i.exec(question);
+ const facts=[];
+ if(profile||who||report||query)for(const [i,row] of rows.entries()){
+  if(row.length>400)continue;
+  const line=cleanFact(row).replace(/\.$/,'');
+  const match=/^([a-z][\w-]{0,31})(?:, (an? [^,]+),)? (?:also )?(is|works as|serves as|volunteers as) (.+)$/i.exec(line);
+  if(!match||/^(?:who|he|she|it|this|that|there|someone|everyone|nobody|what|each|every|no|one|either|neither)$/i.test(match[1]))continue;
+  const [,name,extra,verb,tail]=match;
+  const parts=tail.replace(/^(?:also|both) /i,'').replace(/, (?:and )?(?=an? )/gi,' and ').replace(/, but /gi,' but ').split(/ (?:and|but) /i);
+  if(parts.length>3||parts.length>1&&/^not /i.test(parts[0])&&!(parts.length===2&&/ but /i.test(tail)))continue;
+  if(extra)parts.unshift(extra);
+  const items=parts.map((p,j)=>{
+   const m=/^(not )?an? (.+)$/i.exec(j?p.replace(/^(?:is |works as |serves as |volunteers as )(?:also )?/i,''):p);
+   if(!m||m[1]&&verb.toLowerCase()!=='is')return;
+   const role=m[2].toLowerCase();
+   if(term(role)&&!/\b(?:as|from|at|in|to|on|for|by|until|when|today|now|formerly|possibly|probably|allegedly|perhaps|once|may|might|was|could|seems|would|should|must|still|also|both)\b/.test(role))
+    return {name,key:name.toLowerCase(),role:(m[1]?'!':'')+role,label:m[0].toLowerCase(),i};
+  });
+  if(items.every(Boolean))facts.push(...items);
+ }
+ if(profile){
+  const found=facts.filter(f=>f.key===profile[1].toLowerCase());
+  if(!found.length)return 'No explicit roles found for '+profile[1]+'.';
+  const unique=[...new Map(found.map(f=>[f.role,f])).values()];
+  const lines=unique.map(f=>f.name+' is '+f.label+'.');
+  if(lines.length>8)return 'Ask about a specific role to narrow the answer.';
+  const conflict=found.some(f=>found.some(g=>g.role==='!'+f.role));
+  return show((conflict?'The notes conflict. ':'')+lines.join(' '),[...new Set(unique.map(f=>f.i))]);
+ }
+ if(report||who){
+  const [article,category]=(report||who).slice(-2),role=category.toLowerCase(),def=definitions.get(role);
+  if(who&&!term(role))return 'Ask about one role at a time.';
+  if(!who&&!def)return 'Define the role first. Try “Text+: A mentor means a teacher and a volunteer.”';
   const names=new Map();
   if(person)names.set(person.toLowerCase(),person);
-  else for(const row of rows){
-   const f=factPattern.exec(cleanFact(row));
-   if(f&&term(f[3].toLowerCase())&&!names.has(f[1].toLowerCase()))names.set(f[1].toLowerCase(),f[1]);
-  }
+  else for(const f of facts)if(!names.has(f.key))names.set(f.key,f.name);
   if(!names.size)return 'Add facts about named people, for example “Text+: Ada is a teacher.”';
   if(names.size>5)return 'For more than five names, ask about one person. Try “Explain whether Ada qualifies as a mentor.”';
-  const refs=new Set([def.i]),lines=[];
+  const refs=new Set(who?[]:[def.i]),lines=[];
   for(const name of names.values()){
    const result=assess(['',name,article,category],true);
    if(typeof result==='string')return result;
    for(const i of result.ids)refs.add(i);
-   lines.push(result.line);
+   if(result.line)lines.push(result.line);
   }
   if(refs.size>8)return 'Too much evidence for one reply. Ask about one person or shorten the chain of rules.';
+  if(who)return lines.length?show(lines.join(' '),[...refs]):'I found no confirmed match for “'+category+'” in these notes.';
   return show('Under your definition, '+article.toLowerCase()+' '+category+' must be '+def.roles.join(' and ')+'. '+lines.join(' '),[...refs]);
  }
  function cleanFact(row){return row.replace(/\s+/g,' ').replace(/ isn['’]t /i,' is not ')}
@@ -2272,13 +2302,9 @@ function englishDesk(path){
   function imply(a,b,i){
    edges.push([a,b,i],[flip(b),flip(a),i]);
   }
+  for(const f of facts)if(f.key===name.toLowerCase()&&!known.has(f.role))known.set(f.role,[f.i]);
   for(const [i,row] of rows.entries()){
    const line=cleanFact(row).toLowerCase().replace(/^each /,'every ');
-   const fact=factPattern.exec(line);
-   if(fact&&term(fact[3])&&fact[1]===name.toLowerCase()){
-    const k=(fact[2]?'!':'')+fact[3];
-    if(!known.has(k))known.set(k,[i]);
-   }
    const rule=/^(every|no) (.+?) is an? (.+?)\.?$/.exec(line);
    if(rule&&term(rule[2])&&term(rule[3]))imply(rule[2],(rule[1]==='no'?'!':'')+rule[3],i);
   }
@@ -2308,6 +2334,7 @@ function englishDesk(path){
     return show('Conflicting categories for '+name+'. Check these statements.',[...new Set([...proof,...known.get(flip(k))])]);
    }
    const yes=known.get(goal),proof=yes||known.get('!'+goal);
+   if(who)return yes?{line:name+' is '+article.toLowerCase()+' '+category+'.',ids:yes}:{ids:[]};
    if(report){
     const {parts,roles}=definitions.get(goal);
     const title=p=>roles.find(r=>r.toLowerCase().replace(/^an? /,'')===p)||p;
