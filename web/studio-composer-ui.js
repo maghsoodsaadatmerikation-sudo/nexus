@@ -840,10 +840,13 @@ function reduceFraction(u,v){
  if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
 }
 // Narrow, complete bilingual capacity questions; never guess unstated counts.
-function localCapacity(input){
+function exactStory(input){
  if(typeof input!=='string'||input.length>320||/[\r\n]/.test(input))return null;
- const q=input.trim().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
+ return input.trim().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
   .replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/‌/g,' ').replace(/[ \t]+/g,' ');
+}
+function localCapacity(input){
+ const q=exactStory(input);if(q===null)return null;
  const fa=/^(?:در (?:یک )?(?:کارگاه|کلاس|سالن|جلسه|اتاق)(?: فرضی)? )?از ([0-9]{1,9}) (صندلی|جایگاه|بلیت)[،,] ?([0-9]{1,9})(?: \2)? (?:رزرو|اشغال) شده(?: است| اند)?\. چند درصد (?:از )?ظرفیت (?:باقی مانده(?: است)?|آزاد است|خالی است)(?: و این عدد چه معنایی دارد)?[؟?](?: (?:در دو جمله توضیح بده|در دو جمله پاسخ بده)\.?)?$/u.exec(q);
  const en=/^(?:(?:A|The) (?:fictional )?(?:workshop|class|hall|meeting|room) has |There are )([0-9]{1,9}) (seats|places|slots|tickets)(?:,? and |, )([0-9]{1,9})(?: \2)? (?:is|are|was|were|has been|have been) (?:booked|reserved|occupied)\. What percentage (?:of (?:the )?capacity )?(?:remains?|is|are) (?:available|remaining|free|unbooked)(?: and what does that mean)?\?(?: Answer in two sentences\.?)?$/i.exec(q);
  const m=fa||en;if(!m)return null;
@@ -852,17 +855,40 @@ function localCapacity(input){
  const unit=fa?{'صندلی':'seats','جایگاه':'places','بلیت':'tickets'}[m[2]]:m[2].toLowerCase();
  return {total,remaining,num,den,unit,language:fa?'fa':'en'};
 }
-function capacityReply(r,fa){
+const localPercentDigits=s=>String(s).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)]).replace(/\./g,'٫');
+function percentText(r,fa){
  const decimal=(n,d,scale)=>{const a=n*scale/d;return String(a/scale)+(a%scale?'.'+String(a%scale).padStart(String(scale).length-1,'0').replace(/0+$/,''):'')};
- const local=s=>String(s).replace(/[0-9]/g,x=>'۰۱۲۳۴۵۶۷۸۹'[Number(x)]).replace(/\./g,'٫');
  const fixed=10000n%r.den===0n,exact=fixed?decimal(r.num,r.den,10000n):'('+r.num+'/'+r.den+')';
  const rounded=decimal((r.num*200n+r.den)/(2n*r.den),100n,100n);
- const percent=fa?local(exact)+'٪'+(!fixed?' (تقریباً '+local(rounded)+'٪)':''):
+ return fa?localPercentDigits(exact)+'٪'+(!fixed?' (تقریباً '+localPercentDigits(rounded)+'٪)':''):
  exact+'%'+(!fixed?' (approximately '+rounded+'%)':'');
+}
+function capacityReply(r,fa){
+ const percent=percentText(r,fa),local=localPercentDigits;
  const unitFa={seats:'صندلی',places:'جایگاه',slots:'جایگاه',tickets:'بلیت'}[r.unit];
  if(fa)return 'محاسبهٔ دقیق روی دستگاه: '+percent+' ظرفیت باقی مانده است. یعنی از مجموع '+local(r.total)+' '+unitFa+'، '+local(r.remaining)+' '+unitFa+' هنوز آزاد است.';
  const all=r.total===1n?r.unit.slice(0,-1):r.unit;
  return 'Exact local calculation: '+percent+' of capacity remains available. This means '+r.remaining+' of '+r.total+' '+all+' '+(r.remaining===1n?'is':'are')+' available.';
+}
+// Relative change uses a strictly positive baseline. Decimal inputs are exact.
+function localChange(input){
+ const q=exactStory(input)?.replace(/٫/g,'.');if(!q)return null;
+ const n=String.raw`(\d{1,9}(?:\.\d{1,4})?)`;
+ const fa=new RegExp('^درصد تغییر از '+n+' به '+n+' چقدر است[؟?]$').exec(q)||
+  new RegExp('^مقدار از '+n+' به '+n+' تغییر کرده است\\. درصد تغییر چقدر است[؟?]$').exec(q);
+ const en=new RegExp('^What is the percentage change from '+n+' to '+n+'\\?$','i').exec(q)||
+  new RegExp('^A value changes from '+n+' to '+n+'\\. What is the percentage change\\?$','i').exec(q);
+ const m=fa||en;if(!m)return null;
+ const scaled=value=>{const [a,b='']=value.split('.');return BigInt(a+b.padEnd(4,'0'))};
+ const before=scaled(m[1]),after=scaled(m[2]);if(!before)return {undefined:true,language:fa?'fa':'en'};
+ const delta=after-before,dir=delta<0n?-1:delta>0n?1:0,[num,den]=reduceFraction(100n*(delta<0n?-delta:delta),before);
+ return {num,den,dir,language:fa?'fa':'en'};
+}
+function changeReply(r,fa){
+ if(r.undefined)return fa?'محاسبهٔ دقیق روی دستگاه: تعریف‌نشده. مقدار اولیه صفر است.':'Exact local calculation: undefined. The original value is zero.';
+ const p=percentText(r,fa);
+ return fa?'محاسبهٔ دقیق روی دستگاه: '+p+' '+(r.dir>0?'افزایش':r.dir<0?'کاهش':'تغییر')+'. مبنا مقدار اولیه است.':
+ 'Exact local calculation: '+p+' '+(r.dir>0?'increase':r.dir<0?'decrease':'change')+'. The original value is the baseline.';
 }
 function localAlgebra(q){
  if(typeof q!=='string'||q.length>256||/[\r\n]/.test(q))return null;
@@ -1154,8 +1180,8 @@ function exactOffer(input,state){
 }
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input);if((!result&&!logic&&!algebra&&!capacity)||ui.isSafetyPrompt(input))return null;
- if(capacity)return capacityReply(capacity,language==='fa'||(language==='auto'&&capacity.language==='fa'));
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input);if((!result&&!logic&&!algebra&&!capacity&&!change)||ui.isSafetyPrompt(input))return null;
+ if(capacity||change){const r=capacity||change;return (capacity?capacityReply:changeReply)(r,language==='fa'||(language==='auto'&&r.language==='fa'))}
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  if(algebra){
  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
