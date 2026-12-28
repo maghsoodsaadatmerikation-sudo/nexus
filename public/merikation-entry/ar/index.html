@@ -61,6 +61,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}
@@ -148,7 +149,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">نسخة تجريبية</span> · <span data-text="free">دون تسجيل</span></small>
 <h1 data-text="headline">محتار بين خيارين؟</h1><p data-text="intro">قارن بين ورشة مباشرة ودرس مسجّل، ثم اختبر خياراتك في متصفحك. ويمكنك استخدام محادثة الذكاء الاصطناعي لمراجعة افتراضاتك والتخطيط لخطوتك التالية.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=ar">اسأل الذكاء الاصطناعي</a><a data-text="action" class="btn primary" data-local href="/start/#ar">قارن بين خياريك</a></nav>
+<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=ar">اسأل الذكاء الاصطناعي</a><a data-text="tools" class="btn primary" data-hub href="/start/#ar&amp;task=home">جميع الأدوات</a></nav>
 <small data-text="notice" id="notice">الأدوات المحلية لا تستهلك حصة المحادثة. للمحادثة بالذكاء الاصطناعي حصة مشتركة، وتصل رسائلك وآخر الرسائل إلى مزوّد النموذج عبر OpenRouter. تجنّب المعلومات الحساسة.</small>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">مباشر أم مسجّل؟</h2>
@@ -163,7 +164,8 @@ noscript a{display:inline-block;padding:8px}
 <tbody><tr><th scope="row"><button type="button" data-choice="0" data-text="benefit">الفائدة</button></th><td>5</td><td>3</td></tr><tr><th scope="row"><button type="button" data-choice="1" data-text="tablefeasible">إمكانية التنفيذ</button></th><td>3</td><td>5</td></tr><tr><th scope="row"><button type="button" data-choice="2" data-text="tablereverse">سهولة التراجع</button></th><td>3</td><td>4</td></tr></tbody></table>
 <output role="status" id="answer"></output>
 <button data-text="quizLink" id="copyChallenge" hidden>انسخ رابط التحدّي</button><output role="status" id="quizState"></output></details>
-<details><summary data-text="how">كيف نقارن بين الدورتين؟</summary><p data-text="explain">عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.</p><a data-text="action" class="btn primary" data-local href="/start/#ar">قارن بين خياريك</a></details>
+<a data-text="action" class="btn primary" data-local href="/start/#ar">قارن بين خياريك</a>
+<details><summary data-text="how">كيف نقارن بين الدورتين؟</summary><p data-text="explain">عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.</p></details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">ابدأ بمثال قابل للتعديل</h2><small data-text="draft">يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.</small>
@@ -175,7 +177,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#ar">مراجعة اللغة والخصوصية</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">تواصل</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"اسأل الذكاء الاصطناعي","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية لا تستهلك حصة المحادثة. للمحادثة بالذكاء الاصطناعي حصة مشتركة، وتصل رسائلك وآخر الرسائل إلى مزوّد النموذج عبر OpenRouter. تجنّب المعلومات الحساسة.","copied":"تم نسخ الرابط","seo":"مصفوفة قرار مجانية ومحادثة اختيارية مع الذكاء الاصطناعي","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل، ثم اختبر خياراتك في متصفحك. ويمكنك استخدام محادثة الذكاء الاصطناعي لمراجعة افتراضاتك والتخطيط لخطوتك التالية.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"أيّ معيار يغيّر النتيجة؟","library":"نماذج مجانية للنسخ","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥.","quiz":"أيّ معيار يغيّر النتيجة؟","prompt":"الدرس المسجّل متقدّم ١٢ مقابل ١١. أيّ صفّ تضاعف وزنه لتتقدّم الورشة المباشرة؟","correct":"صحيح. مضاعفة وزن الفائدة تضيف خمس نقاط للورشة المباشرة وثلاثًا للدرس المسجّل.","retry":"لا يزال الدرس المسجّل متقدّمًا. ابحث عن الصف الذي تتفوّق فيه الورشة المباشرة.","quizLink":"انسخ رابط التحدّي","tablelive":"ورشة مباشرة","tablerecorded":"درس مسجّل","tablefeasible":"إمكانية التنفيذ","tablereverse":"سهولة التراجع","workReplies":"اكتب ردًا مهنيًا بسبع لغات"}};
+const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"اسأل الذكاء الاصطناعي","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية لا تستهلك حصة المحادثة. للمحادثة بالذكاء الاصطناعي حصة مشتركة، وتصل رسائلك وآخر الرسائل إلى مزوّد النموذج عبر OpenRouter. تجنّب المعلومات الحساسة.","copied":"تم نسخ الرابط","seo":"مصفوفة قرار مجانية ومحادثة اختيارية مع الذكاء الاصطناعي","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل، ثم اختبر خياراتك في متصفحك. ويمكنك استخدام محادثة الذكاء الاصطناعي لمراجعة افتراضاتك والتخطيط لخطوتك التالية.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"أيّ معيار يغيّر النتيجة؟","library":"نماذج مجانية للنسخ","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥.","quiz":"أيّ معيار يغيّر النتيجة؟","prompt":"الدرس المسجّل متقدّم ١٢ مقابل ١١. أيّ صفّ تضاعف وزنه لتتقدّم الورشة المباشرة؟","correct":"صحيح. مضاعفة وزن الفائدة تضيف خمس نقاط للورشة المباشرة وثلاثًا للدرس المسجّل.","retry":"لا يزال الدرس المسجّل متقدّمًا. ابحث عن الصف الذي تتفوّق فيه الورشة المباشرة.","quizLink":"انسخ رابط التحدّي","tablelive":"ورشة مباشرة","tablerecorded":"درس مسجّل","tablefeasible":"إمكانية التنفيذ","tablereverse":"سهولة التراجع","workReplies":"اكتب ردًا مهنيًا بسبع لغات","tools":"جميع الأدوات"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -214,6 +216,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');

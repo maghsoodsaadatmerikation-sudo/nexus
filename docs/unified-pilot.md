@@ -1,6 +1,6 @@
 # MERIKATION AI • Unified pilot
 
-The brand build keeps the comparison deep links and adds a task launcher. Use these paths only after confirming the deployed revision.
+The brand build keeps comparison deep links and exposes the task launcher directly. Each localized homepage presents two primary routes: optional chat and All tools. The comparison remains accessible from its interactive example. Localized examples and reply pages also link directly to the same launcher. The launcher retains legacy links; no private content or campaign parameters are transferred. Use these paths only after confirming the deployed revision.
 
 | Entry | English | فارسی |
 | --- | --- | --- |

@@ -31,6 +31,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}

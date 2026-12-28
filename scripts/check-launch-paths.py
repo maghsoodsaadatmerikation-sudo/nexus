@@ -41,6 +41,18 @@ def check(page):
         url = HOST + ("/" if lang == "en" else f"/{lang}/")
         assert url in urls
         page.goto(url + "#challenge")
+        assert page.locator("nav a").count() == 2, url
+        link = page.locator("[data-hub]")
+        assert link.get_attribute("href") == f"/start/#{lang}&task=home", url
+        link.click()
+        page.wait_for_url(HOST + f"/start/#{lang}&task=home")
+        assert page.locator("#desk").is_visible()
+        assert page.locator("#localList button").count() == 4
+        assert page.locator("#studioList a").count() == 19
+        assert page.locator("#comparison").is_hidden()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+        page.go_back()
+        page.wait_for_url(url + "#challenge")
         assert page.locator("html").get_attribute("lang") == lang, url
         assert page.locator("#challenge[open]").is_visible(), url
         assert digits(page, "#demoResult") == [1, 2, 1, 1], url
