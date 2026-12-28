@@ -893,6 +893,33 @@ function changeReply(r,fa){
  return fa?'محاسبهٔ دقیق روی دستگاه: '+p+' '+(r.dir>0?'افزایش':r.dir<0?'کاهش':'تغییر')+'. مبنا مقدار اولیه است.':
  'Exact local calculation: '+p+' '+(r.dir>0?'increase':r.dir<0?'decrease':'change')+'. The original value is the baseline.';
 }
+// Explicit sequential operations: each step uses the previous exact result.
+function localChain(input){
+ const q=exactStory(input)?.replace(/[٫−×÷]/g,c=>'.-*/'['٫−×÷'.indexOf(c)]);
+ const prefix=/^(chain:|زنجیره:)/i.exec(q||'');if(!prefix)return null;
+ const parts=q.slice(prefix[0].length).split(/[;؛]/).map(s=>s.trim());
+ if(parts.length<3||parts.length>7)return null;
+ const number='(\\d{1,9}(?:\\.\\d{1,4})?)';
+ if(!new RegExp('^[+-]?'+number+'$').test(parts[0]))return null;
+ const step=new RegExp('^([+*/-]) *'+number+' *([%٪]?)$');
+ const rows=parts.slice(1).map(s=>step.exec(s));
+ if(rows.some(m=>!m||m[3]&&!['+','-'].includes(m[1])))return null;
+ const parse=s=>{const [a,b='']=s.split('.');return reduceFraction(BigInt(a+b),10n**BigInt(b.length))};
+ let [a,b]=parse(parts[0]);const trace=[[a,b]],language=prefix[1]==='زنجیره:'?'fa':'en';
+ for(const [i,m] of rows.entries()){
+  const [,op,value,pct]=m,[c,d]=parse(value),sign=op==='-'?-1n:1n;
+  if(op==='/'&&!c)return {trace,language,undefinedAt:i+1};
+  [a,b]=reduceFraction(...(pct?[a*(100n*d+sign*c),b*100n*d]:op==='*'?[a*c,b*d]:op==='/'?[a*d,b*c]:[a*d+sign*b*c,b*d]));
+  trace.push([a,b]);
+ }
+ return {trace,language};
+}
+function chainReply(r,fa){
+ const values=r.trace.map(([a,b])=>String(a)+(b===1n?'':'/'+b));
+ const end=values.at(-1),trace=values.join(' → ');
+ return fa?'زنجیرهٔ دقیق روی دستگاه: '+localPercentDigits(trace)+(r.undefinedAt?'. تعریف‌نشده؛ تقسیم بر صفر در گام '+localPercentDigits(r.undefinedAt)+'.':'. مقدار نهایی: '+localPercentDigits(end)+'.'):
+ 'Exact local chain: '+trace+(r.undefinedAt?'. Undefined: division by zero at step '+r.undefinedAt+'.':'. Final value: '+end+'.');
+}
 function localAlgebra(q){
  if(typeof q!=='string'||q.length>256||/[\r\n]/.test(q))return null;
  const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');q=trim(q);
@@ -957,12 +984,18 @@ function localLogic(q){
 }
 // Reviewed, finite reference tables. Match complete questions only in Local Guide.
 function localReference(input,fa){
+ // A malformed explicit chain stays in the guide, with a repair example.
+ // The exact route still rejects it; this never authorizes online sending.
+ if(/^(?:chain:|زنجیره:)/i.test(input.trim()))return fa?
+  'قالب زنجیره: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪». دو تا شش عمل؛ درصد فقط با جمع یا تفریق.':
+  'Chain format: chain: 100; +20%; -20%. Use 2–6 operations; percentages only with + or -.';
  if(input.length>180)return;
  const key=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F]/gu,'')
   .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).replace(/[\s‌]+/g,' ').trim();
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، «جبر: ۲x=۷»، «متن: …» سپس «پرسش: …»، یا «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -1164,7 +1197,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “chain: 100; +20%; -20%” for sequential arithmetic.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  function natural(s){
   if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
@@ -1862,8 +1895,8 @@ function exactOffer(input,state){
 }
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input);if((!result&&!logic&&!algebra&&!capacity&&!change)||ui.isSafetyPrompt(input))return null;
- if(capacity||change){const r=capacity||change;return (capacity?capacityReply:changeReply)(r,language==='fa'||(language==='auto'&&r.language==='fa'))}
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input),chain=result||logic||algebra||capacity||change?null:localChain(input);if((!result&&!logic&&!algebra&&!capacity&&!change&&!chain)||ui.isSafetyPrompt(input))return null;
+ if(capacity||change||chain){const r=capacity||change||chain;return (capacity?capacityReply:change?changeReply:chainReply)(r,language==='fa'||(language==='auto'&&r.language==='fa'))}
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  if(algebra){
  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));

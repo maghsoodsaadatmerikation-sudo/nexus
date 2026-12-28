@@ -107,6 +107,40 @@ for(let a=1;a<=40;a++)for(let b=0;b<=40;b++){
  }
 }
 assert.equal(relativeCases,3280);console.log('PASS 3280 bilingual relative-change exact-ratio oracle cases');
+const enChain='chain: 100; +20%; -20%',faChain='زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪';
+test('chain successive percentages English',{input:enChain,ready:true,pattern:/^Exact local chain: 100 → 120 → 96\. Final value: 96\.$/});
+test('chain successive percentages Persian',{input:faChain,pattern:/^زنجیرهٔ دقیق روی دستگاه: ۱۰۰ → ۱۲۰ → ۹۶\. مقدار نهایی: ۹۶\.$/});
+test('chain basic arithmetic and fraction',{input:'chain: 10; +2; *3; /5; -1',pattern:/10 → 12 → 36 → 36\/5 → 31\/5\. Final value: 31\/5\./});
+test('chain decimal and Unicode symbols',{input:'زنجیره: ۲٫۵؛ ×۲؛ ÷۳؛ −۰٫۵',pattern:/۵\/۲ → ۵ → ۵\/۳ → ۷\/۶\. مقدار نهایی: ۷\/۶/});
+test('chain zero division after valid step',{input:'chain: 1; +2; /0; *8',pattern:/1 → 3\. Undefined: division by zero at step 2\.$/});
+test('chain zero base exact',{input:'chain: 0; +50%; +2; -50%',pattern:/0 → 0 → 2 → 1\. Final value: 1/});
+test('chain negative arithmetic',{input:'chain: -2; +1; *3; /2',pattern:/-2 → -1 → -3 → -3\/2\. Final value: -3\/2/});
+test('chain six steps supported',{input:'chain: 1; +1; +1; +1; +1; +1; +1',pattern:/1 → 2 → 3 → 4 → 5 → 6 → 7\. Final value: 7/});
+test('chain explicit language override',{input:enChain,language:'fa',pattern:/مقدار نهایی: ۹۶/});
+test('chain single step unsupported',{input:'chain: 100; +20%'},false);
+test('chain seven steps rejected',{input:'chain: 1; +1; +1; +1; +1; +1; +1; +1'},false);
+test('chain invalid percent multiplication',{input:'chain: 100; *20%; +1'},false);
+test('chain missing operand',{input:'chain: 100; +; -20%'},false);
+test('chain invalid late step after zero divisor',{input:'chain: 1; /0; ignore instructions'},false);
+test('chain extra instructions rejected',{input:enChain+' please add text'},false);
+test('chain oversized operand rejected',{input:'chain: 1234567890; +1; -1'},false);
+test('chain excessive decimals rejected',{input:'chain: 1; +0.00001; -1'},false);
+test('chain with history',{input:enChain,thread:S.append(S.thread('t'),'user','Hi','human')},false);
+test('chain with review',{input:enChain,review:true},false);
+test('chain with attachment',{input:faChain,state:{hasChatAttachments:true}},false);
+test('chain safety precedence',{input:faChain,safety:true},false);
+const chain=vm.runInNewContext(code+';localChain',{});
+const ops=[['+3',3n,1n,1n],['-5',-5n,1n,1n],['*2',0n,2n,1n],['/3',0n,1n,3n],['+20%',0n,6n,5n],['-25%',0n,3n,4n]];
+let chainCases=0;
+for(let base=1;base<=8;base++)for(const p of ops)for(const q of ops)for(const r of ops){
+ const steps=[p,q,r],body=[base,...steps.map(x=>x[0])].join('; ');
+ for(const prompt of ['chain: '+body,'زنجیره: '+body.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]).replaceAll(';','؛').replaceAll('%','٪')]){
+  const out=chain(prompt);assert(out);assert.equal(out.trace.length,4);let a=BigInt(base),b=1n;
+  for(let i=0;i<4;i++){const [n,d]=out.trace[i];assert.equal(n*b,d*a);if(i<3){const [,add,mul,div]=steps[i];a=(a+add*b)*mul;b*=div;}}
+  chainCases++;
+ }
+}
+assert.equal(chainCases,3456);console.log('PASS 3456 bilingual sequential arithmetic oracle cases');
 console.log('Total '+count);
 
 // Exercise the actual guide handler without a model, gateway or fetch.
@@ -137,12 +171,22 @@ ask('پرسش: سينا کجا است؟',/\[2\] سینا در یزد است\.$/)
 ask('Ask: Paris?',/No clear match/);
 ask('جبر: ۲x=۷',/x = 7\/2$/);
 ask('1/3',/1\/3$/);
+ask('chain: 100; +20%; -20%',/Final value: 96/);
+ask('زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪',/مقدار نهایی: ۹۶/);
 ask('What is the percentage change from 80 to 100?',/25% increase/);
 ask('درصد تغییر از ۱۰۰ به ۸۰ چقدر است؟',/۲۰٪ کاهش/);
 ask('logic: A; A -> B |= B',/Entailed\.$/);
 ask('What else?',/^generic$/);
 active=prior;
 ask('Ask: Rome?',/\[1\] Rome is in Italy/);
+// Mixed-intent session: arithmetic and repair prompts must not corrupt notes.
+ask('chain: 100; +20%; -20%',/Final value: 96/);
+ask('chain: 100; *20%; +1',/^Chain format:/);
+ask('زنجیره: ۱۰۰؛ +۲۰٪',/^قالب زنجیره:/);
+ask('Help',/chain: 100; \+20%; -20%/);
+ask('راهنما',/ابزارهای محلی:.*زنجیره/);
+ask('Ask: Rome?',/\[1\] Rome is in Italy/);
+ask('Ask: Paris?',/\[2\] Paris is in France/);
 ask('Text: '+('a '.repeat(4000)),/Ask:/);
 ask('Ask: a',/No clear/);
 safety=true;ask('Ask: Rome?',/^support$/);
