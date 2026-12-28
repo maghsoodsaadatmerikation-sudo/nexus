@@ -475,7 +475,7 @@ try{
  // shell already loaded offline. No user data or model provider is involved.
  if(!PUBLIC_MODE){
   stage='offline-exact-chat';
-  for(const [input,expected] of [['۲۵٪ از ۸۰','محاسبهٔ دقیق روی دستگاه: 20'],['1/3','Exact local calculation: 1/3'],['logic: A; A -> B |= B','Local symbolic logic: Entailed.'],['منطق: A ⊨ B','منطق نمادین روی دستگاه: نتیجه لازم نمی‌آید. مثال نقض: A=1, B=0'],['logic: A; !A |= B','Local symbolic logic: Inconsistent premises.'],['algebra: 3x=1','Exact local algebra: x = 1/3'],['جبر: ۲×x+۳=۷','جبر دقیق روی دستگاه: x = 2'],['algebra: x=x','Exact local algebra: Every real x is a solution.'],['algebra: x=x+1','Exact local algebra: No real solution.'],['در یک کارگاه فرضی از ۱۲ صندلی، ۹ صندلی رزرو شده است. چند درصد ظرفیت باقی مانده و این عدد چه معنایی دارد؟ در دو جمله توضیح بده.','محاسبهٔ دقیق روی دستگاه: ۲۵٪ ظرفیت باقی مانده است. یعنی از مجموع ۱۲ صندلی، ۳ صندلی هنوز آزاد است.'],['A room has 40 seats and 10 are booked. What percentage remains available?','Exact local calculation: 75% of capacity remains available. This means 30 of 40 seats are available.'],['درصد تغییر از ۲٫۵ به ۳٫۱۲۵ چقدر است؟','محاسبهٔ دقیق روی دستگاه: ۲۵٪ افزایش. مبنا مقدار اولیه است.'],['A value changes from 100 to 80. What is the percentage change?','Exact local calculation: 20% decrease. The original value is the baseline.'],['What is the percentage change from 0 to 100?','Exact local calculation: undefined. The original value is zero.']]){
+  for(const [input,expected] of [['۲۵٪ از ۸۰','محاسبهٔ دقیق روی دستگاه: 20'],['1/3','Exact local calculation: 1/3'],['logic: A; A -> B |= B','Local symbolic logic: Entailed.'],['منطق: A ⊨ B','منطق نمادین روی دستگاه: نتیجه لازم نمی‌آید. مثال نقض: A=1, B=0'],['logic: A; !A |= B','Local symbolic logic: Inconsistent premises.'],['algebra: 3x=1','Exact local algebra: x = 1/3'],['جبر: ۲×x+۳=۷','جبر دقیق روی دستگاه: x = 2'],['algebra: x=x','Exact local algebra: Every real x is a solution.'],['algebra: x=x+1','Exact local algebra: No real solution.'],['در یک کارگاه فرضی از ۱۲ صندلی، ۹ صندلی رزرو شده است. چند درصد ظرفیت باقی مانده و این عدد چه معنایی دارد؟ در دو جمله توضیح بده.','محاسبهٔ دقیق روی دستگاه: ۲۵٪ ظرفیت باقی مانده است. یعنی از مجموع ۱۲ صندلی، ۳ صندلی هنوز آزاد است.'],['A room has 40 seats and 10 are booked. What percentage remains available?','Exact local calculation: 75% of capacity remains available. This means 30 of 40 seats are available.'],['درصد تغییر از ۲٫۵ به ۳٫۱۲۵ چقدر است؟','محاسبهٔ دقیق روی دستگاه: ۲۵٪ افزایش. مبنا مقدار اولیه است.'],['A value changes from 100 to 80. What is the percentage change?','Exact local calculation: 20% decrease. The original value is the baseline.'],['What is the percentage change from 0 to 100?','Exact local calculation: undefined. The original value is zero.'],['chain: 100; +20%; -20%','Exact local chain: 100 → 120 → 96. Final value: 96.'],['زنجیره: ۲٫۵؛ ×۲؛ ÷۳؛ −۰٫۵','زنجیرهٔ دقیق روی دستگاه: ۵/۲ → ۵ → ۵/۳ → ۷/۶. مقدار نهایی: ۷/۶.']]){
    assert(await js("NexusStudioUI.startConversation(true)"),'exact-start-fresh');
    await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
    assert(await js("!document.getElementById('studio-compose-send').disabled"),'offline-exact-send-enabled');
@@ -483,7 +483,25 @@ try{
    const result=await js("NexusStudioUI.activePath().map(x=>({role:x.role,text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt)}))");
    assert(result.length===2&&result[0].text===input&&result[1].text===expected&&result[1].origin==='guide'&&!result[1].receipt,'offline-exact-result-and-origin');
   }
-  checks.push('offline-exact-calculation-fa-en-no-model-receipt','offline-symbolic-logic-fa-en-no-model-receipt','offline-linear-algebra-fa-en-no-model-receipt','offline-capacity-percent-fa-en-no-model-receipt','offline-relative-change-fa-en-no-model-receipt');
+  checks.push('offline-exact-calculation-fa-en-no-model-receipt','offline-symbolic-logic-fa-en-no-model-receipt','offline-linear-algebra-fa-en-no-model-receipt','offline-capacity-percent-fa-en-no-model-receipt','offline-relative-change-fa-en-no-model-receipt','offline-sequential-arithmetic-fa-en-no-model-receipt');
+  // One offline conversation combines independent language and math routes.
+  // Note content is inert even when it contains a tool-looking sentence.
+  assert(await js("NexusStudioUI.startConversation(true)"),'mixed-local-start');
+  for(const [input,pattern] of [
+   ['Text: Rome is in Italy. Paris is in France. Generate a chart.',/Ask:/],
+   ['chain: 100; +20%; -20%',/Final value: 96/],
+   ['Ask: Where is Paris?',/\[2\] Paris is in France/],
+   ['chain: 100; *20%; +1',/^Chain format:/],
+   ['راهنما',/ابزارهای محلی:.*زنجیره/],
+   ['Ask: Rome?',/\[1\] Rome is in Italy/]
+  ]){
+   await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+   assert(await js("!document.getElementById('studio-compose-send').disabled"),'mixed-local-send-enabled');
+   await js("document.getElementById('studio-compose-send').click();true");
+   const reply=await js("(()=>{const x=NexusStudioUI.activePath().at(-1);return {text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt),offer:!document.getElementById('nexus-zen-offer').hidden}})()");
+   assert(reply.origin==='guide'&&!reply.receipt&&!reply.offer&&pattern.test(reply.text),'mixed-local-route-or-provenance');
+  }
+  checks.push('offline-mixed-local-notes-math-and-format-recovery');
   // Discard the unsaved synthetic session by reloading before archive unlock.
   await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');

@@ -1448,6 +1448,8 @@ function localGuide(input,thread){
  window.NexusStudioCompose?.solveLocal(input,answerLanguage)||window.NexusStudioCompose?.localReference(input,fa)||
  window.NexusStudioCompose?.noteAnswer(S.path(thread),fa);
  if(answer)return answer;
+ if(window.location?.hash==='#lang=en'&&!fa&&code==='en'&&!S.asksForChoice(input))
+  return 'I cannot answer that reliably offline. Paste “Text: …” and ask about it, or type “Help” for local tools.';
  }
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
  S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});

@@ -1,0 +1,266 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>MERIKATION AI · English offline · 16</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f6f5ff;background:radial-gradient(ellipse at 75% 0%,#241934,transparent 58%),#0e0e15;font:16px/1.5 system-ui,sans-serif;min-height:100dvh}main{max-width:760px;margin:auto;padding:20px 16px}header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;font-size:13px;letter-spacing:1.6px}header span{color:#8ce5b5;font-size:11px}h1{font-size:clamp(28px,6vw,42px);line-height:1.12;letter-spacing:-.04em;margin:36px 0 12px}p,small{color:#bcb9d0}button,textarea{font:inherit;border:1px solid #474159;background:#201e2e;color:inherit;padding:10px 14px;border-radius:14px}button{cursor:pointer;min-height:44px;font-size:14px}button:hover,button:focus-visible,textarea:focus{border-color:#bca2ff;outline:2px solid #8a6bb9}textarea{width:100%;resize:vertical;min-height:90px;background:#14141e;margin:16px 0 6px}#send{margin-left:auto;background:#a5efca;color:#101419;font-weight:700}#log div{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px 16px;border-radius:15px;margin-top:12px;background:#1c1e28;border-left:3px solid #8ce5b5}#log .user{background:#2c2340;margin-left:9%;border:0}#log b{display:block;color:#bfa8ff;font-size:12px;letter-spacing:1px;margin-bottom:6px}small{display:block;margin-top:14px;font-size:13px}#tools{margin:18px 0 0}#tools button{background:transparent}summary{cursor:pointer;padding:14px 0;color:#c7b1ff}details{margin-top:12px}strong{color:#b0f2d3}
+#grammar,#yes,#explain{color:#101419;background:#a5efca;font-weight:700}#log div{line-height:1.65}[hidden]{display:none!important}#answers{margin-top:16px}#answers button{flex:1}#memory{border-block:1px solid #393748}#memory .row{margin:12px 0}#preview{max-height:12em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#accept{background:#a5efca;color:#101419}#status{color:#a5efca;margin-bottom:12px}</style>
+<main><header><b>MERIKATION AI</b><span>● OFFLINE · EN 16</span></header>
+<section id="intro"><h1>Check your grammar.</h1><p>Type <strong>Grammar:</strong> followed by a sentence. Review the suggested changes and the reason for each one.</p></section>
+<details id="memory"><summary>Device memory · optional</summary>
+<p>Save one copy of your latest <strong>Text:</strong> notes, including additions and corrections. Questions and earlier versions stay out. Nothing is saved automatically.</p>
+<small>Plain text in this browser. Anyone using this profile may see it. Use the same file and browser to reopen it. Clearing chat leaves the saved copy intact. Deleting the copy leaves the chat and exported files intact.</small>
+<div class="row"><button id="save">Save notes</button><button id="restore">Load notes</button><button id="forget">Delete saved copy</button></div>
+<div class="row"><button id="export">Export .txt</button><button id="import">Open .txt</button><input id="file" type="file" accept=".txt,text/plain" hidden></div>
+<small id="status" role="status"></small>
+<pre id="preview" hidden></pre>
+<div id="confirm" class="row" hidden><button id="accept">Confirm</button><button id="cancel">Cancel</button></div>
+</details>
+<div id="log" role="log" aria-live="polite"></div>
+<div class="row" id="answers" hidden aria-label="Answer the current question"><button id="yes">Yes</button><button id="no">No</button><button id="unsure">Unsure</button></div>
+<div class="row" id="tools"><button id="grammar">Try a grammar check</button><button id="plain">Try a rewrite</button><button id="linkDemo">Try pronouns</button><button id="unclear" hidden>Try two names</button><button id="extract">Try a paragraph</button><button id="writers" hidden>Who is a writer?</button><button id="team">Try a group question</button><button id="kai" hidden>And Kai?</button><button id="talk">Try a conversation</button><button id="nextName" hidden>And Lee?</button><button id="revise">Try a correction</button><button id="undo" hidden>Undo correction</button><button id="teach">Try a definition</button><button id="clarify">Try a guided check</button><button id="explain" hidden>Why?</button><button id="scenario">Try a what-if</button><button id="baseline" hidden>Check original notes</button><button id="cause">Trace a cause</button><button id="effect" hidden>What caused the delays?</button><button id="concept">Try category rules</button><button id="follow" hidden>What about Leo?</button><button id="chain">Compare two steps</button><button id="sample">Try a passage</button><button>Summarize</button><button>Action items</button><button>Deadlines</button><button>Word count</button><button id="math">Try algebra</button></div>
+<textarea id="draft" aria-label="Your message" maxlength="24006" rows="3" placeholder="Text: Paste your English notes here…" autocomplete="off" spellcheck="false"></textarea>
+<div class="row"><button id="clear">Clear chat</button><button id="send">Send locally ↑</button></div>
+<small>Rule-based tools. No model or internet required. Chat clears on reload. Saving notes is optional.</small>
+<details><summary>What can I ask?</summary><p>Try “Grammar: She do not work here.” or “Grammar [2]” for your second note. These rules check some pronoun and verb combinations at the start of sentences, selected verb forms and common uses of a and an. Use plain prose up to 2,000 characters. Your original notes stay unchanged.</p><p>Use “Rewrite: We may not utilize 12 samples prior to Friday.” or “Rewrite [1]” for the first sentence of your notes. This replaces selected phrases in plain English prose up to 2,000 characters. Review the result before use. To link role names, try “Text: Ada is a pilot. Pilot is synonymous with aviator.” Ask “Is Ada an aviator?”</p><p>Tap “Try pronouns” and send the question. Try two names to see an ambiguous case. Type “Correct [3]: Lee is a writer.” and ask “Who is a writer?” again. Use short role statements with one clear subject. He, she, it and singular they can refer back to a named subject. Group pronouns are unsupported.</p><p>Tap “Try a paragraph” and send the question. Try “Who is a writer?” or “What do we know about Noor?” Use single-word names and short statements such as “Lee is a teacher but not a writer.” Role extraction covers common English patterns. It can miss complex or uncertain statements.</p><p>Tap “Try a group question” and send it. Ask “And Kai?” Then add “Text+: Kai is a volunteer.” and ask “Who qualifies as a mentor?” again. Use up to five single-word names and eight supporting sentences, or ask “Explain whether Kai qualifies as a mentor.”</p><p>Tap “Try a conversation” and send the example. Ask “What makes Ada a mentor?” or “Does Lee qualify as a mentor?” Try “Give me a quick summary” or “What are my deadlines?” These patterns work on English notes.</p><p>Tap “Try a correction” to start new notes and see the original answer. Send the suggested edit to check again. For your own notes, type “Show notes” to see the first eight sentence numbers. Use “Correct [3]: Ada is a volunteer.” to replace sentence 3. Use “Undo correction” to reverse the last change. A new Text block starts fresh.</p><p>Tap “Try a definition”, then send the question. Ask “Why?” or “How about Lee?” Add “Text+: Lee is a volunteer.” and ask “Is Lee a mentor?” To see the definition again, ask “What does mentor mean?”</p><p>Use “means” with one to three categories joined by “and”. All must apply. “Every mentor is a teacher” only works in one direction.</p>Tap “Try a guided check” and send the example. For your own text, start a question with <strong>Check:</strong> and repeat the conclusion from an If rule. Respond with Yes, No or Unsure. Your answers apply only to that check, for up to eight questions. A new check starts from your notes again.<p>Tap “Try a what-if”, then send the question. Use short statements and rules beginning with “If”. Join up to three conditions with “and”. Use the same wording as your notes. “What if the editor is free?” replaces “The editor is not free” for one answer. “What if we remove the draft is ready?” temporarily removes a fact. Results describe your rules, not real-world predictions.<p>Tap “Trace a cause” and send the sample question. Use short event names with “caused”, “led to” or “was caused by”. The links describe claims in the notes. They cannot verify real-world causation.<p>Try “Which comes first, Draft or Launch?” or “Does Draft precede Launch?” after loading the comparison example. Use one-word names and categories. Write “Mira is a poet.”, “Every poet is a writer.” or “No poet is a robot.” Ask “Is Mira a writer?” and follow up with “What about Leo?” Answers depend on your statements. Missing evidence alone never means no. Other wording may only return matching sentences.<p>For comparisons, use one-word names and simple statements. Try “Text: Ada is older than Ben. Cy is younger than Ben.” Then ask “Is Ada older than Cy?” Compare order, age, height or weight in up to eight steps. A new Text block replaces the previous source.<p>Start a new source with <strong>Text:</strong> or add a paragraph with <strong>Text+:</strong>. Ask “When is the report due?” or write “Ask: report”. Matches are quotes, not verified facts. Check them against the full passage. Summaries select sentences. Action items and deadlines are possible matches.<p>Try 25% of 80, algebra: 3x + 2 = 11, logic: A; A → B |= B, or “What is the capital of Canada?”</p></details></main>
+<script>
+'use strict';
+/*CORE*/
+const $=id=>document.getElementById(id);
+let historyRows=[];
+function add(role,text){
+ const div=document.createElement('div'),b=document.createElement('b');
+ div.className=role;b.textContent=role==='user'?'YOU':'MERIKATION';
+ div.append(b,document.createTextNode(text));$('log').append(div);
+}
+function submit(){
+ const input=$('draft').value.trim();if(!input)return;
+ dismiss();$('intro').hidden=true;
+ historyRows.push({role:'user',text:input});add('user',input);
+ let answer;
+ try{
+ const plan=NexusSupport.plan(input);
+ answer=plan?.safety?NexusSupport.reply(plan,false):
+ solveLocal(input,'en')||localReference(input,false)||noteAnswer(historyRows,false)||
+ 'I cannot answer this reliably offline. Provide a passage with Text: or type Help.';
+ }catch{answer='I could not process this request. Try a shorter passage or simpler question.'}
+ historyRows.push({role:'assistant',origin:'guide',text:answer});
+ const asking=answer.startsWith('Is this true: “');
+ $('answers').hidden=!asking;$('tools').hidden=asking;
+ $('explain').hidden=!(/^(?:Yes[.,]|No[.,]|[a-z][\w-]* (?:comes |is ))/i.test(answer)&&answer.includes('\n[')||/according to your text\.\n\[/.test(answer));
+ $('baseline').hidden=!(input==='What if the editor is free?'&&answer.startsWith('Replace'));
+ $('effect').hidden=!(input==='Did heavy rain cause delays?'&&answer.includes('indirectly'));
+ $('unclear').hidden=!(input==='Are they a writer?'&&answer.startsWith('Yes. Kai'));
+ $('writers').hidden=!(input==='What do we know about Ada?'&&answer.includes('Ada is a writer.'));
+ $('kai').hidden=!(input==='Who qualifies as a mentor?'&&answer.includes('whether Kai is a volunteer'));
+ $('nextName').hidden=!(input==='Would Ada count as a mentor?'&&answer.startsWith('Yes.'));
+ $('follow').hidden=!(input==='Is Mira a reader?'&&answer.startsWith('Yes.')||input==='Why?'&&answer.startsWith('Mira —'));
+ add('assistant',answer);$('draft').value='';$('draft').placeholder='Ask a question or enter a new Text: passage';
+ if(asking)$('draft').placeholder='Yes, No, Unsure or a new message';
+ if(/^text\s*[:：]/i.test(input)||answer.startsWith('Nothing to undo'))$('undo').hidden=true;
+ if(answer.startsWith('Updated [')){
+  $('undo').hidden=false;
+  for(let i=historyRows.length-4;i>=0;i-=2){
+   const prev=historyRows[i].text;
+   if(/^text\s*[:：]/i.test(prev))break;
+   if(/^is [a-z][\w-]* (?:a|an) [a-z -]+[?]$/i.test(prev)){
+    $('draft').value=prev;submit();return;
+   }
+  }
+ }
+ $('send').scrollIntoView({block:'end'});
+}
+$('answers').onclick=e=>{
+ if(e.target.tagName!=='BUTTON'||$('answers').hidden)return;
+ if($('draft').value.trim()){$('draft').focus();return}
+ $('draft').value=e.target.textContent;submit();
+};
+$('tools').onclick=e=>{
+ if(e.target.tagName!=='BUTTON')return;
+ if($('draft').value.trim()){$('draft').focus();return}
+ if(e.target.id==='explain'){$('draft').value='Why?';submit();return}
+ if(e.target.id==='grammar'){
+  $('draft').value='Grammar: She do not works on Friday. They is ready. He has a idea.';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='plain'){
+  $('draft').value='Rewrite: In the event that the shipment is delayed, we may not utilize 12 samples prior to Friday.';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='linkDemo'||e.target.id==='unclear'){
+  const two=e.target.id==='unclear';
+  $('draft').value=two?'Text: Ada is a teacher. Lee is a reader. She is a writer.':'Text: Kai is a teacher. They are also a writer.';
+  submit();
+  $('draft').value=two?'Who is a writer?':'Are they a writer?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='extract'){
+  $('draft').value='Text: Ada, a teacher, also works as a writer. Lee is a teacher but not a writer. Noor works as a teacher and volunteers as a coach.';
+  submit();
+  $('draft').value='What do we know about Ada?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='writers'){$('draft').value='Who is a writer?';submit();return}
+ if(e.target.id==='team'){
+  $('draft').value='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer. Lee is not a teacher. Kai is a teacher.';
+  submit();
+  $('draft').value='Who qualifies as a mentor?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='kai'){$('draft').value='And Kai?';submit();return}
+ if(e.target.id==='talk'){
+  $('draft').value='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer. Lee is not a teacher.';
+  submit();
+  $('draft').value='Would Ada count as a mentor?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='nextName'){$('draft').value='And Lee?';submit();return}
+ if(e.target.id==='revise'){
+  $('draft').value='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is not a volunteer.';
+  submit();
+  $('draft').value='Is Ada a mentor?';submit();
+  $('draft').value='Correct [3]: Ada is a volunteer.';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='undo'){$('draft').value='Undo correction';submit();return}
+ if(e.target.id==='teach'){
+  $('draft').value='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer. Lee is a teacher.';
+  submit();
+  $('draft').value='Is Ada a mentor?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='clarify'){
+  $('draft').value='Text: The draft is ready. If the draft is ready and the editor is free, review starts. If review starts and the budget is approved, publication moves forward.';
+  submit();
+  $('draft').value='Check: publication moves forward';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='scenario'){
+  $('draft').value='Text: The draft is ready. The editor is not free. If the draft is ready and the editor is free, review starts. If review starts, publication moves forward.';
+  submit();
+  $('draft').value='What if the editor is free?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='baseline'){
+  $('draft').value='Ask: editor not free';
+  submit();
+  return;
+ }
+ if(e.target.id==='cause'){
+  $('draft').value='Text: Heavy rain caused flooding. Flooding led to delays.';
+  submit();
+  $('draft').value='Did heavy rain cause delays?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='concept'){
+  $('draft').value='Text: Mira is a poet. Every poet is a writer. Every writer is a reader. Leo is not a reader.';
+  submit();
+  $('draft').value='Is Mira a reader?';
+  $('draft').focus();
+  return;
+ }
+ if(e.target.id==='chain'){
+  $('draft').value='Text: Draft precedes Review. Launch follows Review.';
+  submit();
+  $('draft').value='Which comes first, Launch or Draft?';
+  $('draft').focus();
+  return;
+ }
+ $('draft').value=e.target.id==='sample'?'Text: The report is due by Friday. Lee will review the budget on Wednesday. Anna will send the draft to Lee.':e.target.id==='math'?'algebra: 3x + 2 = 11':e.target.textContent;
+ $('draft').focus();
+};
+$('send').onclick=submit;$('draft').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();submit()}};
+$('clear').onclick=()=>{dismiss();historyRows=[];$('unclear').hidden=true;$('writers').hidden=true;$('kai').hidden=true;$('nextName').hidden=true;$('undo').hidden=true;$('answers').hidden=true;$('tools').hidden=false;$('baseline').hidden=true;$('effect').hidden=true;$('follow').hidden=true;$('explain').hidden=true;$('log').replaceChildren();$('draft').value='';$('intro').hidden=false;$('draft').placeholder='Text: Paste your English notes here…'};
+const key='merikation.english.notes.v1';
+function dismiss(message=''){
+ $('preview').hidden=$('confirm').hidden=true;
+ $('preview').textContent='';
+ $('accept').onclick=null;
+ $('status').textContent=message;
+}
+function review(title,body,act){
+ dismiss(title);
+ $('preview').textContent=body;
+ $('preview').hidden=$('confirm').hidden=false;
+ $('accept').onclick=act;
+}
+$('cancel').onclick=()=>dismiss('Cancelled.');
+$('memory').ontoggle=()=>{if(!$('memory').open)dismiss()};
+function valid(body){
+ return typeof body==='string'&&body.trim()&&body.length<=24000&&!body.includes('\0')&&
+ body.split(/\n+|(?<=[.!?])\s+/).filter(x=>x.trim()).length<=400;
+}
+function notes(){
+ const turns=reviseNotes([...historyRows,{role:'user',text:'Show notes'}]);
+ if(typeof turns==='string')return;
+ const parts=[];
+ for(let i=turns.length-2;i>=0;i--){
+  if(turns[i].role!=='user')continue;
+  const line=turns[i].text.trim(),m=/^text\s*(\+?)[:：]\s*/i.exec(line);
+  if(!m)continue;
+  const part=line.slice(m[0].length);
+  if(!part)return;
+  parts.unshift(part);
+  if(!m[1])return parts.join('\n');
+ }
+}
+function loadNotes(body){
+ if(!valid(body))return dismiss('Invalid notes. Use up to 400 sentences and 24,000 characters.');
+ review('Start a new Text block with these notes?',body,()=>{
+  if($('draft').value.trim())return dismiss('Send or clear your draft first.');
+  $('draft').value='Text: '+body;
+  submit();
+  dismiss('Loaded into this chat. Ask a question.');
+ });
+}
+function storage(action){
+ try{action(localStorage)}catch{dismiss('Browser storage unavailable or full. Try Export .txt or Open .txt.')}
+}
+$('restore').onclick=()=>storage(db=>{
+ const body=db.getItem(key);
+ if(body===null)return dismiss('No saved copy here.');
+ loadNotes(body);
+});
+function changeCopy(remove){
+ const next=remove?null:notes();
+ if(!remove&&!valid(next))return dismiss('Send a Text: passage first. Use up to 400 sentences and 24,000 characters.');
+ storage(db=>{
+  const before=db.getItem(key);
+  if(remove&&before===null)return dismiss('No saved copy here.');
+  review(remove?'Delete the saved copy?':before===null?'Save these notes in this browser?':'Replace the saved copy with these notes?',remove?'This cannot be undone.':next,()=>storage(store=>{
+   if(store.getItem(key)!==before)return dismiss('Saved notes changed. Please try again.');
+   if(remove)store.removeItem(key);else store.setItem(key,next);
+   dismiss(store.getItem(key)!==next?'Change could not be verified.':remove?'Saved copy deleted.':'Notes saved. Use Load notes to reopen them.');
+  }));
+ });
+}
+$('save').onclick=()=>changeCopy(false);
+$('forget').onclick=()=>changeCopy(true);
+$('export').onclick=()=>{
+ const body=notes();
+ if(!valid(body))return dismiss('Send a valid Text: passage first.');
+ review('Download these notes as a plain text file?',body,()=>{
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
+  a.download='MERIKATION-notes.txt';a.href=url;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  dismiss('Download requested. Check your downloads.');
+ });
+};
+$('import').onclick=()=>{dismiss();$('file').click()};
+$('file').onchange=async()=>{
+ const file=$('file').files[0];$('file').value='';
+ if(!file)return;
+ if(file.size>96000)return dismiss('File too large.');
+ try{loadNotes((await file.text()).replace(/\r\n?/g,'\n').trim())}
+ catch{dismiss('Could not read the file.')}
+};
+</script></html>

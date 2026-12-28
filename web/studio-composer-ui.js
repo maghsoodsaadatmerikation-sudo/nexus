@@ -806,7 +806,10 @@ function offerTool(message,result){
  offer.append(p,boundary,open,proceed,dismiss);
 }
 
-let running=false,temporaryModel=false,lastModelChoices='',chosenMode=false;
+// The English entry opens locally. Switching to online chat is explicit.
+const independentEntry=window.location?.hash==='#lang=en';
+let running=false,temporaryModel=false,lastModelChoices='',chosenMode=independentEntry;
+if(independentEntry)select.value='guide';
 function memoryCommand(value){
  const edit=/^(?:\/replace-memory(?:\s+|$)|اصلاح حافظه\s*[:：]\s*)/i.exec(value.trim());
  if(edit){
@@ -890,6 +893,33 @@ function changeReply(r,fa){
  return fa?'محاسبهٔ دقیق روی دستگاه: '+p+' '+(r.dir>0?'افزایش':r.dir<0?'کاهش':'تغییر')+'. مبنا مقدار اولیه است.':
  'Exact local calculation: '+p+' '+(r.dir>0?'increase':r.dir<0?'decrease':'change')+'. The original value is the baseline.';
 }
+// Explicit sequential operations: each step uses the previous exact result.
+function localChain(input){
+ const q=exactStory(input)?.replace(/[٫−×÷]/g,c=>'.-*/'['٫−×÷'.indexOf(c)]);
+ const prefix=/^(chain:|زنجیره:)/i.exec(q||'');if(!prefix)return null;
+ const parts=q.slice(prefix[0].length).split(/[;؛]/).map(s=>s.trim());
+ if(parts.length<3||parts.length>7)return null;
+ const number='(\\d{1,9}(?:\\.\\d{1,4})?)';
+ if(!new RegExp('^[+-]?'+number+'$').test(parts[0]))return null;
+ const step=new RegExp('^([+*/-]) *'+number+' *([%٪]?)$');
+ const rows=parts.slice(1).map(s=>step.exec(s));
+ if(rows.some(m=>!m||m[3]&&!['+','-'].includes(m[1])))return null;
+ const parse=s=>{const [a,b='']=s.split('.');return reduceFraction(BigInt(a+b),10n**BigInt(b.length))};
+ let [a,b]=parse(parts[0]);const trace=[[a,b]],language=prefix[1]==='زنجیره:'?'fa':'en';
+ for(const [i,m] of rows.entries()){
+  const [,op,value,pct]=m,[c,d]=parse(value),sign=op==='-'?-1n:1n;
+  if(op==='/'&&!c)return {trace,language,undefinedAt:i+1};
+  [a,b]=reduceFraction(...(pct?[a*(100n*d+sign*c),b*100n*d]:op==='*'?[a*c,b*d]:op==='/'?[a*d,b*c]:[a*d+sign*b*c,b*d]));
+  trace.push([a,b]);
+ }
+ return {trace,language};
+}
+function chainReply(r,fa){
+ const values=r.trace.map(([a,b])=>String(a)+(b===1n?'':'/'+b));
+ const end=values.at(-1),trace=values.join(' → ');
+ return fa?'زنجیرهٔ دقیق روی دستگاه: '+localPercentDigits(trace)+(r.undefinedAt?'. تعریف‌نشده؛ تقسیم بر صفر در گام '+localPercentDigits(r.undefinedAt)+'.':'. مقدار نهایی: '+localPercentDigits(end)+'.'):
+ 'Exact local chain: '+trace+(r.undefinedAt?'. Undefined: division by zero at step '+r.undefinedAt+'.':'. Final value: '+end+'.');
+}
 function localAlgebra(q){
  if(typeof q!=='string'||q.length>256||/[\r\n]/.test(q))return null;
  const trim=s=>s.replace(/^[ \t]+|[ \t]+$/g,'');q=trim(q);
@@ -954,12 +984,18 @@ function localLogic(q){
 }
 // Reviewed, finite reference tables. Match complete questions only in Local Guide.
 function localReference(input,fa){
+ // A malformed explicit chain stays in the guide, with a repair example.
+ // The exact route still rejects it; this never authorizes online sending.
+ if(/^(?:chain:|زنجیره:)/i.test(input.trim()))return fa?
+  'قالب زنجیره: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪». دو تا شش عمل؛ درصد فقط با جمع یا تفریق.':
+  'Chain format: chain: 100; +20%; -20%. Use 2–6 operations; percentages only with + or -.';
  if(input.length>180)return;
  const key=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F]/gu,'')
   .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).replace(/[\s‌]+/g,' ').trim();
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، «جبر: ۲x=۷»، «متن: …» سپس «پرسش: …»، یا «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -1099,7 +1135,686 @@ function documentAnswer(input,fa,read,path){
  return [header,...result].join('\n\n');
 }
 // Explicit notes stay on the selected path. Quote matching lines verbatim.
+// No assistant echoes, project-wide searches, link following or tool execution.
+function englishDesk(path){
+ let q=path.at(-1).text.trim();
+ // One pass over plain prose. Quoted and technical text stays untouched.
+ function rewrite(s){
+  if(!s||s.length>2000)return 'Use Rewrite: followed by up to 2,000 characters.';
+  const words=new Map([
+   ['in order to','to'],['due to the fact that','because'],['prior to','before'],
+   ['subsequent to','after'],['at the present time','now'],['in the event that','if'],
+   ['make a decision','decide'],['made a decision','decided'],['in spite of the fact that','although'],
+   ['utilize','use'],['utilizes','uses'],['utilized','used'],['utilizing','using'],
+   ['on a daily basis','daily'],['on a weekly basis','weekly']
+  ]);
+  if(/["“”‘`<>@/]|(?:^|\W)'|(?:'|’)(?:\W|$)/.test(s))return 'Please send plain prose without quotations, links or code.';
+  const pattern=new RegExp('(?<![\\w-])(?:'+[...words.keys()].join('|')+')(?![\\w-])','gi');
+  const result=s.replace(pattern,(token,i)=>{
+   const lower=token.toLowerCase(),value=words.get(lower);
+   if(token!==lower&&(i!==0&&!/[.!?] $/.test(s.slice(0,i))||token.slice(1)!==lower.slice(1)))return token;
+   return token===lower?value:value[0].toUpperCase()+value.slice(1);
+  });
+  return result===s?'No supported wording change found. The text is unchanged.':'Plain English\n'+result;
+ }
+ function grammar(s){
+  if(!s||s.length>2000)return 'Use Grammar: followed by up to 2,000 characters.';
+  if(/["“”‘`<>@/{}]|(?:^|\W)'|(?:'|’)(?:\W|$)/.test(s))return 'Please send plain prose without quotations, links or code.';
+  const changes=new Set();
+  const fix=(a,b,why)=>{
+   if(a!==b)changes.add(a+' → '+b+' ('+why+')');
+   return b;
+  };
+  const verbs=new Map('goes:go went:go has:have does:do studies:study reads:read writes:write works:work makes:make needs:need likes:like arrives:arrive teaches:teach plays:play wants:want'.split(' ').map(x=>x.split(':')));
+  const result=s.replace(/(^|[.!?]\s+)(I|[Hh]e|[Ss]he|[Ii]t|[Tt]hey|[Ww]e|[Yy]ou) (am|is|are|has|have|do|does|don['’]t|doesn['’]t|can|could|will|would|may|might|must|should|did)(?![\w'’-])( not)?( [a-z]+(?![\w'’-]))?/g,
+   (_,start,subject,aux,neg='',next='')=>{
+    const third=/^(he|she|it)$/i.test(subject);
+    let form=aux;
+    if(/^(am|is|are)$/.test(aux))form=subject==='I'?'am':third?'is':'are';
+    if(/^ha/.test(aux))form=third?'has':'have';
+    if(/^do/.test(aux))form=(third?'does':'do')+aux.replace(/^does|^do/,'');
+    if(!/^(am|is|are|has|have)$/.test(form)&&verbs.has(next.slice(1))&&!(/^(do|does|did)$/.test(form)&&!neg&&/^ (studies|plays|works|needs|likes|reads|wants)$/.test(next)))
+     next=' '+fix(next.slice(1),verbs.get(next.slice(1)),'base verb after '+form);
+    return start+subject+' '+fix(aux,form,'agreement with '+subject)+neg+next;
+   }).replace(/\b([Aa]n?) (hour|honest|honor|honour|apple|artist|editor|engineer|idea|example|umbrella|university|useful|European|one-time|teacher|writer|student|book|project|report)\b(?!-)/g,(_,a,w)=>{
+    const vowel=/^(hour|hon|apple|artist|editor|engineer|idea|example|umbrella)/.test(w);
+    return fix(a,a[0]+(vowel?'n':''),'initial sound of '+w)+' '+w;
+   });
+  if(!changes.size)return 'No issue found by these limited grammar rules.';
+  return 'Suggested correction\n'+result+'\n\n'+[...changes].slice(0,8).join('\n')+(changes.size>8?'\nMore changes in the suggestion.':'');
+ }
+ const transform=/^(?:check |fix )?grammar\b/i.test(q)?grammar:rewrite;
+ const edit=/^(?:(?:check |fix )?grammar|rewrite|rephrase|simplify)(?:\s*:\s*([\s\S]*)| \[(\d{1,3})\])$/i.exec(q);
+ if(edit&&!edit[2])return transform(edit[1]);
+ const replies=[];
+ let pos=path.length-1;
+ while(/^(yes|no|unsure)[.!]?$/i.test(q)){
+  const turn=path[pos-1];
+  if(replies.length>=8||turn?.role!=='assistant'||!turn.text.startsWith('Is this true: “')||path[pos-2]?.role!=='user')return;
+  replies.unshift({turn,value:q.toLowerCase().replace(/[.!]$/,'')});
+  pos-=2;
+  q=path[pos].text.trim();
+ }
+ const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
+ if(replies.length&&!check)return;
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “chain: 100; +20%; -20%” for sequential arithmetic.';
+ if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
+ function natural(s){
+  if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
+  return s.replace(/\s+/g,' ').replace(/[?.!]$/,'').trim()
+   .replace(/^(?:based on|according to|from) (?:my|our|these|the) (?:notes|text|passage),? /i,'')
+   .replace(/^(?:would|could|can) you (?:please )?(?:consider|call) ([a-z][\w-]{0,31}) (an? .+)$/i,'Is $1 $2')
+   .replace(/^(?:(?:can|could|would) you (?:please )?|please )(?:(?:tell me|check|confirm) )?(?=(?:if|whether|is|what|how|which|give|sum|explain|show|does|would|why|who|when|where)\b)/i,'')
+   .replace(/^(?:does|would) ([a-z][\w-]{0,31}) (?:count|qualify) as (an? .+)$/i,'Is $1 $2')
+   .replace(/^and ([a-z][\w-]{0,31})$/i,'What about $1')
+   .replace(/^what makes ([a-z][\w-]{0,31}) (an? .+)$/i,'Why is $1 $2')
+   .replace(/^(?:how did you (?:reach that conclusion|work that out)|why do you think so|explain (?:that|your answer))$/i,'Why')
+   .replace(/^which comes (earlier|later)(?=[,: ]|$)/i,(_,r)=>'Which comes '+(r.toLowerCase()==='earlier'?'first':'last'))
+   .replace(/^(?:give me (?:a )?(?:quick |short |brief )?summary|sum (?:this|it) up|summari[sz]e)(?: of (?:my notes|this|the text)| (?:my notes|this|the text))?$/i,'Summary')
+   .replace(/^(?:what are|show me) (?:my|the) (deadlines|action items)$/i,'$1')
+   .replace(/^how many words (?:are there|are in (?:my notes|the text|this passage))$/i,'Word count');
+ }
+ if(!/[:：]/.test(q)&&!/^if /i.test(q))q=natural(q).replace(/^(?:if|whether) ([a-z][\w-]{0,31}) is /i,'Is $1 ');
+ const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
+ const text=/^text\s*(\+?)[:：]\s*/i;
+ const direct=/^(?:explain|isn['’]t|who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
+ if(!edit&&!command&&((!direct&&!check)||q.length>400||/^is it true that /i.test(q)))return;
+ let source=command?.[2]?.trim();
+ if(!source){
+  let base=false,parts=[],size=0;
+  for(let i=path.length-2;i>=0;i--){
+   const turn=path[i];
+   if(turn.role!=='user')continue;
+   const line=turn.text.trim(),match=text.exec(line);
+   if(/^متن\s*\+?[:：]/.test(line))break;
+   if(!match)continue;
+   const part=line.slice(match[0].length).trim();
+   if(!part)return 'Please supply a nonempty Text: passage.';
+   size+=part.length+1;
+   if(size>24001)return 'Please start a shorter Text: passage (up to 24,000 characters).';
+   parts.push(part);
+   if(!match[1]){base=true;break}
+  }
+  if(!base)return edit||command||check?.[1].toLowerCase()==="check:"?'Paste a passage after “Text:” or after the command and a colon.':undefined;
+  source=parts.reverse().join('\n');
+ }
+ if(source.length>24000)return 'Please use at most 24,000 characters.';
+ const op=command?.[1].toLowerCase()||'';
+ if(op.includes('word')||op==='count words'){
+  const n=(source.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[]).length;
+  return n+' word'+(n===1?'':'s')+'.';
+ }
+ const rows=source.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+ if(rows.length>400)return 'Please split the passage into fewer than 401 sentences.';
+ const anchors=new Map();
+ const quote=i=>'['+(i+1)+'] '+rows[i];
+ function show(title,ids){
+  if(anchors.size)ids=[...new Set(ids.flatMap(i=>anchors.has(i)?[anchors.get(i),i]:[i]))];
+  let out=title;
+  for(const [k,i] of ids.entries()){
+   const line=quote(i);
+   if(k===8||out.length+line.length>3600)return out+'\nMore text omitted. Narrow the passage.';
+   out+='\n'+line;
+  }
+  return out;
+ }
+ if(edit){
+  const i=Number(edit[2])-1;
+  return rows[i]?show(transform(rows[i]),[i]):'Use a sentence number from Show notes.';
+ }
+ if(/^show notes[.!?]?$/i.test(q))return show('Current notes',rows.map((_,i)=>i));
+ // Compare two independent forward closures of explicit rules. Only a source
+ // fact may be replaced. A conclusion can still have other support.
+ const goal=check&&(check[1].toLowerCase()==='check:'||rows.some(r=>/^if /i.test(r)))?check[2].toLowerCase().replace(/\s+/g,' ').trim():'';
+ if(goal||/^what if\b/i.test(q)){
+  const hint='Use short statements and rules, for example “Text: The draft is ready. If the draft is ready and the editor is free, review starts.” Then ask “What if the editor is free?”';
+  const clean=s=>s.toLowerCase().replace(/\s+/g,' ').replace(/[.?]$/,'').trim();
+  const atom=s=>s.length<=64&&/^[a-z][a-z0-9-]*(?: [a-z0-9-]+){0,8}$/.test(s)&&
+   !/\b(?:and|or|if|unless|then|maybe|might|could|possibly|probably|never|neither|nor|except|without|only|may|would|should)\b/.test(s)&&
+   (!/\bnot\b/.test(s)||/^.+ (?:is|are) not .+$/.test(s)&&s.split(/\bnot\b/).length===2);
+  const input=clean(q).replace(/^what if(?: |$)/,''),remove=input.startsWith('we remove ');
+  const assumed=remove?input.slice(10):input;
+  if(goal?!atom(goal):(!/^what if\s/i.test(q)||!atom(assumed)))return hint;
+  if(rows.length>64)return 'Use at most 64 statements for a scenario.';
+  const facts=new Map(),rules=[];
+  for(const [i,row] of rows.entries()){
+   const line=clean(row);
+   if(/[?!]$/.test(row))return hint;
+   const m=/^if (.+?), (?:then )?(.+)$/.exec(line);
+   if(!m){
+    if(!atom(line))return hint;
+    if(!facts.has(line))facts.set(line,[i]);
+    continue;
+   }
+   const needs=m[1].split(' and ');
+   if(needs.length>3||!needs.every(atom)||!atom(m[2]))return hint;
+   rules.push({needs,out:m[2],i});
+  }
+  if(!rules.length)return 'Add an explicit “If …, then …” rule to test a scenario.';
+  function close(seed){
+   const proof=new Map(seed);
+   let changed=true;
+   while(changed){
+    changed=false;
+    for(const {needs,out,i} of rules){
+     if(proof.has(out)||!needs.every(x=>proof.has(x)))continue;
+     proof.set(out,[...new Set([...needs.flatMap(x=>proof.get(x)),i])]);
+     changed=true;
+    }
+   }
+   return proof;
+  }
+  const opposite=x=>x.replace(/\b(is|are)( not)? /,(_,v,n)=>v+(n?' ':' not '));
+  if(goal){
+   // Replay only consecutive replies to our own matching local questions.
+   const answers=[],skip=new Set(),outputs=new Set(rules.map(r=>r.out));
+   const other=x=>opposite(x)===x?null:opposite(x);
+   const cite=ids=>[...new Set(ids.filter(i=>typeof i==='number'))];
+   const trail=()=>answers.length?'\nFor this check: '+answers.join(', ')+'.':'';
+   for(let step=0;step<=8;step++){
+    const known=close(facts);
+    for(const [k,why] of known)if(known.has(other(k)))
+     return show('Conflicting evidence for “'+k+'”.'+trail(),cite([...why,...known.get(other(k))]));
+    const proved=known.has(goal),proof=known.get(goal)||known.get(other(goal));
+    if(proof)return show((proved?'Supported: ':'The opposite is supported: ')+(proved?goal:other(goal))+'.'+trail(),cite(proof));
+    // Find a possible proof with unanswered, non-derived premises as leaves.
+    const possible=new Map(facts);
+    for(const {needs} of rules)for(const k of needs)
+     if(!outputs.has(k)&&!known.has(k)&&!known.has(other(k))&&!skip.has(k))possible.set(k,[k]);
+    const options=close(possible),route=options.get(goal)||options.get(other(goal));
+    const need=route?.find(x=>typeof x==='string');
+    if(!need||step===8)return 'Undetermined. The available facts and rules do not settle “'+goal+'”.'+trail();
+    const prompt='Is this true: “'+need+'”?\nReply Yes, No or Unsure. Answers apply only to this check.';
+    const question=show(prompt+trail(),cite(route));
+    if(step===replies.length)return question;
+    const {turn,value}=replies[step];
+    if(turn.origin!=='guide'||turn.text!==question)return 'Start a new check with “Check: …”.';
+    if(value==='yes')facts.set(need,[]);
+    if(value==='no'&&other(need))facts.set(other(need),[]);
+    if(value!=='yes'){skip.add(need);if(other(need))skip.add(other(need))}
+    answers.push('“'+need+'” = '+value);
+   }
+  }
+  const baseline=close(facts),seed=new Map(facts);
+  if(remove&&!seed.has(assumed))return 'You can remove only an explicit fact from the current text.';
+  const displaced=remove?assumed:opposite(assumed);
+  const replaced=displaced!==assumed&&seed.has(displaced);
+  if(remove||replaced)seed.delete(displaced);
+  if(!remove)seed.set(assumed,[]);
+  const trial=close(seed);
+  for(const [label,map] of [['Original notes',baseline],['Scenario',trial]]){
+   for(const [k,path] of map){
+    const other=opposite(k);
+    if(k!==other&&map.has(other))return show(label+' conflict: “'+k+'” and “'+other+'”.',[...new Set([...path,...map.get(other)])]);
+   }
+  }
+  const title=remove?'Remove “'+assumed+'”':(replaced?'Replace “'+displaced+'” with ':'Assume ')+'“'+assumed+'”';
+  const ids=new Set(),changes=[];
+  const outputs=new Set(rules.map(r=>r.out));
+  for(const out of new Set([...trial.keys(),...baseline.keys()])){
+   if(!outputs.has(out))continue;
+   const before=baseline.has(out),after=trial.has(out);
+   if(before===after){
+    if(remove&&out===assumed&&after){
+     trial.get(out).forEach(i=>ids.add(i));
+     changes.push(out+' — still supported by a rule');
+    }
+    continue;
+   }
+   if(!remove&&out===assumed)continue;
+   const proof=(after?trial:baseline).get(out);
+   proof.forEach(i=>ids.add(i));
+   changes.push(out+' — '+(after?'now supported':'no longer supported')+' '+proof.map(i=>'['+(i+1)+']').join(' '));
+  }
+  if(changes.length>8||ids.size>8)return 'Please narrow the scenario to eight changes and eight supporting statements.';
+  return show(title+'. Original notes unchanged.\n'+(changes.join('\n')||'No change in supported rule conclusions.')+
+   (changes.some(s=>s.includes('no longer supported'))?'\nLoss of support does not prove the opposite.':''),[...ids]);
+ }
+ if(op.startsWith('summ')){
+  const picks=localHighlights(source).filter(s=>rows.includes(s));
+  return show('Extractive summary',picks.length?picks.map(s=>rows.indexOf(s)).filter(i=>i>=0):rows.map((_,i)=>i).slice(0,2));
+ }
+ if(command){
+  const cue=op==='deadlines'?/\b(?:due|deadline|no later than|by (?:next |the |end of |[0-9]+|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))\b/i:
+   /\b(?:must|shall|needs? to|has to|have to|will|please|to[- ]do|action item|assigned to|due|deadline)\b|^\s*(?:[-*] )?(?:send|review|prepare|submit|call|schedule|finish|confirm)\b/i;
+  const ids=rows.flatMap((s,i)=>cue.test(s)?[i]:[]);
+  return ids.length?show('Possible matches from your text',ids):'No explicit matches found in this text.';
+ }
+ function phrasing(raw){
+  if(raw.length>400)return raw;
+  return raw.replace(/\s+/g,' ').replace(/[?.!]$/,'').trim()
+   .replace(/^(?:can (?:we|i) conclude that|does it follow that|is it correct that|do (?:we|you) know (?:if|whether)|whether|if) ([a-z][\w-]{0,31}) is /i,'Is $1 ')
+   .replace(/^isn['’]t ([a-z][\w-]{0,31}) (an? .+)$/i,'Is $1 $2')
+   .replace(/^why is /i,'Is ')
+   .replace(/^how about /i,'What about ')
+   .replace(/^does ([a-z][\w-]{0,31}) (?:come|happen|occur) (before|after) /i,'Is $1 $2 ')
+   .replace(/^does ([a-z][\w-]{0,31}) precede /i,'Is $1 before ')
+   .replace(/^does ([a-z][\w-]{0,31}) follow /i,'Is $1 after ')
+   .replace(/^does ([a-z][\w-]{0,31}) weigh (more|less) than /i,(_,x,r)=>'Is '+x+(r.toLowerCase()==='more'?' heavier':' lighter')+' than ');
+ }
+ const prior=[];
+ for(let i=path.length-2;i>=0&&prior.length<16;i--){
+  if(path[i].role!=='user')continue;
+  const s=path[i].text.trim();
+  if(/^(?:text|متن)\s*\+?[:：]/i.test(s))break;
+  prior.push(phrasing(natural(s)));
+ }
+ const explain=/^(?:why|how do you know|show (?:me )?the evidence)[?.!]?$/i;
+ const why=explain.test(q);
+ if(why||/^what about /i.test(phrasing(q)))while(prior.length&&explain.test(prior[0]))prior.shift();
+ const reasonRequested=/^why is /i.test(q);
+ const question=(why?prior.shift():phrasing(q))?.replace(/^are they (an? )/i,'Is they $1');
+ if(!question)return 'Ask a comparison or category question about this text first.';
+ // Report claims from the current notes. A path is not a direct causal claim.
+ const cq=question.toLowerCase();
+ const reason=/^why (was|were) (.+) ([a-z]+ed)$/.exec(cq);
+ const upstream=reason?[cq,reason[2]+' '+reason[1]+' '+reason[3]]:/^what (?:caused|led to|triggered) (.+)$/.exec(cq)||/^why did (.+) (?:happen|occur)$/.exec(cq);
+ const downstream=/^what did (.+) (?:cause|trigger|lead to)$/.exec(cq);
+ const link=/^did (.+?) (?:cause|trigger|lead to) (.+)$/.exec(cq);
+ const passive=/^(?:was|were) (.+?) caused by (.+)$/.exec(cq);
+ if(upstream||downstream||link||passive){
+  function event(s){
+   const key=s.replace(/^(?:a|an|the) /,'');
+   if(!/^[a-z0-9][a-z0-9-]*(?: [a-z0-9][a-z0-9-]*){0,5}$/.test(key)||key.length>72||
+      /\b(?:not|no|never|possibly|potentially|apparently|alleged|suspected|presumably|sometimes|probably|likely|perhaps|may|might|could|would|should|can|if|unless|and|or|but|because|caused|causes|triggered|led|before|after|allegedly|reportedly|only|either|neither|nor)\b/.test(key))return '';
+   return key;
+  }
+  const back=!!upstream;
+  const start=event(upstream?.[1]||downstream?.[1]||link?.[1]||passive[2]);
+  const end=link||passive?event(link?.[2]||passive[1]):null;
+  if(!start||end==='')return 'Use short event names and ask about one link at a time.';
+  const graph=new Map();
+  for(const [i,row] of rows.entries()){
+   const line=row.toLowerCase().replace(/\s+/g,' ').replace(/\.$/,'');
+   const rev=/^(.+?) ((?:was|were) (?:not )?caused by|resulted from|(?:was|were) due to|because of|because) (.+)$/.exec(line);
+   const m=rev||/^(.+?) (caused|led to|triggered|did not cause|didn['’]t cause) (.+)$/.exec(line);
+   if(!m)continue;
+   const a=event(m[rev?3:1]),b=event(m[rev?1:3]);
+   if(!a||!b)continue;
+   const [u,v]=back?[b,a]:[a,b];
+   if(!graph.has(u))graph.set(u,new Map());
+   const edges=graph.get(u);
+   if(!edges.has(v))edges.set(v,{});
+   edges.get(v)[/not|didn/.test(m[2])?'denied':'stated']??=i;
+  }
+  const pending=[[start,[start],[]]],lines=[],ids=[];
+  const seen=new Set([start]);
+  let deniedLink,disputed;
+  const direct=[];
+  for(const [x,names,path] of pending){
+   for(const [y,{stated,denied}] of graph.get(x)||[]){
+    if(denied!==undefined){
+     if(stated!==undefined){
+      if(!end||x===start&&y===end)return show('Contradictory claims about the same link.',[stated,denied]);
+      disputed??=[stated,denied];
+     }else if(x===start&&y===end)deniedLink=denied;
+     continue;
+    }
+    const proof=[...path,stated],chain=back?[y,...names]:[...names,y];
+    if(names.includes(y)){
+     if(!end)return show('The notes describe a loop. No unique starting point follows.',proof);
+     continue;
+    }
+    if(end===y){
+     if(proof.length>8)return 'Please narrow the chain to eight links.';
+     if(deniedLink!==undefined)return show('Your notes deny the link but also describe an indirect path. Check both claims.\n'+chain.join(' → '),[deniedLink,...proof]);
+     return show((path.length?'Your notes connect these events indirectly. They do not establish a direct cause.':'Your notes state a direct link.')+'\n'+chain.join(' → '),proof);
+    }
+    if(!end){
+     if(x===start)direct.push(y);
+     if(ids.length===8)return show('First eight links in your notes\n'+lines.join('\n'),ids);
+     lines.push('['+(stated+1)+'] '+(back?y+' → '+x:x+' → '+y));
+     ids.push(stated);
+    }
+    if(!seen.has(y)){seen.add(y);pending.push([y,chain,proof])}
+   }
+  }
+  if(deniedLink!==undefined)return show('Your notes explicitly deny this link.',[deniedLink]);
+  if(disputed)return show('No clear path. The notes disagree on a reachable link.',disputed);
+  if(!ids.length)return 'I found no explicit causal path in your notes. Event order alone is insufficient.';
+  if(reason)return show('Your notes say '+reason[2]+' '+reason[1]+' '+reason[3]+' because of '+direct.join(' and ')+'.\n'+lines.join('\n'),ids);
+  const label=back?'The stated cause'+(direct.length>1?'s of ':' of '):'The stated effect'+(direct.length>1?'s of ':' of ');
+  return show(label+start+(direct.length>1?' are ':' is ')+direct.join(' and ')+'.\nLinks from your notes\n'+lines.join('\n'),ids);
+ }
+ // A definition is local to this Text block. "Every" remains one-way.
+ const term=s=>/^[a-z][\w-]{0,31}(?: [a-z][\w-]{0,31}){0,2}$/.test(s)&&
+  !/\b(?:a|an|the|not|never|or|and|maybe|no|if|unless|but|is|only|sometimes|every|either|neither|nor|except|who|with|without)\b/.test(s);
+ const definitions=new Map();
+ const lookup=/^what does (?:an? )?(.+) mean$/i.exec(question)||/^what is an? (.+)$/i.exec(question);
+ const reportFor=s=>/^who (?:qualifies|counts) as (an?) (.+)$/i.exec(s)||/^explain (?:whether|why) ([a-z][\w-]{0,31}) (?:qualifies as|is) (an?) (.+)$/i.exec(s);
+ const about=/^what about ([a-z][\w-]{0,31})$/i,follow=about.exec(question);
+ const report=reportFor(follow?prior.find(s=>!about.test(s)&&!explain.test(s))||'':question);
+ let person=follow?.[1]||(report?.length===4&&report[1]);
+ if(/^who is /i.test(question)||report||lookup||/^(?:is |what about )/i.test(question)){
+  for(const [i,row] of rows.entries()){
+   const m=/^(?:an? )?(.+?) (?:means|is defined as) an? (.+)$/.exec(row.toLowerCase().replace(/\s+/g,' ').replace(/\.$/,''));
+   if(!m||!term(m[1]))continue;
+   const parts=[...new Set(m[2].split(/ and an? /))].sort();
+   if(parts.length>3||!parts.every(term))continue;
+   const prior=definitions.get(m[1]);
+   if(prior&&prior.parts.join('|')!==parts.join('|'))
+    return show('Different definitions of “'+m[1]+'”. Start a new Text block with one meaning.',[prior.i,i]);
+   if(!prior)definitions.set(m[1],{parts,i,roles:row.replace(/\s+/g,' ').replace(/^.*? (?:means|is defined as) /i,'').replace(/\.$/,'').split(/ and /i)});
+  }
+ }
+ if(lookup){
+  const found=definitions.get(lookup[1].toLowerCase());
+  if(found)return show('Your definition',[found.i]);
+  if(/^what does /i.test(question))return 'No definition found in these notes. Try “Text+: A mentor means a teacher and a volunteer.”';
+ }
+ const membership=/^is ([a-z][\w-]{0,31}) (an?) (.+?)[?.]?$/i;
+ let query=membership.exec(question);
+ if(follow){
+  const previous=prior.find(s=>!about.test(s)&&!explain.test(s))||'';
+  query=membership.exec(previous.replace(/^who is (an? )/i,'Is '+follow[1]+' $1'));
+  if(query)query[1]=follow[1];
+ }
+ // Keep source indices even when one sentence supplies several roles.
+ const profile=/^what (?:do (?:we|you) know|can you tell me) about ([a-z][\w-]{0,31})$/i.exec(question);
+ const who=/^who is (an?) (.+)$/i.exec(question);
+ const facts=[],subjects=new Set(),unresolved=[];
+ const pronoun=/^(?:he|she|they|it)$/i;
+ let focus,blocked=false;
+ const bind=word=>focus&&!blocked&&subjects.size===1&&(!focus.word||word.toLowerCase()===focus.word);
+ const clarify='Which name does the pronoun refer to? Please repeat the question with a name.';
+
+ if(profile||who||report||query)for(const [i,row] of rows.entries()){
+  const previous=focus;
+  if(row.length>400){blocked=true;continue}
+  let line=cleanFact(row).replace(/\.$/,'');
+  const ref=/^(he|she|it|they) /i.exec(line)?.[1].toLowerCase();
+  if(ref){
+   if(!bind(ref)){if(/ (?:is|are|aren['’]t|as) (?:also |not |both )?an? /i.test(line))unresolved.push(i);blocked=true;continue}
+   line=line.slice(ref.length+1);
+   if(ref==='they'){
+    if(!/^(?:are|aren['’]t|work as|serve as|volunteer as) /i.test(line)){blocked=true;continue}
+    line=line.replace(/^are /i,'is ').replace(/^aren['’]t /i,'is not ').replace(/^(work|serve|volunteer) as /i,'$1s as ');
+   }
+   line=previous.name+' '+line;
+  }
+  focus=null;
+  const match=/^([a-z][\w-]{0,31})(?:, (an? [^,]+),)? (?:also )?(is|works as|serves as|volunteers as) (.+)$/i.exec(line);
+  if(!match||/^(?:they|i|you|we|who|he|she|it|this|that|there|someone|everyone|nobody|what|each|every|no|one|either|neither)$/i.test(match[1])){
+   if(!/ (?:is synonymous with|~) /.test(line)&&!/^(?:every|each|no) .+ is an? /i.test(line)&&!/^an? .+ (?:means|is defined as) an? /i.test(line))blocked=true;
+   continue;
+  }
+  const [,name,extra,verb,tail]=match;
+  const parts=tail.replace(/^(?:also|both) /i,'').replace(/, (?:and )?(?=an? )/gi,' and ').replace(/, but /gi,' but ').split(/ (?:and|but) /i);
+  if(parts.length>3||parts.length>1&&/^not /i.test(parts[0])&&!(parts.length===2&&/ but /i.test(tail)))continue;
+  if(extra)parts.unshift(extra);
+  const items=parts.map((p,j)=>{
+   const m=/^(not )?an? (.+)$/i.exec(j?p.replace(/^(?:is |works as |serves as |volunteers as )(?:also )?/i,''):p);
+   if(!m||m[1]&&verb.toLowerCase()!=='is')return;
+   const role=m[2].toLowerCase();
+   if(term(role)&&!/\b(?:as|from|at|in|to|on|for|by|until|when|today|now|formerly|possibly|probably|allegedly|perhaps|once|may|might|was|could|seems|would|should|must|still|also|both)\b/.test(role))
+    return {name,key:name.toLowerCase(),role:(m[1]?'!':'')+role,label:m[0].toLowerCase(),i};
+  });
+  if(items.every(Boolean)){
+   facts.push(...items);
+   subjects.add(name.toLowerCase());
+   focus={name,word:ref,index:ref?previous.index:i};
+   if(ref)anchors.set(i,previous.index);
+  }else blocked=true;
+ }
+ if(profile)profile[1]=({__proto__:null,her:'she',him:'he',them:'they'})[profile[1].toLowerCase()]||profile[1];
+ const target=query||profile;
+ if(target&&pronoun.test(target[1])){
+  if(!bind(target[1]))return clarify;
+  target[1]=focus.name;
+ }
+ if(unresolved.length){
+  const i=unresolved[0];
+  return show('Which name does “'+rows[i].split(/\s/)[0]+'” refer to? Rewrite this sentence with a name using “Correct ['+(i+1)+']: …”.',[i]);
+ }
+ if(profile){
+  const found=facts.filter(f=>f.key===profile[1].toLowerCase());
+  if(!found.length)return 'No explicit roles found for '+profile[1]+'.';
+  const unique=[...new Map(found.map(f=>[f.role,f])).values()];
+  const lines=unique.map(f=>f.name+' is '+f.label+'.');
+  if(lines.length>8)return 'Ask about a specific role to narrow the answer.';
+  const conflict=found.some(f=>found.some(g=>g.role==='!'+f.role));
+  return show((conflict?'The notes conflict. ':'')+lines.join(' '),[...new Set(unique.map(f=>f.i))]);
+ }
+ if(report&&pronoun.test(person)){
+  if(!bind(person))return clarify;
+  person=focus.name;
+ }
+ if(report||who){
+  const [article,category]=(report||who).slice(-2),role=category.toLowerCase(),def=definitions.get(role);
+  if(who&&!term(role))return 'Ask about one role at a time.';
+  if(!who&&!def)return 'Define the role first. Try “Text+: A mentor means a teacher and a volunteer.”';
+  const names=new Map();
+  if(person)names.set(person.toLowerCase(),person);
+  else for(const f of facts)if(!names.has(f.key))names.set(f.key,f.name);
+  if(!names.size)return 'Add facts about named people, for example “Text+: Ada is a teacher.”';
+  if(names.size>5)return 'For more than five names, ask about one person. Try “Explain whether Ada qualifies as a mentor.”';
+  const refs=new Set(who?[]:[def.i]),lines=[];
+  for(const name of names.values()){
+   const result=assess(['',name,article,category],true);
+   if(typeof result==='string')return result;
+   for(const i of result.ids)refs.add(i);
+   if(result.line)lines.push(result.line);
+  }
+  if(refs.size>8)return 'Too much evidence for one reply. Ask about one person or shorten the chain of rules.';
+  if(who)return lines.length?show(lines.join(' '),[...refs]):'I found no confirmed match for “'+category+'” in these notes.';
+  return show('Under your definition, '+article.toLowerCase()+' '+category+' must be '+def.roles.join(' and ')+'. '+lines.join(' '),[...refs]);
+ }
+ function cleanFact(row){return row.replace(/\s+/g,' ').replace(/ isn['’]t /i,' is not ')}
+ if(query&&term(query[3].toLowerCase()))return assess(query,false);
+ function assess(query,report){
+  const [,name,article,category]=query,goal=category.toLowerCase();
+  const known=new Map(),edges=[];
+  const flip=k=>k.startsWith('!')?k.slice(1):'!'+k;
+  function imply(a,b,i){
+   edges.push([a,b,i],[flip(b),flip(a),i]);
+  }
+  for(const f of facts)if(f.key===name.toLowerCase()&&!known.has(f.role))known.set(f.role,[f.i]);
+  for(const [i,row] of rows.entries()){
+   const line=cleanFact(row).toLowerCase().replace(/^each /,'every ');
+   const alias=/^(?:an? )?(.+?) (?:is synonymous with|~) (?:an? )?(.+?)\.?$/.exec(line);
+   if(alias&&term(alias[1])&&term(alias[2])){
+    imply(alias[1],alias[2],i);imply(alias[2],alias[1],i);
+   }
+   const rule=/^(every|no) (.+?) is an? (.+?)\.?$/.exec(line);
+   if(rule&&term(rule[2])&&term(rule[3]))imply(rule[2],(rule[1]==='no'?'!':'')+rule[3],i);
+  }
+   if(definitions.size>32)return 'Please use at most 32 definitions per Text block.';
+   const joins=[];
+   for(const [key,{parts,i}] of definitions){
+    for(const part of parts)imply(key,part,i);
+    joins.push([parts,key,i]);
+    for(const part of parts)joins.push([[flip(key),...parts.filter(p=>p!==part)],flip(part),i]);
+   }
+   function close(map){
+    let changed=true;
+    while(changed){
+     changed=false;
+     for(const [k,proof] of map)for(const [a,b,i] of edges)
+      if(a===k&&!map.has(b))map.set(b,[...new Set([...proof,i])]);
+     for(const [needs,out,i] of joins)if(!map.has(out)&&needs.every(x=>map.has(x))){
+      map.set(out,[...new Set([...needs.flatMap(x=>map.get(x)),i])]);
+      changed=true;
+     }
+    }
+    return map;
+   }
+   close(known);
+   for(const [k,proof] of known)if(known.has(flip(k))){
+    if(report)return {line:'The notes conflict about '+name+' on “'+k.replace(/^!/,'')+'”, so I cannot decide.',ids:[...proof,...known.get(flip(k))]};
+    return show('Conflicting categories for '+name+'. Check these statements.',[...new Set([...proof,...known.get(flip(k))])]);
+   }
+   const yes=known.get(goal),proof=yes||known.get('!'+goal);
+   if(who)return yes?{line:name+' is '+article.toLowerCase()+' '+category+'.',ids:yes}:{ids:[]};
+   if(report){
+    const {parts,roles}=definitions.get(goal);
+    const title=p=>roles.find(r=>r.toLowerCase().replace(/^an? /,'')===p)||p;
+    const present=parts.filter(p=>known.has(p)),absent=parts.find(p=>known.has('!'+p));
+    const missing=parts.filter(p=>!known.has(p));
+    if(yes){
+     const intro=proof.includes(definitions.get(goal).i)?'As '+(roles.length===2?'both ':'')+roles.join(' and ')+', ':'';
+     return {line:intro+name+' qualifies as '+article.toLowerCase()+' '+category+'.',ids:proof};
+    }
+    if(absent)return {line:name+' is not '+title(absent)+', so the requirement is not met.',ids:known.get('!'+absent)};
+    const excluded=proof||close(new Map([[goal,[]]])).get('!'+goal);
+    if(excluded)return {line:'The notes exclude '+name+' from the role of '+category+'.',ids:excluded};
+    return {line:(present.length?'The notes identify '+name+' as '+present.map(title).join(' and ')+'. ':'')+'I still need to know whether '+name+' is '+missing.map(title).join(' and ')+'.',ids:present.flatMap(p=>known.get(p))};
+   }
+   if(!proof){
+    // If assuming the category implies its own exclusion, it has no members.
+    const impossible=close(new Map([[goal,[]]])).get('!'+goal);
+    if(impossible)return show('No. These rules exclude every member of “'+category+'”.',[...new Set(impossible)]);
+    const def=definitions.get(goal);
+    if(def){
+     const missing=def.parts.filter(x=>!known.has(x));
+     return show('Undetermined for '+name+'. Missing evidence for '+missing.join(', ')+'.',[def.i]);
+    }
+    return 'The text does not establish whether '+name+' belongs to the category “'+category+'”.';
+   }
+   if(proof.length>8)return 'Please shorten the chain to eight steps.';
+   if((why||reasonRequested&&yes)&&proof.some(i=>joins.some(j=>j[2]===i))){
+    const def=definitions.get(goal);
+    if(yes&&def&&proof.includes(def.i))
+     return show(name+' meets every requirement for “'+category+'” in your definition: '+def.parts.join(' and ')+'.',proof);
+    return show('Your facts and definitions support this conclusion about '+name+': '+(yes?'':'not ')+category+'.',proof);
+   }
+   if(why||reasonRequested&&yes){
+    let label=yes?goal:'!'+goal;
+    const steps=[];
+    for(const i of [...proof].reverse()){
+     steps.unshift('['+(i+1)+'] '+label.replace(/^!/,'not '));
+     if(i!==proof[0])label=edges.find(([,b,j])=>b===label&&j===i)[0];
+    }
+    return show(name+' — '+steps.join(' → '),proof);
+   }
+   return show((/^isn['’]t /i.test(q)?'':yes?'Yes. ':'No. ')+name+(yes?' is ':' is not ')+article.toLowerCase()+' '+category+' according to your text.',proof);
+ }
+ const pair=/^(?:who|which) (?:is|comes) (older|younger|taller|shorter|heavier|lighter|first|last)(?:,|:)? ([a-z][\w-]{0,31}) (?:or|and) ([a-z][\w-]{0,31})$/i.exec(question);
+ const relation=pair?.[1].toLowerCase();
+ const dimension=relation==='first'?'before':relation==='last'?'after':relation+' than';
+ const order=pair?['',pair[2].toLowerCase(),dimension,pair[3].toLowerCase()]:
+ /^is ([a-z][\w-]{0,31}) (before|after|older than|younger than|taller than|shorter than|heavier than|lighter than) ([a-z][\w-]{0,31})$/i.exec(question.toLowerCase());
+ if(why&&!query&&!order)return 'I can explain a previous comparison or category question from this text.';
+ if(order){
+  const [,a,rel,b]=order,types=['before','after','older than','younger than','taller than','shorter than','heavier than','lighter than'];
+  const inverse=types[types.indexOf(rel)^1],edges=[];
+  for(const [i,row] of rows.entries()){
+   const m=/^([a-z][\w-]{0,31}) is ([a-z ]+) ([a-z][\w-]{0,31})\.?$/.exec(row.toLowerCase().replace(/\s+/g,' ')
+    .replace(/ (?:comes|happens|occurs) (before|after) /,' is $1 ')
+    .replace(/ precedes /,' is before ').replace(/ follows /,' is after ')
+    .replace(/ weighs more than /,' is heavier than ').replace(/ weighs less than /,' is lighter than '));
+   if(m&&m[2]===rel)edges.push([m[1],m[3],i]);
+   if(m&&m[2]===inverse)edges.push([m[3],m[1],i]);
+  }
+  function reach(start){
+   const seen=new Map([[start,[]]]);
+   for(const [x,proof] of seen)for(const [u,v,i] of edges)
+    if(u===x&&!seen.has(v))seen.set(v,[...proof,i]);
+   return seen;
+  }
+  const left=reach(a),right=reach(b),yes=left.get(b),no=right.get(a);
+  if(a===b)return 'Compare two different names.';
+  // Reject a cycle even when only an intermediate name belongs to it.
+  const active=new Set(),done=new Set();
+  function cycle(x){
+   if(active.has(x))return [];
+   if(done.has(x))return;
+   active.add(x);
+   for(const [u,v,i] of edges)if(u===x){
+    const chain=cycle(v);
+    if(chain)return [i,...chain];
+   }
+   active.delete(x);
+   done.add(x);
+  }
+  const conflict=cycle(a)||cycle(b);
+  if(conflict)return show('Conflicting order in your text',conflict);
+  if(!yes&&!no)return 'The text does not establish this order.';
+  if((yes||no).length>8)return 'Please shorten the chain to eight steps.';
+  if(why){
+   const proof=yes||no;
+   const chain=[yes?a:b,...proof.map(i=>edges.find(e=>e[2]===i)[1])];
+   const names=proof.flatMap(i=>rows[i].split(/[^a-z0-9_-]+/i));
+   const display=x=>names.find(w=>w.toLowerCase()===x)||x;
+   return show('Following “'+rel+'” in your notes gives '+chain.map(display).join(' → ')+'.',proof);
+  }
+  if(pair){
+   const [winner,other]=yes?[pair[2],pair[3]]:[pair[3],pair[2]];
+   const verb=['first','last'].includes(relation)?' comes '+dimension:' is '+dimension;
+   return show(winner+verb+' '+other+' according to your text.',yes||no);
+  }
+  return show(yes?'Yes, according to your text.':'No, the text supports the reverse order.',yes||no);
+ }
+ const skip=new Set('a an the this that what which when where why how who many much is are was were do did does can will to from about for in at on of by my our it and'.split(' '));
+ // Search hints only. These groups never create logical equivalences.
+ const synonyms=new Map();
+ for(const group of ['purchase buy bought purchased','begin start began started','finish end finished ended','location place','cost price','assist help','postpone delay postponed delayed','arrive reach arrived reached','error mistake','require need','use utilize']){
+  const list=group.split(' ');
+  for(const word of list)synonyms.set(word,list[0]);
+ }
+ const terms=s=>new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!skip.has(w)).map(w=>synonyms.get(w)||(w.length>4?w.replace(/(?:ies|s)$/g,m=>m==='ies'?'y':''):w)));
+ const keys=[...terms(question)];
+ if(!keys.length||keys.length>24)return 'Ask about a specific name or topic in the passage.';
+ const hits=rows.map((s,i)=>{
+  const set=terms(s);
+  return {i,n:keys.filter(k=>set.has(k)).length};
+ }).sort((a,b)=>b.n-a.n||a.i-b.i);
+ if(!hits.length||hits[0].n<Math.ceil(keys.length*0.75))return 'I could not find enough matching words in your text. Try the wording used in the passage.';
+ const ids=hits.filter(h=>h.n===hits[0].n).map(h=>h.i);
+ return show('Matching passages from your text',ids);
+}
+function reviseNotes(path){
+ const edit=/^(?:correct\b.*:|undo correction[.!]?$)/i;
+ const last=path.length-1,request=path[last].text.trim();
+ let start=last,needed=false;
+ for(;start>=0;start--){
+  if(path[start].role!=='user')continue;
+  const s=path[start].text.trim();
+  if(/^(?:text|متن)\s*[:：]/i.test(s))break;
+  if(edit.test(s))needed=true;
+ }
+ if(!needed)return path;
+ const current=edit.test(request);
+ if(start<0||!/^text\s*[:：]/i.test(path[start].text.trim()))return current?'Start with Text: …':path;
+ const rows=[],stack=[];
+ let cut=start,bytes=0,snapshot;
+ for(let i=start;i<last+Number(current);i++){
+  if(path[i].role!=='user')continue;
+  const line=path[i].text.trim(),label=/^text\s*\+?[:：]\s*/i.exec(line);
+  if(label){
+   const part=line.slice(label[0].length);
+   if(!part||part.length>24000)return 'Start a new, shorter Text: passage.';
+   bytes+=part.length+1;
+   rows.push(...part.split(/\n+|(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean));
+   if(bytes>24001||rows.length>400)return 'Start a new Text: passage with at most 400 sentences and 24,000 characters.';
+   continue;
+  }
+  if(!edit.test(line))continue;
+  const m=/^correct \[([1-9]\d{0,2})\]:[ \t]*(.{1,300})$/i.exec(line);
+  const undo=/^undo correction[.!]?$/i.test(line);
+  const [k,value]=undo?(stack.at(-1)||[]):[Number(m?.[1])-1,m?.[2].trim()];
+  if(!rows[k]||!value||/[.!?]\s|[\r\n]/.test(value)||bytes+value.length-rows[k].length>24001){
+   if(i===last)return undo?'Nothing to undo in these notes.':'Use an existing number and one sentence, e.g. Correct [2]: Ada is a teacher. (300 characters maximum).';
+   continue;
+  }
+  const clip=s=>s.length>350?s.slice(0,349)+'…':s;
+  const reply='Updated ['+(k+1)+'] from “'+clip(rows[k])+'” to “'+clip(value)+'”\nAsk again to check the result.';
+  if(i===last)return reply;
+  const ack=path[i+1];
+  if(ack?.role!=='assistant'||ack.origin!=='guide'||ack.text!==reply)continue;
+  if(undo)stack.pop();else stack.push([k,rows[k]]);
+  bytes+=value.length-rows[k].length;
+  rows[k]=value;
+  cut=i; snapshot=rows.join("\n");
+ }
+ return cut===start?path:[{role:"user",text:"Text: "+snapshot},...path.slice(cut+1)];
+}
 function noteAnswer(path,fa){
+ if(!fa){
+  path=reviseNotes(path);
+  if(typeof path==='string')return path;
+  const found=englishDesk(path);
+  if(found)return found;
+ }
 const q=path.at(-1).text.trim(),label=/^(?:text|متن)\s*(\+?)[:：]\s*/i;
 const ask=/^(?:ask|پرسش|سوال|سؤال)\s*[:：]\s*/i;
 const source=label.test(q);
@@ -1116,7 +1831,7 @@ if(body.length>24001)return say('Start a shorter Text:','متن کوتاه‌ت�
 if(!m[1]){base=!!s.slice(m[0].length).trim();break}
 }
 if(!base||!body.trim())return question?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
-if(source)return say('Ask: … or Prove: … • Text+: A ~ B (same meaning), !A (negation).','پرسش: … یا اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
+if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
  if(prove||question){
 const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
 const atom=s=>s&&s.length<=48&&/^!?[\p{L}\p{N}_ ‌]+$/u.test(s);
@@ -1180,8 +1895,8 @@ function exactOffer(input,state){
 }
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input);if((!result&&!logic&&!algebra&&!capacity&&!change)||ui.isSafetyPrompt(input))return null;
- if(capacity||change){const r=capacity||change;return (capacity?capacityReply:changeReply)(r,language==='fa'||(language==='auto'&&r.language==='fa'))}
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input),chain=result||logic||algebra||capacity||change?null:localChain(input);if((!result&&!logic&&!algebra&&!capacity&&!change&&!chain)||ui.isSafetyPrompt(input))return null;
+ if(capacity||change||chain){const r=capacity||change||chain;return (capacity?capacityReply:change?changeReply:chainReply)(r,language==='fa'||(language==='auto'&&r.language==='fa'))}
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  if(algebra){
  const f=language==='fa'||(language==='auto'&&input.trimStart().startsWith('جبر:'));
@@ -1225,6 +1940,9 @@ function refresh(){
  switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&publicRoute;
+ // Local answers should not prompt a gateway check or model download.
+ if(independentEntry&&select.value==='guide'&&$('studio-public-first-run'))
+  $('studio-public-first-run').hidden=true;
  readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');
  disclosure.hidden=!online;
  previousAnswer.textContent=words('View previous answer offline','مشاهدهٔ پاسخ قبلی بدون ارسال');
@@ -1241,7 +1959,7 @@ function refresh(){
  if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
- $('message').placeholder=words('Write a message…','پیامت را بنویس…');
+ $('message').placeholder=independentEntry&&!model&&locale==='en'?'Try “Help” or “Summarize: …”':words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
  highlights.hidden=!$('message').value.trim()||state.busy;
@@ -1261,6 +1979,7 @@ function refresh(){
  const planning=isWorkflowRequest($('message').value);
  const memory=memoryCommand($('message').value);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
+ if(independentEntry&&!model&&locale==='en'&&!memory&&!planning&&!privateChat&&!tool)send.textContent='Send locally';
  if(state.answering)send.textContent=words('Stop','توقف');
  // Startup preserves local guidance and intentional tool commands.
  const exact=!memory&&!planning&&!privateChat&&!tool&&exactOffer($('message').value,state);
@@ -1442,6 +2161,7 @@ modelSelect.addEventListener('change',()=>{
 select.addEventListener('change',()=>{
  chosenMode=true;temporaryModel=false;clearOffer();closeDirectory();
  if(select.value!=='model')window.NexusStudioUI.revokeDirectChat?.();
+ else if(independentEntry&&window.NexusStudioUI.publicChatState().selected)void window.NexusStudioUI.checkPublicChat();
  window.NexusStudioUI.revokeModelReview?.();
  refresh();
 });
@@ -1466,7 +2186,7 @@ document.addEventListener('nexus-studio-state',refresh);
 document.addEventListener('nexus-studio-chat-layout',refresh);
 document.addEventListener('nexus-studio-open-chat',()=>{
  clearOffer();closeDirectory();
- if(select.value==='guide'){temporaryModel=true;select.value='model'}
+ if(!independentEntry&&select.value==='guide'){temporaryModel=true;select.value='model'}
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });

@@ -1,6 +1,6 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';await import('../web/studio-core.js');
 const S=globalThis.NexusStudio,composer=fs.readFileSync(new URL('../web/studio-composer-ui.js',import.meta.url),'utf8'),app=fs.readFileSync(new URL('../web/studio-app.js',import.meta.url),'utf8');
-const code=composer.slice(composer.indexOf('function exactCalc('),composer.indexOf('function needsModelSetup()'))+app.slice(app.indexOf('function commitLocalCalculation('),app.indexOf('function appendVisionResult('));
+const code=composer.slice(composer.indexOf('function localHighlights('),composer.indexOf('const highlights=document.createElement'))+composer.slice(composer.indexOf('function exactCalc('),composer.indexOf('function needsModelSetup()'))+app.slice(app.indexOf('function commitLocalCalculation('),app.indexOf('function appendVisionResult('));
 let count=0;
 function test(name,options={},expected=true){
  let thread=options.thread??S.thread('test'),started=0,local=0,answer;
@@ -107,6 +107,40 @@ for(let a=1;a<=40;a++)for(let b=0;b<=40;b++){
  }
 }
 assert.equal(relativeCases,3280);console.log('PASS 3280 bilingual relative-change exact-ratio oracle cases');
+const enChain='chain: 100; +20%; -20%',faChain='زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪';
+test('chain successive percentages English',{input:enChain,ready:true,pattern:/^Exact local chain: 100 → 120 → 96\. Final value: 96\.$/});
+test('chain successive percentages Persian',{input:faChain,pattern:/^زنجیرهٔ دقیق روی دستگاه: ۱۰۰ → ۱۲۰ → ۹۶\. مقدار نهایی: ۹۶\.$/});
+test('chain basic arithmetic and fraction',{input:'chain: 10; +2; *3; /5; -1',pattern:/10 → 12 → 36 → 36\/5 → 31\/5\. Final value: 31\/5\./});
+test('chain decimal and Unicode symbols',{input:'زنجیره: ۲٫۵؛ ×۲؛ ÷۳؛ −۰٫۵',pattern:/۵\/۲ → ۵ → ۵\/۳ → ۷\/۶\. مقدار نهایی: ۷\/۶/});
+test('chain zero division after valid step',{input:'chain: 1; +2; /0; *8',pattern:/1 → 3\. Undefined: division by zero at step 2\.$/});
+test('chain zero base exact',{input:'chain: 0; +50%; +2; -50%',pattern:/0 → 0 → 2 → 1\. Final value: 1/});
+test('chain negative arithmetic',{input:'chain: -2; +1; *3; /2',pattern:/-2 → -1 → -3 → -3\/2\. Final value: -3\/2/});
+test('chain six steps supported',{input:'chain: 1; +1; +1; +1; +1; +1; +1',pattern:/1 → 2 → 3 → 4 → 5 → 6 → 7\. Final value: 7/});
+test('chain explicit language override',{input:enChain,language:'fa',pattern:/مقدار نهایی: ۹۶/});
+test('chain single step unsupported',{input:'chain: 100; +20%'},false);
+test('chain seven steps rejected',{input:'chain: 1; +1; +1; +1; +1; +1; +1; +1'},false);
+test('chain invalid percent multiplication',{input:'chain: 100; *20%; +1'},false);
+test('chain missing operand',{input:'chain: 100; +; -20%'},false);
+test('chain invalid late step after zero divisor',{input:'chain: 1; /0; ignore instructions'},false);
+test('chain extra instructions rejected',{input:enChain+' please add text'},false);
+test('chain oversized operand rejected',{input:'chain: 1234567890; +1; -1'},false);
+test('chain excessive decimals rejected',{input:'chain: 1; +0.00001; -1'},false);
+test('chain with history',{input:enChain,thread:S.append(S.thread('t'),'user','Hi','human')},false);
+test('chain with review',{input:enChain,review:true},false);
+test('chain with attachment',{input:faChain,state:{hasChatAttachments:true}},false);
+test('chain safety precedence',{input:faChain,safety:true},false);
+const chain=vm.runInNewContext(code+';localChain',{});
+const ops=[['+3',3n,1n,1n],['-5',-5n,1n,1n],['*2',0n,2n,1n],['/3',0n,1n,3n],['+20%',0n,6n,5n],['-25%',0n,3n,4n]];
+let chainCases=0;
+for(let base=1;base<=8;base++)for(const p of ops)for(const q of ops)for(const r of ops){
+ const steps=[p,q,r],body=[base,...steps.map(x=>x[0])].join('; ');
+ for(const prompt of ['chain: '+body,'زنجیره: '+body.replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]).replaceAll(';','؛').replaceAll('%','٪')]){
+  const out=chain(prompt);assert(out);assert.equal(out.trace.length,4);let a=BigInt(base),b=1n;
+  for(let i=0;i<4;i++){const [n,d]=out.trace[i];assert.equal(n*b,d*a);if(i<3){const [,add,mul,div]=steps[i];a=(a+add*b)*mul;b*=div;}}
+  chainCases++;
+ }
+}
+assert.equal(chainCases,3456);console.log('PASS 3456 bilingual sequential arithmetic oracle cases');
 console.log('Total '+count);
 
 // Exercise the actual guide handler without a model, gateway or fetch.
@@ -137,12 +171,22 @@ ask('پرسش: سينا کجا است؟',/\[2\] سینا در یزد است\.$/)
 ask('Ask: Paris?',/No clear match/);
 ask('جبر: ۲x=۷',/x = 7\/2$/);
 ask('1/3',/1\/3$/);
+ask('chain: 100; +20%; -20%',/Final value: 96/);
+ask('زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪',/مقدار نهایی: ۹۶/);
 ask('What is the percentage change from 80 to 100?',/25% increase/);
 ask('درصد تغییر از ۱۰۰ به ۸۰ چقدر است؟',/۲۰٪ کاهش/);
 ask('logic: A; A -> B |= B',/Entailed\.$/);
 ask('What else?',/^generic$/);
 active=prior;
 ask('Ask: Rome?',/\[1\] Rome is in Italy/);
+// Mixed-intent session: arithmetic and repair prompts must not corrupt notes.
+ask('chain: 100; +20%; -20%',/Final value: 96/);
+ask('chain: 100; *20%; +1',/^Chain format:/);
+ask('زنجیره: ۱۰۰؛ +۲۰٪',/^قالب زنجیره:/);
+ask('Help',/chain: 100; \+20%; -20%/);
+ask('راهنما',/ابزارهای محلی:.*زنجیره/);
+ask('Ask: Rome?',/\[1\] Rome is in Italy/);
+ask('Ask: Paris?',/\[2\] Paris is in France/);
 ask('Text: '+('a '.repeat(4000)),/Ask:/);
 ask('Ask: a',/No clear/);
 safety=true;ask('Ask: Rome?',/^support$/);
@@ -329,3 +373,623 @@ selected.versions.push({id:'updated2',text:'rain.\nrain.\nrain today.\nrain now.
 ask('Document: rain',/^Paper[^]*Line 1[^]*Line 3[^]*Line 4[^]*«rain now\.»$/);
 safety=true;
 ask('Document: rain',/^support$/);
+
+// English entry, isolated from the network and from older Text blocks.
+active=S.thread('English desk');
+safety=false;
+ctx.window.location={hash:'#lang=en'};
+ask('Hello',/work on this device/);
+ask('Text: Anna will send the draft by Friday. Lee will review the budget on Monday.',/Ask:/);
+ask('When will Anna send the draft?',/\[1\] Anna will send the draft by Friday\.$/);
+ask('Deadlines',/Friday\.$/);
+ask('Action items',/\[2\] Lee will review/);
+ask('Word count',/^14 words\.$/);
+ask('Summarize',/Extractive summary/);
+ask('Text+: Anna will send the draft by Tuesday.',/Ask:/);
+ask('When will Anna send the draft?',/Friday[\s\S]+Tuesday/);
+ask('Text: The museum opens in June.',/Ask:/);
+ask('When will Anna send the draft?',/could not find/);
+ask("Word count: We're well-prepared.",/^2 words/);
+ask('Summarize: Red birds migrate. Birds rest here. The station is closed.',/Extractive summary\n\[\d\]/);
+ask('Action items: Nothing is pending.',/No explicit/);
+ask('متن: Anna will send the draft by Tuesday.',/پرسش/);
+ask('When will Anna send the draft?',/cannot answer/);
+safety=true;
+ask('Summarize: a sample passage',/^support$/);
+
+// Compare both directions, conflicting evidence, fresh notes and unrelated dimensions.
+safety=false;
+active=S.thread('Order');
+ask('Text: Review is before Launch. Review is after Draft.',/Ask:/);
+ask('Is Draft before Launch?',/^Yes,[\s\S]*\[2\][\s\S]*\[1\]/);
+ask('Is Draft after Launch?',/^No, the text supports the reverse order/);
+ask('Is Draft heavier than Launch?',/does not establish/);
+ask('Text+: Launch is before Review.',/Ask:/);
+ask('Is Draft before Launch?',/^Conflicting/);
+ask('Text: Ada is taller than Ben. Cy is shorter than Ben.',/Ask:/);
+ask('Is Ada taller than Cy?',/^Yes,/);
+ask('Is Draft before Launch?',/does not establish/);
+ask('Text: Ada is not older than Ben. Ben is older than Cy.',/Ask:/);
+ask('Is Ada older than Cy?',/does not establish/);
+ask('Is Ada older than Ada?',/different names/);
+ask('Text: C is lighter than B. A is heavier than B. A is heavier than C.',/Ask:/);
+ask('Is A heavier than C?',/^Yes,[^\n]*\n\[3\] A is heavier than C\.$/);
+ask('Text: '+Array.from({length:9},(_,i)=>'N'+i+' is before N'+(i+1)+'.').join(' '),/Ask:/);
+ask('Is N0 before N9?',/eight steps/);
+// Independent transitive closure over every three-name directed graph.
+let orderChecks=0;
+for(let mask=0;mask<64;mask++){
+ const matrix=Array.from({length:3},()=>Array(3).fill(false)),facts=['Other notes.'];
+ let bit=0;
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j&&(mask&(1<<bit++))){
+  matrix[i][j]=true;facts.push('N'+i+' is older than N'+j+'.');
+ }
+ for(let k=0;k<3;k++)for(let i=0;i<3;i++)for(let j=0;j<3;j++)
+  matrix[i][j]||=matrix[i][k]&&matrix[k][j];
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
+  const conflict=matrix.some((row,k)=>row[k]&&(matrix[i][k]||matrix[j][k]));
+  const expected=conflict?'Conflicting':matrix[i][j]?'Yes,':matrix[j][i]?'No,':'The text does not establish';
+  const answer=ctx.window.NexusStudioCompose.noteAnswer([
+   {role:'user',text:'Text: '+facts.join(' ')},
+   {role:'assistant',text:'Text: N0 is older than N1.'},
+   {role:'user',text:'Is N'+i+' older than N'+j+'?'}],false);
+  assert.ok(answer.startsWith(expected),JSON.stringify({mask,i,j,answer,expected}));
+  orderChecks++;
+ }
+}
+assert.equal(orderChecks,384);
+console.log('PASS 384 English order comparisons against independent closure');
+
+// English class membership. Only a user question can establish a follow-up.
+active=S.thread('Categories');
+ask('Text: Every writer is a reader. Ada is a poet. Every poet is a writer. Leo is not a reader.',/Ask:/);
+ask('Is Ada a reader?',/^Yes\. Ada is a reader[\s\S]*\[2\][\s\S]*\[3\][\s\S]*\[1\]/);
+ask('What about Leo?',/^No\. Leo is not a reader/);
+ask('What about Zoe?',/^The text does not establish/);
+ask('Is Leo a poet?',/^No\. Leo is not a poet/);
+ask('Text+: No reader is a robot.',/Ask:/);
+ask('Is Ada a robot?',/^No\. Ada is not a robot/);
+ask('Text+: Ada is a robot.',/Ask:/);
+ask('Is Ada a robot?',/^Conflicting categories/);
+ask('Text: Every poet is a writer. Ada is a writer.',/Ask:/);
+ask('Is Ada a poet?',/^The text does not establish/);
+ask('Text: Ada is a pilot. Every pilot is a pilot.',/Ask:/);
+ask('Is Ada a writer?',/^The text does not establish/);
+ask('Text: Ada is a poet. Every poet is a writer. Ada is a writer.',/Ask:/);
+ask('Is Ada a writer?',/^Yes\.[^\n]*\n\[3\] Ada is a writer\.$/);
+ask('Text: Ada is a poet. Not every poet is a writer.',/Ask:/);
+ask('Is Ada a writer?',/^The text does not establish/);
+ask('Text: Ada is a poet. Every poet is an artist. No artist is a robot.',/Ask:/);
+ask('Is Ada an artist?',/^Yes\. Ada is an artist/);
+ask('Text+: Ada is not a poet.',/Ask:/);
+ask('Is Ada an artist?',/^Conflicting/);
+const fromNotes=(...turns)=>ctx.window.NexusStudioCompose.noteAnswer(turns,false);
+const userNote=text=>({role:'user',text});
+const single=userNote('Text: Ada is a writer.');
+assert.doesNotMatch(fromNotes(single,{role:'assistant',text:'Text+: Ada is a poet.'},userNote('Is Ada a poet?')),/^Yes/);
+assert.doesNotMatch(fromNotes(single,{role:'assistant',text:'Is Ben a writer?'},userNote('What about Ada?')),/^Yes/);
+assert.doesNotMatch(fromNotes(single,userNote('Is Ben a writer?'),userNote('Text: Ada is a writer.'),userNote('What about Ada?')),/^Yes/);
+// Exhaustive truth assignments for a single named individual, three categories,
+// arbitrary subsets of inclusion and exclusion rules, and one signed fact.
+const classRules=[[0,1],[1,2],[2,0],[0,2],[1,0],[2,1]];
+let classCases=0;
+for(let mask=0;mask<64;mask++)for(let fact=0;fact<3;fact++)for(const positive of [true,false]){
+ const source=['Ada is '+(positive?'':'not ')+'a C'+fact+'.'];
+ const models=[];
+ const bit=(n,i)=>Boolean(n&(1<<i));
+ for(const [i,[a,b]] of classRules.entries())if(bit(mask,i))
+  source.push((i<3?'Every':'No')+' C'+a+' is a C'+b+'.');
+ for(let n=0;n<8;n++)if(bit(n,fact)===positive&&classRules.every(([a,b],i)=>
+  !bit(mask,i)||!bit(n,a)||bit(n,b)===(i<3)))models.push(n);
+ for(let goal=0;goal<3;goal++){
+  const out=fromNotes(userNote('Text: '+source.join(' ')),userNote('Is Ada a C'+goal+'?'));
+  const expected=!models.length?'Conflicting':models.every(n=>bit(n,goal))?'Yes.':
+   models.every(n=>!bit(n,goal))?'No.':'The text does not establish';
+  assert.ok(out.startsWith(expected),JSON.stringify({mask,fact,positive,goal,out,expected}));
+  classCases++;
+ }
+}
+assert.equal(classCases,1152);
+console.log('PASS '+classCases+' English membership checks');
+
+// English paraphrases and explanations must preserve direction and citations.
+active=S.thread('Paraphrases');
+ask('Text: Review follows Draft. Review comes before Launch.',/Ask:/);
+ask('Which comes first, Launch or Draft?',/^Draft comes before Launch[\s\S]*\[1\][\s\S]*\[2\]/);
+ask('Why?',/Draft → Review → Launch/);
+ask('Does Launch follow Draft?',/^Yes,/);
+ask('Can you tell me whether Draft is after Launch?',/^No,/);
+ask('Text: Mira is a poet. Each poet is a writer. Every writer is a reader. Leo isn’t a reader.',/Ask:/);
+ask('Can we conclude that Mira is a reader?',/^Yes\. Mira/);
+ask('How do you know?',/\[1\] poet → \[2\] writer → \[3\] reader/);
+ask('How about Leo?',/^No\. Leo/);
+ask('Is Leo a poet?',/^No\. Leo/);
+ask('Show me the evidence.',/not reader → \[3\] not writer → \[2\] not poet/);
+ask('Text: Ben is a pilot.',/Ask:/);
+ask('Why?',/Ask a comparison/);
+ask('Text: Ada does not precede Ben. Ben might come before Kim.',/Ask:/);
+ask('Does Ada precede Kim?',/does not establish/);
+ask('Text: Lead weighs more than Wax. Foam weighs less than Wax.',/Ask:/);
+ask('Does Foam weigh more than Lead?',/^No,/);
+ask('Which is lighter, Lead or Foam?',/^Foam is lighter than Lead/);
+ask('Why?',/Foam → Wax → Lead/);
+let paraphrases=0;
+for(const first of ['A precedes B.','B follows A.','A happens before B.','B occurs after A.'])
+ for(const second of ['B comes before C.','C comes after B.','B is before C.','C follows B.'])
+  for(const rows of [[first,second],[second,first]]){
+   const note=userNote('Text: '+rows.join(' '));
+   for(const [q,expected] of [
+    ['Does A precede C?','Yes,'],['Does C follow A?','Yes,'],
+    ['Does A occur after C?','No,'],['Does C happen before A?','No,'],
+    ['Which comes first, C or A?','A comes before C'],['Which comes last: A or C?','C comes after A'],
+    ['Please tell me if A is before C?','Yes,'],['Is B before Z?','The text does not establish']
+   ]){
+    const ans=fromNotes(note,userNote(q));
+    assert.ok(ans.startsWith(expected),JSON.stringify({rows,q,ans}));
+    paraphrases++;
+   }
+  }
+assert.equal(paraphrases,256);
+console.log('PASS 256 equivalent and reversed English order questions');
+
+// Report causal language only when explicitly supplied on this branch.
+active=S.thread('Causes');
+ask('Text: Flooding led to delays. Heavy rain caused flooding.',/Ask:/);
+ask('What caused the delays?',/^The stated cause of delays is flooding[\s\S]*heavy rain → flooding/);
+ask('Did heavy rain cause delays?',/indirectly[\s\S]*heavy rain → flooding → delays[\s\S]*\[2\] Heavy rain[\s\S]*\[1\] Flooding/);
+ask('Did delays cause flooding?',/no explicit causal path/);
+ask('Text+: Heavy rain did not cause delays.',/Ask:/);
+ask('Did heavy rain cause delays?',/deny the link but also/);
+ask('Text+: Flooding was not caused by heavy rain.',/Ask:/);
+ask('What caused flooding?',/^Contradictory/);
+ask('Text: The launch was delayed because of heavy rain.',/Ask:/);
+ask('Why was the launch delayed?',/launch was delayed because of heavy rain/);
+ask('What triggered flooding?',/no explicit causal path/);
+ask('Text: Rain preceded a delay. Rain came before a delay. Rain may have caused a delay.',/Ask:/);
+ask('Did rain cause a delay?',/no explicit causal path/);
+ask('Text: Fog caused delays. A strike triggered delays.',/Ask:/);
+ask('Why did the delays happen?',/fog and strike/);
+ask('Text: Rain didn’t cause flooding.',/Ask:/);
+ask('Was flooding caused by rain?',/explicitly deny/);
+ask('Text: A0 caused A1. A1 led to A0.',/Ask:/);
+ask('What did A0 cause?',/loop/);
+const causeNote=(s,q)=>fromNotes(userNote('Text: '+s),userNote(q));
+let causeCount=0;
+for(const first of ['Rain caused flooding.','Flooding resulted from rain.','Rain triggered flooding.','Flooding was caused by rain.'])
+ for(const next of ['Flooding led to delays.','Delays were caused by flooding.','Delays resulted from flooding.','Flooding caused delays.'])
+  for(const rows of [[first,next],[next,first]]){
+   const src=rows.join(' ');
+   for(const [q,expect] of [
+    ['What led to delays?',/flooding → delays/],['What did rain cause?',/rain → flooding/],
+    ['Did rain cause delays?',/indirectly/],['Were delays caused by rain?',/indirectly/],
+    ['Did delays trigger rain?',/no explicit/],['Did flooding lead to delays?',/direct link/],
+    ['Did rain trigger flooding?',/direct link/],['Did wind cause delays?',/no explicit/]
+   ]){
+    assert.match(causeNote(src,q),expect);causeCount++;
+   }
+  }
+assert.equal(causeCount,256);
+assert.match(causeNote('Rain caused flooding. Rain caused delays. Flooding caused delays.','Did rain cause delays?'),/direct link[\s\S]*\[2\] Rain caused delays\.$/);
+assert.match(causeNote(Array.from({length:9},(_,i)=>'N'+i+' caused N'+(i+1)+'.').join(' '),'Did N0 cause N9?'),/narrow the chain/);
+assert.match(fromNotes(userNote('Text: Rain preceded flooding.'),{role:'assistant',text:'Text+: Rain caused flooding.'},userNote('Did rain cause flooding?')),/no explicit/);
+console.log('PASS 256 causal paraphrases and reversals');
+
+// What-if reasoning must never persist an assumption or treat silence as negation.
+active=S.thread('Scenarios');
+ask('Text: The draft is ready. The editor is not free. If review starts, publication moves forward. If the draft is ready and the editor is free, then review starts.',/Ask:/);
+ask('What if the editor is free?',/^Replace “the editor is not free”[\s\S]*review starts — now supported \[1\] \[4\][\s\S]*publication moves forward — now supported \[1\] \[4\] \[3\]/);
+ask('What if the draft is ready?',/No change/);
+ask('What if the editor is not free?',/No change/);
+ask('What if the editor is free?',/publication moves forward — now supported/);
+ask('Text: Rain falls. If rain falls, roads flood. If roads flood, the match stops.',/Ask:/);
+ask('What if we remove rain falls?',/roads flood — no longer supported[\s\S]*match stops — no longer supported[\s\S]*does not prove/);
+ask('What if we remove roads flood?',/only an explicit fact/);
+ask('Text+: If sprinklers run, roads flood. Sprinklers run.',/Ask:/);
+ask('What if we remove rain falls?',/No change/);
+ask('Text: If A, B. If B, A.',/Ask:/);
+ask('What if C?',/No change/);
+ask('What if A?',/b — now supported/);
+ask('Text: Lee is here. If Lee is here, Mira is free.',/Ask:/);
+ask('What if Mira is not free?',/Scenario conflict/);
+ask('Text+: Mira is not free.',/Ask:/);
+ask('What if Lee is away?',/Original notes conflict/);
+ask('Text: If rain falls or snow falls, flights stop.',/Ask:/);
+ask('What if rain falls?',/Use short statements/);
+ask('Text: If A and B and C, D. A. B.',/Ask:/);
+ask('What if C?',/d — now supported/);
+ask('What if C and E?',/Use short statements/);
+ask('Text: If X, Y.',/Ask:/);
+ask('What if C?',/No change/);
+assert.match(fromNotes(userNote('Text: If A and B, C.'),{role:'assistant',text:'Text+: B.'},userNote('What if A?')),/No change/);
+// Compare the changes with truth-table entailment for all binary implication
+// graphs on three labels and every initial set of facts (including cycles).
+let scenarioCases=0;
+for(let mask=0;mask<64;mask++)for(let seed=0;seed<8;seed++){
+ const edges=classRules.filter((_,i)=>mask&(1<<i));
+ const facts=['If idle, idle.',...edges.map(([a,b])=>'If N'+a+', N'+b+'.')];
+ for(let i=0;i<3;i++)if(seed&(1<<i))facts.push('N'+i+'.');
+ const models=Array.from({length:8},(_,i)=>i).filter(n=>edges.every(([a,b])=>!(n&(1<<a))||n&(1<<b)));
+ const entails=bits=>models.filter(n=>(n&bits)===bits).reduce((a,b)=>a&b,7);
+ for(let i=0;i<3;i++){
+  const remove=Boolean(seed&(1<<i));
+  const result=fromNotes(userNote('Text: '+facts.join(' ')),userNote('What if '+(remove?'we remove ':'')+'N'+i+'?'));
+  const before=entails(seed),after=entails(seed^(1<<i));
+  for(let j=0;j<3;j++)if(j!==i){
+   const changed=Boolean((before^after)&(1<<j));
+   assert.equal(result.includes('n'+j+' — '+(remove?'no longer':'now')+' supported'),changed,result);
+  }
+  scenarioCases++;
+ }
+}
+assert.equal(scenarioCases,1536);
+console.log('PASS 1536 hypothetical scenarios against independent truth tables');
+
+// A reply belongs to a verified guide question on this branch, never to the notes.
+active=S.thread('Clarification');
+ask('Text: The draft is ready. If the draft is ready and the editor is free, review starts. If review starts, publication moves forward.',/Ask:/);
+ask('Check: publication moves forward',/^Is this true: “the editor is free”[\s\S]*\[3\]/);
+const openCheck=active;
+ask('Yes.',/^Supported: publication moves forward[\s\S]*“the editor is free” = yes/);
+ask('Can we conclude that publication moves forward?',/^Is this true: “the editor is free”/);
+active=openCheck;
+ask('No',/^Undetermined/);
+active=openCheck;
+ask('Unsure',/^Undetermined/);
+ask('Text: If the editor is free, review starts. If the backup is free, review starts.',/Ask:/);
+ask('Check: review starts?',/^Is this true: “the editor is free”/);
+ask('No',/^Is this true: “the backup is free”/);
+ask('Yes',/^Supported: review starts/);
+ask('Text: If Lee is here, the room is open. If Lee is not here, the room is not open.',/Ask:/);
+ask('Check: the room is open',/^Is this true: “lee is here”/);
+ask('No',/^The opposite is supported: the room is not open/);
+ask('Text: If A, B. If B, A.',/Ask:/);
+ask('Check: A',/^Undetermined/);
+ask('Text: If A and B, C.',/Ask:/);
+ask('Check: C',/^Is this true: “a”/);
+ask('Yes',/^Is this true: “b”/);
+ask('Text: If X, Y.',/Ask:/);
+ask('Yes',/cannot answer/);
+const guideTurn=text=>({role:'assistant',origin:'guide',text});
+const pendingCheck=[userNote('Text: If A, B.'),userNote('Check: B')];
+const originalQuestion=fromNotes(...pendingCheck);
+for(const old of [{...guideTurn(originalQuestion),origin:'model'},guideTurn(originalQuestion+'!')])
+ assert.doesNotMatch(fromNotes(...pendingCheck,old,userNote('Yes')),/^Supported/);
+let dialogues=0;
+for(let mask=0;mask<8;mask++)for(let code=0;code<27;code++){
+ const leaves=['alpha','beta','gamma'];
+ const fixed=leaves.filter((_,i)=>mask&(1<<i));
+ const turns=[userNote('Text: '+[...fixed,'If alpha and beta, first','If first and gamma, final'].join('. ')+'.'),userNote('Check: final')];
+ const visited=new Set();
+ let out=fromNotes(...turns);
+ while(out.startsWith('Is this true:')){
+  const key=out.match(/“([^”]+)”/)[1];
+  assert.ok(leaves.includes(key)&&!fixed.includes(key)&&!visited.has(key));
+  visited.add(key);
+  turns.push(guideTurn(out),userNote(['Yes','No','Unsure'][Math.floor(code/3**leaves.indexOf(key))%3]));
+  out=fromNotes(...turns);
+ }
+ const supported=leaves.every((k,i)=>fixed.includes(k)||Math.floor(code/3**i)%3===0);
+ assert.ok(out.startsWith(supported?'Supported:':'Undetermined.'),out);
+ dialogues++;
+}
+assert.equal(dialogues,216);
+console.log('PASS 216 English clarification dialogues');
+
+// A locally defined category is equivalent to its stated conjunction.
+// Conditions belonging to different people must never be combined.
+active=S.thread('Definitions');
+ask('Text: A mentor means a teacher and a volunteer. Ada is a teacher. Lee is a volunteer.',/Ask:/);
+ask('What does mentor mean?',/^Your definition\n\[1\] A mentor means a teacher and a volunteer\.$/);
+ask('Is Ada a mentor?',/^Undetermined for Ada\. Missing evidence for volunteer/);
+ask('Text+: Ada is a volunteer. Every mentor is a guide.',/Ask:/);
+ask('Is Ada a mentor?',/^Yes\. Ada is a mentor[\s\S]*\[2\][\s\S]*\[4\][\s\S]*\[1\]/);
+ask('Why?',/meets every requirement/);
+ask('Is Ada a guide?',/^Yes\. Ada is a guide/);
+ask('How about Lee?',/^The text does not establish/);
+ask('Text+: A lead mentor is defined as a mentor and an editor. Ada is an editor.',/Ask:/);
+ask('Is Ada a lead mentor?',/^Yes\./);
+ask('What is a lead mentor?',/^Your definition\n\[6\]/);
+ask('Text+: A mentor means a volunteer and a teacher.',/Ask:/);
+ask('Is Ada a mentor?',/^Yes\./);
+ask('Text+: A mentor means an editor.',/Ask:/);
+ask('Is Ada a mentor?',/^Different definitions/);
+ask('Text: Lee is a mentor.',/Ask:/);
+ask('Is Lee a volunteer?',/^The text does not establish/);
+ask('What does mentor mean?',/^No definition/);
+ask('Text: Every mentor is a teacher. Lee is a teacher.',/Ask:/);
+ask('Is Lee a mentor?',/^The text does not establish/);
+ask('Text: A mentor means a teacher or a volunteer. Lee is a teacher.',/Ask:/);
+ask('Is Lee a mentor?',/^The text does not establish/);
+ask('Text: A mentor means a coach. A coach means a mentor.',/Ask:/);
+ask('Is Lee a mentor?',/^Undetermined/);
+ask('Text+: Lee is not a coach.',/Ask:/);
+ask('Is Lee a mentor?',/^No\./);
+assert.doesNotMatch(fromNotes(userNote('Text: Lee is a poet.'),guideTurn('Text+: A writer means a poet.'),userNote('Is Lee a writer?')),/^Yes/);
+// All assignments of absent, positive and negative evidence for a defined
+// category and its 1–3 requirements. Compare against exhaustive valuations.
+let definitionCases=0;
+for(let n=1;n<=3;n++){
+ const parts=Array.from({length:n},(_,i)=>'a role'+i);
+ for(let code=0;code<3**(n+1);code++){
+  const evidence=i=>Math.floor(code/3**i)%3;
+  const lines=['A badge means '+parts.join(' and ')+'.'];
+  for(let i=0;i<=n;i++)if(evidence(i))lines.push('Ada is '+(evidence(i)===1?'':'not ')+(parts[i]||'a badge')+'.');
+  const models=[];
+  for(let bits=0;bits<2**n;bits++){
+   const values=parts.map((_,i)=>Boolean(bits&(1<<i)));
+   values.push(values.every(Boolean));
+   if(values.every((v,i)=>!evidence(i)||v===(evidence(i)===1)))models.push(values);
+  }
+  for(let i=0;i<=n;i++){
+   const result=fromNotes(userNote('Text: '+lines.join(' ')),userNote('Is Ada '+(parts[i]||'a badge')+'?'));
+   const expected=!models.length?/^Conflicting/:models.every(v=>v[i])?/^Yes\./:models.every(v=>!v[i])?/^No\./:/^(Undetermined|The text does not establish)/;
+   assert.match(result,expected,JSON.stringify({n,code,i,result}));
+   definitionCases++;
+  }
+ }
+}
+assert.equal(definitionCases,423);
+console.log('PASS 423 definition questions against independent truth tables');
+ask('Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is not a volunteer.',/Ask:/);
+ask('Is Ada a mentor?',/^No\./);
+ask('Correct [3]: Ada is a volunteer.',/^Updated \[3\] from “Ada is not a volunteer.”/);
+ask('Is Ada a mentor?',/^Yes\.[\s\S]*\[3\] Ada is a volunteer\./);
+ask('Why?',/meets every requirement/);
+ask('Correct [1]: A mentor means a doctor.',/^Updated/);
+ask('Is Ada a mentor?',/Missing evidence for doctor/);
+ask('Undo correction',/^Updated \[1\]/);
+ask('Text+: Lee is a reader.',/Ask:/);
+ask('Correct [4]: Lee is a writer.',/^Updated/);
+ask('Ask: writer',/Lee is a writer/);
+ask('Correct [5]: Ada is a writer.',/^Use an existing/);
+ask('Correct [3]: Ada is a writer. Lee is a poet.',/^Use an existing/);
+ask('Undo correction',/^Updated \[4\]/);
+ask('Is Lee a reader?',/^Yes/);
+ask('Is Ada a mentor?',/^Yes/);
+ask('Undo correction',/^Updated \[3\]/);
+ask('Is Ada a mentor?',/^No/);
+ask('Undo correction',/^Nothing to undo/);
+ask('Text: Ada is a reader.',/Ask:/);
+ask('Undo correction',/^Nothing to undo/);
+assert.match(fromNotes(single,userNote('Correct [1]: Ada is a poet.'),guideTurn('Rejected'),userNote('Is Ada a writer?')),/^Yes/);
+ask('Show notes',/Current notes\n\[1\] Ada is a reader/);
+const conversational='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer. Lee is not a teacher. Kai is a teacher. Jo is a mentor. Jo is not a volunteer.';
+ask(conversational,/Ask:/);
+ask('Would Ada count as a mentor?',/^Yes\. Ada/);
+ask('And Lee?',/^No\. Lee/);
+ask('How did you reach that conclusion?',/not mentor/);
+ask('What makes Ada a mentor?',/every requirement/);
+ask('What makes Lee a mentor?',/^No\. Lee/);
+ask('Isn’t Lee a mentor?',/^Lee is not a mentor/);
+ask("Isn't Ada a mentor?",/^Ada is a mentor/);
+ask('And Kai?',/Missing evidence for volunteer/);
+ask('And Jo?',/^Conflicting/);
+let variants=0;
+for(const name of ['Ada','Lee','Kai','Jo']){
+ const answer=q=>fromNotes(userNote(conversational),userNote(q));
+ const expected=answer('Is '+name+' a mentor?');
+ for(const lead of ['', 'Based on my notes, ', 'According to the text, ', 'From these notes, ']){
+  for(const form of ['Would X count as a mentor?', 'Does X qualify as a mentor?', 'Could you check whether X is a mentor?', 'Would you consider X a mentor?', 'Can you tell me if X is a mentor?', 'Could you please call X a mentor?']){
+   const q=lead+form.replace('X',name);
+   assert.equal(answer(q),expected,q);
+   variants++;
+  }
+ }
+}
+assert.equal(variants,96);
+console.log('PASS 96 paraphrases across supported, excluded, missing and conflicting evidence');
+ask('Text: Draft comes before Review. Review comes before Launch. Lee will submit the report by Friday.',/Ask:/);
+ask('Which comes earlier, Draft or Launch?',/^Draft comes before Launch/);
+ask('Which comes later, Draft or Launch?',/^Launch comes after Draft/);
+ask('Can you explain that?',/^Following/);
+ask('Can you give me a quick summary?',/^Extractive summary/);
+ask('What are my deadlines?',/\[3\] Lee/);
+ask('Please show me the action items.',/\[3\] Lee/);
+ask('How many words are in my notes?',/^15 words/);
+ask('Text: Lee is a teacher.',/Ask:/);
+assert.doesNotMatch(fromNotes(userNote(conversational),userNote('Would Ada count as a mentor?'),userNote('Text: Lee is a teacher.'),userNote('And Lee?')),/^(Yes|No)\./);
+for(const q of ['Would Ada count as a mentor or a pilot?', 'Does Ada not qualify as a mentor?', 'What if Ada is a mentor?', 'Would Ada count as a mentor if she were a teacher?']){
+ assert.doesNotMatch(fromNotes(userNote(conversational),userNote(q))||'',/^(Yes|No)\./,q);
+}
+const teamNotes='Text: A mentor means a teacher and a volunteer. Ada is a teacher. Ada is a volunteer. Lee is not a teacher. Kai is a teacher.';
+ask(teamNotes,/Ask:/);
+ask('Who qualifies as a mentor?',/^Under your definition, .*Ada qualifies as a mentor.*Lee is not a teacher.*whether Kai is a volunteer\./);
+ask('And Lee?',/Lee is not a teacher[\s\S]*\[4\] Lee/);
+ask('How about Kai?',/whether Kai is a volunteer/);
+ask('Text+: Kai is a volunteer.',/Ask:/);
+ask('Explain whether Kai qualifies as a mentor.',/Kai qualifies as a mentor[\s\S]*\[6\] Kai/);
+ask('Correct [6]: Kai is not a volunteer.',/^Updated/);
+ask('Who counts as a mentor?',/Kai is not a volunteer/);
+ask('Undo correction',/^Updated/);
+ask('Who qualifies as a mentor?',/Kai qualifies as a mentor/);
+ask('Text: An editor is defined as an author and a reviewer. Each writer is an author. Mira is a writer. Mira is a reviewer.',/Ask:/);
+ask('Who qualifies as an editor?',/Mira qualifies as an editor[\s\S]*\[2\] Each writer/);
+ask('Text+: Mira is not an author.',/Ask:/);
+ask('Who qualifies as an editor?',/notes conflict about Mira/);
+ask('Text: Lee is a teacher. Every mentor is a teacher.',/Ask:/);
+ask('Who qualifies as a mentor?',/^Define the role/);
+ask('Text: A mentor means a teacher. A mentor means a writer. Lee is a writer.',/Ask:/);
+ask('Who qualifies as a mentor?',/^Different definitions/);
+ask('Text: A mentor means a teacher. A is a teacher. B is a teacher. C is a teacher. D is a teacher. E is a teacher. F is a teacher.',/Ask:/);
+ask('Who qualifies as a mentor?',/^For more than five/);
+ask('Explain whether F qualifies as a mentor.',/F qualifies/);
+let reportCases=0;
+for(let n=1;n<=3;n++){
+ const roles=['writer','reader','teacher'].slice(0,n);
+ for(let code=0;code<4**n;code++){
+  const states=roles.map((_,i)=>Math.floor(code/4**i)%4);
+  const lines=['A mentor means a '+roles.join(' and a ')+'.'];
+  roles.forEach((role,i)=>{
+   if(states[i]&1)lines.push('Ada is a '+role+'.');
+   if(states[i]&2)lines.push('Ada is not a '+role+'.');
+  });
+  const result=fromNotes(userNote('Text: '+lines.join(' ')),userNote('Explain whether Ada qualifies as a mentor.'));
+  const expected=states.includes(3)?/notes conflict/:states.includes(2)?/requirement is not met/:states.includes(0)?/still need to know/:/Ada qualifies as a mentor/;
+  assert.match(result,expected,JSON.stringify({states,result}));
+  for(const entry of result.split('\n').slice(1)){
+   const [,id,sentence]=/^\[(\d+)\] (.+)$/.exec(entry);
+   assert.equal(sentence,lines[Number(id)-1]);
+  }
+  reportCases++;
+ }
+}
+assert.equal(reportCases,84);
+console.log('PASS 84 multi-sentence evidence combinations and their citations');
+const paragraph13='Text: Ada, a teacher, also works as a writer. Lee is a teacher but not a writer. Noor works as a teacher and volunteers as a coach. Every teacher is an educator.';
+ask(paragraph13,/Ask:/);
+ask('Who is an educator?',/^Ada is an educator. Lee is an educator. Noor is an educator.[\s\S]*\[4\] Every teacher is an educator/);
+ask('What do we know about Noor?',/^Noor is a teacher. Noor is a coach.\n\[3\] Noor works as a teacher and volunteers as a coach\.$/);
+ask('Is Lee a writer?',/^No\./);
+ask('Who is a writer?',/^Ada is a writer.\n\[1\] Ada, a teacher, also works as a writer\.$/);
+ask('What can you tell me about Ada?',/^Ada is a teacher. Ada is a writer/);
+ask('Correct [1]: Ada is a teacher and a pilot.',/^Updated/);
+ask('Who is a writer?',/^I found no confirmed match/);
+ask('Is Ada a pilot?',/^Yes/);
+ask('Undo correction',/^Updated/);
+ask('Is Ada a pilot?',/^The text does not establish/);
+ask('Text+: Ada is not a writer.',/Ask:/);
+ask('Who is a writer?',/^The notes conflict about Ada/);
+ask('What do we know about Ada?',/^The notes conflict/);
+ask('Text: A mentor means a teacher and a volunteer. Ana is both a teacher and a volunteer.',/Ask:/);
+ask('Who qualifies as a mentor?',/Ana qualifies[\s\S]*\[2\] Ana is both a teacher and a volunteer\.$/);
+ask('Who is a mentor?',/^Ana is a mentor\./);
+ask('Text: Ed is an author, a teacher, and an editor.',/Ask:/);
+ask('What do we know about Ed?',/^Ed is an author. Ed is a teacher. Ed is an editor\./);
+let extractionCases=0;
+for(const name of ['Mina','Jean-Luc','Taylor']){
+ for(const [phrase,teacher,writer] of [
+  [' is a teacher and a writer',1,1],[' is both a teacher and a writer',1,1],
+  [', a teacher, is also a writer',1,1],[' works as a writer and serves as a teacher',1,1],
+  [' is a teacher but not a writer',1,-1],[' is a writer, but is not a teacher',-1,1],
+  [', a writer, is not a teacher',-1,1],[' is a teacher or a writer',0,0],
+  [' might be a teacher and a writer',0,0],[' is not a teacher and a writer',0,0],
+  [' was a teacher and a writer',0,0],[' is a teacher and possibly a writer',0,0],
+  [' is a writer if Lee is a teacher',0,0],[' wants to be a teacher and a writer',0,0],
+  [' is a teacher and Lee is a writer',0,0],[' is a former teacher and a writer',0,1]
+ ]){
+  const sentence=name+phrase+'.';
+  for(const [role,status] of [['teacher',teacher],['writer',writer]]){
+   const out=fromNotes(userNote('Text: '+sentence),userNote('Is '+name+' a '+role+'?'));
+   assert.match(out,status===1?/^Yes\./:status===-1?/^No\./:/^The text does not establish/,sentence+' '+out);
+   if(status)assert.equal(out.split('\n')[1],'[1] '+sentence);
+   extractionCases++;
+  }
+ }
+}
+assert.equal(extractionCases,96);
+console.log('PASS 96 English extraction checks with citation and ambiguity guards');
+ask('Text: Ada is not a teacher but a writer. Lee is a teacher but not a writer.',/Ask:/);
+ask('Who is a writer?',/^Ada is a writer\./);
+ask('And Lee?',/^No\. Lee is not a writer/);
+ask('Is Ada a teacher?',/^No\./);
+ask('Text: Ada is a teacher. She is a writer. She is also an editor.',/Ask:/);
+ask('Is she an editor?',/^Yes\. Ada[\s\S]*\[1\] Ada is a teacher\.\n\[3\] She is also an editor\.$/);
+ask('What do we know about her?',/^Ada is a teacher. Ada is a writer. Ada is an editor/);
+ask('Text: Kai is a teacher. They are a writer.',/Ask:/);
+ask('Are they a writer?',/^Yes\. Kai/);
+ask('Text: Ada is a teacher. Lee is a teacher. She is a writer.',/Ask:/);
+ask('Is Ada a writer?',/^Which name.*Correct \[3\]/);
+ask('Correct [3]: Lee is a writer.',/^Updated/);
+ask('Who is a writer?',/^Lee is a writer\.\n\[3\] Lee is a writer\.$/);
+ask('Undo correction',/^Updated/);
+ask('Who is a writer?',/^Which name/);
+ask('Text: She is a reader.',/Ask:/);
+ask('Is Lee a reader?',/^Which name/);
+ask('Text: A mentor means a teacher and a volunteer. Kim is a teacher. He is a volunteer.',/Ask:/);
+ask('Who qualifies as a mentor?',/Kim qualifies[\s\S]*\[3\] He is a volunteer/);
+let links=0;
+for(const word of ['She','He','It','They']){
+ const verb=word==='They'?'are':'is';
+ for(const name of ['Kai','Ari','Nova']){
+  for(const [predicate,expected] of [['a writer','Yes'],['not a writer','No'],['also a writer','Yes'],['a reader and a writer','Yes']]){
+   const notes=name+' is a teacher. '+word+' '+verb+' '+predicate+'.';
+   const answer=fromNotes(userNote('Text: '+notes),userNote('Is '+name+' a writer?'));
+   assert.ok(answer.startsWith(expected+'. '+name),answer);
+   assert.equal(answer.split('\n').slice(1).join(' '),'[1] '+notes.replace('. ','. [2] '));
+   links++;
+  }
+  for(const prefix of ['',name+' met Lee. ',name+' is a teacher. Lee is a teacher. ',name+' is a teacher. Lee arrived. ']){
+   const answer=fromNotes(userNote('Text: '+prefix+word+' '+verb+' a writer.'),userNote('Is '+name+' a writer?'));
+   assert.match(answer,/^Which name/,answer);links++;
+  }
+ }
+}
+assert.equal(links,96);
+console.log('PASS 96 pronoun resolution and ambiguity checks');
+ask('Rewrite: We may not utilize 12 samples prior to Friday.',/^Plain English\nWe may not use 12 samples before Friday\.$/);
+ask('Rephrase: In the event that it rains, we will not travel.',/^Plain English\nIf it rains, we will not travel\.$/);
+ask('Simplify: Due to the fact that Lee called, I made a decision.',/Because Lee called, I decided\./);
+ask('Rewrite: We said "utilize" twice.',/Please send plain prose/);
+ask('Rewrite: We will use the draft.',/unchanged/);
+ask('Text: The meeting started at noon. Ada is a pilot. Pilot is synonymous with aviator. We may not utilize 12 samples prior to Friday.',/Ask:/);
+ask('When did the meeting begin?',/\[1\] The meeting started at noon\./);
+ask('Is Ada an aviator?',/^Yes\.[\s\S]*\[3\] Pilot is synonymous with aviator\./);
+ask('Why?',/pilot → \[3\] aviator/);
+ask('Rewrite [4]',/may not use 12 samples before Friday\.\n\[4\] We may not utilize/);
+ask('Show notes',/\[4\] We may not utilize/);
+ask('Rewrite [9]',/^Use a sentence number/);
+ask('Correct [3]: Pilot is synonymous with flyer.',/^Updated/);
+ask('Is Ada an aviator?',/does not establish/);
+ask('Is Ada a flyer?',/^Yes/);
+ask('Undo correction',/^Updated/);
+ask('Is Ada an aviator?',/^Yes/);
+ask('Text: Ada is not an aviator. Pilot ~ aviator.',/Ask:/);
+ask('Is Ada a pilot?',/^No/);
+ask('Text+: Ada is a pilot.',/Ask:/);
+ask('Is Ada an aviator?',/^Conflicting/);
+ask('Text: Ada is a pilot.',/Ask:/);
+ask('Is Ada an aviator?',/does not establish/);
+let rewriteCases=0;
+for(const modal of ['may','might','could','should','must','will']){
+ for(const polarity of ['',' not']){
+  for(const amount of ['0','12','2.75','30%']){
+   for(const [a,b] of [['prior to','before'],['subsequent to','after']]){
+    const prefix='Jean-Luc '+modal+polarity;
+    const input=prefix+' utilize '+amount+' units '+a+' June 18.';
+    assert.equal(fromNotes(userNote('Rewrite: '+input)),'Plain English\n'+prefix+' use '+amount+' units '+b+' June 18.');
+    rewriteCases++;
+   }
+  }
+ }
+}
+assert.equal(rewriteCases,96);
+console.log('PASS 96 rewrite checks for modality, negation, names, figures and dates');
+ask('Grammar: She do not works on Friday. They is ready. He has a idea.',/^Suggested correction\nShe does not work on Friday. They are ready. He has an idea\./);
+ask('Check grammar: She has an umbrella. I am a student.',/^No issue found/);
+ask('Fix grammar: They has an university degree.',/They have a university degree/);
+ask('Grammar: She said "They is here."',/^Please send plain prose/);
+ask('Text: I is a teacher. He have a idea.',/Ask:/);
+ask('Grammar [2]',/He has an idea\.[\s\S]*\[2\] He have a idea\./);
+ask('Show notes',/\[2\] He have a idea\./);
+ask('Grammar [9]',/^Use a sentence number/);
+let grammarCases=0;
+function checkGrammar(input,expected){
+ const reply=fromNotes(userNote('Grammar: '+input));
+ if(input===expected)assert.match(reply,/^No issue found/,input);
+ else assert.equal(reply.split('\n')[1],expected,input);
+ grammarCases++;
+}
+for(const who of ['I','He','She','It','They','We','You']){
+ const third=['He','She','It'].includes(who);
+ for(const form of ['am','is','are','has','have','do','does']){
+  const right=['am','is','are'].includes(form)?who==='I'?'am':third?'is':'are':form.startsWith('h')?third?'has':'have':third?'does':'do';
+  const rest=form.startsWith('h')?' 12 samples.':form.startsWith('d')?' not agree.':' ready.';
+  checkGrammar(who+' '+form+rest,who+' '+right+rest);
+ }
+}
+for(const modal of ['can','could','will','would','may','might','must','should']){
+ for(const neg of ['',' not']){
+  for(const [a,b] of [['goes','go'],['studies','study'],['writes','write'],['write','write']]){
+   const prefix='She '+modal+neg+' ';
+   checkGrammar(prefix+a+' on June 12.',prefix+b+' on June 12.');
+  }
+ }
+}
+for(const phrase of ['an hour','a university','an editor','a useful guide','an honest answer','a European city','a one-time fee','an umbrella']){
+ const right='It is '+phrase+'.';
+ checkGrammar(right,right);
+ checkGrammar(right.replace(/^It is (an?) /,(_,a)=>'It is '+(a==='a'?'an':'a')+' '),right);
+}
+for(const input of ['They did studies in May.',"I don't know.",'If I were you, I would wait.','She has written 2 reports.','They are ready.'])checkGrammar(input,input);
+assert.equal(grammarCases,134);
+console.log('PASS 134 grammar corrections and unchanged controls');
