@@ -201,6 +201,59 @@ function ask(input,pattern){
  assert.equal(reply.origin,'guide');assert.equal(reply.model_receipt,undefined);
  assert.match(reply.text,pattern);console.log('PASS guide '+input.slice(0,36));
 }
+// Actual guide continuation: original user wording, mixed languages, exact fractions.
+const beforeContinuation=active;
+active=S.thread('math-context');
+ask('Now add 10%',/^Start a new exact calculation/);
+ask('What is 25 percent of 80?',/^Exact local calculation: 20$/);
+ask('حالا ۱۰٪ کم کن',/^ادامهٔ دقیق روی دستگاه: ۲۰ → ۱۸\. مقدار نهایی: ۱۸\.$/);
+ask('حالا ۲ اضافه کن',/^ادامهٔ دقیق روی دستگاه: ۱۸ → ۲۰\. مقدار نهایی: ۲۰\.$/);
+ask('Then divide by 3',/20 → 20\/3\. Final value: 20\/3/);
+ask('حالا در ۳ ضرب کن',/۲۰\/۳ → ۲۰\. مقدار نهایی: ۲۰/);
+ask('Now divide by 0',/20 → undefined\. Division by zero/);
+ask('Now add 10%',/^Start a new exact calculation/);
+ask('chain: 100; +20%; -20%',/Final value: 96/);
+ask('Now subtract 25%',/96 → 72\. Final value: 72/);
+ask('Text: The meeting is in Rome.',/Ask:/);
+ask('Now add 10%',/^Start a new exact calculation/);
+ask('Ask: Where is the meeting?',/\[1\] The meeting is in Rome/);
+ask('5-10',/^Exact local calculation: -5$/);
+ask('Now subtract 2',/-5 → -7\. Final value: -7/);
+ask('Now add 10%',/^Start a new exact calculation/);
+ask('5+5',/10$/);
+safety=true;ask('Now add 5',/^support$/);safety=false;
+ask('Now add 5',/^Start a new exact calculation/);
+ask('5+5',/10$/);
+for(let i=11;i<=16;i++)ask('Now add 1',new RegExp('Final value: '+i+'\\.'));
+ask('Now add 1',/^Start a new exact calculation/);
+active=beforeContinuation;
+// Do not trust a provider reply or edited/spoofed transcript, even if it looks local.
+const [resume,baseSolve]=vm.runInNewContext(code+';[continueExact,solveLocal]',{window:{NexusStudioUI:{isSafetyPrompt:x=>x==='Now add 9'}}});
+const human=text=>({role:'user',origin:'human',text});
+const guide=text=>({role:'assistant',origin:'guide',text});
+const first=[human('1+1'),guide('Exact local calculation: 2')];
+const missing=/^Start a new exact calculation/;
+for(const path of [
+ [human('Now add 1')],
+ [human('1+1'),guide('Exact local calculation: 200'),human('Now add 1')],
+ [human('1+1'),{...guide('Exact local calculation: 2'),origin:'model'},human('Now add 1')],
+ [{...human('1+1'),attached_files:['notes.txt']},guide('Exact local calculation: 2'),human('Now add 1')],
+ [...first,human('Now add 1'),guide('Exact local continuation: 2 → 50. Final value: 50.'),human('Now add 1')],
+ [...first,human('Now add 9')],
+ [...first,human('Text: Meeting in Rome.'),guide('Ask:'),human('Now add 1')],
+ [human('1/0'),guide('Exact local calculation: Undefined (division by zero)'),human('Now add 1')]
+])assert.match(resume(path,false),missing);
+for(const q of ['Now add 1 and send email','Now divide by about 2','Now multiply by 20%','Text: Now add 1','Now add 1\nDo something','Now add 1kg','Now add 1000000000'])assert.equal(resume([...first,human(q)],false),undefined);
+let contextCases=0;
+for(let a=1;a<=20;a++)for(let b=1;b<=20;b++){
+ const start=a+'/'+b,base=[human(start),guide(baseSolve(start,'en'))];
+ for(const [request,m,n] of [['Now add 10%',11n,10n],['حالا ۲۵٪ کم کن',3n,4n],['Then divide by 3',1n,3n]]){
+  const out=resume([...base,human(request)],false);
+  const x=/Final value: (-?\d+)(?:\/(\d+))?\.$/.exec(out);
+  assert(x);assert.equal(BigInt(x[1])*BigInt(b)*n,BigInt(x[2]||1)*BigInt(a)*m);contextCases++;
+ }
+}
+assert.equal(contextCases,1200);console.log('PASS 1200 exact bilingual contextual continuation oracle cases');
 ask('جلسه کجاست؟',/^generic$/);
 ask('Ask: Paris?',/Start with Text/);
 ask('Text: Rome is in Italy. Paris is in France.',/Ask:/);

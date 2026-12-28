@@ -504,7 +504,13 @@ try{
    ['جلسه کجاست؟',/^نزدیک‌ترین بخش \[1\] جلسه در تهران است/],
    ['کارگاه کجاست؟',/\[2\] کارگاه در شیراز است/],
    ['۲۵ درصد از ۸۰ چقدر است؟',/20$/],
-   ['جلسه کجاست؟',/\[1\] جلسه در تهران است/]
+   ['حالا ۱۰٪ کم کن',/۲۰ → ۱۸\. مقدار نهایی: ۱۸/],
+   ['Now add 2',/18 → 20\. Final value: 20/],
+   ['Then divide by 3',/20 → 20\/3\. Final value: 20\/3/],
+   ['جلسه کجاست؟',/\[1\] جلسه در تهران است/],
+   ['Now add 1',/^Start a new exact calculation/],
+   ['chain: 100; +20%; -20%',/Final value: 96/],
+   ['Now subtract 25%',/96 → 72\. Final value: 72/]
   ]){
    await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
    assert(await js("!document.getElementById('studio-compose-send').disabled"),'mixed-local-send-enabled');
@@ -512,7 +518,7 @@ try{
    const reply=await js("(()=>{const x=NexusStudioUI.activePath().at(-1);return {text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt),offer:!document.getElementById('nexus-zen-offer').hidden}})()");
    assert(reply.origin==='guide'&&!reply.receipt&&!reply.offer&&pattern.test(reply.text),'mixed-local-route-or-provenance');
   }
-  checks.push('offline-mixed-local-notes-math-and-format-recovery','offline-natural-bilingual-math-note-requests');
+  checks.push('offline-mixed-local-notes-math-and-format-recovery','offline-natural-bilingual-math-note-requests','offline-verified-contextual-continuation');
   // Discard the unsaved synthetic session by reloading before archive unlock.
   await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');

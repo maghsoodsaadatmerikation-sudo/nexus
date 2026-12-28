@@ -995,7 +995,7 @@ function localReference(input,fa){
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
- if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، «متن: …» سپس پرسش طبیعی، یا «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن»، «متن: …» سپس پرسش طبیعی، یا «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -1197,7 +1197,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  function natural(s){
   if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
@@ -1808,7 +1808,58 @@ function reviseNotes(path){
  }
  return cut===start?path:[{role:"user",text:"Text: "+snapshot},...path.slice(cut+1)];
 }
+// Continue only an immediately preceding, reproducible local scalar calculation.
+function followOperation(input){
+ const q=exactStory(input)?.replace(/٫/g,'.').replace(/[.!?؟]$/,'');if(!q)return null;
+ const en=/^(?:now|then) (add|subtract|multiply by|divide by) (\d{1,9}(?:\.\d{1,4})?)( ?(?:%|percent))?$/i.exec(q);
+ const fa=/^(?:حالا|سپس) (\d{1,9}(?:\.\d{1,4})?)( درصد| ?[%٪])? (اضافه کن|کم کن)$/.exec(q);
+ const product=/^(?:حالا|سپس) (?:در (\d{1,9}(?:\.\d{1,4})?) ضرب کن|بر (\d{1,9}(?:\.\d{1,4})?) تقسیم کن)$/.exec(q);
+ if(!en&&!fa&&!product)return null;
+ const op=en?({'add':'+','subtract':'-','multiply by':'*','divide by':'/'})[en[1].toLowerCase()]:
+ fa?(fa[3]==='اضافه کن'?'+':'-'):product[1]?'*':'/';
+ const pct=Boolean(en?.[3]||fa?.[2]);if(pct&&!['+','-'].includes(op))return null;
+ const [a,b='']=(en?.[2]||fa?.[1]||product[1]||product[2]).split('.');
+ return {op,pct,c:BigInt(a+b),d:10n**BigInt(b.length)};
+}
+function continueExact(path,fa){
+ const last=path.length-1,command=followOperation(path[last]?.text);if(!command)return;
+ const reopen=fa?'برای ادامه، ابتدا یک محاسبهٔ دقیق جدید انجام بده. فقط نتیجهٔ معتبرِ پیام قبلی قابل استفاده است.':'Start a new exact calculation first. I can only continue the immediately preceding verified calculation.';
+ const human=n=>n?.role==='user'&&n.origin==='human'&&!n.attached_files?.length;
+ const guide=n=>n?.role==='assistant'&&n.origin==='guide'&&!n.model_receipt;
+ const safe=n=>!window.NexusStudioUI.isSafetyPrompt(n.text);
+ const steps=[];let i=last,op=command;
+ while(op){
+  if(steps.length>=6||!human(path[i])||!safe(path[i]))return reopen;
+  steps.unshift([op,i===last?null:path[i+1]]);i-=2;op=followOperation(path[i]?.text);
+ }
+ const base=path[i],reply=path[i+1];if(!human(base)||!guide(reply)||!safe(base))return reopen;
+ const original=base.text,normalized=naturalMath(original)?.value||original;
+ const scalar=exactCalc(normalized),chain=scalar?null:localChain(normalized);
+ let value;
+ if(scalar?.kind==='exact'){const [a,b='1']=scalar.value.split('/');value=[BigInt(a),BigInt(b)];}
+ else if(chain&&!chain.undefinedAt)value=chain.trace.at(-1);
+ else return reopen;
+ if(!['en','fa'].some(l=>solveLocal(original,l)===reply.text))return reopen;
+ const format=([a,b])=>String(a)+(b===1n?'':'/'+b);
+ for(const [operation,ack] of steps){
+  if(!value)return reopen;
+  const [a,b]=value,{op,c,d,pct}=operation,sign=op==='-'?-1n:1n;
+  // Relative increase/decrease on a negative balance is ambiguous.
+  if(pct&&(a<0n||op==='-'&&c>100n*d))return reopen;
+  const next=op==='/'&&!c?null:reduceFraction(...(pct?[a*(100n*d+sign*c),b*100n*d]:op==='*'?[a*c,b*d]:op==='/'?[a*d,b*c]:[a*d+sign*b*c,b*d]));
+  if(next&&next.some(n=>n>=(1n<<512n)||n<=-(1n<<512n)))return reopen;
+  const render=f=>{
+   const trace=format(value)+' → '+(next?format(next):f?'تعریف‌نشده':'undefined');
+   return f?'ادامهٔ دقیق روی دستگاه: '+localPercentDigits(trace)+(next?'. مقدار نهایی: '+localPercentDigits(format(next))+'.':'. تقسیم بر صفر.'):
+    'Exact local continuation: '+trace+(next?'. Final value: '+format(next)+'.':'. Division by zero.');
+  };
+  if(ack===null)return render(fa);
+  if(!guide(ack)||![render(false),render(true)].includes(ack.text))return reopen;
+  value=next;
+ }
+}
 function noteAnswer(path,fa){
+ const continuation=continueExact(path,fa);if(continuation)return continuation;
  if(!fa){
   path=reviseNotes(path);
   if(typeof path==='string')return path;
