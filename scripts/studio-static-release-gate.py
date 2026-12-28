@@ -33,8 +33,9 @@ OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Bounded source-review ZIP (stored bytes); keep a small margin for the
 # English local passage, category, causal, scenario, definition, clarification and paraphrase tools.
 # Combined bilingual sequential arithmetic and local format guidance add ~2.8 KB.
-# Keep a strict 2.847 MB source ZIP cap; phone-local and per-file limits are unchanged.
-MAX_ZIP = 2_847_000
+# Bounded natural-language adapters add less than 3 KB to this source ZIP.
+# Keep a strict 2.850 MB source ZIP cap; phone-local and per-file limits are unchanged.
+MAX_ZIP = 2_850_000
 
 
 def sha(data):

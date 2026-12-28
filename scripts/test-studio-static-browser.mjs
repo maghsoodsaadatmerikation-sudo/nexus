@@ -493,7 +493,18 @@ try{
    ['Ask: Where is Paris?',/\[2\] Paris is in France/],
    ['chain: 100; *20%; +1',/^Chain format:/],
    ['راهنما',/ابزارهای محلی:.*زنجیره/],
-   ['Ask: Rome?',/\[1\] Rome is in Italy/]
+   ['Ask: Rome?',/\[1\] Rome is in Italy/],
+   ['What is 25 percent of 80?',/^Exact local calculation: 20$/],
+   ['۲۵ درصد از ۸۰ چقدر است؟',/^محاسبهٔ دقیق روی دستگاه: 20$/],
+   ['Solve 2x+3=7',/^Exact local algebra: x = 2$/],
+   ['معادله ۲x+۳=۷ را حل کن',/^جبر دقیق روی دستگاه: x = 2$/],
+   ['Start with 100, increase by 20%, then decrease by 20%.',/Final value: 96/],
+   ['از ۱۰۰ شروع کن؛ ۲۰٪ اضافه کن، سپس ۲۰٪ کم کن',/مقدار نهایی: ۹۶/],
+   ['متن: جلسه در تهران است. کارگاه در شیراز است.',/پرسش/],
+   ['جلسه کجاست؟',/^نزدیک‌ترین بخش \[1\] جلسه در تهران است/],
+   ['کارگاه کجاست؟',/\[2\] کارگاه در شیراز است/],
+   ['۲۵ درصد از ۸۰ چقدر است؟',/20$/],
+   ['جلسه کجاست؟',/\[1\] جلسه در تهران است/]
   ]){
    await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
    assert(await js("!document.getElementById('studio-compose-send').disabled"),'mixed-local-send-enabled');
@@ -501,7 +512,7 @@ try{
    const reply=await js("(()=>{const x=NexusStudioUI.activePath().at(-1);return {text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt),offer:!document.getElementById('nexus-zen-offer').hidden}})()");
    assert(reply.origin==='guide'&&!reply.receipt&&!reply.offer&&pattern.test(reply.text),'mixed-local-route-or-provenance');
   }
-  checks.push('offline-mixed-local-notes-math-and-format-recovery');
+  checks.push('offline-mixed-local-notes-math-and-format-recovery','offline-natural-bilingual-math-note-requests');
   // Discard the unsaved synthetic session by reloading before archive unlock.
   await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');

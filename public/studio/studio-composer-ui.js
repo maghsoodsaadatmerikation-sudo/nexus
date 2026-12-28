@@ -1815,7 +1815,7 @@ function localReference(input,fa){
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
- if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، «جبر: ۲x=۷»، «متن: …» سپس «پرسش: …»، یا «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، «متن: …» سپس پرسش طبیعی، یا «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -2017,7 +2017,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “chain: 100; +20%; -20%” for sequential arithmetic.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  function natural(s){
   if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
@@ -2640,7 +2640,9 @@ const ask=/^(?:ask|پرسش|سوال|سؤال)\s*[:：]\s*/i;
 const source=label.test(q);
 const prove=/^(?:prove|اثبات)\s*[:：]\s*/i.exec(q)?.[0];
 const question=/^(?:آیا |is it true that )/i.exec(q)?.[0];
-if(!source&&!prove&&!question&&!ask.test(q))return;
+const natural=fa&&q.length<=200&&!/[\r\n]/.test(q)&&/[؟?]$/.test(q)&&
+ /(?:^|\s)(?:کجا|کی|چه کسی|چه زمانی|چند|چقدر|چرا|چگونه|کدام|چیست|کجاست)(?=\s|[؟?]|$)/u.test(q);
+if(!source&&!prove&&!question&&!ask.test(q)&&!natural)return;
 const say=(en,faText)=>fa?faText:en;
 let body='',base=false;
 for(let i=path.length-1;i>=0;i--){
@@ -2650,8 +2652,8 @@ body=s.slice(m[0].length)+'\n'+body;
 if(body.length>24001)return say('Start a shorter Text:','متن کوتاه‌تر بده.');
 if(!m[1]){base=!!s.slice(m[0].length).trim();break}
 }
-if(!base||!body.trim())return question?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
-if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
+if(!base||!body.trim())return question||natural&&!ask.test(q)&&!prove?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
+if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا سؤال طبیعی مانند «جلسه کجاست؟». برای استدلال: اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
  if(prove||question){
 const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
 const atom=s=>s&&s.length<=48&&/^!?[\p{L}\p{N}_ ‌]+$/u.test(s);
@@ -2684,7 +2686,7 @@ return known.has(goal)?say('Proof from text','اثبات از متن')+'\n'+cite
 }
 const words=s=>new Set(s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu));
  const keys=words(q.replace(ask,''));
- for(const w of words('the a an is was are did do does what when who where how why of in to for on and at which از به را در و چه کی کجا چرا چگونه است بود شد می برای با که زمانی تاریخی'))keys.delete(w);
+ for(const w of words('the a an is was are did do does what when who where how why of in to for on and at which از به را در و چه کی کجا چرا چگونه است بود شد می برای با که زمانی تاریخی کسی چند چقدر کدام چیست کجاست'))keys.delete(w);
  let best=0,result='';
  if(keys.size&&keys.size<=32){
  let i=0;
@@ -2713,9 +2715,33 @@ function exactOffer(input,state){
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
  return solveLocal(input,language);
 }
+// Translate only complete, bounded mathematical requests; never execute prose.
+function naturalMath(input){
+ const q=exactStory(input);if(!q||/[\u0000-\u001f\u007f]/.test(q))return null;
+ const fa=/[آ-ی]/.test(q),lang=fa?'fa':'en',plain=q.replace(/[?؟.!]$/,'').trim();
+ const m=fa?/^(?:معادله )?(.+) را حل کن$/.exec(plain):/^(?:please )?solve (?:the equation )?(.+)$/i.exec(plain);
+ if(m){const value=(fa?'جبر: ':'algebra: ')+m[1];return localAlgebra(value)?{value,lang}:null}
+ const chain=fa?/^از ([+-]?\d{1,9}(?:[.٫]\d{1,4})?) شروع کن[،,؛;] ?(\d{1,9}(?:[.٫]\d{1,4})?)(?: درصد| ?[%٪]) (اضافه|کم) کن[،,؛;] ?سپس (\d{1,9}(?:[.٫]\d{1,4})?)(?: درصد| ?[%٪]) (اضافه|کم) کن$/.exec(plain):
+ /^start with ([+-]?\d{1,9}(?:\.\d{1,4})?), (increase|decrease) by (\d{1,9}(?:\.\d{1,4})?) ?(?:%|percent), then (increase|decrease) by (\d{1,9}(?:\.\d{1,4})?) ?(?:%|percent)$/i.exec(plain);
+ if(chain){
+  const [base,a,b,c,d]=chain.slice(1), sign=w=>/^(?:اضافه|increase)$/i.test(w)?'+':'-';
+  const value=(fa?'زنجیره: ':'chain: ')+base+'; '+(fa?sign(b)+a:sign(a)+b)+'%; '+(fa?sign(d)+c:sign(c)+d)+'%';
+  const result=localChain(value);return result?.trace.every(([n])=>n>=0n)?{value,lang}:null;
+ }
+ const request=fa?/^(?:حساب کن (.+)|(.+?) (?:چقدر است|چند است|چقدر می شود|چند می شود|چقدر می شه|چند می شه|چنده|چقدره|را حساب کن))$/.exec(plain):
+ /^(?:please )?(?:calculate|what is|what's|how much is) (.+)$/i.exec(plain);
+ if(!request)return null;
+ const value=(request[1]||request[2]).replace(/ percent of /gi,'% of ').replace(/ درصد از /g,'٪ از ')
+  .replace(/ divided by /gi,' / ').replace(/ times /gi,' * ').replace(/ plus /gi,' + ').replace(/ minus /gi,' - ')
+  .replace(/ ضرب در | ضربدر /g,' * ').replace(/ تقسیم بر /g,' / ').replace(/ به علاوه /g,' + ').replace(/ منهای /g,' - ');
+ return exactCalc(value)?{value,lang}:null;
+}
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
- const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input),chain=result||logic||algebra||capacity||change?null:localChain(input);if((!result&&!logic&&!algebra&&!capacity&&!change&&!chain)||ui.isSafetyPrompt(input))return null;
+ if(typeof input!=='string')return null;
+ const original=input,natural=naturalMath(input);
+ if(natural){input=natural.value;if(language==='auto')language=natural.lang;}
+ const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input),chain=result||logic||algebra||capacity||change?null:localChain(input);if((!result&&!logic&&!algebra&&!capacity&&!change&&!chain)||ui.isSafetyPrompt(original))return null;
  if(capacity||change||chain){const r=capacity||change||chain;return (capacity?capacityReply:change?changeReply:chainReply)(r,language==='fa'||(language==='auto'&&r.language==='fa'))}
  const fa=language==='fa'||(language==='auto'&&/[۰-۹٠-٩]|از|٪/u.test(input));
  if(algebra){

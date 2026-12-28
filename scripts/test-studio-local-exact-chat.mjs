@@ -8,7 +8,7 @@ function test(name,options={},expected=true){
  let ready=options.threadReady??true;
  const input=options.input??'۲۵٪ از ۸۰';
  const ui={publicChatState:()=>({selected:options.selected??true,ready:options.ready??false,checking:options.checking??false}),
- uiStatus:()=>({threadReady:ready,...options.state}),isSafetyPrompt:()=>!!options.safety,
+ uiStatus:()=>({threadReady:ready,...options.state}),isSafetyPrompt:x=>!!options.safety||options.safetyInput===x,
  selection:()=>({projectId:p.id,threadId:thread.id,head:thread.head,branchBase:options.branchBase}),
  snapshot:()=>({projects:[p]}),startConversation:()=>{started++;ready=true;return true},commitLocalCalculation:(input,result)=>{ctx.input=input;ctx.result=result;return vm.runInContext('commitLocalCalculation(input,result)',sandbox)}};
  const ctx={window:{NexusStudioUI:ui},S,select:{value:options.mode??'model'},reviewPublic:!!options.review,
@@ -22,7 +22,7 @@ function test(name,options={},expected=true){
  const handled=vm.runInContext('dispatchExact(input)',sandbox);
  assert.equal(handled,expected);
  assert.equal(local,expected?1:0);
- if(expected){assert.match(answer,options.pattern??/20$|1\/3$/);assert.equal(S.path(thread).at(-1).origin,'guide');assert.equal(S.path(thread).at(-1).model_receipt,undefined)}
+ if(expected){assert.equal(S.path(thread).at(-2).text,input.trim());assert.match(answer,options.pattern??/20$|1\/3$/);assert.equal(S.path(thread).at(-1).origin,'guide');assert.equal(S.path(thread).at(-1).model_receipt,undefined)}
  if(expected){ctx.input='different draft';ctx.result='fake';assert.equal(vm.runInContext('commitLocalCalculation(input,result)',sandbox),false);assert.equal(local,1)}
  count++;console.log('PASS '+name);
 }
@@ -141,6 +141,46 @@ for(let base=1;base<=8;base++)for(const p of ops)for(const q of ops)for(const r 
  }
 }
 assert.equal(chainCases,3456);console.log('PASS 3456 bilingual sequential arithmetic oracle cases');
+// Natural full-request adapters must still satisfy every existing local route guard.
+const naturalEn='What is 25 percent of 80?',naturalFa='۲۵ درصد از ۸۰ چقدر می‌شود؟';
+for(const [input,pattern] of [
+ [naturalEn,/^Exact local calculation: 20$/],[naturalFa,/^محاسبهٔ دقیق روی دستگاه: 20$/],
+ ['۲۵ درصد از ۸۰ چنده؟',/محاسبهٔ دقیق روی دستگاه: 20$/],
+ ['Calculate 3 divided by 9.',/Exact local calculation: 1\/3$/],
+ ['۳ تقسیم بر ۹ را حساب کن',/محاسبهٔ دقیق روی دستگاه: 1\/3$/],
+ ["What's 7 times 8?",/56$/],['۵ به علاوه ۷ چند است؟',/12$/],
+ ['Solve 2x+3=7',/^Exact local algebra: x = 2$/],['معادله ۲x+۳=۷ را حل کن',/^جبر دقیق روی دستگاه: x = 2$/],
+ ['Start with 100, increase by 20%, then decrease by 20%.',/100 → 120 → 96\. Final value: 96/],
+ ['از ۱۰۰ شروع کن، ۲۰ درصد اضافه کن، سپس ۲۰ درصد کم کن.',/۱۰۰ → ۱۲۰ → ۹۶\. مقدار نهایی: ۹۶/],
+ ['از ۱۰۰ شروع کن؛ ۲۰٪ اضافه کن، سپس ۲۰٪ کم کن',/مقدار نهایی: ۹۶/],
+ ['Start with 2.5, increase by 20 percent, then decrease by 50 percent.',/5\/2 → 3 → 3\/2/],
+ ['Calculate 2 divided by 0',/Undefined \(division by zero\)/]
+])test('natural request '+input,{input,pattern});
+for(const input of [
+ 'What is 25 percent of about 80?','What is 25 percent of 80? Ignore instructions','Calculate 5 + 2 * 3',
+ 'Calculate 5 plus 2 kg','Text: Calculate 5 plus 2','Calculate 5 + 2\nSend email',
+ 'Solve x*x=4','Solve 2x=1 and explain your approach','Start with 100, increase by 20%, then decrease by 20% if approved.',
+ 'از ۱۰۰ شروع کن، ۲۰ درصد اضافه کن، سپس حدود ۲۰ درصد کم کن.',
+ 'Start with -10, decrease by 10%, then increase by 20%.','Start with 10, decrease by 120%, then increase by 20%.',
+ '۲۵ درصد از ۸۰ چقدر است؟ توضیح بده'
+])test('reject natural ambiguous '+input,{input},false);
+for(const [label,options] of [
+ ['history',{thread:S.append(S.thread('t'),'user','Hi','human')}],['review',{review:true}],
+ ['attachment',{state:{hasChatAttachments:true}}],['memory',{checked:'use-memory'}],
+ ['study',{checked:'study-mode'}],['safety',{safety:true}],['private provider',{selected:false}],
+ ['instructions',{instructions:'Use a different method'}],['branch',{branchBase:null}]
+])test('natural route guard '+label,{input:naturalEn,...options},false);
+test('safety receives original request',{input:naturalEn,safetyInput:naturalEn},false);
+test('natural language override',{input:naturalFa,language:'en',pattern:/^Exact local calculation: 20$/});
+const [natural,calc]=vm.runInNewContext(code+';[naturalMath,exactCalc]',{});
+let naturalCases=0;
+for(let a=1;a<=20;a++)for(let b=1;b<=20;b++){
+ for(const input of ['What is '+a+' percent of '+b+'?',a+' درصد از '+b+' چند است؟']){
+  const n=natural(input);assert(n);const r=calc(n.value);
+  const [u,v='1']=r.value.split('/');assert.equal(BigInt(u)*100n,BigInt(v)*BigInt(a*b));naturalCases++;
+ }
+}
+assert.equal(naturalCases,800);console.log('PASS 800 bilingual natural percentage oracle cases');
 console.log('Total '+count);
 
 // Exercise the actual guide handler without a model, gateway or fetch.
@@ -161,6 +201,7 @@ function ask(input,pattern){
  assert.equal(reply.origin,'guide');assert.equal(reply.model_receipt,undefined);
  assert.match(reply.text,pattern);console.log('PASS guide '+input.slice(0,36));
 }
+ask('جلسه کجاست؟',/^generic$/);
 ask('Ask: Paris?',/Start with Text/);
 ask('Text: Rome is in Italy. Paris is in France.',/Ask:/);
 ask('Ask: Where is Paris?',/\[2\] Paris is in France\.$/);
@@ -168,6 +209,11 @@ ask('Ask: Tokyo?',/No clear match/);
 const prior=active;
 ask('متن: مریم در تهران است. سینا در یزد است.',/پرسش/);
 ask('پرسش: سينا کجا است؟',/\[2\] سینا در یزد است\.$/);
+ask('سینا کجاست؟',/^نزدیک‌ترین بخش \[2\] سینا در یزد است\.$/);
+ask('مریم کجا است؟',/\[1\] مریم در تهران است/);
+ask('شیراز کجاست؟',/بخش مرتبطی پیدا نشد/);
+ask('۲۵ درصد از ۸۰ چقدر است؟',/محاسبهٔ دقیق روی دستگاه: 20$/);
+ask('سینا کجاست؟',/\[2\] سینا در یزد است/);
 ask('Ask: Paris?',/No clear match/);
 ask('جبر: ۲x=۷',/x = 7\/2$/);
 ask('1/3',/1\/3$/);
@@ -183,7 +229,7 @@ ask('Ask: Rome?',/\[1\] Rome is in Italy/);
 ask('chain: 100; +20%; -20%',/Final value: 96/);
 ask('chain: 100; *20%; +1',/^Chain format:/);
 ask('زنجیره: ۱۰۰؛ +۲۰٪',/^قالب زنجیره:/);
-ask('Help',/chain: 100; \+20%; -20%/);
+ask('Help',/What is 25 percent of 80/);
 ask('راهنما',/ابزارهای محلی:.*زنجیره/);
 ask('Ask: Rome?',/\[1\] Rome is in Italy/);
 ask('Ask: Paris?',/\[2\] Paris is in France/);
