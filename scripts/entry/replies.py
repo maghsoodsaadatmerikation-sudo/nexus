@@ -99,7 +99,7 @@ def render(code,names,copy,host,css,serialize):
 <button type="button" id="link" data-done="{esc(c['copied'])}">{esc(c['copy'])}</button></div>
 <output id="message" role="status" dir="auto"></output><small id="note">{esc(t['note'])}</small>
 </section>
-<nav><a href="{base}examples/#week">{esc(c['weekTitle'])}</a><a href="/start/#{code}">{esc(c['action'])}</a></nav>
+<nav><a href="{base}examples/#week">{esc(c['weekTitle'])}</a><a data-hub href="/start/#{code}&amp;task=home">{esc(c['tools'])}</a></nav>
 <h2>{esc(c['library'])}</h2>{static}
 <footer><a href="/review/#{code}">{esc(c['review'])}</a>
 <a href="mailto:maryamnajafi4991@gmail.com">{esc(c['contact'])}</a></footer>

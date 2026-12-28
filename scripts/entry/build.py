@@ -11,8 +11,12 @@ CHAT = "https://nexus-studio-merikation.onrender.com/"
 NAMES = dict(en="English", fa="فارسی", ar="العربية", de="Deutsch", fr="Français", es="Español", nl="Nederlands")
 LOCALES = dict(en="en_US", fa="fa_IR", ar="ar_EG", de="de_DE", fr="fr_FR", es="es_ES", nl="nl_NL")
 COPY = json.loads((HERE / "copy.json").read_text())
+TOOLS = dict(en="All tools", fa="همهٔ ابزارها", ar="جميع الأدوات",
+             de="Alle Werkzeuge", fr="Tous les outils", es="Todas las herramientas",
+             nl="Alle hulpmiddelen")
 for lang, text in COPY.items():
     text["workReplies"] = replies.REPLIES[lang]["link"]
+    text["tools"] = TOOLS[lang]
 CODE = json.loads((HERE / "code.json").read_text())
 CSS = (HERE / "site.css").read_text()
 JS = (HERE / "site.js").read_text()
@@ -58,6 +62,10 @@ def page(code, book):
         messages = {k: {key: v for key, v in data.items() if key not in exclude}
                     for k, data in COPY.items() if k == code or code == "en"}
 
+    if not book and code == "en":
+        for key, message in messages.items():
+            message["locale"] = LOCALES[key]
+
     def text(key, tag="span", attrs=""):
         return f'<{tag} data-text="{key}"{attrs}>{escape(t[key])}</{tag}>'
 
@@ -66,6 +74,7 @@ def page(code, book):
         return text(label or example or "chat", "a", f' class="btn" data-chat="{example}" href="{target}"')
 
     local = text("action", "a", f' class="btn primary" data-local href="/start/#{code}"')
+    hub = text("tools", "a", f' class="btn primary" data-hub href="/start/#{code}&amp;task=home"')
     work = text("workReplies", "a", f' id="workReplies" class="library" href="{replies.path(code)}"')
     brand = '<b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b>'
     if book:
@@ -94,7 +103,7 @@ def page(code, book):
 <a id="code-studio" class="btn" href="{CHAT}#lang={code}">{open_chat}</a>
 <button id="link-code" hidden>{escape(t["direct"])}</button></div>
 <output role="status" id="state-code"></output></article>
-<div class="pills">{local}<a href="{home}">{escape(t["demo"])}</a></div>'''
+<div class="pills">{hub}<a href="{home}">{escape(t["demo"])}</a></div>'''
     else:
         options = "".join(f'<option value="{i-1}" data-text="{key}">{escape(t[key])}</option>'
                           for i, key in enumerate(("equal", "benefit", "feasible", "reverse")))
@@ -102,7 +111,7 @@ def page(code, book):
                        f'{escape(t[key])}</button></th><td>{a}</td><td>{b}</td></tr>'
                        for i, (key, a, b) in enumerate((("benefit",5,3),("tablefeasible",3,5),("tablereverse",3,4))))
         content = f'''{text("headline", "h1")}{text("intro", "p")}
-<nav>{chat()}{local}</nav>
+<nav>{chat()}{hub}</nav>
 {text("notice", "small", ' id="notice"')}
 <section id="demo" aria-labelledby="demotitle">
 {text("demo", "h2", ' id="demotitle"')}
@@ -117,7 +126,8 @@ def page(code, book):
 <tbody>{rows}</tbody></table>
 <output role="status" id="answer"></output>
 {text("quizLink", "button", ' id="copyChallenge" hidden')}<output role="status" id="quizState"></output></details>
-<details>{text("how", "summary")}{text("explain", "p")}{local}</details>
+{local}
+<details>{text("how", "summary")}{text("explain", "p")}</details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 {text("samples", "h2", ' id="sampleLabel"')}{text("draft", "small")}

@@ -1,0 +1,87 @@
+"""Run with Python, Playwright and Chromium. No live requests or model usage."""
+from pathlib import Path
+from shutil import which
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
+import unicodedata
+
+from playwright.sync_api import sync_playwright
+
+SITE = Path(__file__).resolve().parents[1] / "public/merikation-entry"
+HOST = "https://merikation-ai.onrender.com"
+LANGS = "en fa ar de fr es nl".split()
+
+
+def serve(route):
+    url = urlsplit(route.request.url)
+    if url.hostname != urlsplit(HOST).hostname or not url.path.endswith("/"):
+        route.abort()
+        return
+    path = SITE / url.path.strip("/") / "index.html"
+    route.fulfill(path=path, content_type="text/html; charset=utf-8")
+
+
+def digits(page, selector):
+    return [unicodedata.decimal(c) for c in page.inner_text(selector) if c.isdecimal()]
+
+
+def check(page):
+    urls = [e.text for e in ElementTree.parse(SITE / "sitemap.xml").iterfind(".//{*}loc")]
+    assert len(set(urls)) == len(urls)
+    for url in urls:
+        assert url.startswith(HOST + "/")
+        page.goto(url)
+        assert page.locator('link[rel=canonical]').get_attribute("href") == url, url
+        assert page.locator('meta[property="og:url"]').get_attribute("content") == url, url
+        assert not page.locator('meta[name=robots][content*="noindex" i]').count(), url
+        assert page.locator("h1").first.is_visible(), url
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+    print(len(urls), "sitemap pages passed")
+    for lang in LANGS:
+        url = HOST + ("/" if lang == "en" else f"/{lang}/")
+        assert url in urls
+        page.goto(url + "#challenge")
+        assert page.locator("nav a").count() == 2, url
+        link = page.locator("[data-hub]")
+        assert link.get_attribute("href") == f"/start/#{lang}&task=home", url
+        link.click()
+        page.wait_for_url(HOST + f"/start/#{lang}&task=home")
+        assert page.locator("#desk").is_visible()
+        assert page.locator("#localList button").count() == 4
+        assert page.locator("#studioList a").count() == 19
+        assert page.locator("#comparison").is_hidden()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+        page.go_back()
+        page.wait_for_url(url + "#challenge")
+        assert page.locator("html").get_attribute("lang") == lang, url
+        assert page.locator("#challenge[open]").is_visible(), url
+        assert digits(page, "#demoResult") == [1, 2, 1, 1], url
+        page.locator('[data-choice="1"]').click()
+        assert digits(page, "#demoResult") == [1, 7, 1, 4], url
+        page.locator('[data-choice="0"]').click()
+        assert digits(page, "#demoResult") == [1, 6, 1, 5], url
+        link = page.locator("[data-local]:visible").first
+        assert link.get_attribute("href") == f"/start/#{lang}&priority=0", url
+        link.click()
+        page.wait_for_url(HOST + f"/start/#{lang}")
+        assert page.input_value("#lang") == lang, url
+        assert page.input_value("#priority") == "0", url
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+        assert digits(page, "#result") == [1, 6, 1, 5], url
+        print(lang, page.inner_text("#result"))
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=which("chromium"))
+        for width in (320, 390, 1280):
+            page = browser.new_page(viewport={"width": width, "height": 800}, locale="en-US")
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.route("**/*", serve)
+            page.set_default_timeout(3000)
+            print(width)
+            check(page)
+            assert not errors, errors
+            page.close()
+        browser.close()

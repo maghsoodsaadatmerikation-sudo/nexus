@@ -61,6 +61,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}
@@ -148,7 +149,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">Versión piloto</span> · <span data-text="free">Sin registro</span></small>
 <h1 data-text="headline">¿Dudas entre dos opciones?</h1><p data-text="intro">Compara un taller en directo con una clase grabada y prueba tus propias opciones en el navegador. Si quieres, usa el chat de IA para cuestionar tus supuestos y preparar el siguiente paso.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=es">Preguntar a la IA</a><a data-text="action" class="btn primary" data-local href="/start/#es">Comparar mis opciones</a></nav>
+<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=es">Preguntar a la IA</a><a data-text="tools" class="btn primary" data-hub href="/start/#es&amp;task=home">Todas las herramientas</a></nav>
 <small data-text="notice" id="notice">Las herramientas locales no consumen cuota de chat. El chat de IA tiene un límite compartido y envía mensajes y turnos recientes al proveedor del modelo a través de OpenRouter. Evita información sensible.</small>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">¿En directo o en diferido?</h2>
@@ -163,7 +164,8 @@ noscript a{display:inline-block;padding:8px}
 <tbody><tr><th scope="row"><button type="button" data-choice="0" data-text="benefit">Beneficio</button></th><td>5</td><td>3</td></tr><tr><th scope="row"><button type="button" data-choice="1" data-text="tablefeasible">Viabilidad</button></th><td>3</td><td>5</td></tr><tr><th scope="row"><button type="button" data-choice="2" data-text="tablereverse">Reversibilidad</button></th><td>3</td><td>4</td></tr></tbody></table>
 <output role="status" id="answer"></output>
 <button data-text="quizLink" id="copyChallenge" hidden>Copiar enlace del reto</button><output role="status" id="quizState"></output></details>
-<details><summary data-text="how">Cómo comparar dos cursos</summary><p data-text="explain">Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.</p><a data-text="action" class="btn primary" data-local href="/start/#es">Comparar mis opciones</a></details>
+<a data-text="action" class="btn primary" data-local href="/start/#es">Comparar mis opciones</a>
+<details><summary data-text="how">Cómo comparar dos cursos</summary><p data-text="explain">Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.</p></details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">Prueba un ejemplo editable</h2><small data-text="draft">Puedes editar la solicitud antes de enviarla.</small>
@@ -175,7 +177,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#es">Evaluar idioma y privacidad</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contacto</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Preguntar a la IA","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no consumen cuota de chat. El chat de IA tiene un límite compartido y envía mensajes y turnos recientes al proveedor del modelo a través de OpenRouter. Evita información sensible.","copied":"Enlace copiado","seo":"Matriz de decisión gratis y chat de IA opcional","headline":"¿Dudas entre dos opciones?","intro":"Compara un taller en directo con una clase grabada y prueba tus propias opciones en el navegador. Si quieres, usa el chat de IA para cuestionar tus supuestos y preparar el siguiente paso.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"¿Qué criterio cambia el resultado?","library":"Ejemplos gratuitos para copiar","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15.","quiz":"¿Qué criterio cambia el resultado?","prompt":"La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?","correct":"Exacto. Duplicar el beneficio suma cinco puntos al taller y tres a la grabación.","retry":"La clase grabada sigue ganando. Busca la fila donde el taller tiene más puntos.","quizLink":"Copiar enlace del reto","tablelive":"Taller en directo","tablerecorded":"Clase grabada","tablefeasible":"Viabilidad","tablereverse":"Reversibilidad","workReplies":"Redacta una respuesta profesional en 7 idiomas"}};
+const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Preguntar a la IA","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no consumen cuota de chat. El chat de IA tiene un límite compartido y envía mensajes y turnos recientes al proveedor del modelo a través de OpenRouter. Evita información sensible.","copied":"Enlace copiado","seo":"Matriz de decisión gratis y chat de IA opcional","headline":"¿Dudas entre dos opciones?","intro":"Compara un taller en directo con una clase grabada y prueba tus propias opciones en el navegador. Si quieres, usa el chat de IA para cuestionar tus supuestos y preparar el siguiente paso.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"¿Qué criterio cambia el resultado?","library":"Ejemplos gratuitos para copiar","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15.","quiz":"¿Qué criterio cambia el resultado?","prompt":"La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?","correct":"Exacto. Duplicar el beneficio suma cinco puntos al taller y tres a la grabación.","retry":"La clase grabada sigue ganando. Busca la fila donde el taller tiene más puntos.","quizLink":"Copiar enlace del reto","tablelive":"Taller en directo","tablerecorded":"Clase grabada","tablefeasible":"Viabilidad","tablereverse":"Reversibilidad","workReplies":"Redacta una respuesta profesional en 7 idiomas","tools":"Todas las herramientas"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -191,8 +193,9 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
   const english = code === 'en' && home;
   const clean = 'https://merikation-ai.onrender.com' + (home ? route : examples) + (english ? '#en' : '');
   const lang = $('language');
-  if (root) window.addEventListener('hashchange', e => {
-    if ([new URL(e.oldURL).hash, location.hash].includes('#en')) location.reload();
+  if (root) window.addEventListener('hashchange', () => {
+    const next = !location.hash && locale ? locale : 'en';
+    if (next !== code) location.reload();
   });
   // The default path follows the browser. Explicit language paths never change automatically.
   if (html.lang !== code) {
@@ -201,9 +204,19 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     lang.value = code;
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
+    const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
+    const alt = t.headline + ' ' + t.demo;
+    for (const [field, value] of Object.entries({
+      description: t.intro, 'og:title': document.title, 'og:description': t.intro,
+      'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
+      'twitter:image': card, 'twitter:image:alt': alt
+    })) {
+      document.querySelector('meta[name="' + field + '"],meta[property="' + field + '"]').content = value;
+    }
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
@@ -211,7 +224,7 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? ($('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -228,7 +241,7 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     $('share').onclick = async () => {
       $('state').textContent = '';
       const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
-      const url = home && location.hash === '#challenge' && $('challenge').open
+      const url = home && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
       catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
@@ -351,10 +364,13 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
   challenge.querySelectorAll('[data-choice]').forEach(button => {
     button.onclick = () => { priority.value = button.dataset.choice; preview() };
   });
-  if (location.hash === '#challenge') {
+  function openChallenge() {
+    if (location.hash !== '#challenge') return;
     challenge.open = true;
     challenge.scrollIntoView({block:'start'});
   }
+  window.addEventListener('hashchange', openChallenge);
+  openChallenge();
   preview();
 })();
 </script></body></html>

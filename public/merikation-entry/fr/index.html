@@ -61,6 +61,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}
@@ -148,7 +149,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">Version pilote</span> · <span data-text="free">Sans inscription</span></small>
 <h1 data-text="headline">Vous hésitez entre deux options ?</h1><p data-text="intro">Comparez un atelier en direct à un cours enregistré, puis testez vos propres options dans votre navigateur. Utilisez le chat IA, si vous le souhaitez, pour examiner vos hypothèses et préparer la suite.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=fr">Interroger l’IA</a><a data-text="action" class="btn primary" data-local href="/start/#fr">Comparer mes options</a></nav>
+<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=fr">Interroger l’IA</a><a data-text="tools" class="btn primary" data-hub href="/start/#fr&amp;task=home">Tous les outils</a></nav>
 <small data-text="notice" id="notice">Les outils locaux ne consomment pas le quota du chat. Le chat IA a un quota partagé et transmet vos messages et les échanges récents au fournisseur du modèle via OpenRouter. Évitez les données sensibles.</small>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">En direct ou en différé ?</h2>
@@ -163,7 +164,8 @@ noscript a{display:inline-block;padding:8px}
 <tbody><tr><th scope="row"><button type="button" data-choice="0" data-text="benefit">Bénéfice</button></th><td>5</td><td>3</td></tr><tr><th scope="row"><button type="button" data-choice="1" data-text="tablefeasible">Faisabilité</button></th><td>3</td><td>5</td></tr><tr><th scope="row"><button type="button" data-choice="2" data-text="tablereverse">Réversibilité</button></th><td>3</td><td>4</td></tr></tbody></table>
 <output role="status" id="answer"></output>
 <button data-text="quizLink" id="copyChallenge" hidden>Copier le lien du défi</button><output role="status" id="quizState"></output></details>
-<details><summary data-text="how">Comment comparer deux cours</summary><p data-text="explain">À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.</p><a data-text="action" class="btn primary" data-local href="/start/#fr">Comparer mes options</a></details>
+<a data-text="action" class="btn primary" data-local href="/start/#fr">Comparer mes options</a>
+<details><summary data-text="how">Comment comparer deux cours</summary><p data-text="explain">À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.</p></details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">Essayez un exemple modifiable</h2><small data-text="draft">La demande est modifiable avant l’envoi.</small>
@@ -175,7 +177,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#fr">Évaluer la langue et la confidentialité</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Interroger l’IA","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux ne consomment pas le quota du chat. Le chat IA a un quota partagé et transmet vos messages et les échanges récents au fournisseur du modèle via OpenRouter. Évitez les données sensibles.","copied":"Lien copié","seo":"Matrice de décision gratuite et chat IA facultatif","headline":"Vous hésitez entre deux options ?","intro":"Comparez un atelier en direct à un cours enregistré, puis testez vos propres options dans votre navigateur. Utilisez le chat IA, si vous le souhaitez, pour examiner vos hypothèses et préparer la suite.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Quel critère inverse le résultat ?","library":"Modèles gratuits à copier","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15.","quiz":"Quel critère inverse le résultat ?","prompt":"Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?","correct":"Exact. Doubler le bénéfice ajoute cinq points à l’atelier et trois au cours enregistré.","retry":"Le cours enregistré reste en tête. Cherchez la ligne où l’atelier obtient le meilleur score.","quizLink":"Copier le lien du défi","tablelive":"Atelier en direct","tablerecorded":"Cours enregistré","tablefeasible":"Faisabilité","tablereverse":"Réversibilité","workReplies":"Rédiger une réponse professionnelle en 7 langues"}};
+const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Interroger l’IA","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux ne consomment pas le quota du chat. Le chat IA a un quota partagé et transmet vos messages et les échanges récents au fournisseur du modèle via OpenRouter. Évitez les données sensibles.","copied":"Lien copié","seo":"Matrice de décision gratuite et chat IA facultatif","headline":"Vous hésitez entre deux options ?","intro":"Comparez un atelier en direct à un cours enregistré, puis testez vos propres options dans votre navigateur. Utilisez le chat IA, si vous le souhaitez, pour examiner vos hypothèses et préparer la suite.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Quel critère inverse le résultat ?","library":"Modèles gratuits à copier","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15.","quiz":"Quel critère inverse le résultat ?","prompt":"Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?","correct":"Exact. Doubler le bénéfice ajoute cinq points à l’atelier et trois au cours enregistré.","retry":"Le cours enregistré reste en tête. Cherchez la ligne où l’atelier obtient le meilleur score.","quizLink":"Copier le lien du défi","tablelive":"Atelier en direct","tablerecorded":"Cours enregistré","tablefeasible":"Faisabilité","tablereverse":"Réversibilité","workReplies":"Rédiger une réponse professionnelle en 7 langues","tools":"Tous les outils"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -191,8 +193,9 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
   const english = code === 'en' && home;
   const clean = 'https://merikation-ai.onrender.com' + (home ? route : examples) + (english ? '#en' : '');
   const lang = $('language');
-  if (root) window.addEventListener('hashchange', e => {
-    if ([new URL(e.oldURL).hash, location.hash].includes('#en')) location.reload();
+  if (root) window.addEventListener('hashchange', () => {
+    const next = !location.hash && locale ? locale : 'en';
+    if (next !== code) location.reload();
   });
   // The default path follows the browser. Explicit language paths never change automatically.
   if (html.lang !== code) {
@@ -201,9 +204,19 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     lang.value = code;
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
+    const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
+    const alt = t.headline + ' ' + t.demo;
+    for (const [field, value] of Object.entries({
+      description: t.intro, 'og:title': document.title, 'og:description': t.intro,
+      'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
+      'twitter:image': card, 'twitter:image:alt': alt
+    })) {
+      document.querySelector('meta[name="' + field + '"],meta[property="' + field + '"]').content = value;
+    }
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
@@ -211,7 +224,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? ($('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -228,7 +241,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     $('share').onclick = async () => {
       $('state').textContent = '';
       const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
-      const url = home && location.hash === '#challenge' && $('challenge').open
+      const url = home && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
       catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
@@ -351,10 +364,13 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
   challenge.querySelectorAll('[data-choice]').forEach(button => {
     button.onclick = () => { priority.value = button.dataset.choice; preview() };
   });
-  if (location.hash === '#challenge') {
+  function openChallenge() {
+    if (location.hash !== '#challenge') return;
     challenge.open = true;
     challenge.scrollIntoView({block:'start'});
   }
+  window.addEventListener('hashchange', openChallenge);
+  openChallenge();
   preview();
 })();
 </script></body></html>

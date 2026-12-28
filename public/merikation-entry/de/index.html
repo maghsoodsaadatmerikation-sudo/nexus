@@ -61,6 +61,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}
@@ -148,7 +149,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">Pilotversion</span> · <span data-text="free">Ohne Anmeldung</span></small>
 <h1 data-text="headline">Welche Option passt zu dir?</h1><p data-text="intro">Vergleiche einen Live-Workshop mit einer Aufzeichnung und prüfe dann deine eigenen Optionen im Browser. Hinterfrage Annahmen und plane deinen nächsten Schritt im optionalen KI-Chat.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=de">KI fragen</a><a data-text="action" class="btn primary" data-local href="/start/#de">Eigene Optionen vergleichen</a></nav>
+<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=de">KI fragen</a><a data-text="tools" class="btn primary" data-hub href="/start/#de&amp;task=home">Alle Werkzeuge</a></nav>
 <small data-text="notice" id="notice">Lokale Werkzeuge verbrauchen kein Chatkontingent. Der KI-Chat hat ein gemeinsames Limit; Nachrichten und der jüngste Gesprächsverlauf gehen über OpenRouter an einen Modellanbieter. Vermeide sensible Angaben.</small>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">Live oder aufgezeichnet?</h2>
@@ -163,7 +164,8 @@ noscript a{display:inline-block;padding:8px}
 <tbody><tr><th scope="row"><button type="button" data-choice="0" data-text="benefit">Nutzen</button></th><td>5</td><td>3</td></tr><tr><th scope="row"><button type="button" data-choice="1" data-text="tablefeasible">Machbar?</button></th><td>3</td><td>5</td></tr><tr><th scope="row"><button type="button" data-choice="2" data-text="tablereverse">Umkehrbar?</button></th><td>3</td><td>4</td></tr></tbody></table>
 <output role="status" id="answer"></output>
 <button data-text="quizLink" id="copyChallenge" hidden>Link zum Rätsel kopieren</button><output role="status" id="quizState"></output></details>
-<details><summary data-text="how">So funktioniert der Kursvergleich</summary><p data-text="explain">Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.</p><a data-text="action" class="btn primary" data-local href="/start/#de">Eigene Optionen vergleichen</a></details>
+<a data-text="action" class="btn primary" data-local href="/start/#de">Eigene Optionen vergleichen</a>
+<details><summary data-text="how">So funktioniert der Kursvergleich</summary><p data-text="explain">Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.</p></details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">Mit einem Beispiel starten</h2><small data-text="draft">Die Anfrage lässt sich vor dem Senden bearbeiten.</small>
@@ -175,7 +177,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#de">Sprache und Datenschutz prüfen</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Kontakt</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meisten?","live":"Live-Workshop","recorded":"Aufzeichnung","equal":"Gleich gewichten","benefit":"Nutzen","feasible":"Machbarkeit","reverse":"Umkehrbarkeit","copy":"Link kopieren","review":"Sprache und Datenschutz prüfen","contact":"Kontakt","samples":"Mit einem Beispiel starten","course":"Kurs wählen","reply":"Höflich absagen","week":"Woche planen","how":"So funktioniert der Kursvergleich","explain":"Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.","privacy":"Was bleibt auf meinem Gerät?","disclosure":"Der Vergleich läuft im Browser. Der Chat sendet deine Nachricht und die letzten Beiträge über Render und OpenRouter an den Modellanbieter. Vermeide sensible Daten.","chat":"KI fragen","local":"Lokal vergleichen","badge":"Pilotversion","notice":"Lokale Werkzeuge verbrauchen kein Chatkontingent. Der KI-Chat hat ein gemeinsames Limit; Nachrichten und der jüngste Gesprächsverlauf gehen über OpenRouter an einen Modellanbieter. Vermeide sensible Angaben.","copied":"Link kopiert","seo":"Kostenlose Entscheidungsmatrix und optionaler KI-Chat","headline":"Welche Option passt zu dir?","intro":"Vergleiche einen Live-Workshop mit einer Aufzeichnung und prüfe dann deine eigenen Optionen im Browser. Hinterfrage Annahmen und plane deinen nächsten Schritt im optionalen KI-Chat.","action":"Eigene Optionen vergleichen","demo":"Live oder aufgezeichnet?","hint":"Welches Kriterium dreht das Ergebnis?","library":"Kostenlose Vorlagen zum Kopieren","draft":"Die Anfrage lässt sich vor dem Senden bearbeiten.","free":"Ohne Anmeldung","language":"Sprache","flipped":"Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15.","quiz":"Welches Kriterium dreht das Ergebnis?","prompt":"Die Aufzeichnung führt mit 12 zu 11. Welche Zeile muss doppelt zählen, damit der Live-Workshop vorn liegt?","correct":"Richtig. Der doppelte Nutzen bringt dem Workshop fünf und der Aufzeichnung drei zusätzliche Punkte.","retry":"Die Aufzeichnung führt noch. In welcher Zeile hat der Workshop mehr Punkte?","quizLink":"Link zum Rätsel kopieren","tablelive":"Live","tablerecorded":"Video","tablefeasible":"Machbar?","tablereverse":"Umkehrbar?","workReplies":"Berufliche Antworten in 7 Sprachen"}};
+const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meisten?","live":"Live-Workshop","recorded":"Aufzeichnung","equal":"Gleich gewichten","benefit":"Nutzen","feasible":"Machbarkeit","reverse":"Umkehrbarkeit","copy":"Link kopieren","review":"Sprache und Datenschutz prüfen","contact":"Kontakt","samples":"Mit einem Beispiel starten","course":"Kurs wählen","reply":"Höflich absagen","week":"Woche planen","how":"So funktioniert der Kursvergleich","explain":"Bei gleicher Gewichtung gewinnt die Aufzeichnung mit 12 zu 11. Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15. Teste deine eigenen Werte.","privacy":"Was bleibt auf meinem Gerät?","disclosure":"Der Vergleich läuft im Browser. Der Chat sendet deine Nachricht und die letzten Beiträge über Render und OpenRouter an den Modellanbieter. Vermeide sensible Daten.","chat":"KI fragen","local":"Lokal vergleichen","badge":"Pilotversion","notice":"Lokale Werkzeuge verbrauchen kein Chatkontingent. Der KI-Chat hat ein gemeinsames Limit; Nachrichten und der jüngste Gesprächsverlauf gehen über OpenRouter an einen Modellanbieter. Vermeide sensible Angaben.","copied":"Link kopiert","seo":"Kostenlose Entscheidungsmatrix und optionaler KI-Chat","headline":"Welche Option passt zu dir?","intro":"Vergleiche einen Live-Workshop mit einer Aufzeichnung und prüfe dann deine eigenen Optionen im Browser. Hinterfrage Annahmen und plane deinen nächsten Schritt im optionalen KI-Chat.","action":"Eigene Optionen vergleichen","demo":"Live oder aufgezeichnet?","hint":"Welches Kriterium dreht das Ergebnis?","library":"Kostenlose Vorlagen zum Kopieren","draft":"Die Anfrage lässt sich vor dem Senden bearbeiten.","free":"Ohne Anmeldung","language":"Sprache","flipped":"Zählt der Nutzen doppelt, gewinnt der Live-Workshop mit 16 zu 15.","quiz":"Welches Kriterium dreht das Ergebnis?","prompt":"Die Aufzeichnung führt mit 12 zu 11. Welche Zeile muss doppelt zählen, damit der Live-Workshop vorn liegt?","correct":"Richtig. Der doppelte Nutzen bringt dem Workshop fünf und der Aufzeichnung drei zusätzliche Punkte.","retry":"Die Aufzeichnung führt noch. In welcher Zeile hat der Workshop mehr Punkte?","quizLink":"Link zum Rätsel kopieren","tablelive":"Live","tablerecorded":"Video","tablefeasible":"Machbar?","tablereverse":"Umkehrbar?","workReplies":"Berufliche Antworten in 7 Sprachen","tools":"Alle Werkzeuge"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -191,8 +193,9 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
   const english = code === 'en' && home;
   const clean = 'https://merikation-ai.onrender.com' + (home ? route : examples) + (english ? '#en' : '');
   const lang = $('language');
-  if (root) window.addEventListener('hashchange', e => {
-    if ([new URL(e.oldURL).hash, location.hash].includes('#en')) location.reload();
+  if (root) window.addEventListener('hashchange', () => {
+    const next = !location.hash && locale ? locale : 'en';
+    if (next !== code) location.reload();
   });
   // The default path follows the browser. Explicit language paths never change automatically.
   if (html.lang !== code) {
@@ -201,9 +204,19 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
     lang.value = code;
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
+    const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
+    const alt = t.headline + ' ' + t.demo;
+    for (const [field, value] of Object.entries({
+      description: t.intro, 'og:title': document.title, 'og:description': t.intro,
+      'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
+      'twitter:image': card, 'twitter:image:alt': alt
+    })) {
+      document.querySelector('meta[name="' + field + '"],meta[property="' + field + '"]').content = value;
+    }
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
@@ -211,7 +224,7 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? ($('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -228,7 +241,7 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
     $('share').onclick = async () => {
       $('state').textContent = '';
       const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
-      const url = home && location.hash === '#challenge' && $('challenge').open
+      const url = home && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
       catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
@@ -351,10 +364,13 @@ const messages={"de":{"share":"Teilen","question":"Was zählt für dich am meist
   challenge.querySelectorAll('[data-choice]').forEach(button => {
     button.onclick = () => { priority.value = button.dataset.choice; preview() };
   });
-  if (location.hash === '#challenge') {
+  function openChallenge() {
+    if (location.hash !== '#challenge') return;
     challenge.open = true;
     challenge.scrollIntoView({block:'start'});
   }
+  window.addEventListener('hashchange', openChallenge);
+  openChallenge();
   preview();
 })();
 </script></body></html>

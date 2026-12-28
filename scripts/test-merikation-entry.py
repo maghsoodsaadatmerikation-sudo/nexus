@@ -90,12 +90,19 @@ with sync_playwright() as pw:
     expect(page.locator('nav a[data-chat]')).to_have_text(entry_copy[code]['chat'])
     expect(page.locator('#notice')).to_have_text(entry_copy[code]['notice'])
     assert page.get_attribute('nav a[data-chat]','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
+    assert page.locator('nav a').count()==2
+    assert page.get_attribute('nav a[data-hub]','href')=='/start/#'+code+'&task=home'
+    page.click('nav a[data-hub]')
+    expect(page.locator('#desk')).to_be_visible()
+    assert page.url==url+'/start/#'+code+'&task=home'
+    assert page.locator('#localList button').count()==4
+    page.go_back()
     expect(page.locator('#demoPriority')).to_be_visible()
     assert page.get_attribute('#library','href')==route+'examples/'
     page.select_option('#demoPriority','0')
     target='/start/#'+code+'&priority=0'
-    assert page.get_attribute('nav a[data-local]','href')==target
-    page.click('nav a[data-local]')
+    assert page.get_attribute('#demo a[data-local]','href')==target
+    page.click('#demo a[data-local]')
     expect(page.locator('#priority')).to_have_value('0')
     assert page.url==url+'/start/#'+code
     assert '16' in page.inner_text('#result') and '15' in page.inner_text('#result')
@@ -103,6 +110,7 @@ with sync_playwright() as pw:
     page.goto(url+'/start/#'+code+'&priority=0&unknown=2')
     assert page.input_value('#priority')=='-1'
    else:
+    assert page.get_attribute('a[data-hub]','href')=='/start/#'+code+'&task=home'
     assert page.locator('#week li').count()==7
     assert page.locator('article').count()==3
     page.click('.pills a[href="#code"]')
@@ -168,6 +176,7 @@ with sync_playwright() as pw:
   assert page.locator('link[hreflang]').count()==8
   assert page.title() not in titles
   titles.add(page.title())
+  assert page.get_attribute('a[data-hub]','href')=='/start/#'+code+'&task=home'
   expect(page.locator('#builder')).to_be_visible()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
   ctx.set_offline(True)
@@ -224,7 +233,7 @@ with sync_playwright() as pw:
    page.click('[data-choice="'+str(i)+'"]')
    expect(page.locator('#demoPriority')).to_have_value(str(i))
    expect(page.locator('#answer')).not_to_have_text('')
-   assert page.get_attribute('nav a[data-local]','href')=='/start/#'+code+'&priority='+str(i)
+   assert page.get_attribute('#demo a[data-local]','href')=='/start/#'+code+'&priority='+str(i)
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   page.click('#copyChallenge')
   expect(page.locator('#quizState')).not_to_have_text('')
@@ -277,6 +286,7 @@ with sync_playwright() as pw:
   assert visitor.locator('html').get_attribute('lang')==code,code
   assert visitor.title()==entry_copy[code]['seo']+' | MERIKATION AI'
   expect(visitor.locator('nav a[data-chat]')).to_have_text(entry_copy[code]['chat'])
+  assert visitor.get_attribute('nav a[data-hub]','href')=='/start/#'+code+'&task=home'
   expect(visitor.locator('#notice')).to_have_text(entry_copy[code]['notice'])
   assert visitor.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
   assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
@@ -288,11 +298,35 @@ with sync_playwright() as pw:
   assert visitor.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')
   visitor.click('#share')
   assert visitor.evaluate('window.shared')=={'title':visitor.title(),'url':'https://merikation-ai.onrender.com/'+('#en' if code=='en' else code+'/')}
+  assert visitor.get_attribute('meta[name=description]','content')==entry_copy[code]['intro']
+  assert visitor.get_attribute('meta[property="og:title"]','content')==visitor.title()
+  assert visitor.get_attribute('meta[property="og:url"]','content')==origin+roots[code]
+  assert visitor.get_attribute('meta[property="og:locale"]','content').startswith(code+'_')
+  for tag in ['meta[property="og:image"]','meta[name="twitter:image"]']:
+   assert visitor.get_attribute(tag,'content')==origin+'/cards/compare-'+code+'.jpg'
+  visitor.click('#challenge summary')
+  visitor.click('[data-choice="1"]')
+  visitor.click('#share')
+  assert visitor.evaluate('window.shared.url')==origin+roots[code]+'#challenge'
+  other='de' if code!='de' else 'fa'
+  visitor.select_option('#language',other)
+  visitor.wait_for_url(url+roots[other]+'#challenge')
+  expect(visitor.locator('#challenge table')).to_be_visible()
+  assert not visitor.inner_text('#answer')
+  visitor.goto(url+roots[other])
+  visitor.evaluate("document.getElementById('challenge').open=false")
+  visitor.goto(url+roots[other]+'#challenge')
+  expect(visitor.locator('#challenge table')).to_be_visible()
   visitor.goto(url+roots[code]+'examples/?tracking=private#week')
   visitor.click('#share')
   assert visitor.evaluate('window.shared.url')==origin+roots[code]+'examples/#week'
   visitor.goto(url+'/index.html?utm_medium=social')
   assert visitor.locator('html').get_attribute('lang')==code
+  if code!='en':
+   visitor.click('#challenge summary')
+   visitor.select_option('#language','en')
+   expect(visitor.locator('html')).to_have_attribute('lang','en')
+   expect(visitor.locator('#challenge table')).to_be_visible()
   visitor.goto(url+'/?utm_source=sample#en')
   assert visitor.locator('html').get_attribute('lang')=='en'
   visitor.context.close()
@@ -311,7 +345,7 @@ with sync_playwright() as pw:
    p.select_option('header select',code)
    expect(p.locator('html')).to_have_attribute('lang',code)
    assert p.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
-   assert p.locator('nav a').last.get_attribute('href')=='/start/#'+code
+   assert p.locator('nav a').last.get_attribute('href')=='/start/#'+code+'&task=home'
    assert p.locator('link[rel="canonical"]').get_attribute('href')=='https://merikation-ai.onrender.com'+route
    p.locator('#demo details:not(#challenge) summary').click()
    for value,totals in [('-1',[12,11]),('0',[16,15]),('1',[17,14]),('2',[16,14])]:
@@ -331,6 +365,9 @@ with sync_playwright() as pw:
     assert link.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind
     assert link.bounding_box()['height']>=44
    p.locator('summary').first.click()
+   expect(p.locator('#challenge table')).to_be_visible()
+   p.click('#challenge summary')
+   expect(p.locator('#challenge table')).to_be_hidden()
    p.locator('summary').last.click()
    p.click('#copy')
    expect(p.locator('#state')).not_to_have_text('')
@@ -343,13 +380,13 @@ with sync_playwright() as pw:
   fa.goto(url+'/')
   assert fa.locator('html').get_attribute('dir')=='rtl'
   assert fa.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang=fa'
-  assert fa.locator('nav a').last.get_attribute('href')=='/start/#fa'
+  assert fa.locator('nav a').last.get_attribute('href')=='/start/#fa&task=home'
   assert fa.locator('footer a').first.get_attribute('href')=='/review/#fa'
   assert fa.locator('#examples a[data-chat]').first.get_attribute('href').endswith('#lang=fa&example=course')
   assert fa.inner_text('#sampleLabel')=='با یک نمونه شروع کن'
   fa.select_option('header select','en')
   expect(fa.locator('html')).to_have_attribute('lang','en')
-  assert fa.locator('nav a').last.get_attribute('href')=='/start/#en'
+  assert fa.locator('nav a').last.get_attribute('href')=='/start/#en&task=home'
   fa.close()
   p.goto(url+'/start/#fa')
   p.select_option('#priority','0')

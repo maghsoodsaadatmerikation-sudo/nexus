@@ -61,6 +61,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}
@@ -148,7 +149,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
 <small id="badge"><span data-text="badge">Proefversie</span> · <span data-text="free">Geen account nodig</span></small>
 <h1 data-text="headline">Twijfel je tussen twee opties?</h1><p data-text="intro">Vergelijk een liveworkshop met een opname en test daarna je eigen opties in de browser. Gebruik desgewenst AI-chat om aannames te toetsen en je volgende stap te plannen.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=nl">Vraag het aan AI</a><a data-text="action" class="btn primary" data-local href="/start/#nl">Mijn opties vergelijken</a></nav>
+<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=nl">Vraag het aan AI</a><a data-text="tools" class="btn primary" data-hub href="/start/#nl&amp;task=home">Alle hulpmiddelen</a></nav>
 <small data-text="notice" id="notice">Lokale hulpmiddelen gebruiken geen chatquotum. AI-chat heeft een gedeelde limiet en stuurt berichten en recente gespreksbeurten via OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</small>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">Live of opgenomen?</h2>
@@ -163,7 +164,8 @@ noscript a{display:inline-block;padding:8px}
 <tbody><tr><th scope="row"><button type="button" data-choice="0" data-text="benefit">Voordeel</button></th><td>5</td><td>3</td></tr><tr><th scope="row"><button type="button" data-choice="1" data-text="tablefeasible">Haalbaarheid</button></th><td>3</td><td>5</td></tr><tr><th scope="row"><button type="button" data-choice="2" data-text="tablereverse">Omkeerbaarheid</button></th><td>3</td><td>4</td></tr></tbody></table>
 <output role="status" id="answer"></output>
 <button data-text="quizLink" id="copyChallenge" hidden>Link naar de uitdaging kopiëren</button><output role="status" id="quizState"></output></details>
-<details><summary data-text="how">Zo vergelijk je twee cursussen</summary><p data-text="explain">Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.</p><a data-text="action" class="btn primary" data-local href="/start/#nl">Mijn opties vergelijken</a></details>
+<a data-text="action" class="btn primary" data-local href="/start/#nl">Mijn opties vergelijken</a>
+<details><summary data-text="how">Zo vergelijk je twee cursussen</summary><p data-text="explain">Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.</p></details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 <h2 data-text="samples" id="sampleLabel">Probeer een voorbeeld</h2><small data-text="draft">Je kunt de vraag bewerken voordat je hem verstuurt.</small>
@@ -175,7 +177,7 @@ noscript a{display:inline-block;padding:8px}
 <a data-text="review" id="review" href="/review/#nl">Taal en privacy beoordelen</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Vraag het aan AI","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen gebruiken geen chatquotum. AI-chat heeft een gedeelde limiet en stuurt berichten en recente gespreksbeurten via OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","copied":"Link gekopieerd","seo":"Gratis beslismatrix en optionele AI-chat","headline":"Twijfel je tussen twee opties?","intro":"Vergelijk een liveworkshop met een opname en test daarna je eigen opties in de browser. Gebruik desgewenst AI-chat om aannames te toetsen en je volgende stap te plannen.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Welk criterium draait de uitslag om?","library":"Gratis voorbeelden om te kopiëren","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15.","quiz":"Welk criterium draait de uitslag om?","prompt":"De opname staat met 12 tegen 11 voor. Welke rij moet dubbel tellen om de live workshop te laten winnen?","correct":"Precies. Het voordeel dubbel tellen geeft de workshop vijf extra punten en de opname drie.","retry":"De opname staat nog voor. Zoek de rij waar de workshop meer punten heeft.","quizLink":"Link naar de uitdaging kopiëren","tablelive":"Live workshop","tablerecorded":"Opname","tablefeasible":"Haalbaarheid","tablereverse":"Omkeerbaarheid","workReplies":"Schrijf een zakelijk antwoord in 7 talen"}};
+const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Vraag het aan AI","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen gebruiken geen chatquotum. AI-chat heeft een gedeelde limiet en stuurt berichten en recente gespreksbeurten via OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","copied":"Link gekopieerd","seo":"Gratis beslismatrix en optionele AI-chat","headline":"Twijfel je tussen twee opties?","intro":"Vergelijk een liveworkshop met een opname en test daarna je eigen opties in de browser. Gebruik desgewenst AI-chat om aannames te toetsen en je volgende stap te plannen.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Welk criterium draait de uitslag om?","library":"Gratis voorbeelden om te kopiëren","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15.","quiz":"Welk criterium draait de uitslag om?","prompt":"De opname staat met 12 tegen 11 voor. Welke rij moet dubbel tellen om de live workshop te laten winnen?","correct":"Precies. Het voordeel dubbel tellen geeft de workshop vijf extra punten en de opname drie.","retry":"De opname staat nog voor. Zoek de rij waar de workshop meer punten heeft.","quizLink":"Link naar de uitdaging kopiëren","tablelive":"Live workshop","tablerecorded":"Opname","tablefeasible":"Haalbaarheid","tablereverse":"Omkeerbaarheid","workReplies":"Schrijf een zakelijk antwoord in 7 talen","tools":"Alle hulpmiddelen"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -191,8 +193,9 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
   const english = code === 'en' && home;
   const clean = 'https://merikation-ai.onrender.com' + (home ? route : examples) + (english ? '#en' : '');
   const lang = $('language');
-  if (root) window.addEventListener('hashchange', e => {
-    if ([new URL(e.oldURL).hash, location.hash].includes('#en')) location.reload();
+  if (root) window.addEventListener('hashchange', () => {
+    const next = !location.hash && locale ? locale : 'en';
+    if (next !== code) location.reload();
   });
   // The default path follows the browser. Explicit language paths never change automatically.
   if (html.lang !== code) {
@@ -201,9 +204,19 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     lang.value = code;
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
+    const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
+    const alt = t.headline + ' ' + t.demo;
+    for (const [field, value] of Object.entries({
+      description: t.intro, 'og:title': document.title, 'og:description': t.intro,
+      'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
+      'twitter:image': card, 'twitter:image:alt': alt
+    })) {
+      document.querySelector('meta[name="' + field + '"],meta[property="' + field + '"]').content = value;
+    }
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
@@ -211,7 +224,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? ($('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -228,7 +241,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     $('share').onclick = async () => {
       $('state').textContent = '';
       const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
-      const url = home && location.hash === '#challenge' && $('challenge').open
+      const url = home && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
       catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
@@ -351,10 +364,13 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
   challenge.querySelectorAll('[data-choice]').forEach(button => {
     button.onclick = () => { priority.value = button.dataset.choice; preview() };
   });
-  if (location.hash === '#challenge') {
+  function openChallenge() {
+    if (location.hash !== '#challenge') return;
     challenge.open = true;
     challenge.scrollIntoView({block:'start'});
   }
+  window.addEventListener('hashchange', openChallenge);
+  openChallenge();
   preview();
 })();
 </script></body></html>

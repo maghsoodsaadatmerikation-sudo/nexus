@@ -15,12 +15,53 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <link rel="canonical" href="https://merikation-ai.onrender.com/start/">
 <style>
+#countLines{display:block;margin:10px 0}#deskTag{font-size:1rem}#returnDesk{margin-top:16px}#numberFilter{text-align:start}#toolFilter::placeholder{color:#c4c0d0}
+
+#deskNav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#deskNav>*{padding:8px 11px;font-size:.91rem;overflow-wrap:anywhere;flex:1;text-align:center;justify-content:center;line-height:1.35}
+#directChat,#copyWork{background:#96f0ce;color:#10181a;text-decoration:none;font-weight:650}
+#taskNotice,#workStatus{color:#96f0ce;overflow-wrap:anywhere}
+#desk,#writer{overflow-wrap:anywhere}
+#deskTitle{font-size:clamp(1.9rem,5vw,2.7rem);margin-block:18px}
+#toolFilter{text-align:start;padding:12px 16px}
+#localList,.toolLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#localList button{padding:14px;text-align:start;line-height:1.4;background:linear-gradient(130deg,#252139,#171623);border:1px solid #49425f;min-width:0}
+#localList strong,#localList small{display:block}
+#localList strong{color:#cdb4ff;margin-bottom:6px}#localList button:nth-child(2n) strong{color:#96f0ce}
+#desk h2{margin-bottom:0;font-size:1.3rem}#desk p{font-size:.92rem}
+#studioList summary{font-weight:600;color:#d4cbf8}#studioList details{margin:0;padding:10px 0 0}
+.toolLinks a{font-size:.95rem;line-height:1.4;text-decoration:none;padding:8px 10px;border:1px solid #38374d;margin:0}
+.toolLinks a:after{content:"↗";margin-inline-start:auto;padding-inline-start:5px}
+#writer label,#writer select{display:block;width:100%;margin:6px 0}
+#writer .line label{flex:1;min-width:108px}#writer h2{margin-top:0}
+#writer button{max-width:100%;overflow-wrap:anywhere}
+#writer small{display:block;margin-top:12px}
+#deskNav a:focus-visible,#desk button:focus-visible{outline:2px solid #96f0ce}
+@media(max-width:420px){#deskNav>*{padding:7px 4px;font-size:.85rem}#localList button{padding:10px;font-size:.94rem}#localList small{font-size:.82rem}}
+
+#logic{overflow-wrap:anywhere}#logicMode{margin-bottom:10px}#logicInput.sentences{white-space:pre-wrap;overflow-wrap:anywhere}#logicOutput pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#211e33;padding:10px;font:15px/1.6 system-ui;border-radius:10px}#logicInput{margin:10px 0;white-space:pre;font:16px/1.5 system-ui}#logicInput::placeholder{color:#bdb9ce}#logicCheck{background:#94f3cf;color:#10181a;font-weight:650}#logicOutput>div{border-inline-start:3px solid #cdb4ff;padding-inline-start:10px;margin:12px 0}#logicOutput [data-state=both]{border-color:#ffb978;color:#ffca94}#logic small{display:block;margin:6px 0}#logic button:disabled{opacity:.55;cursor:default}
+
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
+#stability{overflow-wrap:anywhere}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
+#why{overflow-wrap:anywhere}#whyRows>div{padding:9px 0;border-top:1px solid #ffffff24}#whyRows small,#forecastLabel,#whyTotal{display:block}#whyTotal{color:#8ceac4;margin:8px 0 16px}#forecast{width:100%;margin:6px 0}#forecastResult{color:#dfcbff}
 </style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Compare two choices","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl"],"description":"Compare two choices by changing the weight of benefit, feasibility or reversibility. Scores are calculated in your browser."}</script>
 </head>
 <body><main><header><a id="home" target="_blank" rel="noopener" href="/" dir="ltr"><b>MERIKATION AI</b></a><select id="lang" aria-label="Language"></select></header>
-<h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
+<nav id="deskNav" hidden>
+<button id="allTools"></button><a id="directChat" target="_blank" rel="noopener noreferrer"></a><button id="copyTask"></button>
+</nav><div id="taskNotice" role="status"></div>
+<section id="writer" hidden>
+<h2 id="writeTitle"></h2>
+<label><span id="situationLabel"></span><select id="situation"></select></label>
+<div class="line"><label><span id="toneLabel"></span><select id="replyTone"></select></label>
+<label><span id="outputLabel"></span><select id="replyLang"></select></label></div>
+<label for="workReply" id="replyLabel"></label>
+<textarea id="workReply" rows="6" autocomplete="off" spellcheck="false"></textarea>
+<div class="line"><button id="copyWork"></button><button id="restoreWork"></button><button id="undoWork" hidden></button></div>
+<div id="workStatus" role="status"></div><small id="templateNote"></small>
+</section>
+<div id="comparison"><h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
 <noscript>Enable JavaScript for the local calculator. <a href="https://nexus-studio-merikation.onrender.com/">Open chat</a></noscript>
 <section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
 <output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing" style="overflow-wrap:anywhere"></p>
@@ -31,19 +72,40 @@
 <div class="line"><button type="button" id="copyBrief"></button><span id="copyState" role="status"></span></div>
 <textarea id="manual" hidden readonly rows="9" aria-labelledby="briefTitle" autocomplete="off" spellcheck="false"></textarea>
 </details>
+<details id="why"><summary id="whyTitle"></summary>
+<p id="whyNote"></p><div id="whyRows"></div><strong id="whyTotal"></strong>
+<label for="forecast" id="forecastLabel"></label><select id="forecast" autocomplete="off"></select>
+<div role="status" id="forecastResult"></div><small id="forecastNote"></small></details>
+<details id="stability"><summary id="stabilityTitle"></summary>
+<p id="stabilityNote"></p><strong id="stabilityTotal"></strong>
+<div id="stabilityRows"></div></details>
 <details id="keep"><summary id="keepTitle"></summary>
 <p id="keepNote"></p><p id="savedTotals"></p>
 <div class="line"><button type="button" id="saveScores"></button><button type="button" hidden id="restoreScores"></button><button type="button" hidden id="deleteScores"></button></div>
 <span id="keepState" role="status"></span>
 </details></section>
-<footer><button id="reset"></button><a class="primary" id="chat" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
+<footer><button id="reset"></button><a class="primary" id="chat" target="_blank" rel="noopener noreferrer" href="https://nexus-studio-merikation.onrender.com/">Open chat</a></footer>
 <p id="notice"></p>
+</div><div id="desk" hidden>
+<h1 id="deskTitle"></h1>
+<p id="deskTag"></p><input type="search" autocomplete="off" spellcheck="false" id="toolFilter" maxlength="80">
+<div id="localList"></div><small id="localNote"></small>
+<p role="status" id="emptyList" hidden></p>
+<h2 id="studioTitle"></h2><p id="studioNote"></p><div id="studioList"></div>
+</div>
+<details id="logic"><summary id="logicTitle"></summary>
+<label class="line"><span id="logicModeTitle"></span><select id="logicMode" autocomplete="off">
+<option value="symbols" dir="ltr">+A / −B</option><option value="fa" lang="fa">فارسی</option><option value="en" lang="en">English</option></select></label>
+<label id="logicHelp" for="logicInput"></label>
+<textarea id="logicInput" rows="6" dir="ltr" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+<div class="line"><button id="logicCheck"></button><button id="logicExample"></button><button id="logicClear"></button></div>
+<div role="status" id="logicOutput"></div><small id="logicNote"></small></details>
 <details id="extract"><summary id="extractTitle">Find figures in a draft on this device</summary>
 <label for="draft" id="hint"></label><textarea rows="4" dir="auto" id="draft" autocomplete="off" spellcheck="false" maxlength="30000"></textarea>
-<button id="clear"></button><output id="found" dir="auto" aria-live="polite"></output></details>
-<details><summary id="tools"></summary><p id="info"></p><a href="./MERIKATION-Offline.zip" download>↓ ZIP · 2 HTML</a><a id="offline" href="./offline.html" target="_blank" rel="noopener"></a><a id="reader" href="./reader.html" target="_blank" rel="noopener"></a></details>
+<label for="numberFilter" id="filterHint"></label><input id="numberFilter" type="search" maxlength="80" autocomplete="off" spellcheck="false"><small id="countLines"></small><button id="clear"></button><output id="found" dir="auto" aria-live="polite"></output></details>
+<button id="returnDesk" hidden></button><details id="utility"><summary id="tools"></summary><p id="info"></p><a href="./MERIKATION-Offline.zip" download>↓ ZIP · 2 HTML</a><a id="offline" href="./offline.html" target="_blank" rel="noopener"></a><a id="reader" href="./reader.html" target="_blank" rel="noopener"></a></details>
 <details id="surveyPanel"><summary id="feedback"></summary><p id="policy"></p>
-<label><input id="remember" type="checkbox" style="width:auto;min-height:20px"> <span id="opt"></span></label>
+<label><input id="remember" type="checkbox" style="width:auto;min-height:20px"> <span id="opt"></span></label><p id="visitWarning" role="alert" hidden></p>
 <p><label><span id="taskLabel"></span> <select id="task"></select></label></p>
 <p id="usefulLabel"></p><div class="line" role="group" aria-labelledby="usefulLabel"><button id="yes"></button><button id="no"></button></div><p id="report" role="status"></p><button id="copyRating" hidden></button> <span role="status" id="ratingState"></span> <a id="mail" hidden></a><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <p><a id="review" href="../review/">Review the pilot</a></p></main><script>
@@ -86,13 +148,194 @@ fr:'Le résultat change en donnant deux fois plus de poids à ce critère|Double
 nl:'De uitslag verandert als dit criterium dubbel telt|Geen enkel criterium verandert op zichzelf de uitslag als het dubbel telt.|Getallen offline nakijken|Plak tekst om maximaal 20 regels met cijfers te zien, zoals datums en bedragen. Controleer het origineel. Zonder AI of upload.|Wissen|Geen regels met cijfers|Feedbackmail opstellen|Taal en privacy beoordelen'
 };
 let labels,more;
+const logicWords={
+ en:"Check facts and rules|One line per statement, up to 48. Use the same label each time, with underscores for spaces. + means yes, − means no, & means both, -> means implies and ? asks about a label.|Try example|Clear|Check|Incorrect format on line|Conflict|Supported|Denied|Unknown|Source lines|Forward rules only. Both sides of a conflict can trigger rules. Check the source lines before relying on an answer. Runs locally.|Enrolled Paid Access Invited",
+ fa:"بررسی تناقض و نتیجه‌گیری|حداکثر ۴۸ خط، هر خط یک گزاره. نام هر گزاره را یکسان بنویس و به‌جای فاصله از _ استفاده کن. + یعنی تأیید، − یعنی رد، & یعنی هر دو، -> یعنی نتیجه و ? برای پرسش است.|آزمایش نمونه|پاک کردن|بررسی|قالب نادرست در خط|تناقض|تأیید شده|رد شده|نامشخص|خطوط مبنا|فقط در جهت پیکان استدلال می‌شود. در صورت تناقض هر دو طرف می‌توانند قواعد بعدی را فعال کنند. پیش از اتکا به نتیجه، خطوط مبنا را بررسی کن. پردازش روی دستگاه است.|ثبت‌نام پرداخت دسترسی دعوت",
+ ar:"فحص التناقضات والاستنتاجات|عبارة واحدة في كل سطر، حتى 48 سطرًا. استخدم الاسم نفسه وضع _ بدل المسافة. + للإثبات و− للنفي و& لاجتماع الشرطين و-> للاستنتاج و? للسؤال.|جرّب المثال|مسح|تحقّق|صيغة غير صحيحة في السطر|تناقض|مثبت|منفي|غير معلوم|أسطر المصدر|يعمل الاستنتاج باتجاه السهم فقط. يمكن لطرفي التناقض تفعيل قواعد أخرى. راجع أسطر المصدر قبل الاعتماد على النتيجة. المعالجة محلية.|تسجيل دفع وصول دعوة",
+ de:"Aussagen und Regeln prüfen|Eine Aussage pro Zeile, maximal 48. Gleiche Bezeichnung verwenden, Leerzeichen durch _ ersetzen. + ja, − nein, & beide, -> daraus folgt, ? Frage.|Beispiel testen|Leeren|Prüfen|Formatfehler in Zeile|Widerspruch|Bestätigt|Verneint|Unbekannt|Quellzeilen|Nur in Pfeilrichtung. Beide Seiten eines Widerspruchs können Regeln auslösen. Prüfe die Quellen vor der Nutzung. Lokale Berechnung.|Anmeldung Zahlung Zugang Einladung",
+ fr:"Vérifier les faits et les règles|Une ligne par énoncé, 48 maximum. Gardez le même libellé et remplacez les espaces par _. + oui, − non, & les deux, -> implique, ? question.|Essayer l’exemple|Effacer|Vérifier|Format incorrect à la ligne|Contradiction|Confirmé|Nié|Inconnu|Lignes sources|Uniquement dans le sens de la flèche. Les deux côtés d’une contradiction peuvent activer des règles. Vérifiez les sources avant toute utilisation. Calcul local.|Inscription Paiement Accès Invitation",
+ es:"Comprobar hechos y reglas|Una afirmación por línea, hasta 48. Usa la misma etiqueta y sustituye los espacios por _. + sí, − no, & ambos, -> implica, ? pregunta.|Probar ejemplo|Borrar|Comprobar|Formato incorrecto en la línea|Contradicción|Confirmado|Negado|Desconocido|Líneas de origen|Solo en el sentido de la flecha. Ambos lados de una contradicción pueden activar reglas. Revisa las fuentes antes de usar el resultado. Cálculo local.|Inscripción Pago Acceso Invitación",
+ nl:"Feiten en regels toetsen|Eén uitspraak per regel, maximaal 48. Gebruik steeds hetzelfde label en vervang spaties door _. + ja, − nee, & beide, -> impliceert, ? vraag.|Voorbeeld proberen|Wissen|Toetsen|Ongeldige invoer op regel|Tegenstrijdig|Bevestigd|Ontkend|Onbekend|Bronregels|Alleen in de richting van de pijl. Beide kanten van een tegenspraak kunnen regels activeren. Controleer eerst de bronnen. Lokale verwerking.|Inschrijving Betaling Toegang Uitnodiging"
+};
+// Explicit signed facts and finite forward chaining. Never infer a negation from absence.
+function inferStatements(raw){
+ const label=/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_\u200c-]{0,47}$/u;
+ const literal=s=>/^[+-]/.test(s)&&label.test(s.slice(1));
+ const proofs=new Map(), rules=[], names=new Set(), questions=new Set();
+ const lines=raw.replace(/(?:\r\n|\n|\r)$/,'').split(/\r\n?|\n/,49);
+ if(lines.length>48)return {error:49};
+ for(let i=0;i<lines.length;i++){
+  const n=i+1;
+  if(lines[i].length>512)return {error:n};
+  const line=lines[i].trim().normalize('NFC').replaceAll('−','-').replaceAll('→','->').replace(/^؟/,'?');
+  if(!line)continue;
+  if(line.startsWith('?')&&label.test(line.slice(1))){
+   questions.add(line.slice(1));continue;
+  }
+  const parts=line.split('->').map(s=>s.trim());
+  if(parts.length===1&&literal(line)){
+   if(!proofs.has(line))proofs.set(line,[n]);
+   names.add(line.slice(1));continue;
+  }
+  const needs=parts[0].split('&').map(s=>s.trim());
+  if(parts.length!==2||needs.length>8||!needs.every(literal)||!literal(parts[1]))return {error:n};
+  rules.push({needs,out:parts[1],n});
+  names.add(parts[1].slice(1));
+ }
+ let changed;
+ do{
+  changed=false;
+  for(const {needs,out,n} of rules){
+   if(proofs.has(out)||!needs.every(s=>proofs.has(s)))continue;
+   proofs.set(out,[...new Set(needs.flatMap(s=>proofs.get(s)).concat(n))]);
+   changed=true;
+  }
+ }while(changed);
+ const results=Array.from(new Set([...questions,...names]),name=>{
+  const yes=proofs.get('+'+name), no=proofs.get('-'+name);
+  return {name,yes,no,asked:questions.has(name),state:yes&&no?'both':yes?'yes':no?'no':'unknown'};
+ });
+ return {results:results.filter(r=>r.asked||r.state==='both'||!questions.size)};
+}
+// Deliberately small grammar. A subject/property pair becomes one opaque atom.
+// No cross-language equivalence, implicit negation, or guessing word boundaries.
+const sentenceModes={
+ en:{
+  help:'Use one sentence per line, up to 48. Use one word each for subject and property. Follow the example. English ignores case. Use “not” for negation. Opposite words are separate labels. Ask a positive question to test both signs.',
+  sample:'The door is open.\nThe room is ready.\nIf the door is open and the room is ready then entry is allowed.\nEntry is not allowed.\nIs entry allowed?',
+  preview:'Check this interpretation against your sentences',
+  error:'Unsupported sentence or length. Check line'
+ },
+ fa:{
+  help:'در هر خط یک جمله، حداکثر ۴۸ خط. برای هر موضوع و ویژگی یک واژه به کار ببر. برای رد کردن از «نیست» استفاده کن. واژه‌های متضاد دو برچسب جدا هستند. برای بررسی هر دو حالت، سؤال را به شکل مثبت بپرس.',
+  sample:'در باز است.\nاتاق آماده است.\nاگر در باز باشد و اتاق آماده باشد، ورود مجاز است.\nورود مجاز نیست.\nآیا ورود مجاز است؟',
+  preview:'این برداشت را با جمله‌هایت مقایسه کن',
+  error:'جمله یا طول آن پشتیبانی نمی‌شود. خط را بررسی کن'
+ }
+};
+const reservedWords=new Set(('a an the if then or and not no none never yes neither nor unless only either all every any some '+
+ 'is are am was were be been being has have can could might must should may will would it he she they this that there who what when where why how maybe probably possibly '+
+ 'اگر آنگاه و یا نه خیر هر هیچ همه آیا شاید احتمالا مگر نیست است باشد نباشد بود نبود هست که این آن او').split(' '));
+function sentenceLine(line,mode){
+ const fa=mode==='fa';
+ const s=fa?line.replace(/ي/g,'ی').replace(/ك/g,'ک'):line.toLowerCase();
+ const word=fa?/^[آاأإئؤءبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+(?:\u200c[آاأإئؤءبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]+)*$/:/^[a-z]+$/;
+ function atom(x,y,sign){
+  if(x.length+y.length>47||![x,y].every(w=>word.test(w)&&!reservedWords.has(w)))return null;
+  return sign+x+'_'+y;
+ }
+ function claim(text,condition){
+  if(fa){
+   const m=/^(\S+) (\S+) (است|نیست|باشد|نباشد)$/.exec(text);
+   if(!m||(!condition&&m[3].endsWith('باشد')))return null;
+   return atom(m[1],m[2],m[3].startsWith('ن')?'-':'+');
+  }
+  const m=/^(?:the )?([a-z]+) is (not )?([a-z]+)$/.exec(text);
+  return m?atom(m[1],m[3],m[2]?'-':'+'):null;
+ }
+ const question=fa?/^آیا (\S+) (\S+) است[؟?]$/:/^is (?:the )?([a-z]+) ([a-z]+)\?$/;
+ const q=question.exec(s);
+ if(q)return atom(q[1],q[2],'?');
+ const body=s.replace(/\.$/,'').trim();
+ if(!body.startsWith(fa?'اگر ':'if '))return claim(body,false);
+ const clauses=body.slice(3).split(fa?/ *[،,] *(?:آنگاه )?| آنگاه /:/,? then |, /);
+ if(clauses.length!==2)return null;
+ const inputs=clauses[0].trim().split(fa?' و ':' and ').map(part=>claim(part,true));
+ const out=claim(clauses[1].trim(),false);
+ if(inputs.length>8||inputs.includes(null)||!out)return null;
+ return inputs.join(' & ')+' -> '+out;
+}
+function readSentences(raw,mode){
+ const lines=raw.replace(/(?:\r\n|\n|\r)$/,'').split(/\r\n?|\n/,49);
+ if(lines.length>48)return {error:49};
+ const encoded=[];
+ for(let i=0;i<lines.length;i++){
+  if(lines[i].length>512)return {error:i+1};
+  const text=lines[i].normalize('NFC').trim().replace(/[ \t]+/g,' ');
+  const rule=text?sentenceLine(text,mode):'';
+  if(rule===null)return {error:i+1};
+  encoded.push(rule);
+ }
+ return {encoded:encoded.join('\n')};
+}
+const logicBox=$('logicInput'),logicMode=$('logicMode');
+logicMode.onchange=()=>{
+ $('logicOutput').replaceChildren();
+ translateLogic();
+};
+function checkLogic(){
+ const t=logicWords[lang.value].split('|'), panel=$('logicOutput');
+ panel.replaceChildren();
+ const mode=logicMode.value, words=sentenceModes[mode];
+ const parsed=words?readSentences(logicBox.value,mode):{encoded:logicBox.value};
+ if(parsed.error){panel.textContent=words.error+' '+parsed.error;panel.dir=mode==='fa'?'rtl':'ltr';return}
+ panel.removeAttribute('dir');
+ const data=inferStatements(parsed.encoded);
+ if(words&&!data.error){
+  const title=document.createElement('small'), preview=document.createElement('pre');
+  title.textContent=words.preview;title.lang=mode;
+  preview.dir=title.dir=mode==='fa'?'rtl':'ltr';
+  preview.textContent=parsed.encoded.split('\n').map((s,i)=>(i+1)+' · '+s).join('\n');
+  panel.append(title,preview);
+ }
+ if(data.error){panel.textContent=t[5]+' '+data.error;return}
+ for(const r of data.results){
+  const row=document.createElement('div'), head=document.createElement('strong'), name=document.createElement('bdi');
+  name.textContent=mode==='fa'?r.name.replace('_',' ')+' است':mode==='en'?r.name.replace('_',' is '):r.name;
+  row.dataset.state=r.state;
+  head.append(name,' · ',t[{both:6,yes:7,no:8,unknown:9}[r.state]]);
+  row.append(head);
+  for(const sign of ['yes','no']){
+   if(!r[sign])continue;
+   const source=document.createElement('small'), trace=document.createElement('bdi');
+   trace.dir='ltr';trace.textContent=r[sign].join(', ');
+   source.append(t[sign==='yes'?7:8]+' · '+t[10]+' ',trace);
+   row.append(source);
+  }
+  panel.append(row);
+ }
+}
+function translateLogic(){
+ const t=logicWords[lang.value].split('|');
+ ['logicTitle','logicHelp','logicExample','logicClear','logicCheck'].forEach((id,i)=>$(id).textContent=t[i]);
+ $('logicNote').textContent=t[11];
+ logicBox.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
+ const [a,b,c,d]=t[12].split(' ');
+ logicBox.placeholder='+'+a+'\n+'+b+'\n+'+a+' & +'+b+' -> +'+c+'\n+'+c+' -> +'+d+'\n-'+d+'\n?'+d;
+ $('logicModeTitle').textContent={en:'Input format',fa:'قالب ورودی',ar:'صيغة الإدخال',de:'Eingabeformat',fr:'Format de saisie',es:'Formato de entrada',nl:'Invoerformaat'}[lang.value];
+ const mode=logicMode.value, words=sentenceModes[mode];
+ const help=$('logicHelp');
+ help.lang=logicBox.lang=words?mode:lang.value;
+ logicBox.classList.toggle('sentences',!!words);
+ if(words){
+  logicBox.placeholder=words.sample;
+  logicBox.dir=mode==='fa'?'rtl':'ltr';
+  help.textContent=words.help;
+ }
+ help.dir=logicBox.dir;
+ if($('logicOutput').hasChildNodes())checkLogic();
+}
+logicBox.oninput=()=>{
+ $('logicOutput').replaceChildren();
+ $('logicExample').disabled=!!logicBox.value.trim();
+};
+$('logicCheck').onclick=()=>{if(!logicBox.value.trim())logicBox.focus();else checkLogic()};
+$('logicClear').onclick=()=>{logicBox.value='';logicBox.oninput();logicBox.focus()};
+$('logicExample').onclick=()=>{
+ if(logicBox.value.trim())return;
+ logicBox.value=logicBox.placeholder;
+ logicBox.oninput();checkLogic();
+};
 function scan(){
  const raw=$('draft').value;
- const lines=raw.split(/\r?\n/).filter(line=>/\p{Nd}/u.test(line)).slice(0,20);
- $('found').textContent=lines.join('\n')||(raw?more[5]:'');
+ const query=normalized($('numberFilter').value);
+ const matches=raw.split(/\r?\n/).filter(line=>/\p{Nd}/u.test(line)&&normalized(line).includes(query));
+ const lines=matches.slice(0,20);
+ $('countLines').textContent=raw?extras[lang.value].split('|')[3]+' · '+lines.length+' / '+matches.length:'';
+ $('found').textContent=lines.join('\n')||(raw?(query?hubLabels[lang.value].split('|')[12]:more[5]):'');
 }
-$('draft').oninput=scan;
-$('clear').onclick=()=>{$('draft').value='';scan()};
+$('numberFilter').oninput=scan; $('draft').oninput=scan;
+$('clear').onclick=()=>{$('draft').value='';$('numberFilter').value='';scan()};
 const survey={
  en:'Did you complete a comparison?|Prefer to skip|Yes, my first|Yes, another one|I got stuck|Copy code|Copied|Select the code to copy it.|The code includes the interface language and your answers.',
  fa:'مقایسه را انجام دادی؟|ترجیح می‌دهم نگویم|بله، اولین بار بود|بله، قبلاً هم انجام داده‌ام|نتوانستم تمامش کنم|کپی کد|کپی شد|کد را انتخاب و کپی کن.|کد شامل زبان صفحه و پاسخ‌هایت است.',
@@ -208,7 +451,7 @@ function applyScores(action){
    if(!saved)return syncScores();
    clearReport();task.value='skip';
    scores.forEach((s,i)=>s.value=String(saved.values[i]));
-   priority.value=String(saved.weight);restoredColumns=true;refreshNames();render();
+   $('forecast').value='';priority.value=String(saved.weight);restoredColumns=true;refreshNames();render();
   }else localStorage.removeItem(scoreKey);
   syncScores(words[action]);
  }catch{syncScores(labels[26])}
@@ -219,11 +462,99 @@ $('deleteScores').onclick=()=>applyScores(8);
 window.addEventListener('storage',e=>{if(e.key===scoreKey||e.key===null)syncScores()});
 window.addEventListener('pageshow',()=>syncScores());
 
+const sensitivityText={
+ en:"How stable is the result?|Each score can stay the same or move one point within 1–5. Weights stay fixed. These counts describe scenarios, not probabilities.|Combinations tested|Ahead|Tie",
+ fa:"نتیجه چقدر پایدار است؟|هر امتیاز می‌تواند ثابت بماند یا در بازهٔ ۱ تا ۵ یک واحد تغییر کند. وزن‌ها ثابت‌اند. تعداد حالت‌ها احتمال رخداد را نشان نمی‌دهد.|حالت‌های بررسی‌شده|پیشتاز|برابر",
+ ar:"ما مدى ثبات النتيجة؟|يمكن أن تبقى كل درجة كما هي أو تتغير بنقطة واحدة ضمن النطاق من 1 إلى 5. الأوزان ثابتة. الأعداد تصف الحالات ولا تعبّر عن احتمالات حدوثها.|الحالات المدروسة|المتصدّر|تعادل",
+ de:"Wie stabil ist das Ergebnis?|Jede Bewertung bleibt gleich oder ändert sich um einen Punkt im Bereich von 1 bis 5. Die Gewichte bleiben gleich. Die Anzahl der Fälle sagt nichts über ihre Wahrscheinlichkeit aus.|Geprüfte Kombinationen|Vorn|Gleichstand",
+ fr:"Le résultat est-il stable ?|Chaque note reste identique ou varie d’un point entre 1 et 5. Les poids restent fixes. Le nombre de cas ne donne pas leur probabilité.|Combinaisons testées|En tête|Égalité",
+ es:"¿Qué tan estable es el resultado?|Cada puntuación se mantiene o cambia un punto entre 1 y 5. Los pesos se mantienen fijos. El número de casos no indica su probabilidad.|Combinaciones evaluadas|En cabeza|Empate",
+ nl:"Hoe stabiel is de uitkomst?|Elke score blijft gelijk of verandert één punt binnen het bereik van 1 tot 5. De weging blijft gelijk. Het aantal gevallen zegt niets over de kans erop.|Geteste combinaties|Voorop|Gelijkspel"
+};
+// Enumerate the bounded neighborhood exactly: at most 3^6 leaves.
+function sensitivity(values,weight){
+ const trial=values.slice(), counts=[0,0,0];
+ function visit(i){
+  if(i===values.length){
+   const [a,b]=calculate(trial,weight).total;
+   counts[a===b?2:a>b?0:1]++;
+   return;
+  }
+  for(let n=Math.max(1,values[i]-1);n<=Math.min(5,values[i]+1);n++){
+   trial[i]=n;
+   visit(i+1);
+  }
+ }
+ visit(0);
+ return counts;
+}
+function showSensitivity(options){
+ const [title,note,total,lead,tie]=sensitivityText[lang.value].split('|');
+ $('stabilityTitle').textContent=title;
+ $('stabilityNote').textContent=note;
+ const counts=sensitivity(scores.map(s=>Number(s.value)),Number(priority.value));
+ const number=new Intl.NumberFormat(lang.value);
+ $('stabilityTotal').textContent=total+' · '+number.format(counts.reduce((a,b)=>a+b));
+ $('stabilityRows').replaceChildren(...counts.map((count,i)=>{
+  const row=document.createElement('div'), label=document.createElement('span');
+  if(i===2)label.textContent=tie;
+  else{
+   const name=document.createElement('bdi');
+   name.textContent=options[i];
+   label.append(lead+' · ',name);
+  }
+  const value=document.createElement('strong');
+  value.textContent=number.format(count);
+  row.append(label,value);
+  return row;
+ }));
+}
+const rationale={
+ en:"Why this result?|Each row shows the weighted advantage, then the leader if that row is removed. Other weights stay fixed.|Without this row|Overall lead|Expected result (optional)|No prediction|The scores match your prediction.|The scores differ from your prediction. Check the ratings and weights.|Prediction stays on this page and is excluded from copies and saved scores.",
+ fa:"چرا این نتیجه به دست آمد؟|هر ردیف نشان می‌دهد با وزن فعلی چند امتیاز به نفع کدام گزینه است و با حذف آن ردیف کدام گزینه جلو می‌افتد. وزن‌های دیگر ثابت می‌مانند.|بدون این معیار|برتری نهایی|نتیجهٔ مورد انتظار (اختیاری)|بدون پیش‌بینی|نتیجه با پیش‌بینی‌ات همخوان است.|نتیجه با پیش‌بینی‌ات فرق دارد. امتیازها و وزن‌ها را بازبینی کن.|پیش‌بینی فقط در همین صفحه می‌ماند و در متن کپی‌شده یا امتیازهای ذخیره‌شده نمی‌آید.",
+ ar:"لماذا هذه النتيجة؟|يعرض كل صف فارق النقاط بعد الترجيح ثم المتصدّر عند حذف الصف مع ثبات بقية الأوزان.|بدون هذا المعيار|الفارق النهائي|النتيجة المتوقعة (اختياري)|بلا توقّع|تتوافق النتيجة مع توقّعك.|تختلف النتيجة عن توقّعك. راجع الدرجات والأوزان.|يبقى التوقّع في هذه الصفحة ولا يُنسخ أو يُحفظ مع الدرجات.",
+ de:"Wie entsteht das Ergebnis?|Jede Zeile zeigt den gewichteten Vorsprung und wer ohne diese Zeile führt. Die übrigen Gewichte bleiben gleich.|Ohne dieses Kriterium|Gesamtvorsprung|Erwartetes Ergebnis (optional)|Keine Prognose|Das Ergebnis entspricht deiner Prognose.|Das Ergebnis weicht von deiner Prognose ab. Prüfe Punkte und Gewichte.|Die Prognose bleibt auf dieser Seite und wird weder kopiert noch mit den Punkten gespeichert.",
+ fr:"Pourquoi ce résultat ?|Chaque ligne indique l’avance pondérée puis le résultat sans ce critère. Les autres poids restent fixes.|Sans ce critère|Avance finale|Résultat attendu (facultatif)|Aucune prévision|Le résultat correspond à votre prévision.|Le résultat diffère de votre prévision. Vérifiez les notes et les poids.|La prévision reste sur cette page, sans être copiée ni enregistrée avec les notes.",
+ es:"¿Por qué este resultado?|Cada fila muestra la ventaja ponderada y quién lideraría sin ese criterio. Los demás pesos se mantienen fijos.|Sin este criterio|Ventaja total|Resultado esperado (opcional)|Sin predicción|El resultado coincide con tu predicción.|El resultado difiere de tu predicción. Revisa las puntuaciones y los pesos.|La predicción se queda en esta página y no se copia ni se guarda con las puntuaciones.",
+ nl:"Hoe komt deze uitslag tot stand?|Elke rij toont de gewogen voorsprong en wie zonder die rij voorop zou staan. De overige gewichten blijven gelijk.|Zonder dit criterium|Totale voorsprong|Verwachte uitkomst (optioneel)|Geen voorspelling|De uitkomst klopt met je voorspelling.|De uitkomst wijkt af van je voorspelling. Controleer de scores en de weging.|De voorspelling blijft op deze pagina en wordt niet gekopieerd of opgeslagen met de scores."
+};
+function explainScores(values,weight){
+ const parts=[0,1,2].map(i=>(values[2*i]-values[2*i+1])*(i===weight?2:1));
+ const margin=parts.reduce((sum,n)=>sum+n,0);
+ return {parts,margin,without:parts.map(n=>margin-n)};
+}
+function showReasons(options){
+ const t=rationale[lang.value].split('|'), weight=Number(priority.value);
+ const {parts,margin,without}=explainScores(scores.map(s=>Number(s.value)),weight);
+ const fmt=new Intl.NumberFormat(lang.value);
+ const names=options.map((name,i)=>String.fromCharCode(65+i)+' · '+name);
+ const isolate=s=>'\u2068'+s+'\u2069';
+ const leader=n=>n===0?labels[13]:isolate(names[n>0?0:1])+' (\u2066+'+fmt.format(Math.abs(n))+'\u2069)';
+ $('whyTitle').textContent=t[0];
+ $('whyNote').textContent=t[1];
+ $('whyRows').replaceChildren(...parts.map((n,i)=>{
+  const row=document.createElement('div'), head=document.createElement('strong'), alt=document.createElement('small');
+  head.textContent=labels[6+i]+(weight===i?' ×2':'')+' · '+leader(n);
+  alt.textContent=t[2]+' → '+leader(without[i]);
+  row.append(head,alt);
+  return row;
+ }));
+ $('whyTotal').textContent=t[3]+' · '+leader(margin);
+ $('forecastLabel').textContent=t[4];
+ const pick=$('forecast'), before=pick.value;
+ pick.replaceChildren(new Option(t[5],''),new Option(names[0],'1'),new Option(names[1],'-1'),new Option(labels[13],'0'));
+ pick.value=before;
+ $('forecastNote').textContent=t[8];
+ $('forecastResult').textContent=before===''?'':t[Number(before)===Math.sign(margin)?6:7];
+}
+$('forecast').onchange=()=>showReasons(names.map(n=>n.value.trim()||n.placeholder));
 function render(){
  $('keepState').textContent='';
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=names.map(n=>n.value.trim()||n.placeholder);
  showBrief(namesNow,total);
+ showSensitivity(namesNow);
+ showReasons(namesNow);
  scores.forEach((s,i)=>s.setAttribute('aria-label',namesNow[i%2]+' · '+labels[6+Math.floor(i/2)]));
  const swings=[];
  for(let i=0;i<3;i++){
@@ -248,10 +579,11 @@ function translate(){
  more=extra[lang.value].split('|');
  ['extractTitle','hint','clear','mail','review'].forEach((id,i)=>$(id).textContent=more[[2,3,4,6,7][i]]);
  $('chat').hash='lang='+lang.value;
- clearReport();scan();$('review').href='../review/#'+lang.value;
+ clearReport();visitWarning();scan();$('review').href='../review/#'+lang.value;
  labels=texts[lang.value];document.title='MERIKATION AI · '+labels[1];document.documentElement.lang=lang.value;
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
+ translateLogic();
  const parts=survey[lang.value].split('|');
  $('taskLabel').textContent=parts[0];
  task.replaceChildren(...['skip','first','repeat','stuck'].map((v,i)=>new Option(parts[i+1],v)));
@@ -265,6 +597,7 @@ function translate(){
  priority.value=before;render();
 }
 function reset(){
+ $('forecast').value='';
  $('rateComparison').hidden=true;
  clearReport();task.value='skip';
  restoredColumns=false;refreshNames();
@@ -276,10 +609,30 @@ const day=()=>Math.floor(Date.now()/86400000);
 function age(){
  const stored=localStorage.getItem(key);if(stored===null)return null;
  const n=day()-Number(stored);
- if(!Number.isInteger(n)||n<0||n>=30){localStorage.removeItem(key);return null}
+ if(!/^(0|[1-9][0-9]*)$/.test(stored)||!Number.isInteger(n)||n<0||n>=30){localStorage.removeItem(key);return null}
  return n;
 }
+const removalText={
+ en:'The saved date may still be here. Uncheck again to retry or clear site data in your browser.',
+ fa:'ممکن است تاریخ هنوز ذخیره باشد. دوباره تیک را بردار یا داده‌های سایت را از مرورگر پاک کن.',
+ ar:'قد يظل التاريخ محفوظًا. ألغِ التحديد مجددًا أو امسح بيانات الموقع في المتصفح.',
+ de:'Das Datum ist möglicherweise noch gespeichert. Entferne das Häkchen erneut oder lösche die Websitedaten im Browser.',
+ fr:'La date est peut-être encore enregistrée. Décochez à nouveau ou effacez les données du site dans le navigateur.',
+ es:'La fecha podría seguir guardada. Desmarca la casilla de nuevo o borra los datos del sitio en el navegador.',
+ nl:'De datum is mogelijk nog opgeslagen. Vink opnieuw uit of wis de sitegegevens in de browser.'
+};
+let removalPending=false;
+function visitWarning(){
+ $('visitWarning').hidden=!removalPending;
+ $('visitWarning').textContent=removalPending?removalText[lang.value]:'';
+}
 function syncVisit(){
+ if(removalPending){
+  clearReport();
+  try{removalPending=localStorage.getItem(key)!==null}catch{}
+  visitWarning();
+  if(removalPending)return;
+ }
  clearReport();
  try{remember.checked=age()!==null;remember.disabled=false}
  catch{remember.checked=false;remember.disabled=true;report.textContent=labels[26]}
@@ -288,8 +641,17 @@ window.addEventListener('storage',e=>{if(e.key===key||e.key===null)syncVisit()})
 window.addEventListener('pageshow',e=>{if(e.persisted){syncVisit();syncScores()}});
 remember.onchange=()=>{
  clearReport();
- try{if(remember.checked)localStorage.setItem(key,String(day()));else localStorage.removeItem(key)}
- catch{remember.checked=false;report.textContent=labels[26]}
+ const saving=remember.checked;
+ try{
+  if(saving)localStorage.setItem(key,String(day()));
+  else localStorage.removeItem(key);
+  removalPending=false;
+ }catch{
+  removalPending=!saving;
+  remember.checked=removalPending;
+  if(saving)report.textContent=labels[26];
+ }
+ visitWarning();
 };
 task.onchange=clearReport;
 copyRating.onclick=async()=>{
@@ -301,7 +663,7 @@ copyRating.onclick=async()=>{
 function rate(value){
  clearReport();
  let interval='skip';
- try{const n=age();remember.checked=n!==null;if(n!==null)interval=n===0?'day0':n<7?'day1-6':n===7?'day7':'day8-29'}catch{}
+ if(!removalPending&&remember.checked)try{const n=age();remember.checked=n!==null;if(n!==null)interval=n===0?'day0':n<7?'day1-6':n===7?'day7':'day8-29'}catch{}
  report.textContent=['MERIKATION','start-v2',lang.value,task.value,value,interval].join(' / ');report.dir='ltr';
  $('mail').href='mailto:maryamnajafi4991@gmail.com?subject=MERIKATION%20pilot&body='+encodeURIComponent(report.textContent);
  copyRating.hidden=false;$('mail').hidden=false;
@@ -318,20 +680,144 @@ $('rateComparison').onclick=()=>{
  $('feedback').scrollIntoView({block:'start'});
 };
 grid.oninput=reviseComparison;priority.onchange=reviseComparison;$('reset').onclick=reset;
+const extras={"en":"Chat · voice, attachments and calculations|Undo reset|Find text in these lines|Shown / matching|Start with two options, test the result, then write your next message.","fa":"چت، صدا، پیوست و محاسبات|بازگرداندن ویرایش|جست‌وجو در سطرهای عدددار|نمایش / کل نتایج|دو گزینه را مقایسه کن، نتیجه را بسنج و پیام بعدی‌ات را بنویس.","ar":"الدردشة والصوت والمرفقات والحساب|تراجع|ابحث في الأسطر الرقمية|المعروض / المطابق|قارن خيارين واختبر النتيجة ثم اكتب رسالتك.","de":"Chat, Sprache, Anhänge und Rechnen|Zurückholen|In Zahlenzeilen suchen|Angezeigt / Treffer|Vergleiche zwei Optionen, prüfe das Ergebnis und schreibe deine Antwort.","fr":"Chat, voix, pièces jointes et calculs|Annuler la restauration|Filtrer les lignes avec chiffres|Affichées / trouvées|Comparez deux options, testez le résultat et rédigez votre réponse.","es":"Chat, voz, archivos y cálculos|Deshacer|Buscar en líneas con cifras|Visibles / resultados|Compara opciones, comprueba el resultado y escribe tu respuesta.","nl":"Chat, spraak, bijlagen en rekenen|Herstel ongedaan maken|Zoek in regels met cijfers|Getoond / gevonden|Vergelijk opties, toets de uitslag en schrijf je antwoord."};
+const hubLabels={"en":"All tools|What would you like to do?|Compare two options|Check a conclusion|Write a work reply|Find figures in text|These four tools run in this tab. Switch tasks without losing edits. Copy anything you need before closing.|Search tools|More in Studio|Opens a separate tab. Your drafts stay here. Online chat shares messages and recent turns with a provider via OpenRouter. Avoid sensitive details.|Copy task link|Link copied|No matches|Practice spoken English|Test a translation file|Writing|Research|Music Lab|Orchestra and vocals|Analyze data|Charts|Search files|Preferences and memory|Code|Reminders|Tasks|Astrology|Sky|Projects|Private archive|On-device AI|Chat|Write and learn|Files and data|Create|Plan and manage|Compare scores and test assumptions|Trace a contradiction to its source|Edit a template in seven languages|Locate lines containing numbers","fa":"همهٔ ابزارها|چه کاری می‌خواهی انجام بدهی؟|مقایسهٔ دو گزینه|بررسی استدلال|نوشتن پیام کاری|یافتن اعداد در متن|این چهار ابزار در همین صفحه کار می‌کنند. با تغییر ابزار، ویرایش‌هایت می‌مانند. قبل از بستن صفحه، متن لازم را کپی کن.|جست‌وجوی ابزار|ابزارهای استودیو|استودیو در صفحه‌ای جدا باز می‌شود. پیش‌نویس‌ها اینجا می‌مانند. چت آنلاین پیام‌ها و گفت‌وگوهای اخیر را از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌فرستد. اطلاعات حساس وارد نکن.|کپی لینک ابزار|لینک کپی شد|نتیجه‌ای پیدا نشد|تمرین مکالمهٔ انگلیسی|آزمون فایل ترجمه|نوشتن و ویرایش|پژوهش|آهنگ‌سازی|ارکستر و آواز|تحلیل داده|نمودار|جست‌وجو در فایل‌ها|تنظیمات و حافظه|کدنویسی|یادآورها|کارها|طالع‌بینی|آسمان|پروژه‌ها|آرشیو خصوصی|هوش مصنوعی روی دستگاه|گفت‌وگو|نوشتن و یادگیری|فایل و داده|خلق اثر|برنامه‌ریزی و مدیریت|امتیازها و اثر هر معیار|پیدا کردن منشأ تناقض|ویرایش متن آماده به هفت زبان|پیدا کردن سطرهای عدددار","ar":"كل الأدوات|ماذا تريد أن تفعل؟|مقارنة خيارين|فحص استنتاج|كتابة رد للعمل|العثور على الأرقام|تعمل هذه الأدوات محليًا. تبقى التعديلات عند التنقل. انسخ ما تحتاج إليه قبل الإغلاق.|البحث عن أداة|أدوات الاستوديو|تُفتح في تبويب جديد وتبقى المسودات هنا. تُرسل رسائل الدردشة الأخيرة عبر OpenRouter إلى مزوّد النموذج. تجنّب البيانات الحساسة.|نسخ رابط الأداة|تم النسخ|لا نتائج|محادثة إنجليزية|اختبار ملف ترجمة|الكتابة|البحث|الموسيقى|الأوركسترا والغناء|تحليل البيانات|المخططات|البحث في الملفات|الإعدادات والذاكرة|البرمجة|التذكيرات|المهام|التنجيم|السماء|المشاريع|الأرشيف الخاص|ذكاء على الجهاز|الدردشة|الكتابة والتعلم|الملفات والبيانات|الإبداع|التخطيط والإدارة|اختبر الأوزان|تتبّع التناقض|نماذج بسبع لغات|أسطر تتضمن أرقامًا","de":"Alle Werkzeuge|Was möchtest du tun?|Zwei Optionen vergleichen|Schluss prüfen|Beruflich antworten|Zahlen finden|Diese vier Werkzeuge laufen lokal. Änderungen bleiben beim Wechsel erhalten. Kopiere sie vor dem Schließen.|Werkzeug suchen|Studio öffnen|Neuer Tab ohne Entwürfe. Der Onlinechat sendet Nachrichten und jüngste Beiträge über OpenRouter an einen Anbieter. Keine sensiblen Daten eingeben.|Link kopieren|Link kopiert|Keine Treffer|Englisch sprechen|Übersetzung prüfen|Schreiben|Recherche|Musik|Orchester und Gesang|Datenanalyse|Diagramme|Dateisuche|Einstellungen und Gedächtnis|Code|Erinnerungen|Aufgaben|Astrologie|Himmel|Projekte|Privates Archiv|KI auf dem Gerät|Chat|Schreiben und Lernen|Dateien und Daten|Gestalten|Planen und Verwalten|Gewichte testen|Widersprüche finden|Vorlagen in 7 Sprachen|Zeilen mit Zahlen","fr":"Tous les outils|Que souhaitez-vous faire ?|Comparer deux options|Vérifier un raisonnement|Rédiger une réponse|Repérer les chiffres|Ces quatre outils fonctionnent dans cet onglet. Vos modifications restent ici. Copiez-les avant de fermer.|Rechercher un outil|Studio|Nouvel onglet sans vos brouillons. Le chat en ligne envoie vos messages et échanges récents via OpenRouter à un fournisseur. Évitez les données sensibles.|Copier le lien|Lien copié|Aucun résultat|Pratiquer l’anglais|Tester une traduction|Écriture|Recherche|Musique|Orchestre et voix|Analyse des données|Graphiques|Recherche de fichiers|Préférences et mémoire|Code|Rappels|Tâches|Astrologie|Ciel|Projets|Archives privées|IA locale|Chat|Écrire et apprendre|Fichiers et données|Créer|Organiser|Tester les priorités|Repérer une contradiction|Modèles en 7 langues|Lignes avec des chiffres","es":"Herramientas|¿Qué quieres hacer?|Comparar opciones|Revisar una conclusión|Redactar una respuesta|Buscar cifras|Estas cuatro herramientas funcionan aquí. Los cambios se mantienen al cambiar de tarea. Copia el texto antes de cerrar.|Buscar herramienta|Estudio|Abre otra pestaña sin tus borradores. El chat envía mensajes y turnos recientes a un proveedor mediante OpenRouter. Evita datos sensibles.|Copiar enlace|Enlace copiado|Sin resultados|Practicar inglés|Probar una traducción|Escritura|Investigación|Música|Orquesta y voz|Analizar datos|Gráficos|Buscar archivos|Preferencias y memoria|Código|Recordatorios|Tareas|Astrología|Cielo|Proyectos|Archivo privado|IA local|Chat|Escribir y aprender|Archivos y datos|Crear|Organizar|Probar prioridades|Detectar contradicciones|Plantillas en 7 idiomas|Líneas con cifras","nl":"Alle tools|Wat wil je doen?|Twee opties vergelijken|Conclusie toetsen|Zakelijk antwoorden|Cijfers zoeken|Deze vier tools werken in dit tabblad. Bewerkingen blijven bij het wisselen staan. Kopieer ze voor je afsluit.|Tool zoeken|Studio|Nieuw tabblad zonder je concepten. Online chat stuurt berichten en recente gesprekken via OpenRouter naar een aanbieder. Vermijd gevoelige gegevens.|Link kopiëren|Link gekopieerd|Geen resultaten|Engels oefenen|Vertaling testen|Schrijven|Onderzoek|Muziek|Orkest en zang|Gegevensanalyse|Grafieken|Bestanden zoeken|Voorkeuren en geheugen|Code|Herinneringen|Taken|Astrologie|Hemel|Projecten|Privéarchief|Lokale AI|Chat|Schrijven en leren|Bestanden en gegevens|Maken|Plannen en beheren|Prioriteiten testen|Tegenstrijdigheden vinden|Sjablonen in 7 talen|Regels met cijfers"};
+const writerLabels={"en":["hidden>","Situation","Decline a project","Ask about the deadline","Follow up on a proposal","Tone","Warm","Direct","Reply language","English","فارسی","العربية","Deutsch","Français","Español","Nederlands","Your reply","Copy text","Restore example","Copy link","These are prepared examples. Edits stay in the page and are never included in the link. Copy a reply before leaving."],"nl":["hidden>","Situatie","Een project afslaan","Naar de deadline vragen","Een voorstel opvolgen","Toon","Hartelijk","Direct","Taal van het antwoord","English","فارسی","العربية","Deutsch","Français","Español","Nederlands","Je antwoord","Tekst kopiëren","Voorbeeld herstellen","Link kopiëren","Dit zijn vooraf geschreven voorbeelden. Je wijzigingen blijven op deze pagina en komen nooit in de link terecht. Kopieer je antwoord voordat je weggaat."],"es":["hidden>","Situación","Rechazar un proyecto","Preguntar por la fecha de entrega","Dar seguimiento a una propuesta","Tono","Cercano","Directo","Idioma de la respuesta","English","فارسی","العربية","Deutsch","Français","Español","Nederlands","Tu respuesta","Copiar texto","Restaurar el modelo","Copiar enlace","Son modelos de respuesta. Los cambios se quedan en esta página y nunca se incluyen en el enlace. Copia el texto antes de salir."],"ar":["hidden>","الموقف","الاعتذار عن مشروع","السؤال عن موعد التسليم","متابعة عرض","الأسلوب","ودّي","مباشر","لغة الرد","English","فارسی","العربية","Deutsch","Français","Español","Nederlands","نص الرد","نسخ النص","استعادة النص الأصلي","نسخ الرابط","هذه نماذج جاهزة. تبقى تعديلاتك في الصفحة ولا تظهر في الرابط. انسخ ردك قبل المغادرة."],"de":["hidden>","Anlass","Ein Projekt absagen","Nach der Frist fragen","Bei einem Angebot nachhaken","Ton","Herzlich","Direkt","Sprache der Antwort","English","فارسی","العربية","Deutsch","Français","Español","Nederlands","Deine Antwort","Text kopieren","Vorlage wiederherstellen","Link kopieren","Die Texte sind vorformuliert. Änderungen bleiben auf dieser Seite und erscheinen nie im Link. Kopiere deine Antwort vor dem Verlassen der Seite."],"fr":["hidden>","Situation","Décliner une mission","Demander la date limite","Relancer après une proposition","Ton","Chaleureux","Direct","Langue de la réponse","English","فارسی","العربية","Deutsch","Français","Español","Nederlands","Votre réponse","Copier le texte","Rétablir le modèle","Copier le lien","Ces modèles sont rédigés à l’avance. Vos modifications restent sur cette page et ne figurent jamais dans le lien. Copiez votre réponse avant de quitter la page."],"fa":["hidden>","موضوع پیام","رد پیشنهاد پروژه","پرسیدن مهلت تحویل","پیگیری پیشنهاد","لحن","صمیمی","مستقیم","زبان پاسخ","English","فارسی","العربية","Deutsch","Français","Español","Nederlands","متن پاسخ","کپی متن","برگرداندن متن اولیه","کپی لینک","متن‌ها از پیش نوشته شده‌اند. ویرایش‌ها فقط در همین صفحه می‌مانند و وارد لینک نمی‌شوند. قبل از خروج، متن موردنیازت را کپی کن."]};
+const workTemplates={"en":[["Thanks for thinking of me for this project. I’m going to pass, and I hope you find a great fit.","Thank you for the offer. I won’t be taking on this project."],["I’d love to understand the timeline before I commit. When would you need the first draft?","Could you confirm the deadline for the first draft, including the time zone?"],["I wanted to check in about my proposal. Is there anything I could clarify to help you decide?","Have you had a chance to review my proposal? Please let me know what the next step is."]],"fa":[["ممنون که برای این پروژه به من فکر کردید. امکان همکاری ندارم و امیدوارم فرد مناسبی برای پروژه پیدا کنید.","از پیشنهادتان ممنونم. امکان پذیرش این پروژه را ندارم."],["برای اینکه ببینم می‌توانم پروژه را بپذیرم، بهتر است زمان‌بندی را بدانم. پیش‌نویس اول را برای چه روزی لازم دارید؟","لطفاً تاریخ و ساعت تحویل پیش‌نویس اول را با ذکر منطقهٔ زمانی اعلام کنید."],["خواستم پیشنهاد قبلی‌ام را پیگیری کنم. اگر نکته‌ای هست که توضیح بیشتر درباره‌اش به تصمیم‌گیری شما کمک می‌کند، خوشحال می‌شوم بگویید.","فرصت کردید پیشنهادم را بررسی کنید؟ لطفاً بگویید قدم بعدی چیست."]],"ar":[["شكرًا لأنكم فكّرتم بي لهذا المشروع. أعتذر عن قبوله وأتمنى لكم التوفيق في اختيار الشخص المناسب.","شكرًا على العرض. لا يمكنني قبول هذا المشروع."],["أود معرفة الجدول الزمني قبل أن ألتزم بالمشروع. متى تحتاجون إلى المسودة الأولى؟","يرجى تحديد موعد تسليم المسودة الأولى مع ذكر المنطقة الزمنية."],["أود متابعة العرض الذي أرسلته. هل هناك نقطة يمكنني توضيحها لمساعدتكم في اتخاذ القرار؟","هل أتيحت لكم فرصة مراجعة عرضي؟ أرجو إخباري بالخطوة التالية."]],"de":[["Vielen Dank, dass Sie bei diesem Projekt an mich gedacht haben. Leider muss ich absagen und wünsche Ihnen viel Erfolg bei der Suche.","Vielen Dank für Ihre Anfrage. Ich kann dieses Projekt nicht übernehmen."],["Bevor ich zusage, würde ich gern den Zeitplan kennen. Wann benötigen Sie den ersten Entwurf?","Bitte nennen Sie mir die Abgabefrist für den ersten Entwurf mit Uhrzeit und Zeitzone."],["Ich wollte mich erkundigen, ob es noch Fragen zu meinem Angebot gibt. Was könnte ich Ihnen für die Entscheidung noch erläutern?","Konnten Sie mein Angebot bereits prüfen? Bitte teilen Sie mir mit, wie es weitergeht."]],"fr":[["Merci d’avoir pensé à moi pour cette mission. Je dois décliner votre offre et vous souhaite de trouver la bonne personne.","Merci pour votre offre. Je ne pourrai pas accepter cette mission."],["Avant de m’engager, j’aimerais connaître le calendrier du projet. Pour quelle date souhaitez-vous une première version ?","Pouvez-vous me confirmer la date et l’heure de remise de la première version en précisant le fuseau horaire ?"],["Je reviens vers vous au sujet de ma proposition. Y a-t-il un point que je pourrais éclaircir pour faciliter votre décision ?","Avez-vous pu étudier ma proposition ? Merci de m’indiquer la prochaine étape."]],"es":[["Muchas gracias por pensar en mí para este proyecto. Esta vez voy a declinar la oferta y espero que encuentren a la persona adecuada.","Gracias por la oferta. No puedo aceptar este proyecto."],["Antes de comprometerme, me gustaría conocer el calendario. ¿Para cuándo necesitan el primer borrador?","¿Podrían confirmar la fecha y la hora de entrega del primer borrador e indicar la zona horaria?"],["Quería saber si les queda alguna duda sobre mi propuesta. ¿Hay algo que pueda aclarar para ayudarles a decidir?","¿Han podido revisar mi propuesta? Por favor, indíquenme cuál es el siguiente paso."]],"nl":[["Bedankt dat jullie voor dit project aan mij hebben gedacht. Ik moet het helaas afslaan en wens jullie veel succes met de zoektocht.","Bedankt voor het aanbod. Ik kan dit project niet aannemen."],["Voordat ik toezeg, zou ik graag de planning kennen. Wanneer hebben jullie de eerste versie nodig?","Kunnen jullie de deadline voor de eerste versie bevestigen, met tijdstip en tijdzone?"],["Ik kom graag nog even terug op mijn voorstel. Kan ik iets verduidelijken om jullie te helpen bij de beslissing?","Hebben jullie mijn voorstel al kunnen bekijken? Laat me weten wat de volgende stap is."]]};
+const studioHost='https://nexus-studio-merikation.onrender.com/';
+const brandHost='https://merikation-ai.onrender.com';
+const destinations=['week','codeExample','canvas','research','music','orchestra','data','chart','sources','profile','code','reminders','tasks','astrology','sky','projects','vault','device-model'];
+const aliases=['speaking تمرین زبان','json test تست ترجمه','draft متن ویرایش','web search منابع وب','wav midi آهنگ موسیقی','vocal میکس وکال','excel csv xlsx json آمار','png نمودار','document pdf سند منابع','memory حافظه','javascript debug برنامه نویسی','calendar تقویم','plan برنامه','نجوم چارت','stars ستاره','history سابقه','backup ذخیره بازیابی','local هوش محلی'];
+const wManual={en:'Copy the selected text.',fa:'متن انتخاب‌شده را کپی کن.',ar:'انسخ النص المحدد.',de:'Kopiere den markierten Text.',fr:'Copiez le texte sélectionné.',es:'Copia el texto seleccionado.',nl:'Kopieer de selectie.'};
+const localTasks=['compare','logic','write','figures'];
+let view='default',ui,activeReply,copyVersion=0,taskVersion=0;
+const edits=new Map(),restorations=new Map();
+const routeTask=()=>/^#(en|fa|ar|de|es|fr|nl)&task=(home|compare|logic|write|figures)$/.exec(location.hash);
+const taskHash=()=> '#'+lang.value+(view==='default'?'':'&task='+view);
+const safeTaskURL=()=>brandHost+'/start/#'+lang.value+'&task='+(view==='default'?'compare':view);
+function textAt(id,text){$(id).textContent=text}
+function menu(id,items){
+ const element=$(id),before=element.value;
+ element.replaceChildren(...items.map((s,i)=>new Option(s,String(i))));
+ element.value=before||'0';
+}
+function displayReply(){
+ const code=$('replyLang').value, draft=$('workReply');
+ activeReply=[code,$('situation').value,$('replyTone').value].join('/');
+ const original=workTemplates[code][$('situation').value][$('replyTone').value];
+ draft.lang=code;draft.dir=['fa','ar'].includes(code)?'rtl':'ltr';
+ draft.value=edits.get(activeReply)??original;
+ draft.oninput=()=>{
+  copyVersion++;textAt('workStatus','');
+  $('undoWork').hidden=!restorations.has(activeReply)||draft.value!==original;
+  $('copyWork').disabled=!draft.value.trim();
+  $('restoreWork').disabled=draft.value===original;
+  if(draft.value===original)edits.delete(activeReply);else edits.set(activeReply,draft.value);
+ };
+ draft.oninput();
+}
+$('undoWork').onclick=()=>{if(restorations.has(activeReply)){edits.set(activeReply,restorations.get(activeReply));restorations.delete(activeReply);displayReply();$('workReply').focus()}};
+$('restoreWork').onclick=()=>{restorations.set(activeReply,$('workReply').value);edits.delete(activeReply);displayReply();$('workReply').focus()};
+for(const id of ['situation','replyTone','replyLang'])$(id).onchange=displayReply;
+$('copyWork').onclick=async()=>{
+ const v=++copyVersion;
+ try{await navigator.clipboard.writeText($('workReply').value);if(v===copyVersion)textAt('workStatus',survey[lang.value].split('|')[6])}
+ catch{if(v===copyVersion){$('workReply').focus();$('workReply').select();textAt('workStatus',wManual[lang.value])}}
+};
+$('copyTask').onclick=async()=>{
+ const url=safeTaskURL(),v=++taskVersion;
+ try{await navigator.clipboard.writeText(url);if(v===taskVersion)textAt('taskNotice',ui[11])}
+ catch{if(v===taskVersion)textAt('taskNotice',url)}
+};
+function openTask(next,push=true){
+ view=next;
+ taskVersion++;textAt('taskNotice','');
+ const all=next==='default';
+ $('surveyPanel').hidden=!(all||next==='compare');
+ $('utility').hidden=!(all||next==='home');
+ $('returnDesk').hidden=next==='home'||all;
+ textAt('returnDesk',ui[0]);
+ $('deskNav').hidden=false;
+ $('desk').hidden=next!=='home';
+ $('allTools').hidden=next==='home';
+ $('writer').hidden=next!=='write';
+ $('comparison').hidden=!all&&next!=='compare';
+ for(const id of ['logic','extract']){
+  const panel=$(id),chosen=next===(id==='logic'?'logic':'figures');
+  panel.hidden=!all&&!chosen;
+  if(chosen)panel.open=true;
+ }
+ if(next==='logic'&&!logicBox.value&&!$('logicOutput').hasChildNodes()&&['en','fa'].includes(lang.value)){
+  logicMode.value=lang.value;translateLogic();
+ }
+ document.title='MERIKATION AI · '+(all||next==='compare'?$('title').textContent:next==='home'?ui[1]:ui[2+localTasks.indexOf(next)]);
+ if(push){
+  try{history.pushState(null,'',location.pathname+taskHash())}catch{location.hash=taskHash()}
+  const focus=$(({home:'deskTitle',compare:'title',logic:'logicTitle',write:'writeTitle',figures:'extractTitle'})[next]);
+  focus.tabIndex=-1;focus.focus({preventScroll:true});window.scrollTo(0,0);
+ }
+}
+$('allTools').onclick=()=>{$('toolFilter').value='';buildTools();openTask('home')};
+function normalized(s){return s.toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s\u200c]/gu,'')}
+function buildTools(){
+ const term=normalized($('toolFilter').value);
+ const match=(i,extra)=>normalized([ui[i],hubLabels.en.split('|')[i],hubLabels.fa.split('|')[i],extra].join(' ')).includes(term);
+ const local=$('localList'),more=$('studioList');
+ local.replaceChildren();more.replaceChildren();
+ localTasks.forEach((name,i)=>{
+  if(!match(2+i,ui[36+i]+' '+['decision وزن تصمیم','reason contradiction تناقض منطق','email نامه پاسخ','numbers اعداد'][i]))return;
+  const btn=document.createElement('button'),title=document.createElement('strong'),sub=document.createElement('small');
+  title.textContent=ui[2+i];sub.textContent=ui[36+i];
+  btn.dataset.task=name;btn.append(title,sub);btn.onclick=()=>openTask(name);local.append(btn);
+ });
+ const prefix=lang.value==='en'?'/':'/'+lang.value+'/';
+ [[31,13,15,16,21],[14,19,20,23],[17,18,26,27],[22,24,25,28,29,30]].forEach((items,i)=>{
+  const group=document.createElement('details'),head=document.createElement('summary'),links=document.createElement('div');
+  head.textContent=ui[32+i];links.className='toolLinks';group.open=!!term;
+  for(const idx of items){
+   if(!match(idx,(idx===31?'voice files microphone attach math حساب پیوست صدا میکروفون ریاضی '+extras[lang.value].split('|')[0]:aliases[idx-13])+' '+ui[32+i]))continue;
+   const a=document.createElement('a');
+   a.href=idx===31?studioHost+'#lang='+lang.value:idx<15?brandHost+prefix+'examples/#'+(idx===13?'week':'code'):studioHost+'#'+destinations[idx-13]+'-card';
+   a.target='_blank';a.rel='noopener noreferrer';a.textContent=idx===31?extras[lang.value].split('|')[0]:ui[idx];links.append(a);
+  }
+  if(links.childElementCount){group.append(head,links);more.append(group)}
+ });
+ $('localNote').hidden=!local.childElementCount;
+ $('emptyList').hidden=!!(local.childElementCount+more.childElementCount);
+}
+$('toolFilter').oninput=buildTools;
+$('returnDesk').onclick=()=>$('allTools').click();
+function translateDesk(){
+ ui=hubLabels[lang.value].split('|');
+ const w=writerLabels[lang.value];
+ for(const [id,i] of Object.entries({allTools:0,deskTitle:1,localNote:6,studioTitle:8,studioNote:9,copyTask:10,emptyList:12,directChat:31,writeTitle:4}))textAt(id,ui[i]);
+ $('directChat').href=studioHost+'#lang='+lang.value;
+ $('toolFilter').placeholder=ui[7];$('toolFilter').setAttribute('aria-label',ui[7]);
+ for(const [id,i] of Object.entries({situationLabel:1,toneLabel:5,outputLabel:8,replyLabel:16,copyWork:17,restoreWork:18,templateNote:20}))textAt(id,w[i]);
+ menu('situation',w.slice(2,5));menu('replyTone',w.slice(6,8));
+ if(!$('replyLang').options.length){
+  for(const choice of lang.options)$('replyLang').add(new Option(choice.text,choice.value));
+  $('replyLang').value=lang.value;
+ }
+ const x=extras[lang.value].split('|');
+ textAt('undoWork',x[1]);textAt('filterHint',x[2]);textAt('deskTag',x[4]);
+ displayReply();buildTools();
+}
+
 const preferred=(navigator.languages||[navigator.language]).map(s=>s.split('-')[0].toLowerCase()).find(s=>Object.hasOwn(copy,s))||'en';
 // Apply only a fixed demo weight at first load. Never replace edits on hash changes.
 function initialDemo(){
  return /^#(en|fa|ar|de|es|fr|nl)&priority=([012])$/.exec(location.hash);
 }
 function chooseLanguage(){
- const code=initialDemo()?.[1]||location.hash.slice(1);
+ const code=routeTask()?.[1]||initialDemo()?.[1]||location.hash.slice(1);
  lang.value=Object.hasOwn(copy,code)?code:preferred;
- translate();
+ translate();translateDesk();openTask(routeTask()?.[2]||'default',false);
 }
 lang.onchange=()=>{
- translate();
- try{history.replaceState(null,'',location.pathname+'#'+lang.value)}
- catch{location.hash=lang.value}
+ translate();translateDesk();openTask(view,false);
+ try{history.replaceState(null,'',location.pathname+taskHash())}
+ catch{location.hash=taskHash()}
 };
 window.addEventListener('hashchange',chooseLanguage);
 chooseLanguage();reset();
@@ -342,4 +828,5 @@ if(demo){
 }
 syncVisit()
 </script></body></html>
+
 

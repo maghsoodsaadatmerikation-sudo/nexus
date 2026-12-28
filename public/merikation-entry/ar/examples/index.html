@@ -61,6 +61,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}
@@ -166,13 +167,13 @@ noscript a{display:inline-block;padding:8px}
 <a id="code-studio" class="btn" href="https://nexus-studio-merikation.onrender.com/#lang=ar">فتح المحادثة</a>
 <button id="link-code" hidden>انسخ رابط هذا المثال</button></div>
 <output role="status" id="state-code"></output></article>
-<div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#ar">قارن بين خياريك</a><a href="/ar/">مباشر أم مسجّل؟</a></div>
+<div class="pills"><a data-text="tools" class="btn primary" data-hub href="/start/#ar&amp;task=home">جميع الأدوات</a><a href="/ar/">مباشر أم مسجّل؟</a></div>
 <details><summary data-text="privacy">ما الذي يبقى على جهازي؟</summary><p data-text="disclosure">تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">مشاركة</button><button data-text="copy" hidden id="copy">نسخ الرابط</button>
 <a data-text="review" id="review" href="/review/#ar">مراجعة اللغة والخصوصية</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">تواصل</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"اسأل الذكاء الاصطناعي","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية لا تستهلك حصة المحادثة. للمحادثة بالذكاء الاصطناعي حصة مشتركة، وتصل رسائلك وآخر الرسائل إلى مزوّد النموذج عبر OpenRouter. تجنّب المعلومات الحساسة.","copied":"تم نسخ الرابط","seo":"مصفوفة قرار مجانية ومحادثة اختيارية مع الذكاء الاصطناعي","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل، ثم اختبر خياراتك في متصفحك. ويمكنك استخدام محادثة الذكاء الاصطناعي لمراجعة افتراضاتك والتخطيط لخطوتك التالية.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"أيّ معيار يغيّر النتيجة؟","library":"نماذج مجانية للنسخ","libraryTitle":"ردّ مهذّب لرفض مشروع وخطة محادثة إنجليزية لسبعة أيام","sub":"ردّ جاهز للاستخدام وأسبوع من تمارين المحادثة الإنجليزية في ١٥ دقيقة يوميًا. انسخ أيًّا منهما دون تسجيل أو استخدام المحادثة الآلية.","replyTitle":"كيف ترفض عرض مشروع بلطف؟","replyText":"أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.","weekTitle":"سبع أمسيات لممارسة الإنجليزية","lead":"خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.","days":["تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.","صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.","اطلب وجبة ومثّل دور الزبون ودور النادل.","احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.","اشرح طريقًا من الذاكرة ثم اختصر الشرح.","قارن بين دورتين واذكر أيهما تختار ولماذا.","كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا."],"copyText":"نسخ النص","done":"تم النسخ","adapt":"خصّص في المحادثة","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥.","quiz":"أيّ معيار يغيّر النتيجة؟","prompt":"الدرس المسجّل متقدّم ١٢ مقابل ١١. أيّ صفّ تضاعف وزنه لتتقدّم الورشة المباشرة؟","correct":"صحيح. مضاعفة وزن الفائدة تضيف خمس نقاط للورشة المباشرة وثلاثًا للدرس المسجّل.","retry":"لا يزال الدرس المسجّل متقدّمًا. ابحث عن الصف الذي تتفوّق فيه الورشة المباشرة.","quizLink":"انسخ رابط التحدّي","direct":"انسخ رابط هذا المثال","keep":"احفظ علامات الإنجاز على هذا الجهاز","info":"يُحفظ فقط وضع العلامات السبع في هذا المتصفح. أزل علامة الحفظ لحذفها. لن يظهر تقدّمك في الروابط المشتركة.","completed":"المُنجز","unavailable":"تعذّر الحفظ. ما زال بإمكانك وضع العلامات في الصفحة.","deletion":"تعذّر الحذف. امسح بيانات الموقع لإزالة العلامات المحفوظة.","tablelive":"ورشة مباشرة","tablerecorded":"درس مسجّل","tablefeasible":"إمكانية التنفيذ","tablereverse":"سهولة التراجع","workReplies":"اكتب ردًا مهنيًا بسبع لغات"}};
+const messages={"ar":{"share":"مشاركة","question":"ما المعيار الأهم لك؟","live":"ورشة مباشرة","recorded":"درس مسجّل","equal":"أوزان متساوية","benefit":"الفائدة","feasible":"إمكانية التنفيذ","reverse":"سهولة التراجع","copy":"نسخ الرابط","review":"مراجعة اللغة والخصوصية","contact":"تواصل","samples":"ابدأ بمثال قابل للتعديل","course":"اختيار دورة","reply":"رفض بلطف","week":"خطة أسبوعية","how":"كيف نقارن بين الدورتين؟","explain":"عند تساوي الأوزان يتقدم الدرس المسجّل بفارق ١٢ مقابل ١١. ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥. جرّب درجاتك الخاصة.","privacy":"ما الذي يبقى على جهازي؟","disclosure":"تتم المقارنة في متصفحك. ترسل المحادثة رسالتك وآخر التبادلات عبر Render وOpenRouter إلى مزوّد النموذج. تجنب المعلومات الحساسة.","chat":"اسأل الذكاء الاصطناعي","local":"قارن على جهازك","badge":"نسخة تجريبية","notice":"الأدوات المحلية لا تستهلك حصة المحادثة. للمحادثة بالذكاء الاصطناعي حصة مشتركة، وتصل رسائلك وآخر الرسائل إلى مزوّد النموذج عبر OpenRouter. تجنّب المعلومات الحساسة.","copied":"تم نسخ الرابط","seo":"مصفوفة قرار مجانية ومحادثة اختيارية مع الذكاء الاصطناعي","headline":"محتار بين خيارين؟","intro":"قارن بين ورشة مباشرة ودرس مسجّل، ثم اختبر خياراتك في متصفحك. ويمكنك استخدام محادثة الذكاء الاصطناعي لمراجعة افتراضاتك والتخطيط لخطوتك التالية.","action":"قارن بين خياريك","demo":"مباشر أم مسجّل؟","hint":"أيّ معيار يغيّر النتيجة؟","library":"نماذج مجانية للنسخ","libraryTitle":"ردّ مهذّب لرفض مشروع وخطة محادثة إنجليزية لسبعة أيام","sub":"ردّ جاهز للاستخدام وأسبوع من تمارين المحادثة الإنجليزية في ١٥ دقيقة يوميًا. انسخ أيًّا منهما دون تسجيل أو استخدام المحادثة الآلية.","replyTitle":"كيف ترفض عرض مشروع بلطف؟","replyText":"أشكركم على ترشيحي لهذا المشروع. جدول أعمالي ممتلئ هذا الشهر، لذا أعتذر عن قبول العرض.","weekTitle":"سبع أمسيات لممارسة الإنجليزية","lead":"خصّص كل مساء ٣ دقائق للتحضير و١٠ للكلام ودقيقتين للمراجعة. في الدقيقة الأخيرة من الكلام احسب عدد مرات التوقف لأكثر من ثلاث ثوانٍ.","days":["تحدث عن صباحك لدقيقة وسجّل عدد مرات التوقف.","صف أغراض غرفتك دون تسميتها ثم كرر الوصف مع ذكر أسمائها.","اطلب وجبة ومثّل دور الزبون ودور النادل.","احكِ أحداث الأمس مستخدمًا ثلاث عبارات زمنية.","اشرح طريقًا من الذاكرة ثم اختصر الشرح.","قارن بين دورتين واذكر أيهما تختار ولماذا.","كرّر تمرين الليلة الأولى دون ملاحظات. قارن عدد مرات التوقف واختر عبارة لتتدرب عليها لاحقًا."],"copyText":"نسخ النص","done":"تم النسخ","adapt":"خصّص في المحادثة","draft":"يُفتح طلب قابل للتعديل وأنت من يقرر إرساله.","free":"دون تسجيل","language":"اللغة","flipped":"ضاعف وزن الفائدة فتتقدم الورشة المباشرة بنتيجة ١٦ مقابل ١٥.","quiz":"أيّ معيار يغيّر النتيجة؟","prompt":"الدرس المسجّل متقدّم ١٢ مقابل ١١. أيّ صفّ تضاعف وزنه لتتقدّم الورشة المباشرة؟","correct":"صحيح. مضاعفة وزن الفائدة تضيف خمس نقاط للورشة المباشرة وثلاثًا للدرس المسجّل.","retry":"لا يزال الدرس المسجّل متقدّمًا. ابحث عن الصف الذي تتفوّق فيه الورشة المباشرة.","quizLink":"انسخ رابط التحدّي","direct":"انسخ رابط هذا المثال","keep":"احفظ علامات الإنجاز على هذا الجهاز","info":"يُحفظ فقط وضع العلامات السبع في هذا المتصفح. أزل علامة الحفظ لحذفها. لن يظهر تقدّمك في الروابط المشتركة.","completed":"المُنجز","unavailable":"تعذّر الحفظ. ما زال بإمكانك وضع العلامات في الصفحة.","deletion":"تعذّر الحذف. امسح بيانات الموقع لإزالة العلامات المحفوظة.","tablelive":"ورشة مباشرة","tablerecorded":"درس مسجّل","tablefeasible":"إمكانية التنفيذ","tablereverse":"سهولة التراجع","workReplies":"اكتب ردًا مهنيًا بسبع لغات","tools":"جميع الأدوات"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -188,8 +189,9 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
   const english = code === 'en' && home;
   const clean = 'https://merikation-ai.onrender.com' + (home ? route : examples) + (english ? '#en' : '');
   const lang = $('language');
-  if (root) window.addEventListener('hashchange', e => {
-    if ([new URL(e.oldURL).hash, location.hash].includes('#en')) location.reload();
+  if (root) window.addEventListener('hashchange', () => {
+    const next = !location.hash && locale ? locale : 'en';
+    if (next !== code) location.reload();
   });
   // The default path follows the browser. Explicit language paths never change automatically.
   if (html.lang !== code) {
@@ -198,9 +200,19 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     lang.value = code;
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
+    const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
+    const alt = t.headline + ' ' + t.demo;
+    for (const [field, value] of Object.entries({
+      description: t.intro, 'og:title': document.title, 'og:description': t.intro,
+      'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
+      'twitter:image': card, 'twitter:image:alt': alt
+    })) {
+      document.querySelector('meta[name="' + field + '"],meta[property="' + field + '"]').content = value;
+    }
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
@@ -208,7 +220,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? ($('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -225,7 +237,7 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
     $('share').onclick = async () => {
       $('state').textContent = '';
       const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
-      const url = home && location.hash === '#challenge' && $('challenge').open
+      const url = home && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
       catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
@@ -348,10 +360,13 @@ const messages={"ar":{"share":"مشاركة","question":"ما المعيار ا�
   challenge.querySelectorAll('[data-choice]').forEach(button => {
     button.onclick = () => { priority.value = button.dataset.choice; preview() };
   });
-  if (location.hash === '#challenge') {
+  function openChallenge() {
+    if (location.hash !== '#challenge') return;
     challenge.open = true;
     challenge.scrollIntoView({block:'start'});
   }
+  window.addEventListener('hashchange', openChallenge);
+  openChallenge();
   preview();
 })();
 </script></body></html>

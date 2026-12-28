@@ -61,6 +61,7 @@ nav{margin:23px 0 14px}
 #demo label{display:block;color:var(--dim);font-size:.9rem}
 #demo select{width:100%;margin:6px 0}
 #demoResult{display:block}
+#demo [data-local]{margin-top:16px}
 .pair{font-size:1rem;margin:10px 0 5px}
 .pair b{font-size:1.18rem;line-height:1.25;color:var(--color)}
 .track{display:block;background:#ffffff16;border-radius:99px;height:7px;overflow:hidden}
@@ -166,13 +167,13 @@ noscript a{display:inline-block;padding:8px}
 <a id="code-studio" class="btn" href="https://nexus-studio-merikation.onrender.com/#lang=en">Open chat</a>
 <button id="link-code" hidden>Copy a link to this example</button></div>
 <output role="status" id="state-code"></output></article>
-<div class="pills"><a data-text="action" class="btn primary" data-local href="/start/#en">Compare my options</a><a href="/#en">Live or recorded?</a></div>
+<div class="pills"><a data-text="tools" class="btn primary" data-hub href="/start/#en&amp;task=home">All tools</a><a href="/#en">Live or recorded?</a></div>
 <details><summary data-text="privacy">What stays on my device?</summary><p data-text="disclosure">The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Share</button><button data-text="copy" hidden id="copy">Copy link</button>
 <a data-text="review" id="review" href="/review/#en">Review language and privacy</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"en":{"share":"Share","question":"What matters most?","live":"Live workshop","recorded":"Recording","equal":"Equal weights","benefit":"Benefit","feasible":"Feasibility","reverse":"Reversibility","copy":"Copy link","review":"Review language and privacy","contact":"Contact","samples":"Try an editable example","course":"Choose a course","reply":"Decline politely","week":"Plan a week","how":"How the course comparison works","explain":"With equal weights, the recording wins 12–11. Give benefit twice the weight and the live workshop wins 16–15. Replace the sample scores with your own.","privacy":"What stays on my device?","disclosure":"The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.","chat":"Ask AI","local":"Compare locally","badge":"Pilot","notice":"Local tools use no chat quota. Online AI chat has shared limits and sends messages and recent turns to a model provider via OpenRouter. Avoid sensitive details.","copied":"Link copied","seo":"Free decision matrix and optional AI chat","headline":"Torn between two options?","intro":"Compare a live workshop with a recording, then test your own choices in your browser. Use optional AI chat to challenge assumptions and plan your next step.","action":"Compare my options","demo":"Live or recorded?","hint":"Which priority could reverse the result?","library":"Free examples to copy","libraryTitle":"A polite refusal and a 7-day English speaking plan","sub":"A reply you can send today. A week of spoken English practice in 15 minutes a day. Copy either example without signing in or using chat.","replyTitle":"Turn down a project kindly","replyText":"Thank you for thinking of me for this project. My schedule is full this month, so I’ll have to pass.","weekTitle":"Seven evenings of spoken English","lead":"Each evening, spend 3 minutes preparing, 10 speaking and 2 reviewing. Count pauses longer than three seconds during your final minute.","days":["Talk about your morning for one minute. Write down your pause count.","Describe your room without naming the objects. Try again with their names.","Order a meal. Play both the customer and the server.","Retell yesterday’s events using three time phrases.","Explain a route from memory, then give a shorter version.","Compare two courses and say which you would take and why.","Repeat the first task without notes. Compare your pause counts and choose one phrase to practise next."],"copyText":"Copy text","done":"Copied","adapt":"Adapt in chat","draft":"Open an editable prompt. You decide whether to send it.","free":"No account needed","language":"Language","flipped":"The live workshop now leads 16–15.","quiz":"Which priority could reverse the result?","prompt":"The recording leads 12–11. Double one row to put the live workshop ahead. Which one?","correct":"Exactly. Counting benefit twice adds five points to the workshop and three to the recording.","retry":"The recording still leads. Look for the row where the workshop scores higher.","quizLink":"Copy challenge link","direct":"Copy a link to this example","keep":"Keep my checkmarks on this device","info":"Only seven checkmarks are saved in this browser. Uncheck to delete them. Shared links never include your progress.","completed":"Done","unavailable":"Saving is unavailable. You can still tick items here.","deletion":"Deletion failed. Clear site data to remove the saved checkmarks.","tablelive":"Live workshop","tablerecorded":"Recording","tablefeasible":"Feasibility","tablereverse":"Reversibility","workReplies":"Write a work reply in 7 languages"}};
+const messages={"en":{"share":"Share","question":"What matters most?","live":"Live workshop","recorded":"Recording","equal":"Equal weights","benefit":"Benefit","feasible":"Feasibility","reverse":"Reversibility","copy":"Copy link","review":"Review language and privacy","contact":"Contact","samples":"Try an editable example","course":"Choose a course","reply":"Decline politely","week":"Plan a week","how":"How the course comparison works","explain":"With equal weights, the recording wins 12–11. Give benefit twice the weight and the live workshop wins 16–15. Replace the sample scores with your own.","privacy":"What stays on my device?","disclosure":"The comparison runs in your browser. Online chat sends your message and recent turns through Render and OpenRouter to a model provider. Avoid sensitive details.","chat":"Ask AI","local":"Compare locally","badge":"Pilot","notice":"Local tools use no chat quota. Online AI chat has shared limits and sends messages and recent turns to a model provider via OpenRouter. Avoid sensitive details.","copied":"Link copied","seo":"Free decision matrix and optional AI chat","headline":"Torn between two options?","intro":"Compare a live workshop with a recording, then test your own choices in your browser. Use optional AI chat to challenge assumptions and plan your next step.","action":"Compare my options","demo":"Live or recorded?","hint":"Which priority could reverse the result?","library":"Free examples to copy","libraryTitle":"A polite refusal and a 7-day English speaking plan","sub":"A reply you can send today. A week of spoken English practice in 15 minutes a day. Copy either example without signing in or using chat.","replyTitle":"Turn down a project kindly","replyText":"Thank you for thinking of me for this project. My schedule is full this month, so I’ll have to pass.","weekTitle":"Seven evenings of spoken English","lead":"Each evening, spend 3 minutes preparing, 10 speaking and 2 reviewing. Count pauses longer than three seconds during your final minute.","days":["Talk about your morning for one minute. Write down your pause count.","Describe your room without naming the objects. Try again with their names.","Order a meal. Play both the customer and the server.","Retell yesterday’s events using three time phrases.","Explain a route from memory, then give a shorter version.","Compare two courses and say which you would take and why.","Repeat the first task without notes. Compare your pause counts and choose one phrase to practise next."],"copyText":"Copy text","done":"Copied","adapt":"Adapt in chat","draft":"Open an editable prompt. You decide whether to send it.","free":"No account needed","language":"Language","flipped":"The live workshop now leads 16–15.","quiz":"Which priority could reverse the result?","prompt":"The recording leads 12–11. Double one row to put the live workshop ahead. Which one?","correct":"Exactly. Counting benefit twice adds five points to the workshop and three to the recording.","retry":"The recording still leads. Look for the row where the workshop scores higher.","quizLink":"Copy challenge link","direct":"Copy a link to this example","keep":"Keep my checkmarks on this device","info":"Only seven checkmarks are saved in this browser. Uncheck to delete them. Shared links never include your progress.","completed":"Done","unavailable":"Saving is unavailable. You can still tick items here.","deletion":"Deletion failed. Clear site data to remove the saved checkmarks.","tablelive":"Live workshop","tablerecorded":"Recording","tablefeasible":"Feasibility","tablereverse":"Reversibility","workReplies":"Write a work reply in 7 languages","tools":"All tools"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -188,8 +189,9 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
   const english = code === 'en' && home;
   const clean = 'https://merikation-ai.onrender.com' + (home ? route : examples) + (english ? '#en' : '');
   const lang = $('language');
-  if (root) window.addEventListener('hashchange', e => {
-    if ([new URL(e.oldURL).hash, location.hash].includes('#en')) location.reload();
+  if (root) window.addEventListener('hashchange', () => {
+    const next = !location.hash && locale ? locale : 'en';
+    if (next !== code) location.reload();
   });
   // The default path follows the browser. Explicit language paths never change automatically.
   if (html.lang !== code) {
@@ -198,9 +200,19 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
     lang.value = code;
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
+    const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
+    const alt = t.headline + ' ' + t.demo;
+    for (const [field, value] of Object.entries({
+      description: t.intro, 'og:title': document.title, 'og:description': t.intro,
+      'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
+      'twitter:image': card, 'twitter:image:alt': alt
+    })) {
+      document.querySelector('meta[name="' + field + '"],meta[property="' + field + '"]').content = value;
+    }
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
     $('library').href = examples;
+    document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
@@ -208,7 +220,7 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
   }
   lang.onchange = () => {
     const target = lang.value === 'en' ? '/' : '/' + lang.value + '/';
-    location.href = target + (home ? (location.hash === '#challenge' && $('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
+    location.href = target + (home ? ($('challenge').open ? '#challenge' : lang.value === 'en' ? '#en' : '') : 'examples/' +
       (['#week','#reply','#code'].includes(location.hash) ? location.hash : ''));
   };
   function copier(button, state, value, done) {
@@ -225,7 +237,7 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
     $('share').onclick = async () => {
       $('state').textContent = '';
       const section = !home && ['#week','#reply','#code'].includes(location.hash) ? location.hash : '';
-      const url = home && location.hash === '#challenge' && $('challenge').open
+      const url = home && $('challenge').open
         ? 'https://merikation-ai.onrender.com' + route + '#challenge' : clean + section;
       try { await navigator.share({title:document.title, url}) }
       catch (error) { if (error.name !== 'AbortError') $('state').textContent = url }
@@ -348,10 +360,13 @@ const messages={"en":{"share":"Share","question":"What matters most?","live":"Li
   challenge.querySelectorAll('[data-choice]').forEach(button => {
     button.onclick = () => { priority.value = button.dataset.choice; preview() };
   });
-  if (location.hash === '#challenge') {
+  function openChallenge() {
+    if (location.hash !== '#challenge') return;
     challenge.open = true;
     challenge.scrollIntoView({block:'start'});
   }
+  window.addEventListener('hashchange', openChallenge);
+  openChallenge();
   preview();
 })();
 </script></body></html>
