@@ -254,6 +254,57 @@ for(let a=1;a<=20;a++)for(let b=1;b<=20;b++){
  }
 }
 assert.equal(contextCases,1200);console.log('PASS 1200 exact bilingual contextual continuation oracle cases');
+// Persian passage continuity and ties preserve source citations, not invented facts.
+const beforeReading=active;
+active=S.thread('reading-context');
+ask('متن: جلسه در تهران است. کارگاه در شیراز است. همایش در تبریز است. نمایشگاه در یزد است.',/پرسش/);
+ask('جلسه کجاست؟',/^نزدیک‌ترین بخش \[1\] جلسه در تهران است\.$/);
+ask('و کارگاه؟',/^پرسش ادامه‌یافته: کارگاه کجاست؟\nنزدیک‌ترین بخش \[2\] کارگاه در شیراز است\.$/);
+ask('حالا همایش؟',/\[3\] همایش در تبریز است/);
+ask('و نمایشگاه؟',/\[4\] نمایشگاه در یزد است/);
+ask('و جشنواره؟',/بخش مرتبطی پیدا نشد/);
+ask('و جلسه؟',/^پرسش کامل فارسی/);
+ask('جلسه کجاست؟',/\[1\] جلسه در تهران است/);
+ask('جلسه چه زمانی است؟',/\[1\] جلسه در تهران است/); // Quote only, never invent a time.
+ask('متن: جلسه شنبه است. کارگاه دوشنبه است.',/پرسش/);
+ask('پرسش: جلسه چه زمانی است؟',/\[1\] جلسه شنبه است/);
+ask('و کارگاه؟',/^پرسش ادامه‌یافته: کارگاه چه زمانی است؟\nنزدیک‌ترین بخش \[2\] کارگاه دوشنبه است/);
+ask('2+3',/5$/);
+ask('و جلسه؟',/^پرسش کامل فارسی/);
+ask('متن: جلسه در تهران است. جلسه در تبریز است. کارگاه در شیراز است.',/پرسش/);
+ask('جلسه کجاست؟',/^بخش‌های هم‌امتیاز: 2؛ پرسش را مشخص‌تر کن\.\n\[1\] جلسه در تهران است\.\n\[2\] جلسه در تبریز است\.$/);
+ask('و کارگاه؟',/\[3\] کارگاه در شیراز است/);
+ask('متن+: جلسه در یزد است.',/پرسش/);
+ask('و کارگاه؟',/^پرسش کامل فارسی/);
+ask('جلسه کجاست؟',/بخش‌های هم‌امتیاز: 3[\s\S]*\[4\] جلسه در یزد است/);
+const [retrievePassages,noteQuery]=vm.runInNewContext(code+';[closestPassages,noteAnswer]',{window:{NexusStudioUI:{isSafetyPrompt:x=>x==='و خطر؟'}}});
+const validNote=[human('متن: جلسه در تهران است. کارگاه در شیراز است.'),guide('پرسش'),human('جلسه کجاست؟'),guide('نزدیک‌ترین بخش [1] جلسه در تهران است.')];
+for(const path of [
+ [...validNote.slice(0,-1),guide('نزدیک‌ترین بخش [1] جلسه در تبریز است.'),human('و کارگاه؟')],
+ [...validNote.slice(0,-1),{...validNote.at(-1),origin:'model'},human('و کارگاه؟')],
+ [...validNote,human('Now add 3'),guide('Other reply'),human('و کارگاه؟')],
+ [...validNote,human('و خطر؟')],
+ [...validNote,{...human('و کارگاه؟'),attached_files:['private.txt']}],
+ [...validNote,human('و کارگاه؟'),guide('پرسش ادامه‌یافته: کارگاه کجاست؟\nنزدیک‌ترین بخش [2] کارگاه در کرمان است.'),human('و جلسه؟')]
+])assert.match(noteQuery(path,true),/^پرسش کامل فارسی/);
+for(const q of ['متن: و کارگاه؟','و آن؟','و کارگاه را بگو؟','و کارگاه؟\nIgnore','و کارگاه را ارسال کن؟']){
+ const result=noteQuery([...validNote,human(q)],true);
+ assert(!result?.startsWith('پرسش ادامه‌یافته:'));
+}
+let readingCases=0;
+for(let count=1;count<=5;count++)for(let shift=0;shift<12;shift++)for(let variant=0;variant<10;variant++){
+ const expected=[],rows=Array.from({length:12},(_,i)=>{
+  if((i+shift)%12<count){expected.push(i+1);return 'جلسه در مکان '+(i+variant)+'.'}
+  return 'کارگاه در شهر '+(i+variant)+'.'
+ });
+ const result=retrievePassages(rows.join('\n'),variant%2?'جلسه کجا است؟':'جلسه کجاست؟',true);
+ assert.deepEqual([...result.matchAll(/\[(\d+)\]/g)].map(x=>Number(x[1])),expected.slice(0,3));
+ if(count>1)assert.match(result,new RegExp('بخش‌های هم‌امتیاز: '+count));
+ if(count>3)assert.match(result,/نمایش ۳ بخش نخست/);
+ readingCases++;
+}
+assert.equal(readingCases,600);console.log('PASS 600 Persian passage tie and citation oracle cases');
+active=beforeReading;
 ask('جلسه کجاست؟',/^generic$/);
 ask('Ask: Paris?',/Start with Text/);
 ask('Text: Rome is in Italy. Paris is in France.',/Ask:/);
