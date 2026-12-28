@@ -622,6 +622,66 @@ assert.match(docOp('Document+: Summary',false,()=>{throw Error('Unexpected docum
 assert.match(docOp('Document: Help',false,()=>{throw Error('Unexpected document read')},()=>[]),/save a version/);
 
 
+
+// Exercise the real table parser, report, adapter, current-source check and
+// guide handler together, without a network or mocked statistical answer.
+const quality=fs.readFileSync(new URL('../web/studio-quality-ui.js',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('../web/studio.html',import.meta.url),'utf8');
+const tableScript=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes('root.NexusTable=Object.freeze'));
+assert(tableScript);
+const selections={'data-source':{value:''},'data-group':{value:'0'},'data-metric':{value:'1'}};
+const dataCtx={TextEncoder,TextDecoder,analysis:null,sourceStamp:null,projectId:'project-1',file:{name:'fixture.csv'},$:id=>selections[id],p:()=>({sources:[{id:'source-1',name:'fixture.csv',text:'same'}]})};
+vm.createContext(dataCtx);vm.runInContext(tableScript[1],dataCtx);
+vm.runInContext('const T=NexusTable;'+quality.slice(quality.indexOf('function format('),quality.indexOf('function show(){'))+';this.answer=dataAnswer;this.isCommand=isDataCommand;this.current=currentChatAnalysis',dataCtx);
+const T=dataCtx.NexusTable,sha='a'.repeat(64),identity={name:'fixture.csv',sha,size:100};
+function setTable(text,ext='csv'){
+ const table=T.parse(text,ext),report=T.analyseTable(table,identity);
+ dataCtx.analysis={table,report};dataCtx.sourceStamp={project:'project-1',id:null,text:null};
+ return report;
+}
+const command=(input,fa=false,allow=true)=>dataCtx.answer(input,fa,grouped=>allow?dataCtx.current(grouped):null);
+let dataCases=0;
+for(let n=3;n<=102;n++){
+ const rows=Array.from({length:n},(_,i)=>'A,'+(i+1)+','+2*(i+1)).join('\n');
+ const report=setTable('group,x,y\n'+rows);
+ const original=JSON.stringify(dataCtx.analysis),mean=(n+1)/2;
+ assert.match(command('Data: Summary'),new RegExp('Rows: '+n+' · Columns: 3 · Numeric: 2'));dataCases++;
+ assert.match(command('داده: خلاصه',true),new RegExp('ردیف: '+n+' · ستون: 3 · عددی: 2'));dataCases++;
+ assert(command('Data: Column [2]').includes('Mean: '+mean+' · Median: '+mean));dataCases++;
+ assert(command('داده: ستون [۲]',true).includes('میانگین: '+mean+' · میانه: '+mean));dataCases++;
+ assert.match(command('Data: Correlation [2] [3]'),new RegExp('Pearson r: 1 · Complete pairs: '+n));dataCases++;
+ assert.match(command('داده: همبستگی [۳] [۲]',true),new RegExp('پیرسون r: 1 · زوج کامل: '+n));dataCases++;
+ assert(command('Data: Groups').includes('"A": n='+n+' · Mean: '+mean+' · numeric n='+n));dataCases++;
+ assert.equal(JSON.stringify(dataCtx.analysis),original);
+}
+assert.equal(dataCases,700);console.log('PASS 700 real-table bilingual summary, mean, median, correlation and group oracle cases');
+setTable('group,x,y,z\nA,1,2,7\nB,2,4,7\nA,3,6,7\nB,4,8,7\nB,no,10,7\nA,,12,7');
+assert.match(command('Data: Summary'),/Missing cells: 1 · Invalid cells in numeric columns: 1/);
+assert.match(command('Data: Columns'),/\[2\] x · numeric · missing: 1/);
+assert.match(command('Data: Column [2]'),/Missing: 1 \/ 6 · Invalid numeric: 1 · n=4[\s\S]*Mean: 2.5/);
+assert.match(command('Data: Correlation [2] [4]'),/Pearson r: — · Complete pairs: 4[\s\S]*Undefined/);
+assert.match(command('Data: Correlation [1] [2]'),/Unavailable/);
+assert.match(command('Data: Column [99]'),/valid, distinct column/);
+assert.match(command('Data: Correlation [2] [2]'),/valid, distinct column/);
+assert.match(command('Data: Help'),/Results are included in this chat/);
+assert.equal(dataCtx.answer('Summary',false,()=>{throw Error('Implicit data read')}),undefined);
+assert.match(dataCtx.answer('Data: Help',false,()=>{throw Error('Help read data')}),/Analyze a CSV/);
+assert.match(dataCtx.answer('Data: unsupported',false,()=>{throw Error('Unsupported read')}),/Analyze a CSV/);
+assert.match(command('Data: Summary',false,false),/No current local analysis/);
+dataCtx.projectId='project-2';assert.match(command('Data: Summary'),/No current local analysis/);dataCtx.projectId='project-1';
+selections['data-source'].value='different';assert.match(command('Data: Summary'),/No current local analysis/);
+selections['data-source'].value='source-1';dataCtx.sourceStamp.id='source-1';dataCtx.sourceStamp.text='prior';assert.match(command('Data: Summary'),/No current local analysis/);
+dataCtx.sourceStamp.text='same';assert.match(command('Data: Summary'),/Rows: 6/);
+dataCtx.analysis.report.source.name='old.csv';assert.match(command('Data: Summary'),/No current local analysis/);
+dataCtx.analysis.report.source.name='fixture.csv';dataCtx.sourceStamp.id=null;selections['data-source'].value='';
+dataCtx.file=null;assert.match(command('Data: Summary'),/No current local analysis/);dataCtx.file={name:'fixture.csv'};
+ctx.window.NexusQualityUI={isChatCommand:dataCtx.isCommand,chatAnswer:command};
+active=S.thread('data');ask('Data: Summary',/Rows: 6/);ask('داده: ستون [۲]',/میانگین: 2.5/);
+active={...S.thread('isolated'),isolated:true};ask('Data: Summary',/No current local analysis/);
+safety=true;ask('Data: Summary',/^support$/);safety=false;
+delete ctx.window.NexusQualityUI;
+console.log('PASS source identity, missing and invalid cells, null Pearson, unsupported commands, isolation and safety precedence');
+
 // English entry, isolated from the network and from older Text blocks.
 active=S.thread('English desk');
 safety=false;

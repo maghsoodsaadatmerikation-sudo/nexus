@@ -1442,6 +1442,10 @@ function localGuide(input,thread){
  // No astrology opener in support responses.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
  return NexusSupport.reply(plan,supportFarsi(input));
+ if(!plan&&window.NexusQualityUI?.isChatCommand(input)){
+  const fa=answerLanguage==='auto'?/[آ-ی]/.test(input):code==='fa';
+  return window.NexusQualityUI.chatAnswer(input,fa,!thread.isolated);
+ }
  if(!plan&&!study&&['fa','en'].includes(code)&&!$('use-astrology').checked){
  const fa=answerLanguage==='auto'?/[آ-ی]/.test(input):code==='fa';
  const answer=window.NexusStudioCompose?.documentAnswer(input,fa,()=>thread.isolated||editorDirty?null:{selected:doc()},()=>S.path(thread))||

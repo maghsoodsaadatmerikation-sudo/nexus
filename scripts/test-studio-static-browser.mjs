@@ -551,6 +551,38 @@ try{
    assert(result.origin==='guide'&&!result.receipt&&!result.offer&&pattern.test(result.text)&&!result.text.includes('Old synthetic draft')&&result.docs===savedDocs,'document-local-read-only-and-provenance');
   }
   checks.push('offline-document-version-summary-and-read-only-edit-preview');
+
+  // Real data panel result -> chat in both languages, with no gateway call.
+  stage='offline-data-workflows';
+  await js("NexusStudioFocus.openPanel('data-card');true");
+  await js(`(()=>{const el=document.getElementById('data-file'),dt=new DataTransfer();dt.items.add(new File(['group,x,y\\nA,1,2\\nB,2,4\\nA,3,6\\nB,4,8'],'synthetic.csv',{type:'text/csv'}));el.files=dt.files;el.dispatchEvent(new Event('change'));document.getElementById('data-run').click();return true})()`);
+  await poll(()=>retryJs("document.getElementById('data-status').textContent.includes('Analysis ready locally')"),12000,'offline-data-analysis-ready');
+  await js("(()=>{const g=document.getElementById('data-group'),m=document.getElementById('data-metric');g.value='0';m.value='1';m.dispatchEvent(new Event('change'));NexusStudioFocus.openPanel('conversation-card');return true})()");
+  // Local data commands also take precedence over the online composer.
+  await js("(()=>{const mode=document.getElementById('studio-compose-mode');mode.value='model';mode.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  assert(await js("NexusStudioCompose.mode()==='model'"),'offline-data-online-mode-selected');
+  const dataPostsBefore=startupGatewayRequests.filter(([method])=>method==='POST').length;
+  const dataPanelBefore=await js("document.getElementById('data-summary').textContent");
+  for(const [input,pattern] of [
+   ['Data: Summary',/synthetic.csv[\s\S]*SHA-256 [a-f0-9]{64}[\s\S]*Rows: 4 · Columns: 3 · Numeric: 2/],
+   ['داده: ستون‌ها',/\[2\] x · عددی · خالی: 0/],
+   ['داده: ستون [۲]',/میانگین: 2.5 · میانه: 2.5/],
+   ['Data: Correlation [2] [3]',/Pearson r: 1 · Complete pairs: 4/],
+   ['Data: Groups',/"A": n=2 · Mean: 2 · numeric n=2[\s\S]*"B": n=2 · Mean: 3 · numeric n=2/]
+  ]){
+   await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+   assert(await js("!document.getElementById('studio-compose-send').disabled"),'data-chat-send-enabled');
+   await js("document.getElementById('studio-compose-send').click();true");
+   const result=await js("(()=>{const r=NexusStudioUI.activePath().at(-1);return {text:r.text,origin:r.origin,receipt:Boolean(r.model_receipt),panel:document.getElementById('data-summary').textContent}})()");
+   assert(result.origin==='guide'&&!result.receipt&&pattern.test(result.text)&&result.panel===dataPanelBefore,'data-local-result-and-provenance');
+  }
+  // Selecting a different file invalidates the report before it can be read.
+  await js("(()=>{const el=document.getElementById('data-file'),dt=new DataTransfer();dt.items.add(new File(['v\\n9'],'replacement.csv'));el.files=dt.files;el.dispatchEvent(new Event('change'));return true})()");
+  await js("(()=>{const m=document.getElementById('message');m.value='Data: Summary';m.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('studio-compose-send').click();return true})()");
+  assert(await js("NexusStudioUI.activePath().at(-1).text.includes('No current local analysis')&&!NexusStudioUI.activePath().at(-1).text.includes('synthetic.csv')"),'data-replaced-file-clears-report');
+  assert(startupGatewayRequests.filter(([method])=>method==='POST').length===dataPostsBefore,'data-command-dispatched-provider-request');
+  checks.push('offline-data-chat-bilingual-current-report-and-replacement-invalidation');
+
   // Discard the unsaved synthetic session by reloading before archive unlock.
   await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');

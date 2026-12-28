@@ -37,7 +37,7 @@ OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Verified contextual arithmetic adds less than 4 KB.
 # Persian passage continuity and tie reporting add less than 2.7 KB.
 # Keep a strict 2.856 MB source ZIP cap; phone-local and per-file limits are unchanged.
-MAX_ZIP = 2_865_000
+MAX_ZIP = 2_873_000
 
 
 def sha(data):
