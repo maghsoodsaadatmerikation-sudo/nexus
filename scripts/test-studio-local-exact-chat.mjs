@@ -304,6 +304,53 @@ for(let count=1;count<=5;count++)for(let shift=0;shift<12;shift++)for(let varian
  readingCases++;
 }
 assert.equal(readingCases,600);console.log('PASS 600 Persian passage tie and citation oracle cases');
+// Real guide entry, same chat; no menu, provider, inferred commitments or note mutation.
+active=S.thread('persian-text-tools');
+ask('خلاصه کن',/^ابتدا متن/);
+ask('متن: گزارش آماده است.\nکار: گزارش را بررسی کن.\nمهلت: شنبه.\nجلسه در تهران است.',/خلاصه کن/);
+ask('خلاصه کن',/^خلاصهٔ گزیده‌ای از متن[\s\S]*\[\d+\]/);
+ask('کارهای ثبت‌شده',/^کارهای صریحاً برچسب‌خورده\n\[2\] کار: گزارش را بررسی کن\.$/);
+ask('مهلت‌های ثبت‌شده',/^مهلت‌های صریحاً برچسب‌خورده\n\[3\] مهلت: شنبه\.$/);
+ask('نمایش متن',/^متن فعلی\n\[1\] گزارش آماده است\.[\s\S]*\[4\] جلسه در تهران است\.$/);
+ask('متن+: اقدام: فایل را مرور کن.',/خلاصه کن/);
+ask('کارهای ثبت‌شده',/\[2\] کار: گزارش را بررسی کن\.[\s\S]*\[5\] اقدام: فایل را مرور کن\.$/);
+ask('تعداد واژه‌ها: من می‌روم ۱۲',/^تعداد واژه‌ها و عددها: ۳$/);
+ask('خلاصه: یک جمله کوتاه.',/^خلاصهٔ گزیده‌ای از متن.*\n\[1\] یک جمله کوتاه\.$/);
+ask('جلسه کجاست؟',/\[4\] جلسه در تهران است/); // Inline command did not overwrite saved note.
+ask('متن: شاید گزارش را شنبه بفرستیم.',/خلاصه کن/);
+ask('کارهای ثبت‌شده',/^هیچ کار صریحاً/);
+ask('مهلت‌های ثبت‌شده',/^هیچ مهلت صریحاً/);
+ask('راهنما',/خلاصه کن.*تعداد واژه‌ها.*مهلت‌های ثبت‌شده/);
+safety=true;ask('خلاصه کن',/^support$/);safety=false;
+const faTask=vm.runInNewContext(code+';faNoteTask',{});
+for(const bad of ['خلاصه کن و ارسال کن','متن: خلاصه کن','خلاصه کن\nارسال کن','کارها را اجرا کن','مهلت را تغییر بده'])assert.equal(faTask([human(bad)]),undefined);
+for(const bad of [
+ [human('متن+: یک جمله.'),human('نمایش متن')],
+ [{...human('متن: یک جمله.'),attached_files:['private.txt']},human('نمایش متن')],
+ [{...human('متن: یک جمله.'),origin:'model'},human('نمایش متن')],
+ [human('متن: یک جمله.'),human('متن:'),human('نمایش متن')],
+ [human('متن: یک جمله.'),human('متن+:'),human('نمایش متن')],
+ [human('نمایش متن:')]
+])assert.match(faTask(bad),/^ابتدا متن/);
+assert.equal(faTask([{...human('خلاصه کن'),attached_files:['private.txt']}]),undefined);
+assert.match(faTask([human('خلاصه: '+'الف'.repeat(24001))]),/^متن کوتاه‌تر/);
+assert.match(faTask([human('نمایش متن: '+Array.from({length:401},()=> 'الف.').join('\n'))]),/^متن را به کمتر/);
+assert.match(faTask([human('نمایش متن: '+Array.from({length:10},(_,i)=> 'آیتم '+i+'.').join('\n'))]),/\[8\] آیتم 7\.\nبخش‌های بیشتری/);
+let faTaskCases=0;
+for(let n=1;n<=50;n++){
+ const words=Array.from({length:n},(_,i)=>i%2?'می‌روم':'واژه').join(' '),expected=String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+ for(const source of [[human('تعداد واژه‌ها: '+words)],[human('متن: '+words),human('تعداد کلمات')]]){
+  assert.equal(faTask(source),'تعداد واژه‌ها و عددها: '+expected);faTaskCases++;
+ }
+ const lines=['گزارش آماده است.','کار: بررسی گزارش.', 'مهلت: شنبه.', 'کار: آیتم '+n+'.','شاید فردا.', 'موعد: روز '+n+'.'];
+ const notes=human('متن: '+lines.join('\n'));
+ assert.equal(faTask([notes,human('کارهای ثبت‌شده')]),'کارهای صریحاً برچسب‌خورده\n[2] '+lines[1]+'\n[4] '+lines[3]);faTaskCases++;
+ assert.equal(faTask([notes,human('مهلت‌های ثبت‌شده')]),'مهلت‌های صریحاً برچسب‌خورده\n[3] '+lines[2]+'\n[6] '+lines[5]);faTaskCases++;
+ const summary=faTask([notes,human('خلاصه کن')]).split('\n').slice(1);
+ assert(summary.length>=1&&summary.length<=3);
+ for(const row of summary){const m=/^\[(\d+)\] (.*)$/.exec(row);assert(m);assert.equal(m[2],lines[+m[1]-1]);}faTaskCases++;
+}
+assert.equal(faTaskCases,250);console.log('PASS 250 Persian text tool oracle cases for exact counts, labels and verbatim summary citations');
 active=beforeReading;
 ask('جلسه کجاست؟',/^generic$/);
 ask('Ask: Paris?',/Start with Text/);

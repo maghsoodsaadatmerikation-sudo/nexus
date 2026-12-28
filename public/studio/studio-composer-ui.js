@@ -1815,7 +1815,7 @@ function localReference(input,fa){
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
- if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن»، «متن: …» سپس پرسش طبیعی، یا «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -2731,8 +2731,61 @@ function continueNote(path,body){
   if(!guide(ack)||!evidence(result)||ack.text!==answer)return repair;
  }
 }
+// Persian text tools reuse the local extractive summarizer. Only explicitly
+// supplied human text is evidence; labels, not guessed tasks or dates, are listed.
+function faNoteTask(path){
+ const current=path.at(-1),raw=current?.text?.trim();
+ if(!raw||current.role!=='user'||current.origin!=='human'||current.attached_files?.length)return;
+ const colon=raw.search(/[:：]/),command=(colon<0?raw:raw.slice(0,colon)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').replace(/[؟?!.]+$/,'').trim();
+ const op=/^(?:خلاصه|خلاصه کن|(?:این )?متن را خلاصه کن)$/.test(command)?'summary':
+  /^(?:تعداد (?:واژه|کلمه) ها|تعداد (?:واژه|کلمه|کلمات)|شمارش (?:واژه|کلمه) ها|شمارش کلمات|چند (?:کلمه|واژه) دارد)$/.test(command)?'count':
+  /^(?:کارهای ثبت شده|اقدام های ثبت شده)$/.test(command)?'tasks':
+  /^(?:مهلت های ثبت شده|موعدهای ثبت شده)$/.test(command)?'deadlines':
+  /^(?:نمایش متن|متن را نشان بده)$/.test(command)?'show':null;
+ if(!op)return;
+ const need='ابتدا متن را با «متن: …» بفرست یا پس از همین دستور و دونقطه وارد کن.';
+ const limit='متن کوتاه‌تر (حداکثر ۲۴ هزار نویسه) بده.';
+ let source=colon<0?'':raw.slice(colon+1).trim();
+ if(colon>=0&&!source)return need;
+ if(colon<0){
+  const parts=[];let base=false,size=0;
+  for(let i=path.length-2;i>=0;i--){
+   const n=path[i],m=n.role==='user'&&/^(?:text|متن)\s*(\+?)[:：]\s*/i.exec(n.text.trim());
+   if(!m)continue;
+   if(n.origin!=='human'||n.attached_files?.length)return need;
+   const part=n.text.trim().slice(m[0].length).trim();
+   if(!part)return need;
+   size+=part.length+(parts.length?1:0);if(size>24000)return limit;
+   parts.push(part);if(!m[1]){base=true;break}
+  }
+  if(!base)return need;source=parts.reverse().join('\n');
+ }
+ if(source.length>24000)return limit;
+ if(op==='count')return 'تعداد واژه‌ها و عددها: '+localPercentDigits(String((source.replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+(?:[\u200c'’-][\p{L}\p{N}]+)*/gu)||[]).length));
+ const rows=source.split(/\n+|(?<=[.!?؟])\s+/u).map((text,i)=>({text:text.trim(),i})).filter(x=>x.text);
+ if(rows.length>400)return 'متن را به کمتر از ۴۰۱ بخش تقسیم کن.';
+ let result=rows,heading='متن فعلی';
+ if(op==='summary'){
+  const picks=localHighlights(source);result=picks.map(text=>rows.find(r=>r.text===text)).filter(Boolean);
+  if(!result.length)result=rows.slice(0,2);
+  heading='خلاصهٔ گزیده‌ای از متن (نه بازنویسی)';
+ }else if(op==='tasks'||op==='deadlines'){
+  const label=op==='tasks'?/^(?:کار|اقدام)\s*[:：]\s*\S/:/^(?:مهلت|موعد)\s*[:：]\s*\S/;
+  result=rows.filter(x=>label.test(x.text));
+  heading=op==='tasks'?'کارهای صریحاً برچسب‌خورده':'مهلت‌های صریحاً برچسب‌خورده';
+  if(!result.length)return 'هیچ '+(op==='tasks'?'کار':'مهلت')+' صریحاً برچسب‌خورده‌ای پیدا نشد. این ابزار از متن، تعهد یا زمان تازه حدس نمی‌زند.';
+ }
+ let out=heading;
+ for(const [k,row] of result.entries()){
+  const line='['+(row.i+1)+'] '+row.text;
+  if(k===8||out.length+line.length>3600)return out+'\nبخش‌های بیشتری باقی مانده است؛ متن را کوتاه‌تر کن.';
+  out+='\n'+line;
+ }
+ return out;
+}
 function noteAnswer(path,fa){
  const continuation=continueExact(path,fa);if(continuation)return continuation;
+ if(fa){const task=faNoteTask(path);if(task)return task;}
  if(!fa){
   path=reviseNotes(path);
   if(typeof path==='string')return path;
@@ -2759,7 +2812,7 @@ if(!m[1]){base=!!s.slice(m[0].length).trim();break}
 }
 if(!base||!body.trim())return question||natural&&!ask.test(q)&&!prove?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
 if(follow)return continueNote(path,body);
-if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا «جلسه کجاست؟»، سپس «و کارگاه؟». برای استدلال: اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
+if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا «جلسه کجاست؟»، سپس «و کارگاه؟». همچنین «خلاصه کن»، «تعداد واژه‌ها»، «نمایش متن»، «کارهای ثبت‌شده» و «مهلت‌های ثبت‌شده». برای استدلال: اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
  if(prove||question){
 const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
 const atom=s=>s&&s.length<=48&&/^!?[\p{L}\p{N}_ ‌]+$/u.test(s);

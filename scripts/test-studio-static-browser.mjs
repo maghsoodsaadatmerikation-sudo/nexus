@@ -513,7 +513,13 @@ try{
    ['جلسه کجاست؟',/^بخش‌های هم‌امتیاز: 2[\s\S]*\[1\] جلسه در تهران است/],
    ['Now add 1',/^Start a new exact calculation/],
    ['chain: 100; +20%; -20%',/Final value: 96/],
-   ['Now subtract 25%',/96 → 72\. Final value: 72/]
+   ['Now subtract 25%',/96 → 72\. Final value: 72/],
+   ['متن: گزارش آماده است.\nکار: گزارش را بررسی کن.\nمهلت: شنبه.',/خلاصه کن/],
+   ['خلاصه کن',/^خلاصهٔ گزیده‌ای از متن[\s\S]*\[\d+\]/],
+   ['کارهای ثبت‌شده',/^کارهای صریحاً برچسب‌خورده\n\[2\] کار: گزارش را بررسی کن\.$/],
+   ['مهلت‌های ثبت‌شده',/^مهلت‌های صریحاً برچسب‌خورده\n\[3\] مهلت: شنبه\.$/],
+   ['تعداد واژه‌ها: من می‌روم ۱۲',/^تعداد واژه‌ها و عددها: ۳$/],
+   ['نمایش متن',/^متن فعلی[\s\S]*\[3\] مهلت: شنبه\.$/]
   ]){
    await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
    assert(await js("!document.getElementById('studio-compose-send').disabled"),'mixed-local-send-enabled');
@@ -521,7 +527,7 @@ try{
    const reply=await js("(()=>{const x=NexusStudioUI.activePath().at(-1);return {text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt),offer:!document.getElementById('nexus-zen-offer').hidden}})()");
    assert(reply.origin==='guide'&&!reply.receipt&&!reply.offer&&pattern.test(reply.text),'mixed-local-route-or-provenance');
   }
-  checks.push('offline-mixed-local-notes-math-and-format-recovery','offline-natural-bilingual-math-note-requests','offline-verified-contextual-continuation','offline-persian-passage-follow-up-and-ambiguity');
+  checks.push('offline-mixed-local-notes-math-and-format-recovery','offline-natural-bilingual-math-note-requests','offline-verified-contextual-continuation','offline-persian-passage-follow-up-and-ambiguity','offline-persian-text-tools-verbatim-and-count');
   // Discard the unsaved synthetic session by reloading before archive unlock.
   await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');
