@@ -7805,7 +7805,7 @@ function naturalMath(input){
  const fa=/[آ-ی]/.test(q),lang=fa?'fa':'en',plain=q.replace(/[?؟.!]$/,'').trim();
  const m=fa?/^(?:معادله )?(.+) را حل کن$/.exec(plain):/^(?:please )?solve (?:the equation )?(.+)$/i.exec(plain);
  if(m){const value=(fa?'جبر: ':'algebra: ')+m[1];return localAlgebra(value)?{value,lang}:null}
- const chain=fa?/^از ([+-]?\d{1,9}(?:[.٫]\d{1,4})?) شروع کن[،,] (\d{1,9}(?:[.٫]\d{1,4})?) (?:درصد|٪) (اضافه|کم) کن[،,] سپس (\d{1,9}(?:[.٫]\d{1,4})?) (?:درصد|٪) (اضافه|کم) کن$/.exec(plain):
+ const chain=fa?/^از ([+-]?\d{1,9}(?:[.٫]\d{1,4})?) شروع کن[،,؛;] ?(\d{1,9}(?:[.٫]\d{1,4})?)(?: درصد| ?[%٪]) (اضافه|کم) کن[،,؛;] ?سپس (\d{1,9}(?:[.٫]\d{1,4})?)(?: درصد| ?[%٪]) (اضافه|کم) کن$/.exec(plain):
  /^start with ([+-]?\d{1,9}(?:\.\d{1,4})?), (increase|decrease) by (\d{1,9}(?:\.\d{1,4})?) ?(?:%|percent), then (increase|decrease) by (\d{1,9}(?:\.\d{1,4})?) ?(?:%|percent)$/i.exec(plain);
  if(chain){
   const [base,a,b,c,d]=chain.slice(1), sign=w=>/^(?:اضافه|increase)$/i.test(w)?'+':'-';

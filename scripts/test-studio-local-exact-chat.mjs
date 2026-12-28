@@ -152,6 +152,7 @@ for(const [input,pattern] of [
  ['Solve 2x+3=7',/^Exact local algebra: x = 2$/],['معادله ۲x+۳=۷ را حل کن',/^جبر دقیق روی دستگاه: x = 2$/],
  ['Start with 100, increase by 20%, then decrease by 20%.',/100 → 120 → 96\. Final value: 96/],
  ['از ۱۰۰ شروع کن، ۲۰ درصد اضافه کن، سپس ۲۰ درصد کم کن.',/۱۰۰ → ۱۲۰ → ۹۶\. مقدار نهایی: ۹۶/],
+ ['از ۱۰۰ شروع کن؛ ۲۰٪ اضافه کن، سپس ۲۰٪ کم کن',/مقدار نهایی: ۹۶/],
  ['Start with 2.5, increase by 20 percent, then decrease by 50 percent.',/5\/2 → 3 → 3\/2/],
  ['Calculate 2 divided by 0',/Undefined \(division by zero\)/]
 ])test('natural request '+input,{input,pattern});
