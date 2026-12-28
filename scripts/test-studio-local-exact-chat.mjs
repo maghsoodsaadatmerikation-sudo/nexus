@@ -568,8 +568,59 @@ selected.versions.push({id:'updated1',text:'x'.repeat(98000)+' Rainfall appears 
 ask('Document: Rainfall',/version 3 · updated1[\s\S]*Rainfall appears here/);
 selected.versions.push({id:'updated2',text:'rain.\nrain.\nrain today.\nrain now.\nrain again.'});
 ask('Document: rain',/^Paper[^]*Line 1[^]*Line 3[^]*Line 4[^]*«rain now\.»$/);
-safety=true;
-ask('Document: rain',/^support$/);
+// Saved-canvas workflow: both languages share precise operations; edit output is only a preview.
+selected.versions.push({id:'updated3',text:'She do not works on Friday.\nWe may not utilize 12 samples prior to Friday.\nTask: Review the report.\nDeadline: Saturday.\nکار: گزارش را بررسی کن.\nمهلت: شنبه.'});
+const originalDocument=JSON.stringify(selected);
+ask('Document: Help',/save a version.*Document: Summary.*Document: Grammar \[2\]/);
+ask('سند: راهنما',/سند: خلاصه کن/);
+ask('Document: Show sections',/^Paper · version 5 · updated3\n\nCurrent text\n\[1\] She do not works on Friday\.[\s\S]*\[6\] مهلت: شنبه\.$/);
+ask('Document: Summary',/^Paper · version 5 · updated3\n\nExtractive summary \(not a rewrite\)\n\[\d+\]/);
+ask('سند: خلاصه کن',/^Paper · نسخهٔ 5 · updated3\n\nخلاصهٔ گزیده‌ای از متن/);
+ask('Document: Grammar [1]',/^Paper · version 5 · updated3\n\nEditing suggestion only — document unchanged\n\[1\] She do not works on Friday\.\n\nSuggested correction\nShe does not work on Friday\./);
+ask('Document: Rewrite [2]',/document unchanged[\s\S]*\[2\] We may not utilize 12 samples prior to Friday\.[\s\S]*Plain English\nWe may not use 12 samples before Friday\.$/);
+ask('Document: Grammar [6]',/Editing suggestions require a plain English section/);
+ask('Document: Rewrite [99]',/Choose a section number/);
+ask('Document: Labeled tasks',/Explicitly labeled tasks\n\[3\] Task: Review the report\.\n\[5\] کار: گزارش را بررسی کن\.$/);
+ask('سند: مهلت‌های ثبت‌شده',/مهلت‌های صریحاً برچسب‌خورده\n\[4\] Deadline: Saturday\.\n\[6\] مهلت: شنبه\.$/);
+ask('Document: Word count',/^Paper · version 5 · updated3\n\nWord and number tokens: 28$/);
+ask('سند: تعداد واژه‌ها',/تعداد واژه‌ها و عددها: ۲۸$/);
+ask('Document+: Summary',/^Use Document: without \+/);
+assert.equal(JSON.stringify(selected),originalDocument);
+const preBlockedReads=reads;
+ctx.editorDirty=true;ask('Document: Summary',/regular chat/);ctx.editorDirty=false;
+active={...S.thread('private-document-task'),isolated:true};
+ask('سند: نمایش متن',/گفت‌وگوی عادی/);
+assert.equal(reads,preBlockedReads);
+active=S.thread('revision');
+safety=true;ask('Document: rain',/^support$/);ask('Document: Summary',/^support$/);
+safety=false;
+const docOp=vm.runInNewContext(code+';documentAnswer',{});
+let docCases=0;
+for(let n=1;n<=50;n++){
+ const words=Array.from({length:n},(_,i)=>i%2?'می‌روم':'word').join(' '),expected=String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+ const d={selected:{title:'Test',versions:[{id:'old00000',text:'SECRET OLD DRAFT'},{id:'abcdef12',text:words}]}};
+ const noHistory=()=>{throw Error('Document-only operations cannot inspect chat history')};
+ assert.equal(docOp('Document: Word count',false,()=>d,noHistory),'Test · version 2 · abcdef12\n\nWord and number tokens: '+n);docCases++;
+ assert.equal(docOp('سند: تعداد کلمات',true,()=>d,noHistory),'Test · نسخهٔ 2 · abcdef12\n\nتعداد واژه‌ها و عددها: '+expected);docCases++;
+ const line='We may not utilize '+n+' units prior to Friday.';
+ d.selected.versions.at(-1).text='Current report.\n'+line+'\nTask: Review.\nDeadline: Saturday.';
+ const snapshot=JSON.stringify(d),output=docOp('Document: Rewrite [2]',false,()=>d,noHistory);
+ assert(output.endsWith('Plain English\nWe may not use '+n+' units before Friday.'));assert(output.includes('[2] '+line));assert.equal(JSON.stringify(d),snapshot);docCases++;
+ assert.equal(docOp('Document: Show sections',false,()=>d,noHistory),'Test · version 2 · abcdef12\n\nCurrent text\n[1] Current report.\n[2] '+line+'\n[3] Task: Review.\n[4] Deadline: Saturday.');docCases++;
+ }
+assert.equal(docCases,200);console.log('PASS 200 document operation cases for version identity, exact bilingual counts, verbatim sections and non-mutating rewrite');
+for(const [input,doc,pattern] of [
+ ['Document: Summary',{},/Select a document/],
+ ['Document: Summary',{selected:{title:'Test',versions:[]}},/Select a document/],
+ ['Document: Summary',{selected:{title:'Test',versions:[{id:'abcdef12',text:'x'.repeat(24001)}]}},/shorter passage/],
+ ['Document: Grammar [1]',{selected:{title:'Test',versions:[{id:'abcdef12',text:'<script>run()</script>'}]}},/plain English section/],
+ ['Document: Rewrite [1]',{selected:{title:'Test',versions:[{id:'abcdef12',text:'She said “utilize”.'}]}},/plain English section/],
+ ['Document: Labeled tasks',{selected:{title:'Test',versions:[{id:'abcdef12',text:'Maybe we should review it by Saturday.'}]}},/No explicitly labeled task/]
+])assert.match(docOp(input,false,()=>doc,()=>{throw Error('Unexpected chat read')}),pattern);
+assert.equal(docOp('Summary',false,()=>{throw Error('Unexpected document read')},()=>[]),undefined);
+assert.match(docOp('Document+: Summary',false,()=>{throw Error('Unexpected document read')},()=>[]),/^Use Document: without \+/);
+assert.match(docOp('Document: Help',false,()=>{throw Error('Unexpected document read')},()=>[]),/save a version/);
+
 
 // English entry, isolated from the network and from older Text blocks.
 active=S.thread('English desk');

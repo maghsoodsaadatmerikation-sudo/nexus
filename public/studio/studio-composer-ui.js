@@ -1815,7 +1815,7 @@ function localReference(input,fa){
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
- if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین»؛ برای سند ذخیره‌شده: «سند: راهنما». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -1894,20 +1894,39 @@ function localReference(input,fa){
  if(/^(?:(?:which|what) planet is closest to the sun|نزدیک ترین سیاره به خورشید (?:کدام است|چیست))$/.test(q))return label(say('Mercury','عطارد'));
  if(/^(?:(?:what|which) is the largest planet in (?:the|our) solar system|بزرگ ترین سیاره منظومه شمسی (?:کدام است|چیست))$/.test(q))return label(say('Jupiter','مشتری'));
 }
-// Return excerpts only. Never invoke a tool or interpret commands in document text.
+// Interpret commands only after the explicit document prefix. A saved
+// document is read-only input; any editing output is a suggestion, not a save.
 function documentAnswer(input,fa,read,path){
  const m=/^(?:document|سند)\s*(\+?)[:：]/i.exec(input.trim());
  if(!m)return;
  const say=(en,pe)=>fa?pe:en;
+ const question=input.trim().slice(m[0].length).trim();
+ const command=question.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').replace(/[؟?!.]+$/,'').trim();
+ const task=faTextOperation(command)||enTextOperation(command);
+ const edit=/^(grammar|rewrite) \[(\d{1,3})\]$/i.exec(command);
+ const help=/^(?:help|راهنما)$/i.test(command);
+ if(help)return say('Select a document in the writing canvas, save a version and return to chat. Try Document: Summary, Document: Word count, Document: Show sections, Document: Labeled tasks or Document: Labeled deadlines. For an English editing suggestion, Document: Grammar [2] or Document: Rewrite [2]. Nothing is saved or sent by these commands.','سند را در ویرایشگر انتخاب و یک نسخه ذخیره کن؛ سپس در گفتگو بنویس «سند: خلاصه کن»، «سند: تعداد واژه‌ها»، «سند: نمایش متن»، «سند: کارهای ثبت‌شده» یا «سند: مهلت‌های ثبت‌شده». پیشنهاد ویرایش انگلیسی: Document: Grammar [2] یا Document: Rewrite [2]. این دستورها سند را تغییر نمی‌دهند و ارسال نمی‌کنند.');
+ if(m[1]&&(task||edit))return say('Use Document: without + for document-only operations.','برای عملیات فقط روی سند، «سند:» را بدون + بنویس.');
  const source=read();
  if(!source)return say('Use a regular chat and save any document edits first.','از گفت‌وگوی عادی استفاده کن و تغییرات سند را ذخیره کن.');
- const question=input.trim().slice(m[0].length).trim();
+ const selected=source.selected,version=selected?.versions.at(-1);
+ if(task||edit){
+  if(!version?.text.trim())return say('Select a document and save a text version first.','ابتدا سند را انتخاب کن و یک نسخهٔ متنی ذخیره کن.');
+  const header=selected.title+' · '+say('version ','نسخهٔ ')+selected.versions.length+' · '+version.id.slice(0,8);
+  if(task)return header+'\n\n'+boundedTextTask(version.text,task,fa);
+  if(version.text.length>24000)return header+'\n\n'+say('Use a shorter passage (up to 24,000 characters).','متن کوتاه‌تر (حداکثر ۲۴ هزار نویسه) بده.');
+  const rows=textTaskRows(version.text);
+  const row=rows.length<=400&&rows.find(x=>x.i+1===Number(edit[2]));
+  if(!row)return header+'\n\n'+say('Choose a section number from Document: Show sections (up to 400 sections).','یک شماره از «سند: نمایش متن» انتخاب کن (حداکثر ۴۰۰ بخش).');
+  if(!/^[\p{Script=Latin}\p{M}\p{N}\s.,:;!?%()'’\-–—]+$/u.test(row.text)||row.text.length>2000||!/\p{Script=Latin}/u.test(row.text))return header+'\n\n'+say('Editing suggestions require a plain English section of up to 2,000 characters.','پیشنهاد ویرایش فقط برای بخش انگلیسی ساده تا ۲ هزار نویسه است.');
+  const proposal=(edit[1].toLowerCase()==='grammar'?grammarLocalProse:rewriteLocalProse)(row.text);
+  return header+'\n\n'+say('Editing suggestion only — document unchanged','فقط پیشنهاد ویرایش — سند بدون تغییر')+'\n['+(row.i+1)+'] '+row.text+'\n\n'+proposal;
+ }
  const tokens=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'')
   .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).match(/[\p{L}\p{N}]+/gu)||[];
  const stop=new Set(tokens('a an the and is are does did do was were what who when where why how in to at about of for on from this that با و یا از تا به در چه کدام آیا را چگونه کجا چرا چیست است بود شده شود می که برای درباره این آن'));
  const keys=[...new Set(tokens(question).filter(w=>!stop.has(w)))];
  if(!keys.length||keys.length>24||question.length>400)return say('Use 1–24 keywords.','بین ۱ تا ۲۴ کلیدواژه بنویس.');
- const selected=source.selected,version=selected?.versions.at(-1);
  if(!version?.text.trim())return say('Select a document and save a text version first.','ابتدا سند را انتخاب کن و یک نسخهٔ متنی ذخیره کن.');
  const hits=[],seen=new Set;
  // Rank verbatim passages by term coverage, then by proximity.
@@ -1956,10 +1975,8 @@ function documentAnswer(input,fa,read,path){
 }
 // Explicit notes stay on the selected path. Quote matching lines verbatim.
 // No assistant echoes, project-wide searches, link following or tool execution.
-function englishDesk(path){
- let q=path.at(-1).text.trim();
  // One pass over plain prose. Quoted and technical text stays untouched.
- function rewrite(s){
+function rewriteLocalProse(s){
   if(!s||s.length>2000)return 'Use Rewrite: followed by up to 2,000 characters.';
   const words=new Map([
    ['in order to','to'],['due to the fact that','because'],['prior to','before'],
@@ -1977,7 +1994,7 @@ function englishDesk(path){
   });
   return result===s?'No supported wording change found. The text is unchanged.':'Plain English\n'+result;
  }
- function grammar(s){
+function grammarLocalProse(s){
   if(!s||s.length>2000)return 'Use Grammar: followed by up to 2,000 characters.';
   if(/["“”‘`<>@/{}]|(?:^|\W)'|(?:'|’)(?:\W|$)/.test(s))return 'Please send plain prose without quotations, links or code.';
   const changes=new Set();
@@ -2003,7 +2020,9 @@ function englishDesk(path){
   if(!changes.size)return 'No issue found by these limited grammar rules.';
   return 'Suggested correction\n'+result+'\n\n'+[...changes].slice(0,8).join('\n')+(changes.size>8?'\nMore changes in the suggestion.':'');
  }
- const transform=/^(?:check |fix )?grammar\b/i.test(q)?grammar:rewrite;
+function englishDesk(path){
+ let q=path.at(-1).text.trim();
+ const transform=/^(?:check |fix )?grammar\b/i.test(q)?grammarLocalProse:rewriteLocalProse;
  const edit=/^(?:(?:check |fix )?grammar|rewrite|rephrase|simplify)(?:\s*:\s*([\s\S]*)| \[(\d{1,3})\])$/i.exec(q);
  if(edit&&!edit[2])return transform(edit[1]);
  const replies=[];
@@ -2017,7 +2036,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”. For a saved writing-canvas document, try “Document: Help”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  function natural(s){
   if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
@@ -2733,15 +2752,57 @@ function continueNote(path,body){
 }
 // Persian text tools reuse the local extractive summarizer. Only explicitly
 // supplied human text is evidence; labels, not guessed tasks or dates, are listed.
-function faNoteTask(path){
- const current=path.at(-1),raw=current?.text?.trim();
- if(!raw||current.role!=='user'||current.origin!=='human'||current.attached_files?.length)return;
- const colon=raw.search(/[:：]/),command=(colon<0?raw:raw.slice(0,colon)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').replace(/[؟?!.]+$/,'').trim();
- const op=/^(?:خلاصه|خلاصه کن|(?:این )?متن را خلاصه کن)$/.test(command)?'summary':
+function faTextOperation(command){
+ return /^(?:خلاصه|خلاصه کن|(?:این )?متن را خلاصه کن)$/.test(command)?'summary':
   /^(?:تعداد (?:واژه|کلمه) ها|تعداد (?:واژه|کلمه|کلمات)|شمارش (?:واژه|کلمه) ها|شمارش کلمات|چند (?:کلمه|واژه) دارد)$/.test(command)?'count':
   /^(?:کارهای ثبت شده|اقدام های ثبت شده)$/.test(command)?'tasks':
   /^(?:مهلت های ثبت شده|موعدهای ثبت شده)$/.test(command)?'deadlines':
   /^(?:نمایش متن|متن را نشان بده)$/.test(command)?'show':null;
+
+}
+function enTextOperation(command){
+ return /^(?:summary|summari[sz]e(?: (?:the )?document)?)$/i.test(command)?'summary':
+  /^(?:word count|count words)$/i.test(command)?'count':
+  /^(?:show (?:text|sections|document)|display text)$/i.test(command)?'show':
+  /^(?:labeled tasks|action items|tasks)$/i.test(command)?'tasks':
+  /^(?:labeled deadlines|deadlines)$/i.test(command)?'deadlines':null;
+}
+function textTaskRows(source){return source.split(/\n+|(?<=[.!?؟])\s+/u).map((text,i)=>({text:text.trim(),i})).filter(x=>x.text);}
+// Document and pasted-note text tools share exact counting, section citations
+// and bounded verbatim extraction. No inferred commitments or dates.
+function boundedTextTask(source,op,fa){
+ const say=(en,pe)=>fa?pe:en;
+ if(source.length>24000)return say('Use a shorter passage (up to 24,000 characters).','متن کوتاه‌تر (حداکثر ۲۴ هزار نویسه) بده.');
+ if(op==='count'){
+  const n=String((source.replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+(?:[\u200c'’-][\p{L}\p{N}]+)*/gu)||[]).length);
+  return say('Word and number tokens: '+n,'تعداد واژه‌ها و عددها: '+localPercentDigits(n));
+ }
+ const rows=textTaskRows(source);
+ if(rows.length>400)return say('Split the text into fewer than 401 sections.','متن را به کمتر از ۴۰۱ بخش تقسیم کن.');
+ let result=rows,heading=say('Current text','متن فعلی');
+ if(op==='summary'){
+  const picks=localHighlights(source);result=picks.map(text=>rows.find(r=>r.text===text)).filter(Boolean);
+  if(!result.length)result=rows.slice(0,2);
+  heading=say('Extractive summary (not a rewrite)','خلاصهٔ گزیده‌ای از متن (نه بازنویسی)');
+ }else if(op==='tasks'||op==='deadlines'){
+  const label=op==='tasks'?/^(?:کار|اقدام|task|action)\s*[:：]\s*\S/i:/^(?:مهلت|موعد|deadline|due)\s*[:：]\s*\S/i;
+  result=rows.filter(x=>label.test(x.text));
+  heading=op==='tasks'?say('Explicitly labeled tasks','کارهای صریحاً برچسب‌خورده'):say('Explicitly labeled deadlines','مهلت‌های صریحاً برچسب‌خورده');
+  if(!result.length)return say('No explicitly labeled '+(op==='tasks'?'task':'deadline')+' found. No commitment or date inferred.','هیچ '+(op==='tasks'?'کار':'مهلت')+' صریحاً برچسب‌خورده‌ای پیدا نشد. این ابزار از متن، تعهد یا زمان تازه حدس نمی‌زند.');
+ }
+ let out=heading;
+ for(const [k,row] of result.entries()){
+  const line='['+(row.i+1)+'] '+row.text;
+  if(k===8||out.length+line.length>3600)return out+'\n'+say('More sections remain; narrow the passage.','بخش‌های بیشتری باقی مانده است؛ متن را کوتاه‌تر کن.');
+  out+='\n'+line;
+ }
+ return out;
+}
+function faNoteTask(path){
+ const current=path.at(-1),raw=current?.text?.trim();
+ if(!raw||current.role!=='user'||current.origin!=='human'||current.attached_files?.length)return;
+ const colon=raw.search(/[:：]/),command=(colon<0?raw:raw.slice(0,colon)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').replace(/[؟?!.]+$/,'').trim();
+ const op=faTextOperation(command);
  if(!op)return;
  const need='ابتدا متن را با «متن: …» بفرست یا پس از همین دستور و دونقطه وارد کن.';
  const limit='متن کوتاه‌تر (حداکثر ۲۴ هزار نویسه) بده.';
@@ -2760,28 +2821,7 @@ function faNoteTask(path){
   }
   if(!base)return need;source=parts.reverse().join('\n');
  }
- if(source.length>24000)return limit;
- if(op==='count')return 'تعداد واژه‌ها و عددها: '+localPercentDigits(String((source.replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+(?:[\u200c'’-][\p{L}\p{N}]+)*/gu)||[]).length));
- const rows=source.split(/\n+|(?<=[.!?؟])\s+/u).map((text,i)=>({text:text.trim(),i})).filter(x=>x.text);
- if(rows.length>400)return 'متن را به کمتر از ۴۰۱ بخش تقسیم کن.';
- let result=rows,heading='متن فعلی';
- if(op==='summary'){
-  const picks=localHighlights(source);result=picks.map(text=>rows.find(r=>r.text===text)).filter(Boolean);
-  if(!result.length)result=rows.slice(0,2);
-  heading='خلاصهٔ گزیده‌ای از متن (نه بازنویسی)';
- }else if(op==='tasks'||op==='deadlines'){
-  const label=op==='tasks'?/^(?:کار|اقدام)\s*[:：]\s*\S/:/^(?:مهلت|موعد)\s*[:：]\s*\S/;
-  result=rows.filter(x=>label.test(x.text));
-  heading=op==='tasks'?'کارهای صریحاً برچسب‌خورده':'مهلت‌های صریحاً برچسب‌خورده';
-  if(!result.length)return 'هیچ '+(op==='tasks'?'کار':'مهلت')+' صریحاً برچسب‌خورده‌ای پیدا نشد. این ابزار از متن، تعهد یا زمان تازه حدس نمی‌زند.';
- }
- let out=heading;
- for(const [k,row] of result.entries()){
-  const line='['+(row.i+1)+'] '+row.text;
-  if(k===8||out.length+line.length>3600)return out+'\nبخش‌های بیشتری باقی مانده است؛ متن را کوتاه‌تر کن.';
-  out+='\n'+line;
- }
- return out;
+ return boundedTextTask(source,op,true);
 }
 function noteAnswer(path,fa){
  const continuation=continueExact(path,fa);if(continuation)return continuation;
