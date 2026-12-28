@@ -1,6 +1,6 @@
 # MERIKATION AI • Unified pilot
 
-The brand build keeps comparison deep links and exposes the task launcher directly. Each localized homepage presents two primary routes: optional chat and All tools. The comparison remains accessible from its interactive example. Localized examples and reply pages also link directly to the same launcher. The launcher retains legacy links; no private content or campaign parameters are transferred. Use these paths only after confirming the deployed revision.
+The brand build keeps comparison deep links and exposes the task launcher directly. Each candidate localized homepage prioritizes All tools, with optional chat secondary. Direct shortcuts expose comparison, editable replies, EN/FA premise checking, and the separate Studio data panel. The comparison remains accessible from its interactive example. Localized examples and reply pages also link directly to the same launcher. The launcher retains legacy links; no private content or campaign parameters are transferred. Use these paths only after confirming the deployed revision.
 
 | Entry | English | فارسی |
 | --- | --- | --- |
@@ -9,6 +9,8 @@ The brand build keeps comparison deep links and exposes the task launcher direct
 | Check a conclusion | /start/#en&task=logic | /start/#fa&task=logic |
 | Edit a reply | /start/#en&task=write | /start/#fa&task=write |
 | Filter numeric lines | /start/#en&task=figures | /start/#fa&task=figures |
+
+[Global market readiness and publication gates](global-market-readiness.md).
 
 ### Demo for an adult education provider
 

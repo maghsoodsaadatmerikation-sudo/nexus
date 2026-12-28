@@ -92,6 +92,19 @@ with sync_playwright() as pw:
     assert page.get_attribute('nav a[data-chat]','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
     assert page.locator('nav a').count()==2
     assert page.get_attribute('nav a[data-hub]','href')=='/start/#'+code+'&task=home'
+    assert page.locator('nav a').first.get_attribute('data-hub') is not None
+    assert page.locator('#tasks a').count()==4
+    assert page.get_attribute('[data-launch=data]','href')=='https://nexus-studio-merikation.onrender.com/#data-card'
+    assert dict(page.locator('.languages a').evaluate_all("els=>els.map(e=>[e.hreflang,e.getAttribute('href')])"))=={lang:('/#en' if lang=='en' else path) for lang,path in roots.items()}
+    for task,panel in [('compare','#comparison'),('write','#workReply'),('logic','#logicInput')]:
+     page.goto(url+suffix)
+     link=page.locator('[data-launch='+task+']')
+     assert link.get_attribute('href')=='/start/#'+code+'&task='+task
+     link.click()
+     expect(page.locator(panel)).to_be_visible()
+     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(code,task)
+    page.goto(url+suffix)
+
     page.click('nav a[data-hub]')
     expect(page.locator('#desk')).to_be_visible()
     assert page.url==url+'/start/#'+code+'&task=home'
@@ -287,6 +300,9 @@ with sync_playwright() as pw:
   assert visitor.title()==entry_copy[code]['seo']+' | MERIKATION AI'
   expect(visitor.locator('nav a[data-chat]')).to_have_text(entry_copy[code]['chat'])
   assert visitor.get_attribute('nav a[data-hub]','href')=='/start/#'+code+'&task=home'
+  for task in ('compare','write','logic'):
+   assert visitor.get_attribute('[data-launch='+task+']','href')=='/start/#'+code+'&task='+task
+  assert visitor.get_attribute('[data-launch=data]','href')=='https://nexus-studio-merikation.onrender.com/#data-card'
   expect(visitor.locator('#notice')).to_have_text(entry_copy[code]['notice'])
   assert visitor.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
   assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
@@ -344,8 +360,8 @@ with sync_playwright() as pw:
    route='/' if code=='en' else '/'+code+'/'
    p.select_option('header select',code)
    expect(p.locator('html')).to_have_attribute('lang',code)
-   assert p.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
-   assert p.locator('nav a').last.get_attribute('href')=='/start/#'+code+'&task=home'
+   assert p.locator('nav a[data-chat]').get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
+   assert p.locator('nav a[data-hub]').get_attribute('href')=='/start/#'+code+'&task=home'
    assert p.locator('link[rel="canonical"]').get_attribute('href')=='https://merikation-ai.onrender.com'+route
    p.locator('#demo details:not(#challenge) summary').click()
    for value,totals in [('-1',[12,11]),('0',[16,15]),('1',[17,14]),('2',[16,14])]:
@@ -379,14 +395,14 @@ with sync_playwright() as pw:
   fa=b.new_page(locale='fa-IR')
   fa.goto(url+'/')
   assert fa.locator('html').get_attribute('dir')=='rtl'
-  assert fa.locator('nav a').first.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang=fa'
-  assert fa.locator('nav a').last.get_attribute('href')=='/start/#fa&task=home'
+  assert fa.locator('nav a[data-chat]').get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang=fa'
+  assert fa.locator('nav a[data-hub]').get_attribute('href')=='/start/#fa&task=home'
   assert fa.locator('footer a').first.get_attribute('href')=='/review/#fa'
   assert fa.locator('#examples a[data-chat]').first.get_attribute('href').endswith('#lang=fa&example=course')
   assert fa.inner_text('#sampleLabel')=='با یک نمونه شروع کن'
   fa.select_option('header select','en')
   expect(fa.locator('html')).to_have_attribute('lang','en')
-  assert fa.locator('nav a').last.get_attribute('href')=='/start/#en&task=home'
+  assert fa.locator('nav a[data-hub]').get_attribute('href')=='/start/#en&task=home'
   fa.close()
   p.goto(url+'/start/#fa')
   p.select_option('#priority','0')

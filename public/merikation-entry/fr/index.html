@@ -4,8 +4,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 
-<title>Matrice de décision gratuite et chat IA facultatif | MERIKATION AI</title>
-<meta name="description" content="Comparez un atelier en direct à un cours enregistré, puis testez vos propres options dans votre navigateur. Utilisez le chat IA, si vous le souhaitez, pour examiner vos hypothèses et préparer la suite.">
+<title>Outils gratuits pour décider, écrire et analyser des données | MERIKATION AI</title>
+<meta name="description" content="Comparez des options, rédigez des réponses, testez des conclusions et analysez des données. Commencez dans votre navigateur ; le chat IA en ligne reste facultatif.">
 <link rel="canonical" href="https://merikation-ai.onrender.com/fr/">
 <link rel="alternate" hreflang="en" href="https://merikation-ai.onrender.com/">
 <link rel="alternate" hreflang="fa" href="https://merikation-ai.onrender.com/fa/">
@@ -20,8 +20,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="MERIKATION AI">
-<meta property="og:title" content="Matrice de décision gratuite et chat IA facultatif | MERIKATION AI">
-<meta property="og:description" content="Comparez un atelier en direct à un cours enregistré, puis testez vos propres options dans votre navigateur. Utilisez le chat IA, si vous le souhaitez, pour examiner vos hypothèses et préparer la suite.">
+<meta property="og:title" content="Outils gratuits pour décider, écrire et analyser des données | MERIKATION AI">
+<meta property="og:description" content="Comparez des options, rédigez des réponses, testez des conclusions et analysez des données. Commencez dans votre navigateur ; le chat IA en ligne reste facultatif.">
 <meta property="og:image" content="https://merikation-ai.onrender.com/cards/compare-fr.jpg">
 <meta property="og:image:alt" content="Vous hésitez entre deux options ? En direct ou en différé ?">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -93,12 +93,22 @@ article p{margin:12px 0}
 ol{padding-inline-start:1.75em}
 li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
-noscript a{display:inline-block;padding:8px}
+.languages{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.languages a{display:inline-flex;align-items:center;min-height:44px;font-size:.92rem}
+#tasks{padding:24px 0 16px}
+#tasks h2{margin-bottom:10px}
+.task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.task-link{display:block;text-decoration:none;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0;background:#171523}
+.task-link strong{display:block;font-size:.98rem;color:var(--mint);line-height:1.45;margin-bottom:4px}
+.task-link small{line-height:1.5}
+.task-link:hover{border-color:var(--mint)}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:repeat(7,auto);column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
- #demo{grid-area:2/2/7/3;margin:0;align-self:start}
+ #demo{grid-area:2/2/8/3;margin:0;align-self:start}
+ #tasks{grid-column:1;grid-row:7}
+ #examples{grid-row:8}
  #examples{margin-top:38px}
  .home #badge{align-self:end}
  .home nav{align-self:start}
@@ -117,6 +127,9 @@ noscript a{display:inline-block;padding:8px}
  .btn,button{padding:9px 12px}
  small{font-size:.86rem}
  #demo{margin-top:16px}
+ #tasks{padding:16px 0 0}
+ .task-link{padding:10px}
+ .task-link small{font-size:.84rem}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
@@ -146,11 +159,12 @@ noscript a{display:inline-block;padding:8px}
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="home">
 <header><b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b><select id="language" aria-label="Langue"><option value="en">English</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr" selected>Français</option><option value="es">Español</option><option value="nl">Nederlands</option></select></header>
-<noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
+
 <small id="badge"><span data-text="badge">Version pilote</span> · <span data-text="free">Sans inscription</span></small>
-<h1 data-text="headline">Vous hésitez entre deux options ?</h1><p data-text="intro">Comparez un atelier en direct à un cours enregistré, puis testez vos propres options dans votre navigateur. Utilisez le chat IA, si vous le souhaitez, pour examiner vos hypothèses et préparer la suite.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=fr">Interroger l’IA</a><a data-text="tools" class="btn primary" data-hub href="/start/#fr&amp;task=home">Tous les outils</a></nav>
+<h1 data-text="headline">Avancez sans dépendre du chat.</h1><p data-text="intro">Comparez des options, rédigez des réponses, testez des conclusions et analysez des données. Commencez dans votre navigateur ; le chat IA en ligne reste facultatif.</p>
+<nav><a data-text="tools" class="btn primary" data-hub href="/start/#fr&amp;task=home">Tous les outils</a><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=fr">Chat IA facultatif</a></nav>
 <small data-text="notice" id="notice">Les outils locaux ne consomment pas le quota du chat. Le chat IA a un quota partagé et transmet vos messages et les échanges récents au fournisseur du modèle via OpenRouter. Évitez les données sensibles.</small>
+<section id="tasks" aria-labelledby="tasktitle"><h2 data-text="taskHeading" id="tasktitle">Choisissez une tâche</h2><div class="task-grid"><a class="task-link" data-launch="compare" href="/start/#fr&amp;task=compare"><strong data-text="taskCompare">Comparer des options</strong><small data-text="taskCompareDesc">Évaluez les options et l’effet des priorités.</small></a><a class="task-link" data-launch="write" href="/start/#fr&amp;task=write"><strong data-text="taskWrite">Rédiger une réponse</strong><small data-text="taskWriteDesc">Partez de modèles modifiables.</small></a><a class="task-link" data-launch="logic" href="/start/#fr&amp;task=logic"><strong data-text="taskLogic">Tester une conclusion</strong><small data-text="taskLogicDesc">Testez des prémisses explicites en anglais ou en persan.</small></a><a class="task-link" data-launch="data" href="https://nexus-studio-merikation.onrender.com/#data-card"><strong data-text="taskData">Analyser des données dans Studio</strong><small data-text="taskDataDesc">Examinez et résumez des données tabulaires dans le navigateur.</small></a></div></section>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">En direct ou en différé ?</h2>
 <div class="interactive">
@@ -172,12 +186,13 @@ noscript a{display:inline-block;padding:8px}
 <div class="pills"><a data-text="course" class="btn" data-chat="course" href="https://nexus-studio-merikation.onrender.com/#lang=fr&amp;example=course">Choisir un cours</a><a data-text="reply" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=fr&amp;example=reply">Refuser avec tact</a><a data-text="week" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=fr&amp;example=week">Planifier la semaine</a></div>
 <div class="next"><a data-text="workReplies" id="workReplies" class="library" href="/fr/replies/">Rédiger une réponse professionnelle en 7 langues</a><a data-text="library" class="library" id="library" href="/fr/examples/">Modèles gratuits à copier</a></div>
 </section>
-<details><summary data-text="privacy">Que garde mon appareil ?</summary><p data-text="disclosure">La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<details><summary data-text="privacy">Que garde mon appareil ?</summary><p data-text="disclosure">La comparaison, les modèles de réponse, la vérification des règles et le filtre numérique de ce site fonctionnent dans votre navigateur. Studio est un site distinct doté de ses propres outils et réglages. Le chat en ligne envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Partager</button><button data-text="copy" hidden id="copy">Copier le lien</button>
 <a data-text="review" id="review" href="/review/#fr">Évaluer la langue et la confidentialité</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
+<div class="languages" aria-label="Langue" role="navigation"><a lang="en" hreflang="en" href="/#en">English</a> <a lang="fa" hreflang="fa" href="/fa/">فارسی</a> <a lang="ar" hreflang="ar" href="/ar/">العربية</a> <a lang="de" hreflang="de" href="/de/">Deutsch</a> <a lang="fr" hreflang="fr" href="/fr/">Français</a> <a lang="es" hreflang="es" href="/es/">Español</a> <a lang="nl" hreflang="nl" href="/nl/">Nederlands</a></div>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison se fait dans votre navigateur. Le chat envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Interroger l’IA","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux ne consomment pas le quota du chat. Le chat IA a un quota partagé et transmet vos messages et les échanges récents au fournisseur du modèle via OpenRouter. Évitez les données sensibles.","copied":"Lien copié","seo":"Matrice de décision gratuite et chat IA facultatif","headline":"Vous hésitez entre deux options ?","intro":"Comparez un atelier en direct à un cours enregistré, puis testez vos propres options dans votre navigateur. Utilisez le chat IA, si vous le souhaitez, pour examiner vos hypothèses et préparer la suite.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Quel critère inverse le résultat ?","library":"Modèles gratuits à copier","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15.","quiz":"Quel critère inverse le résultat ?","prompt":"Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?","correct":"Exact. Doubler le bénéfice ajoute cinq points à l’atelier et trois au cours enregistré.","retry":"Le cours enregistré reste en tête. Cherchez la ligne où l’atelier obtient le meilleur score.","quizLink":"Copier le lien du défi","tablelive":"Atelier en direct","tablerecorded":"Cours enregistré","tablefeasible":"Faisabilité","tablereverse":"Réversibilité","workReplies":"Rédiger une réponse professionnelle en 7 langues","tools":"Tous les outils"}};
+const messages={"fr":{"share":"Partager","question":"Quel critère compte le plus pour vous ?","live":"Atelier en direct","recorded":"Cours enregistré","equal":"Poids égaux","benefit":"Bénéfice","feasible":"Faisabilité","reverse":"Réversibilité","copy":"Copier le lien","review":"Évaluer la langue et la confidentialité","contact":"Contact","samples":"Essayez un exemple modifiable","course":"Choisir un cours","reply":"Refuser avec tact","week":"Planifier la semaine","how":"Comment comparer deux cours","explain":"À poids égaux, le cours enregistré gagne 12 à 11. Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15. Essayez vos propres notes.","privacy":"Que garde mon appareil ?","disclosure":"La comparaison, les modèles de réponse, la vérification des règles et le filtre numérique de ce site fonctionnent dans votre navigateur. Studio est un site distinct doté de ses propres outils et réglages. Le chat en ligne envoie votre message et les derniers échanges au fournisseur du modèle via Render et OpenRouter. Évitez les données sensibles.","chat":"Chat IA facultatif","local":"Comparer sur cet appareil","badge":"Version pilote","notice":"Les outils locaux ne consomment pas le quota du chat. Le chat IA a un quota partagé et transmet vos messages et les échanges récents au fournisseur du modèle via OpenRouter. Évitez les données sensibles.","copied":"Lien copié","seo":"Outils gratuits pour décider, écrire et analyser des données","headline":"Avancez sans dépendre du chat.","intro":"Comparez des options, rédigez des réponses, testez des conclusions et analysez des données. Commencez dans votre navigateur ; le chat IA en ligne reste facultatif.","action":"Comparer mes options","demo":"En direct ou en différé ?","hint":"Quel critère inverse le résultat ?","library":"Modèles gratuits à copier","draft":"La demande est modifiable avant l’envoi.","free":"Sans inscription","language":"Langue","flipped":"Doublez le poids du bénéfice et l’atelier en direct gagne 16 à 15.","quiz":"Quel critère inverse le résultat ?","prompt":"Le cours enregistré mène 12 à 11. Quelle ligne doit compter double pour que l’atelier en direct passe en tête ?","correct":"Exact. Doubler le bénéfice ajoute cinq points à l’atelier et trois au cours enregistré.","retry":"Le cours enregistré reste en tête. Cherchez la ligne où l’atelier obtient le meilleur score.","quizLink":"Copier le lien du défi","tablelive":"Atelier en direct","tablerecorded":"Cours enregistré","tablefeasible":"Faisabilité","tablereverse":"Réversibilité","taskHeading":"Choisissez une tâche","taskCompare":"Comparer des options","taskCompareDesc":"Évaluez les options et l’effet des priorités.","taskWrite":"Rédiger une réponse","taskWriteDesc":"Partez de modèles modifiables.","taskLogic":"Tester une conclusion","taskLogicDesc":"Testez des prémisses explicites en anglais ou en persan.","taskData":"Analyser des données dans Studio","taskDataDesc":"Examinez et résumez des données tabulaires dans le navigateur.","cardAlt":"Vous hésitez entre deux options ? En direct ou en différé ?","cardHeadline":"Vous hésitez entre deux options ?","workReplies":"Rédiger une réponse professionnelle en 7 langues","tools":"Tous les outils"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -205,7 +220,7 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
     const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
-    const alt = t.headline + ' ' + t.demo;
+    const alt = t.cardAlt;
     for (const [field, value] of Object.entries({
       description: t.intro, 'og:title': document.title, 'og:description': t.intro,
       'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
@@ -218,6 +233,10 @@ const messages={"fr":{"share":"Partager","question":"Quel critère compte le plu
     $('library').href = examples;
     document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
+    document.querySelectorAll('[data-launch]:not([data-launch="data"])').forEach(a => {
+      a.href = '/start/#' + code + '&task=' + a.dataset.launch;
+    });
+    document.querySelector('.languages').setAttribute('aria-label', t.language);
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });
