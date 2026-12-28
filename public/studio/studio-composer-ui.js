@@ -2678,6 +2678,59 @@ function continueExact(path,fa){
   value=next;
  }
 }
+// Keep equally relevant evidence visible instead of selecting the first tie.
+function closestPassages(body,query,fa){
+ const say=(en,pe)=>fa?pe:en;
+ const words=s=>new Set(s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu));
+ const keys=words(query);
+ for(const w of words('the a an is was are did do does what when who where how why of in to for on and at which از به را در و چه کی کجا چرا چگونه است بود شد می برای با که زمانی تاریخی کسی چند چقدر کدام چیست کجاست'))keys.delete(w);
+ let best=0,count=0,rows=[];
+ if(keys.size&&keys.size<=32){
+  let i=0;
+  for(const line of body.split(/\n+|(?<=[.!?؟])\s+/u)){
+   i++;const set=words(line);let score=0;
+   for(const key of keys)if(set.has(key))score++;
+   if(!score||score<best)continue;
+   if(score>best){best=score;count=0;rows=[]}
+   count++;if(rows.length<3)rows.push('['+i+'] '+line.trim());
+  }
+ }
+ if(!best||best*2<=keys.size)return say('No clear match. Try keywords from the text.','بخش مرتبطی پیدا نشد. واژه‌های متن را امتحان کن.');
+ const clip=(s,n)=>s.slice(0,n)+(s.length>n?'…':'');
+ if(count===1)return say('Closest passage ','نزدیک‌ترین بخش ')+clip(rows[0],900);
+ return say('Equally relevant passages: ','بخش‌های هم‌امتیاز: ')+count+
+  (count>3?say(' (showing the first 3)',' (نمایش ۳ بخش نخست)'):'')+
+  say('. Refine your question.\n','؛ پرسش را مشخص‌تر کن.\n')+rows.map(x=>clip(x,450)).join('\n');
+}
+function faNotePart(input,follow){
+ const q=exactStory(input);if(!q||q.length>100)return null;
+ const m=follow?/^(?:و|حالا) (.{1,64})[؟?]$/.exec(q):/^(?:پرسش\s*[:：]\s*)?(.{1,64}) (کجاست|کجا است|چه زمانی است)[؟?]$/.exec(q);
+ if(!m||!/^\p{L}+(?: \p{L}+){0,3}$/u.test(m[1])||
+  /(?:^| )(?:و|حالا|این|آن|او|اینجا|آنجا|چی|کجا|چرا|کی|چند|کجاست|است|را|کن|بگو|چه)(?: |$)/u.test(m[1]))return null;
+ return {subject:m[1],kind:m[2]};
+}
+// Reconstruct only a short location/time question chain from this selected path.
+function continueNote(path,body){
+ const last=path.length-1,steps=[];let i=last,part=faNotePart(path[i]?.text,true);
+ const repair='پرسش کامل فارسی دربارهٔ متن بنویس؛ برای نمونه «جلسه کجاست؟» یا «جلسه چه زمانی است؟».';
+ const human=n=>n?.role==='user'&&n.origin==='human'&&!n.attached_files?.length&&!window.NexusStudioUI.isSafetyPrompt(n.text);
+ const guide=n=>n?.role==='assistant'&&n.origin==='guide'&&!n.model_receipt;
+ const evidence=s=>/^(?:نزدیک‌ترین بخش |بخش‌های هم‌امتیاز: )/.test(s);
+ while(part){
+  if(steps.length>=4||!human(path[i]))return repair;
+  steps.unshift([part.subject,i===last?null:path[i+1]]);i-=2;part=faNotePart(path[i]?.text,true);
+ }
+ const base=path[i],reply=path[i+1],original=faNotePart(base?.text,false);
+ if(!original||!human(base)||!guide(reply))return repair;
+ const previous=closestPassages(body,base.text.trim().replace(/^پرسش\s*[:：]\s*/,''),true);
+ if(!evidence(previous)||previous!==reply.text)return repair;
+ for(const [subject,ack] of steps){
+  const question=subject+' '+original.kind+'؟',result=closestPassages(body,question,true);
+  const answer='پرسش ادامه‌یافته: '+question+'\n'+result;
+  if(ack===null)return answer;
+  if(!guide(ack)||!evidence(result)||ack.text!==answer)return repair;
+ }
+}
 function noteAnswer(path,fa){
  const continuation=continueExact(path,fa);if(continuation)return continuation;
  if(!fa){
@@ -2693,7 +2746,8 @@ const prove=/^(?:prove|اثبات)\s*[:：]\s*/i.exec(q)?.[0];
 const question=/^(?:آیا |is it true that )/i.exec(q)?.[0];
 const natural=fa&&q.length<=200&&!/[\r\n]/.test(q)&&/[؟?]$/.test(q)&&
  /(?:^|\s)(?:کجا|کی|چه کسی|چه زمانی|چند|چقدر|چرا|چگونه|کدام|چیست|کجاست)(?=\s|[؟?]|$)/u.test(q);
-if(!source&&!prove&&!question&&!ask.test(q)&&!natural)return;
+const follow=fa&&faNotePart(q,true);
+if(!source&&!prove&&!question&&!ask.test(q)&&!natural&&!follow)return;
 const say=(en,faText)=>fa?faText:en;
 let body='',base=false;
 for(let i=path.length-1;i>=0;i--){
@@ -2704,7 +2758,8 @@ if(body.length>24001)return say('Start a shorter Text:','متن کوتاه‌ت�
 if(!m[1]){base=!!s.slice(m[0].length).trim();break}
 }
 if(!base||!body.trim())return question||natural&&!ask.test(q)&&!prove?undefined:say('Start with Text: …','ابتدا بنویس «متن: …»');
-if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا سؤال طبیعی مانند «جلسه کجاست؟». برای استدلال: اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
+if(follow)return continueNote(path,body);
+if(source)return say('Ask a question, or try “Summarize”, “Action items” or “Deadlines”. You can also use Ask: keywords, Text+: more notes, or Prove: a claim.','پرسش: … یا «جلسه کجاست؟»، سپس «و کارگاه؟». برای استدلال: اثبات: … • متن+: الف ~ ب (هم‌معنی)، !الف (نفی).');
  if(prove||question){
 const rows=body.split(/[;؛\n]|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
 const atom=s=>s&&s.length<=48&&/^!?[\p{L}\p{N}_ ‌]+$/u.test(s);
@@ -2735,22 +2790,7 @@ const cite=x=>known.get(x).map(i=>'['+(i+1)+'] '+rows[i]).join('\n');
 for(const x of known.keys())if(known.has(flip(x)))return say('Conflict','تناقض')+'\n'+cite(x)+'\n↔\n'+cite(flip(x));
 return known.has(goal)?say('Proof from text','اثبات از متن')+'\n'+cite(goal):say('Not derived.','نتیجه به دست نیامد.')+(known.has(flip(goal))?say(' Opposite supported:',' شواهد خلاف آن:')+'\n'+cite(flip(goal)):'');
 }
-const words=s=>new Set(s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu));
- const keys=words(q.replace(ask,''));
- for(const w of words('the a an is was are did do does what when who where how why of in to for on and at which از به را در و چه کی کجا چرا چگونه است بود شد می برای با که زمانی تاریخی کسی چند چقدر کدام چیست کجاست'))keys.delete(w);
- let best=0,result='';
- if(keys.size&&keys.size<=32){
- let i=0;
- for(const line of body.split(/\n+|(?<=[.!?؟])\s+/u)){
- i++;
- const set=words(line);
- let score=0;
- for(const key of keys)if(set.has(key))score++;
- if(score>best){best=score;result='['+i+'] '+line.trim()}
- }
- }
- return best&&best*2>keys.size?say('Closest passage ','نزدیک‌ترین بخش ')+result.slice(0,900)+(result.length>900?'…':''):
- say('No clear match. Try keywords from the text.','بخش مرتبطی پیدا نشد. واژه‌های متن را امتحان کن.');
+return closestPassages(body,q.replace(ask,''),fa);
 }
 function exactOffer(input,state){
  const ui=window.NexusStudioUI;
