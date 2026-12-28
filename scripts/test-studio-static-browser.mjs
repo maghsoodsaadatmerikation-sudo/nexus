@@ -528,6 +528,29 @@ try{
    assert(reply.origin==='guide'&&!reply.receipt&&!reply.offer&&pattern.test(reply.text),'mixed-local-route-or-provenance');
   }
   checks.push('offline-mixed-local-notes-math-and-format-recovery','offline-natural-bilingual-math-note-requests','offline-verified-contextual-continuation','offline-persian-passage-follow-up-and-ambiguity','offline-persian-text-tools-verbatim-and-count');
+  // Actual saved document via canvas controls. Read-only chat operations must
+  // not create a version, alter the editor, leak a previous version or call a model.
+  stage='offline-document-workflows';
+  const docText='She do not works on Friday.\nWe may not utilize 12 samples prior to Friday.\nکار: گزارش را بررسی کن.\nمهلت: شنبه.';
+  assert(await js("NexusStudioFocus.openPanel('canvas-card');document.getElementById('document-title').value='Synthetic document';document.getElementById('new-document').click();Boolean(document.getElementById('documents').value)"),'offline-document-created');
+  await js(`(()=>{const e=document.getElementById('editor');e.value='Old synthetic draft';e.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('save-version').click();e.value=${JSON.stringify(docText)};e.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('save-version').click();NexusStudioFocus.openPanel('conversation-card');return true})()`);
+  const savedDocs=await js("JSON.stringify(NexusStudioUI.snapshot().projects.flatMap(p=>p.documents))");
+  assert(JSON.parse(savedDocs).some(d=>d.title==='Synthetic document'&&d.versions.length===2&&d.versions.at(-1).text===docText),'offline-document-two-versions');
+  for(const [input,pattern] of [
+   ['Document: Show sections',/^Synthetic document · version 2 · [\w-]+\n\nCurrent text\n\[1\] She do not works on Friday\.[\s\S]*\[4\] مهلت: شنبه\.$/],
+   ['سند: خلاصه کن',/^Synthetic document · نسخهٔ 2 · [\w-]+\n\nخلاصهٔ گزیده‌ای از متن/],
+   ['Document: Grammar [1]',/document unchanged[\s\S]*She does not work on Friday\./],
+   ['Document: Rewrite [2]',/document unchanged[\s\S]*We may not use 12 samples before Friday\.$/],
+   ['سند: کارهای ثبت‌شده',/\[3\] کار: گزارش را بررسی کن\.$/],
+   ['سند: مهلت‌های ثبت‌شده',/\[4\] مهلت: شنبه\.$/]
+  ]){
+   await js(`(()=>{const m=document.getElementById('message');m.value=${JSON.stringify(input)};m.dispatchEvent(new Event('input',{bubbles:true}));return true})()`);
+   assert(await js("!document.getElementById('studio-compose-send').disabled"),'document-chat-send-enabled');
+   await js("document.getElementById('studio-compose-send').click();true");
+   const result=await js("(()=>{const x=NexusStudioUI.activePath().at(-1);return {text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt),offer:!document.getElementById('nexus-zen-offer').hidden,docs:JSON.stringify(NexusStudioUI.snapshot().projects.flatMap(p=>p.documents))}})()");
+   assert(result.origin==='guide'&&!result.receipt&&!result.offer&&pattern.test(result.text)&&!result.text.includes('Old synthetic draft')&&result.docs===savedDocs,'document-local-read-only-and-provenance');
+  }
+  checks.push('offline-document-version-summary-and-read-only-edit-preview');
   // Discard the unsaved synthetic session by reloading before archive unlock.
   await js("window.__beforeExactReload=true;true");
   documentFromWorker=false;lastDocumentStatus=null;await rpc('Page.reload');
