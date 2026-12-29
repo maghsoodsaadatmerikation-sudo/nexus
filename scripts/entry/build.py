@@ -45,7 +45,7 @@ def page(code, book):
     languages = "\n".join(f'<link rel="alternate" hreflang="{lang}" href="{href}">' for lang, href in alternates.items())
     switch = "".join(f'<option value="{lang}"{" selected" if lang == code else ""}>{name}</option>'
                      for lang, name in NAMES.items())
-    fallback = " ".join(f'<a lang="{lang}" href="{route(lang, book)}">{name}</a>' for lang, name in NAMES.items())
+    fallback = " ".join(f'<a lang="{lang}" hreflang="{lang}" href="{route(lang, book)}{"#en" if lang == "en" and not book else ""}">{name}</a>' for lang, name in NAMES.items())
     schema = {"@context": "https://schema.org", "@type": "WebSite", "name": "MERIKATION AI",
               "url": HOST + "/", "inLanguage": list(NAMES)}
     if book:
@@ -54,7 +54,7 @@ def page(code, book):
                   "isPartOf": {"@type": "WebSite", "name": "MERIKATION AI", "url": HOST + "/"}}
     kind = "examples" if book else "compare"
     card = f"{HOST}/cards/{kind}-{code}.jpg"
-    alt = escape(t["libraryTitle"] if book else t["headline"] + " " + t["demo"])
+    alt = escape(t["libraryTitle"] if book else t["cardAlt"])
     # The unqualified root can switch to a browser language without redirects or requests.
     messages = {code: t}
     if not book:
@@ -110,9 +110,15 @@ def page(code, book):
         rows = "".join(f'<tr><th scope="row"><button type="button" data-choice="{i}" data-text="{key}">'
                        f'{escape(t[key])}</button></th><td>{a}</td><td>{b}</td></tr>'
                        for i, (key, a, b) in enumerate((("benefit",5,3),("tablefeasible",3,5),("tablereverse",3,4))))
+        def task_link(key, task, href):
+            return f'<a class="task-link" data-launch="{task}" href="{href}">{text(key, "strong")}{text(key + "Desc", "small")}</a>'
+        paths = "".join(task_link(key, task, f"/start/#{code}&amp;task={task}") for key, task in
+                        (("taskCompare", "compare"), ("taskWrite", "write"), ("taskLogic", "logic")))
+        paths += task_link("taskData", "data", CHAT + "#data-card")
         content = f'''{text("headline", "h1")}{text("intro", "p")}
-<nav>{chat()}{hub}</nav>
+<nav>{hub}{chat()}</nav>
 {text("notice", "small", ' id="notice"')}
+<section id="tasks" aria-labelledby="tasktitle">{text("taskHeading", "h2", ' id="tasktitle"')}<div class="task-grid">{paths}</div></section>
 <section id="demo" aria-labelledby="demotitle">
 {text("demo", "h2", ' id="demotitle"')}
 <div class="interactive">
@@ -161,12 +167,13 @@ def page(code, book):
 <noscript><style>#language,.interactive{{display:none}}</style></noscript></head>
 <body><main class="{'book' if book else 'home'}">
 <header>{brand}<select id="language" aria-label="{escape(t['language'])}">{switch}</select></header>
-<noscript>{fallback}</noscript>
+
 <small id="badge">{text("badge")} · {text("free")}</small>
 {content}
 <details>{text("privacy", "summary")}{text("disclosure", "p")}<small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer>{text("share", "button", ' hidden id="share"')}{text("copy", "button", ' hidden id="copy"')}
 {text("review", "a", f' id="review" href="/review/#{code}"')}{text("contact", "a", ' href="mailto:maryamnajafi4991@gmail.com"')}</footer>
+<div class="languages" aria-label="{escape(t['language'])}" role="navigation">{fallback}</div>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
 const messages={to_js(messages)};

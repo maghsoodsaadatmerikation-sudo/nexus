@@ -93,12 +93,22 @@ article p{margin:12px 0}
 ol{padding-inline-start:1.75em}
 li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
-noscript a{display:inline-block;padding:8px}
+.languages{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.languages a{display:inline-flex;align-items:center;min-height:44px;font-size:.92rem}
+#tasks{padding:24px 0 16px}
+#tasks h2{margin-bottom:10px}
+.task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.task-link{display:block;text-decoration:none;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0;background:#171523}
+.task-link strong{display:block;font-size:.98rem;color:var(--mint);line-height:1.45;margin-bottom:4px}
+.task-link small{line-height:1.5}
+.task-link:hover{border-color:var(--mint)}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:repeat(7,auto);column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
- #demo{grid-area:2/2/7/3;margin:0;align-self:start}
+ #demo{grid-area:2/2/8/3;margin:0;align-self:start}
+ #tasks{grid-column:1;grid-row:7}
+ #examples{grid-row:8}
  #examples{margin-top:38px}
  .home #badge{align-self:end}
  .home nav{align-self:start}
@@ -117,6 +127,9 @@ noscript a{display:inline-block;padding:8px}
  .btn,button{padding:9px 12px}
  small{font-size:.86rem}
  #demo{margin-top:16px}
+ #tasks{padding:16px 0 0}
+ .task-link{padding:10px}
+ .task-link small{font-size:.84rem}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
@@ -146,7 +159,7 @@ noscript a{display:inline-block;padding:8px}
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="book">
 <header><a href="/es/"><b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b></a><select id="language" aria-label="Idioma"><option value="en">English</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es" selected>Español</option><option value="nl">Nederlands</option></select></header>
-<noscript><a lang="en" href="/examples/">English</a> <a lang="fa" href="/fa/examples/">فارسی</a> <a lang="ar" href="/ar/examples/">العربية</a> <a lang="de" href="/de/examples/">Deutsch</a> <a lang="fr" href="/fr/examples/">Français</a> <a lang="es" href="/es/examples/">Español</a> <a lang="nl" href="/nl/examples/">Nederlands</a></noscript>
+
 <small id="badge"><span data-text="badge">Versión piloto</span> · <span data-text="free">Sin registro</span></small>
 <h1 data-text="libraryTitle">Un rechazo amable y un plan de inglés de 7 días</h1><p>Una respuesta amable y siete sesiones de inglés oral de 15 minutos. Copia los ejemplos sin registrarte ni usar el chat.</p>
 <div class="pills"><a href="#reply">Rechazar un proyecto con tacto</a><a href="#week">Siete tardes para hablar inglés</a><a href="#code">Probar un archivo de traducción</a></div>
@@ -168,12 +181,13 @@ noscript a{display:inline-block;padding:8px}
 <button id="link-code" hidden>Copiar enlace de este ejemplo</button></div>
 <output role="status" id="state-code"></output></article>
 <div class="pills"><a data-text="tools" class="btn primary" data-hub href="/start/#es&amp;task=home">Todas las herramientas</a><a href="/es/">¿En directo o en diferido?</a></div>
-<details><summary data-text="privacy">¿Qué queda en mi dispositivo?</summary><p data-text="disclosure">La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<details><summary data-text="privacy">¿Qué queda en mi dispositivo?</summary><p data-text="disclosure">La comparación, las plantillas, la comprobación de reglas y el filtro numérico de este sitio funcionan en tu navegador. Studio es un sitio independiente con sus propias herramientas y ajustes. El chat en línea envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Compartir</button><button data-text="copy" hidden id="copy">Copiar enlace</button>
 <a data-text="review" id="review" href="/review/#es">Evaluar idioma y privacidad</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contacto</a></footer>
+<div class="languages" aria-label="Idioma" role="navigation"><a lang="en" hreflang="en" href="/examples/">English</a> <a lang="fa" hreflang="fa" href="/fa/examples/">فارسی</a> <a lang="ar" hreflang="ar" href="/ar/examples/">العربية</a> <a lang="de" hreflang="de" href="/de/examples/">Deutsch</a> <a lang="fr" hreflang="fr" href="/fr/examples/">Français</a> <a lang="es" hreflang="es" href="/es/examples/">Español</a> <a lang="nl" hreflang="nl" href="/nl/examples/">Nederlands</a></div>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación se hace en tu navegador. El chat envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Preguntar a la IA","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no consumen cuota de chat. El chat de IA tiene un límite compartido y envía mensajes y turnos recientes al proveedor del modelo a través de OpenRouter. Evita información sensible.","copied":"Enlace copiado","seo":"Matriz de decisión gratis y chat de IA opcional","headline":"¿Dudas entre dos opciones?","intro":"Compara un taller en directo con una clase grabada y prueba tus propias opciones en el navegador. Si quieres, usa el chat de IA para cuestionar tus supuestos y preparar el siguiente paso.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"¿Qué criterio cambia el resultado?","library":"Ejemplos gratuitos para copiar","libraryTitle":"Un rechazo amable y un plan de inglés de 7 días","sub":"Una respuesta amable y siete sesiones de inglés oral de 15 minutos. Copia los ejemplos sin registrarte ni usar el chat.","replyTitle":"Rechazar un proyecto con tacto","replyText":"Gracias por pensar en mí para este proyecto. Este mes tengo la agenda llena, así que debo rechazar la propuesta.","weekTitle":"Siete tardes para hablar inglés","lead":"Dedica cada tarde 3 minutos a prepararte, 10 a hablar y 2 a repasar. Durante el último minuto de conversación, cuenta las pausas de más de tres segundos.","days":["Habla de tu mañana durante un minuto. Anota el número de pausas.","Describe los objetos de tu habitación sin nombrarlos y luego con sus nombres.","Pide comida. Interpreta tanto al cliente como al camarero.","Cuenta lo que hiciste ayer con tres expresiones de tiempo.","Explica una ruta de memoria y luego resúmela.","Compara dos cursos y explica cuál elegirías y por qué.","Repite el primer ejercicio sin notas. Compara el número de pausas y elige una expresión para seguir practicando."],"copyText":"Copiar texto","done":"Copiado","adapt":"Adaptar en el chat","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15.","quiz":"¿Qué criterio cambia el resultado?","prompt":"La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?","correct":"Exacto. Duplicar el beneficio suma cinco puntos al taller y tres a la grabación.","retry":"La clase grabada sigue ganando. Busca la fila donde el taller tiene más puntos.","quizLink":"Copiar enlace del reto","direct":"Copiar enlace de este ejemplo","keep":"Guardar mi progreso en este dispositivo","info":"Solo se guardan las siete casillas en este navegador. Desmarca esta opción para borrarlas. Los enlaces compartidos no incluyen tu progreso.","completed":"Completado","unavailable":"No se pudo guardar. Puedes seguir marcando las casillas aquí.","deletion":"No se pudo borrar. Elimina los datos del sitio para quitar las marcas guardadas.","tablelive":"Taller en directo","tablerecorded":"Clase grabada","tablefeasible":"Viabilidad","tablereverse":"Reversibilidad","workReplies":"Redacta una respuesta profesional en 7 idiomas","tools":"Todas las herramientas"}};
+const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa más?","live":"Taller en directo","recorded":"Clase grabada","equal":"Pesos iguales","benefit":"Beneficio","feasible":"Viabilidad","reverse":"Reversibilidad","copy":"Copiar enlace","review":"Evaluar idioma y privacidad","contact":"Contacto","samples":"Prueba un ejemplo editable","course":"Elegir un curso","reply":"Rechazar con tacto","week":"Planear la semana","how":"Cómo comparar dos cursos","explain":"Con pesos iguales, la clase grabada gana 12 a 11. Duplica el peso del beneficio y el taller en directo gana 16 a 15. Prueba tus propias puntuaciones.","privacy":"¿Qué queda en mi dispositivo?","disclosure":"La comparación, las plantillas, la comprobación de reglas y el filtro numérico de este sitio funcionan en tu navegador. Studio es un sitio independiente con sus propias herramientas y ajustes. El chat en línea envía tu mensaje y los últimos intercambios al proveedor del modelo a través de Render y OpenRouter. Evita los datos sensibles.","chat":"Chat de IA opcional","local":"Comparar localmente","badge":"Versión piloto","notice":"Las herramientas locales no consumen cuota de chat. El chat de IA tiene un límite compartido y envía mensajes y turnos recientes al proveedor del modelo a través de OpenRouter. Evita información sensible.","copied":"Enlace copiado","seo":"Herramientas gratis para decidir, escribir y analizar datos","headline":"Avanza sin depender del chat.","intro":"Compara opciones, redacta respuestas, comprueba conclusiones y analiza datos. Empieza en tu navegador; usa el chat de IA en línea solo si lo necesitas.","action":"Comparar mis opciones","demo":"¿En directo o en diferido?","hint":"¿Qué criterio cambia el resultado?","library":"Ejemplos gratuitos para copiar","libraryTitle":"Un rechazo amable y un plan de inglés de 7 días","sub":"Una respuesta amable y siete sesiones de inglés oral de 15 minutos. Copia los ejemplos sin registrarte ni usar el chat.","replyTitle":"Rechazar un proyecto con tacto","replyText":"Gracias por pensar en mí para este proyecto. Este mes tengo la agenda llena, así que debo rechazar la propuesta.","weekTitle":"Siete tardes para hablar inglés","lead":"Dedica cada tarde 3 minutos a prepararte, 10 a hablar y 2 a repasar. Durante el último minuto de conversación, cuenta las pausas de más de tres segundos.","days":["Habla de tu mañana durante un minuto. Anota el número de pausas.","Describe los objetos de tu habitación sin nombrarlos y luego con sus nombres.","Pide comida. Interpreta tanto al cliente como al camarero.","Cuenta lo que hiciste ayer con tres expresiones de tiempo.","Explica una ruta de memoria y luego resúmela.","Compara dos cursos y explica cuál elegirías y por qué.","Repite el primer ejercicio sin notas. Compara el número de pausas y elige una expresión para seguir practicando."],"copyText":"Copiar texto","done":"Copiado","adapt":"Adaptar en el chat","draft":"Puedes editar la solicitud antes de enviarla.","free":"Sin registro","language":"Idioma","flipped":"Duplica el peso del beneficio y el taller en directo gana 16 a 15.","quiz":"¿Qué criterio cambia el resultado?","prompt":"La clase grabada gana 12 a 11. ¿Qué fila debe contar el doble para que gane el taller en directo?","correct":"Exacto. Duplicar el beneficio suma cinco puntos al taller y tres a la grabación.","retry":"La clase grabada sigue ganando. Busca la fila donde el taller tiene más puntos.","quizLink":"Copiar enlace del reto","direct":"Copiar enlace de este ejemplo","keep":"Guardar mi progreso en este dispositivo","info":"Solo se guardan las siete casillas en este navegador. Desmarca esta opción para borrarlas. Los enlaces compartidos no incluyen tu progreso.","completed":"Completado","unavailable":"No se pudo guardar. Puedes seguir marcando las casillas aquí.","deletion":"No se pudo borrar. Elimina los datos del sitio para quitar las marcas guardadas.","tablelive":"Taller en directo","tablerecorded":"Clase grabada","tablefeasible":"Viabilidad","tablereverse":"Reversibilidad","taskHeading":"Elige una tarea","taskCompare":"Comparar opciones","taskCompareDesc":"Valora opciones y observa el efecto de las prioridades.","taskWrite":"Redactar una respuesta","taskWriteDesc":"Empieza con plantillas editables.","taskLogic":"Comprobar una conclusión","taskLogicDesc":"Comprueba premisas explícitas en inglés o persa.","taskData":"Analizar datos en Studio","taskDataDesc":"Examina y resume datos tabulares en tu navegador.","cardAlt":"¿Dudas entre dos opciones? ¿En directo o en diferido?","cardHeadline":"¿Dudas entre dos opciones?","workReplies":"Redacta una respuesta profesional en 7 idiomas","tools":"Todas las herramientas"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -201,7 +215,7 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
     const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
-    const alt = t.headline + ' ' + t.demo;
+    const alt = t.cardAlt;
     for (const [field, value] of Object.entries({
       description: t.intro, 'og:title': document.title, 'og:description': t.intro,
       'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
@@ -214,6 +228,10 @@ const messages={"es":{"share":"Compartir","question":"¿Qué criterio te importa
     $('library').href = examples;
     document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
+    document.querySelectorAll('[data-launch]:not([data-launch="data"])').forEach(a => {
+      a.href = '/start/#' + code + '&task=' + a.dataset.launch;
+    });
+    document.querySelector('.languages').setAttribute('aria-label', t.language);
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });

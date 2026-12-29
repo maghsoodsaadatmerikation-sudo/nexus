@@ -4,8 +4,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 
-<title>Gratis beslismatrix en optionele AI-chat | MERIKATION AI</title>
-<meta name="description" content="Vergelijk een liveworkshop met een opname en test daarna je eigen opties in de browser. Gebruik desgewenst AI-chat om aannames te toetsen en je volgende stap te plannen.">
+<title>Gratis hulpmiddelen voor keuzes, schrijven en data | MERIKATION AI</title>
+<meta name="description" content="Vergelijk opties, schrijf antwoorden, toets conclusies en analyseer gegevens. Begin in je browser; gebruik online AI-chat alleen als dat nodig is.">
 <link rel="canonical" href="https://merikation-ai.onrender.com/nl/">
 <link rel="alternate" hreflang="en" href="https://merikation-ai.onrender.com/">
 <link rel="alternate" hreflang="fa" href="https://merikation-ai.onrender.com/fa/">
@@ -20,8 +20,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="nl_NL">
 <meta property="og:site_name" content="MERIKATION AI">
-<meta property="og:title" content="Gratis beslismatrix en optionele AI-chat | MERIKATION AI">
-<meta property="og:description" content="Vergelijk een liveworkshop met een opname en test daarna je eigen opties in de browser. Gebruik desgewenst AI-chat om aannames te toetsen en je volgende stap te plannen.">
+<meta property="og:title" content="Gratis hulpmiddelen voor keuzes, schrijven en data | MERIKATION AI">
+<meta property="og:description" content="Vergelijk opties, schrijf antwoorden, toets conclusies en analyseer gegevens. Begin in je browser; gebruik online AI-chat alleen als dat nodig is.">
 <meta property="og:image" content="https://merikation-ai.onrender.com/cards/compare-nl.jpg">
 <meta property="og:image:alt" content="Twijfel je tussen twee opties? Live of opgenomen?">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -93,12 +93,22 @@ article p{margin:12px 0}
 ol{padding-inline-start:1.75em}
 li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
-noscript a{display:inline-block;padding:8px}
+.languages{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.languages a{display:inline-flex;align-items:center;min-height:44px;font-size:.92rem}
+#tasks{padding:24px 0 16px}
+#tasks h2{margin-bottom:10px}
+.task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.task-link{display:block;text-decoration:none;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0;background:#171523}
+.task-link strong{display:block;font-size:.98rem;color:var(--mint);line-height:1.45;margin-bottom:4px}
+.task-link small{line-height:1.5}
+.task-link:hover{border-color:var(--mint)}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:repeat(7,auto);column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
- #demo{grid-area:2/2/7/3;margin:0;align-self:start}
+ #demo{grid-area:2/2/8/3;margin:0;align-self:start}
+ #tasks{grid-column:1;grid-row:7}
+ #examples{grid-row:8}
  #examples{margin-top:38px}
  .home #badge{align-self:end}
  .home nav{align-self:start}
@@ -117,6 +127,9 @@ noscript a{display:inline-block;padding:8px}
  .btn,button{padding:9px 12px}
  small{font-size:.86rem}
  #demo{margin-top:16px}
+ #tasks{padding:16px 0 0}
+ .task-link{padding:10px}
+ .task-link small{font-size:.84rem}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
@@ -146,11 +159,12 @@ noscript a{display:inline-block;padding:8px}
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="home">
 <header><b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b><select id="language" aria-label="Taal"><option value="en">English</option><option value="fa">فارسی</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="nl" selected>Nederlands</option></select></header>
-<noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
+
 <small id="badge"><span data-text="badge">Proefversie</span> · <span data-text="free">Geen account nodig</span></small>
-<h1 data-text="headline">Twijfel je tussen twee opties?</h1><p data-text="intro">Vergelijk een liveworkshop met een opname en test daarna je eigen opties in de browser. Gebruik desgewenst AI-chat om aannames te toetsen en je volgende stap te plannen.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=nl">Vraag het aan AI</a><a data-text="tools" class="btn primary" data-hub href="/start/#nl&amp;task=home">Alle hulpmiddelen</a></nav>
+<h1 data-text="headline">Ga verder zonder afhankelijk te zijn van chat.</h1><p data-text="intro">Vergelijk opties, schrijf antwoorden, toets conclusies en analyseer gegevens. Begin in je browser; gebruik online AI-chat alleen als dat nodig is.</p>
+<nav><a data-text="tools" class="btn primary" data-hub href="/start/#nl&amp;task=home">Alle hulpmiddelen</a><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=nl">Optionele AI-chat</a></nav>
 <small data-text="notice" id="notice">Lokale hulpmiddelen gebruiken geen chatquotum. AI-chat heeft een gedeelde limiet en stuurt berichten en recente gespreksbeurten via OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</small>
+<section id="tasks" aria-labelledby="tasktitle"><h2 data-text="taskHeading" id="tasktitle">Kies een taak</h2><div class="task-grid"><a class="task-link" data-launch="compare" href="/start/#nl&amp;task=compare"><strong data-text="taskCompare">Opties vergelijken</strong><small data-text="taskCompareDesc">Beoordeel opties en zie wat andere prioriteiten veranderen.</small></a><a class="task-link" data-launch="write" href="/start/#nl&amp;task=write"><strong data-text="taskWrite">Antwoord opstellen</strong><small data-text="taskWriteDesc">Begin met bewerkbare sjablonen.</small></a><a class="task-link" data-launch="logic" href="/start/#nl&amp;task=logic"><strong data-text="taskLogic">Conclusie toetsen</strong><small data-text="taskLogicDesc">Toets expliciete premissen in het Engels of Perzisch.</small></a><a class="task-link" data-launch="data" href="https://nexus-studio-merikation.onrender.com/#data-card"><strong data-text="taskData">Gegevens analyseren in Studio</strong><small data-text="taskDataDesc">Bekijk en vat tabelgegevens samen in je browser.</small></a></div></section>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">Live of opgenomen?</h2>
 <div class="interactive">
@@ -172,12 +186,13 @@ noscript a{display:inline-block;padding:8px}
 <div class="pills"><a data-text="course" class="btn" data-chat="course" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=course">Een cursus kiezen</a><a data-text="reply" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=reply">Vriendelijk afwijzen</a><a data-text="week" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=nl&amp;example=week">Een week plannen</a></div>
 <div class="next"><a data-text="workReplies" id="workReplies" class="library" href="/nl/replies/">Schrijf een zakelijk antwoord in 7 talen</a><a data-text="library" class="library" id="library" href="/nl/examples/">Gratis voorbeelden om te kopiëren</a></div>
 </section>
-<details><summary data-text="privacy">Wat blijft er op mijn apparaat?</summary><p data-text="disclosure">De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<details><summary data-text="privacy">Wat blijft er op mijn apparaat?</summary><p data-text="disclosure">Vergelijking, antwoordsjablonen, regeltoets en getalfilter op deze site werken in je browser. Studio is een aparte site met eigen hulpmiddelen en instellingen. Online chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">Delen</button><button data-text="copy" hidden id="copy">Link kopiëren</button>
 <a data-text="review" id="review" href="/review/#nl">Taal en privacy beoordelen</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">Contact</a></footer>
+<div class="languages" aria-label="Taal" role="navigation"><a lang="en" hreflang="en" href="/#en">English</a> <a lang="fa" hreflang="fa" href="/fa/">فارسی</a> <a lang="ar" hreflang="ar" href="/ar/">العربية</a> <a lang="de" hreflang="de" href="/de/">Deutsch</a> <a lang="fr" hreflang="fr" href="/fr/">Français</a> <a lang="es" hreflang="es" href="/es/">Español</a> <a lang="nl" hreflang="nl" href="/nl/">Nederlands</a></div>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"De vergelijking gebeurt in je browser. De chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Vraag het aan AI","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen gebruiken geen chatquotum. AI-chat heeft een gedeelde limiet en stuurt berichten en recente gespreksbeurten via OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","copied":"Link gekopieerd","seo":"Gratis beslismatrix en optionele AI-chat","headline":"Twijfel je tussen twee opties?","intro":"Vergelijk een liveworkshop met een opname en test daarna je eigen opties in de browser. Gebruik desgewenst AI-chat om aannames te toetsen en je volgende stap te plannen.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Welk criterium draait de uitslag om?","library":"Gratis voorbeelden om te kopiëren","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15.","quiz":"Welk criterium draait de uitslag om?","prompt":"De opname staat met 12 tegen 11 voor. Welke rij moet dubbel tellen om de live workshop te laten winnen?","correct":"Precies. Het voordeel dubbel tellen geeft de workshop vijf extra punten en de opname drie.","retry":"De opname staat nog voor. Zoek de rij waar de workshop meer punten heeft.","quizLink":"Link naar de uitdaging kopiëren","tablelive":"Live workshop","tablerecorded":"Opname","tablefeasible":"Haalbaarheid","tablereverse":"Omkeerbaarheid","workReplies":"Schrijf een zakelijk antwoord in 7 talen","tools":"Alle hulpmiddelen"}};
+const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst?","live":"Live workshop","recorded":"Opname","equal":"Gelijk gewicht","benefit":"Voordeel","feasible":"Haalbaarheid","reverse":"Omkeerbaarheid","copy":"Link kopiëren","review":"Taal en privacy beoordelen","contact":"Contact","samples":"Probeer een voorbeeld","course":"Een cursus kiezen","reply":"Vriendelijk afwijzen","week":"Een week plannen","how":"Zo vergelijk je twee cursussen","explain":"Bij gelijke gewichten wint de opname met 12 tegen 11. Tel het voordeel dubbel en de live workshop wint met 16 tegen 15. Probeer je eigen scores.","privacy":"Wat blijft er op mijn apparaat?","disclosure":"Vergelijking, antwoordsjablonen, regeltoets en getalfilter op deze site werken in je browser. Studio is een aparte site met eigen hulpmiddelen en instellingen. Online chat stuurt je bericht en de laatste uitwisselingen via Render en OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","chat":"Optionele AI-chat","local":"Lokaal vergelijken","badge":"Proefversie","notice":"Lokale hulpmiddelen gebruiken geen chatquotum. AI-chat heeft een gedeelde limiet en stuurt berichten en recente gespreksbeurten via OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.","copied":"Link gekopieerd","seo":"Gratis hulpmiddelen voor keuzes, schrijven en data","headline":"Ga verder zonder afhankelijk te zijn van chat.","intro":"Vergelijk opties, schrijf antwoorden, toets conclusies en analyseer gegevens. Begin in je browser; gebruik online AI-chat alleen als dat nodig is.","action":"Mijn opties vergelijken","demo":"Live of opgenomen?","hint":"Welk criterium draait de uitslag om?","library":"Gratis voorbeelden om te kopiëren","draft":"Je kunt de vraag bewerken voordat je hem verstuurt.","free":"Geen account nodig","language":"Taal","flipped":"Tel het voordeel dubbel en de live workshop wint met 16 tegen 15.","quiz":"Welk criterium draait de uitslag om?","prompt":"De opname staat met 12 tegen 11 voor. Welke rij moet dubbel tellen om de live workshop te laten winnen?","correct":"Precies. Het voordeel dubbel tellen geeft de workshop vijf extra punten en de opname drie.","retry":"De opname staat nog voor. Zoek de rij waar de workshop meer punten heeft.","quizLink":"Link naar de uitdaging kopiëren","tablelive":"Live workshop","tablerecorded":"Opname","tablefeasible":"Haalbaarheid","tablereverse":"Omkeerbaarheid","taskHeading":"Kies een taak","taskCompare":"Opties vergelijken","taskCompareDesc":"Beoordeel opties en zie wat andere prioriteiten veranderen.","taskWrite":"Antwoord opstellen","taskWriteDesc":"Begin met bewerkbare sjablonen.","taskLogic":"Conclusie toetsen","taskLogicDesc":"Toets expliciete premissen in het Engels of Perzisch.","taskData":"Gegevens analyseren in Studio","taskDataDesc":"Bekijk en vat tabelgegevens samen in je browser.","cardAlt":"Twijfel je tussen twee opties? Live of opgenomen?","cardHeadline":"Twijfel je tussen twee opties?","workReplies":"Schrijf een zakelijk antwoord in 7 talen","tools":"Alle hulpmiddelen"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -205,7 +220,7 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
     const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
-    const alt = t.headline + ' ' + t.demo;
+    const alt = t.cardAlt;
     for (const [field, value] of Object.entries({
       description: t.intro, 'og:title': document.title, 'og:description': t.intro,
       'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
@@ -218,6 +233,10 @@ const messages={"nl":{"share":"Delen","question":"Wat weegt voor jou het zwaarst
     $('library').href = examples;
     document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
+    document.querySelectorAll('[data-launch]:not([data-launch="data"])').forEach(a => {
+      a.href = '/start/#' + code + '&task=' + a.dataset.launch;
+    });
+    document.querySelector('.languages').setAttribute('aria-label', t.language);
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });

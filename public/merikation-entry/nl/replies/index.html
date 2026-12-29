@@ -86,12 +86,22 @@ article p{margin:12px 0}
 ol{padding-inline-start:1.75em}
 li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
-noscript a{display:inline-block;padding:8px}
+.languages{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.languages a{display:inline-flex;align-items:center;min-height:44px;font-size:.92rem}
+#tasks{padding:24px 0 16px}
+#tasks h2{margin-bottom:10px}
+.task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.task-link{display:block;text-decoration:none;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0;background:#171523}
+.task-link strong{display:block;font-size:.98rem;color:var(--mint);line-height:1.45;margin-bottom:4px}
+.task-link small{line-height:1.5}
+.task-link:hover{border-color:var(--mint)}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:repeat(7,auto);column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
- #demo{grid-area:2/2/7/3;margin:0;align-self:start}
+ #demo{grid-area:2/2/8/3;margin:0;align-self:start}
+ #tasks{grid-column:1;grid-row:7}
+ #examples{grid-row:8}
  #examples{margin-top:38px}
  .home #badge{align-self:end}
  .home nav{align-self:start}
@@ -110,6 +120,9 @@ noscript a{display:inline-block;padding:8px}
  .btn,button{padding:9px 12px}
  small{font-size:.86rem}
  #demo{margin-top:16px}
+ #tasks{padding:16px 0 0}
+ .task-link{padding:10px}
+ .task-link small{font-size:.84rem}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }

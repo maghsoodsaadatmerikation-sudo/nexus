@@ -42,6 +42,20 @@ def check(page):
         assert url in urls
         page.goto(url + "#challenge")
         assert page.locator("nav a").count() == 2, url
+        assert page.locator("nav a").first.get_attribute("data-hub") is not None
+        assert page.locator("#tasks a").count() == 4
+        assert page.locator("[data-launch=data]").get_attribute("href") == "https://nexus-studio-merikation.onrender.com/#data-card"
+        assert dict(page.locator(".languages a").evaluate_all("els=>els.map(e=>[e.hreflang,e.getAttribute('href')])")) == {
+            code: ("/#en" if code == "en" else f"/{code}/") for code in LANGS}
+        for task, panel in (("compare", "#comparison"), ("logic", "#logicInput"), ("write", "#workReply")):
+            page.goto(url + "#challenge")
+            direct = page.locator(f"[data-launch={task}]")
+            assert direct.get_attribute("href") == f"/start/#{lang}&task={task}"
+            direct.click()
+            page.wait_for_url(HOST + f"/start/#{lang}&task={task}")
+            assert page.locator(panel).is_visible(), (lang, task)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.goto(url + "#challenge")
         link = page.locator("[data-hub]")
         assert link.get_attribute("href") == f"/start/#{lang}&task=home", url
         link.click()
@@ -84,4 +98,23 @@ if __name__ == "__main__":
             check(page)
             assert not errors, errors
             page.close()
+        for lang in LANGS:
+            page = browser.new_page(locale=lang, viewport={"width":320,"height":740})
+            page.route("**/*", serve)
+            page.goto(HOST + "/?utm_source=sample")
+            assert page.locator("html").get_attribute("lang") == lang
+            for task in ("compare", "write", "logic"):
+                assert page.locator(f"[data-launch={task}]").get_attribute("href") == f"/start/#{lang}&task={task}"
+            assert page.locator("[data-launch=data]").get_attribute("href").endswith("#data-card")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+            page.close()
+        page = browser.new_page(java_script_enabled=False)
+        page.route("**/*", serve)
+        page.goto(HOST + "/")
+        for code in LANGS:
+            assert page.locator(f".languages a[hreflang={code}]").is_visible()
+        assert page.locator("#tasks a").count()==4
+        page.close()
+        print("PASS: localized browser entry, crawlable links, direct task routing, zero automatic storage")
         browser.close()

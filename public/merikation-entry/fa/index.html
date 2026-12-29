@@ -4,8 +4,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 
-<title>جدول تصمیم‌گیری رایگان و گفت‌وگوی اختیاری با هوش مصنوعی | MERIKATION AI</title>
-<meta name="description" content="کارگاه زنده را با کلاس ضبط‌شده بسنج؛ سپس گزینه‌های خودت را در مرورگر مقایسه کن. اگر خواستی، فرض‌ها و گام بعدی‌ات را با هوش مصنوعی بررسی کن.">
+<title>ابزارهای رایگان تصمیم‌گیری، نگارش و تحلیل داده | MERIKATION AI</title>
+<meta name="description" content="گزینه‌ها را مقایسه کن، پاسخ بنویس، نتیجه‌گیری‌ها را بسنج و داده‌ها را تحلیل کن. با ابزارهای مرورگر شروع کن؛ چت آنلاین اختیاری است.">
 <link rel="canonical" href="https://merikation-ai.onrender.com/fa/">
 <link rel="alternate" hreflang="en" href="https://merikation-ai.onrender.com/">
 <link rel="alternate" hreflang="fa" href="https://merikation-ai.onrender.com/fa/">
@@ -20,8 +20,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:site_name" content="MERIKATION AI">
-<meta property="og:title" content="جدول تصمیم‌گیری رایگان و گفت‌وگوی اختیاری با هوش مصنوعی | MERIKATION AI">
-<meta property="og:description" content="کارگاه زنده را با کلاس ضبط‌شده بسنج؛ سپس گزینه‌های خودت را در مرورگر مقایسه کن. اگر خواستی، فرض‌ها و گام بعدی‌ات را با هوش مصنوعی بررسی کن.">
+<meta property="og:title" content="ابزارهای رایگان تصمیم‌گیری، نگارش و تحلیل داده | MERIKATION AI">
+<meta property="og:description" content="گزینه‌ها را مقایسه کن، پاسخ بنویس، نتیجه‌گیری‌ها را بسنج و داده‌ها را تحلیل کن. با ابزارهای مرورگر شروع کن؛ چت آنلاین اختیاری است.">
 <meta property="og:image" content="https://merikation-ai.onrender.com/cards/compare-fa.jpg">
 <meta property="og:image:alt" content="بین دو انتخاب مانده‌ای؟ کلاس زنده یا ضبط‌شده؟">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -93,12 +93,22 @@ article p{margin:12px 0}
 ol{padding-inline-start:1.75em}
 li{margin:7px 0;padding-inline-start:4px}
 li::marker{font-weight:bold;color:var(--lilac)}
-noscript a{display:inline-block;padding:8px}
+.languages{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px}
+.languages a{display:inline-flex;align-items:center;min-height:44px;font-size:.92rem}
+#tasks{padding:24px 0 16px}
+#tasks h2{margin-bottom:10px}
+.task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.task-link{display:block;text-decoration:none;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0;background:#171523}
+.task-link strong{display:block;font-size:.98rem;color:var(--mint);line-height:1.45;margin-bottom:4px}
+.task-link small{line-height:1.5}
+.task-link:hover{border-color:var(--mint)}
 @media(min-width:860px){
- .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:auto auto auto auto auto 1fr;column-gap:5%;align-content:start}
+ .home{display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:repeat(7,auto);column-gap:5%;align-content:start}
  .home>*{grid-column:1/-1}
  .home>:is(#badge,h1,p,nav,#notice){grid-column:1}
- #demo{grid-area:2/2/7/3;margin:0;align-self:start}
+ #demo{grid-area:2/2/8/3;margin:0;align-self:start}
+ #tasks{grid-column:1;grid-row:7}
+ #examples{grid-row:8}
  #examples{margin-top:38px}
  .home #badge{align-self:end}
  .home nav{align-self:start}
@@ -117,6 +127,9 @@ noscript a{display:inline-block;padding:8px}
  .btn,button{padding:9px 12px}
  small{font-size:.86rem}
  #demo{margin-top:16px}
+ #tasks{padding:16px 0 0}
+ .task-link{padding:10px}
+ .task-link small{font-size:.84rem}
  #demo h2{margin-bottom:6px}
  #demo details{padding-top:5px}
 }
@@ -146,11 +159,12 @@ noscript a{display:inline-block;padding:8px}
 <noscript><style>#language,.interactive{display:none}</style></noscript></head>
 <body><main class="home">
 <header><b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b><select id="language" aria-label="زبان"><option value="en">English</option><option value="fa" selected>فارسی</option><option value="ar">العربية</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="nl">Nederlands</option></select></header>
-<noscript><a lang="en" href="/">English</a> <a lang="fa" href="/fa/">فارسی</a> <a lang="ar" href="/ar/">العربية</a> <a lang="de" href="/de/">Deutsch</a> <a lang="fr" href="/fr/">Français</a> <a lang="es" href="/es/">Español</a> <a lang="nl" href="/nl/">Nederlands</a></noscript>
+
 <small id="badge"><span data-text="badge">نسخهٔ آزمایشی</span> · <span data-text="free">بدون ثبت‌نام</span></small>
-<h1 data-text="headline">بین دو انتخاب مانده‌ای؟</h1><p data-text="intro">کارگاه زنده را با کلاس ضبط‌شده بسنج؛ سپس گزینه‌های خودت را در مرورگر مقایسه کن. اگر خواستی، فرض‌ها و گام بعدی‌ات را با هوش مصنوعی بررسی کن.</p>
-<nav><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=fa">از هوش مصنوعی بپرس</a><a data-text="tools" class="btn primary" data-hub href="/start/#fa&amp;task=home">همهٔ ابزارها</a></nav>
+<h1 data-text="headline">برای پیشرفت، به چت وابسته نباش.</h1><p data-text="intro">گزینه‌ها را مقایسه کن، پاسخ بنویس، نتیجه‌گیری‌ها را بسنج و داده‌ها را تحلیل کن. با ابزارهای مرورگر شروع کن؛ چت آنلاین اختیاری است.</p>
+<nav><a data-text="tools" class="btn primary" data-hub href="/start/#fa&amp;task=home">همهٔ ابزارها</a><a data-text="chat" class="btn" data-chat="" href="https://nexus-studio-merikation.onrender.com/#lang=fa">چت اختیاری با هوش مصنوعی</a></nav>
 <small data-text="notice" id="notice">ابزارهای محلی سهمیه نمی‌خواهند. چت هوش مصنوعی سهمیهٔ مشترک دارد؛ پیام‌ها و بخش اخیر گفت‌وگو از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسند. اطلاعات حساس وارد نکن.</small>
+<section id="tasks" aria-labelledby="tasktitle"><h2 data-text="taskHeading" id="tasktitle">یک کار انتخاب کن</h2><div class="task-grid"><a class="task-link" data-launch="compare" href="/start/#fa&amp;task=compare"><strong data-text="taskCompare">مقایسهٔ گزینه‌ها</strong><small data-text="taskCompareDesc">به گزینه‌ها امتیاز بده و اثر تغییر اولویت را ببین.</small></a><a class="task-link" data-launch="write" href="/start/#fa&amp;task=write"><strong data-text="taskWrite">نوشتن پاسخ</strong><small data-text="taskWriteDesc">از الگوهای قابل ویرایش شروع کن.</small></a><a class="task-link" data-launch="logic" href="/start/#fa&amp;task=logic"><strong data-text="taskLogic">سنجش نتیجه‌گیری</strong><small data-text="taskLogicDesc">مقدمات صریح را به فارسی یا انگلیسی بسنج.</small></a><a class="task-link" data-launch="data" href="https://nexus-studio-merikation.onrender.com/#data-card"><strong data-text="taskData">تحلیل داده در Studio</strong><small data-text="taskDataDesc">داده‌های جدولی را در مرورگر بررسی و خلاصه کن.</small></a></div></section>
 <section id="demo" aria-labelledby="demotitle">
 <h2 data-text="demo" id="demotitle">کلاس زنده یا ضبط‌شده؟</h2>
 <div class="interactive">
@@ -172,12 +186,13 @@ noscript a{display:inline-block;padding:8px}
 <div class="pills"><a data-text="course" class="btn" data-chat="course" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=course">انتخاب کلاس</a><a data-text="reply" class="btn" data-chat="reply" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=reply">نه گفتن محترمانه</a><a data-text="week" class="btn" data-chat="week" href="https://nexus-studio-merikation.onrender.com/#lang=fa&amp;example=week">برنامهٔ هفتگی</a></div>
 <div class="next"><a data-text="workReplies" id="workReplies" class="library" href="/fa/replies/">نوشتن پاسخ کاری به ۷ زبان</a><a data-text="library" class="library" id="library" href="/fa/examples/">نمونه‌های رایگان و قابل کپی</a></div>
 </section>
-<details><summary data-text="privacy">چه چیزی روی دستگاه من می‌ماند؟</summary><p data-text="disclosure">مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
+<details><summary data-text="privacy">چه چیزی روی دستگاه من می‌ماند؟</summary><p data-text="disclosure">مقایسه، الگوهای پاسخ، سنجش قواعد و فیلتر اعداد در این سایت در مرورگر اجرا می‌شوند. Studio سایتی جدا با ابزارها و تنظیمات خود است. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.</p><small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer><button data-text="share" hidden id="share">اشتراک‌گذاری</button><button data-text="copy" hidden id="copy">کپی لینک</button>
 <a data-text="review" id="review" href="/review/#fa">ارزیابی زبان و حریم خصوصی</a><a data-text="contact" href="mailto:maryamnajafi4991@gmail.com">تماس</a></footer>
+<div class="languages" aria-label="زبان" role="navigation"><a lang="en" hreflang="en" href="/#en">English</a> <a lang="fa" hreflang="fa" href="/fa/">فارسی</a> <a lang="ar" hreflang="ar" href="/ar/">العربية</a> <a lang="de" hreflang="de" href="/de/">Deutsch</a> <a lang="fr" hreflang="fr" href="/fr/">Français</a> <a lang="es" hreflang="es" href="/es/">Español</a> <a lang="nl" hreflang="nl" href="/nl/">Nederlands</a></div>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>
-const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام معیار برایت مهم‌تر است؟","live":"کارگاه زنده","recorded":"کلاس ضبط‌شده","equal":"وزن برابر","benefit":"فایده","feasible":"امکان اجرا","reverse":"برگشت‌پذیری","copy":"کپی لینک","review":"ارزیابی زبان و حریم خصوصی","contact":"تماس","samples":"با یک نمونه شروع کن","course":"انتخاب کلاس","reply":"نه گفتن محترمانه","week":"برنامهٔ هفتگی","how":"نمونهٔ مقایسهٔ دو کلاس","explain":"با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلو می‌افتد. اگر اهمیت «فایده» را دو برابر کنی، کارگاه زنده ۱۶ به ۱۵ برنده می‌شود. حالا امتیازهای خودت را وارد کن.","privacy":"چه چیزی روی دستگاه من می‌ماند؟","disclosure":"مقایسه در مرورگرت انجام می‌شود. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.","chat":"از هوش مصنوعی بپرس","local":"مقایسه روی دستگاه","badge":"نسخهٔ آزمایشی","notice":"ابزارهای محلی سهمیه نمی‌خواهند. چت هوش مصنوعی سهمیهٔ مشترک دارد؛ پیام‌ها و بخش اخیر گفت‌وگو از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسند. اطلاعات حساس وارد نکن.","copied":"لینک کپی شد","seo":"جدول تصمیم‌گیری رایگان و گفت‌وگوی اختیاری با هوش مصنوعی","headline":"بین دو انتخاب مانده‌ای؟","intro":"کارگاه زنده را با کلاس ضبط‌شده بسنج؛ سپس گزینه‌های خودت را در مرورگر مقایسه کن. اگر خواستی، فرض‌ها و گام بعدی‌ات را با هوش مصنوعی بررسی کن.","action":"مقایسهٔ گزینه‌های من","demo":"کلاس زنده یا ضبط‌شده؟","hint":"کدام معیار نتیجه را عوض می‌کند؟","library":"نمونه‌های رایگان و قابل کپی","draft":"متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.","free":"بدون ثبت‌نام","language":"زبان","flipped":"حالا کارگاه زنده با ۱۶ امتیاز از کلاس ضبط‌شده با ۱۵ امتیاز جلو افتاد.","quiz":"کدام معیار نتیجه را عوض می‌کند؟","prompt":"کلاس ضبط‌شده ۱۲ به ۱۱ جلوست. وزن کدام ردیف را دو برابر کنی، کارگاه زنده جلو می‌افتد؟","correct":"درست است. دو برابر کردن فایده، پنج امتیاز به کارگاه زنده و سه امتیاز به کلاس ضبط‌شده اضافه می‌کند.","retry":"هنوز کلاس ضبط‌شده جلوست. ردیفی را پیدا کن که کارگاه زنده در آن امتیاز بیشتری دارد.","quizLink":"کپی لینک چالش","tablelive":"کارگاه زنده","tablerecorded":"کلاس ضبط‌شده","tablefeasible":"امکان اجرا","tablereverse":"برگشت‌پذیری","workReplies":"نوشتن پاسخ کاری به ۷ زبان","tools":"همهٔ ابزارها"}};
+const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام معیار برایت مهم‌تر است؟","live":"کارگاه زنده","recorded":"کلاس ضبط‌شده","equal":"وزن برابر","benefit":"فایده","feasible":"امکان اجرا","reverse":"برگشت‌پذیری","copy":"کپی لینک","review":"ارزیابی زبان و حریم خصوصی","contact":"تماس","samples":"با یک نمونه شروع کن","course":"انتخاب کلاس","reply":"نه گفتن محترمانه","week":"برنامهٔ هفتگی","how":"نمونهٔ مقایسهٔ دو کلاس","explain":"با وزن برابر، درس ضبط‌شده ۱۲ به ۱۱ جلو می‌افتد. اگر اهمیت «فایده» را دو برابر کنی، کارگاه زنده ۱۶ به ۱۵ برنده می‌شود. حالا امتیازهای خودت را وارد کن.","privacy":"چه چیزی روی دستگاه من می‌ماند؟","disclosure":"مقایسه، الگوهای پاسخ، سنجش قواعد و فیلتر اعداد در این سایت در مرورگر اجرا می‌شوند. Studio سایتی جدا با ابزارها و تنظیمات خود است. در چت آنلاین، پیام و بخش اخیر گفت‌وگو از طریق Render و OpenRouter به ارائه‌دهندهٔ مدل می‌رسد. اطلاعات حساس وارد نکن.","chat":"چت اختیاری با هوش مصنوعی","local":"مقایسه روی دستگاه","badge":"نسخهٔ آزمایشی","notice":"ابزارهای محلی سهمیه نمی‌خواهند. چت هوش مصنوعی سهمیهٔ مشترک دارد؛ پیام‌ها و بخش اخیر گفت‌وگو از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسند. اطلاعات حساس وارد نکن.","copied":"لینک کپی شد","seo":"ابزارهای رایگان تصمیم‌گیری، نگارش و تحلیل داده","headline":"برای پیشرفت، به چت وابسته نباش.","intro":"گزینه‌ها را مقایسه کن، پاسخ بنویس، نتیجه‌گیری‌ها را بسنج و داده‌ها را تحلیل کن. با ابزارهای مرورگر شروع کن؛ چت آنلاین اختیاری است.","action":"مقایسهٔ گزینه‌های من","demo":"کلاس زنده یا ضبط‌شده؟","hint":"کدام معیار نتیجه را عوض می‌کند؟","library":"نمونه‌های رایگان و قابل کپی","draft":"متن درخواست در چت باز می‌شود. پیش از ارسال می‌توانی آن را ویرایش کنی.","free":"بدون ثبت‌نام","language":"زبان","flipped":"حالا کارگاه زنده با ۱۶ امتیاز از کلاس ضبط‌شده با ۱۵ امتیاز جلو افتاد.","quiz":"کدام معیار نتیجه را عوض می‌کند؟","prompt":"کلاس ضبط‌شده ۱۲ به ۱۱ جلوست. وزن کدام ردیف را دو برابر کنی، کارگاه زنده جلو می‌افتد؟","correct":"درست است. دو برابر کردن فایده، پنج امتیاز به کارگاه زنده و سه امتیاز به کلاس ضبط‌شده اضافه می‌کند.","retry":"هنوز کلاس ضبط‌شده جلوست. ردیفی را پیدا کن که کارگاه زنده در آن امتیاز بیشتری دارد.","quizLink":"کپی لینک چالش","tablelive":"کارگاه زنده","tablerecorded":"کلاس ضبط‌شده","tablefeasible":"امکان اجرا","tablereverse":"برگشت‌پذیری","taskHeading":"یک کار انتخاب کن","taskCompare":"مقایسهٔ گزینه‌ها","taskCompareDesc":"به گزینه‌ها امتیاز بده و اثر تغییر اولویت را ببین.","taskWrite":"نوشتن پاسخ","taskWriteDesc":"از الگوهای قابل ویرایش شروع کن.","taskLogic":"سنجش نتیجه‌گیری","taskLogicDesc":"مقدمات صریح را به فارسی یا انگلیسی بسنج.","taskData":"تحلیل داده در Studio","taskDataDesc":"داده‌های جدولی را در مرورگر بررسی و خلاصه کن.","cardAlt":"بین دو انتخاب مانده‌ای؟ کلاس زنده یا ضبط‌شده؟","cardHeadline":"بین دو انتخاب مانده‌ای؟","workReplies":"نوشتن پاسخ کاری به ۷ زبان","tools":"همهٔ ابزارها"}};
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -205,7 +220,7 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
     const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
-    const alt = t.headline + ' ' + t.demo;
+    const alt = t.cardAlt;
     for (const [field, value] of Object.entries({
       description: t.intro, 'og:title': document.title, 'og:description': t.intro,
       'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
@@ -218,6 +233,10 @@ const messages={"fa":{"share":"اشتراک‌گذاری","question":"کدام �
     $('library').href = examples;
     document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
+    document.querySelectorAll('[data-launch]:not([data-launch="data"])').forEach(a => {
+      a.href = '/start/#' + code + '&task=' + a.dataset.launch;
+    });
+    document.querySelector('.languages').setAttribute('aria-label', t.language);
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });

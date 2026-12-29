@@ -25,7 +25,7 @@
     lang.setAttribute('aria-label', t.language);
     document.title = t.seo + ' | MERIKATION AI';
     const card = 'https://merikation-ai.onrender.com/cards/compare-' + code + '.jpg';
-    const alt = t.headline + ' ' + t.demo;
+    const alt = t.cardAlt;
     for (const [field, value] of Object.entries({
       description: t.intro, 'og:title': document.title, 'og:description': t.intro,
       'og:locale': t.locale, 'og:url': clean, 'og:image': card, 'og:image:alt': alt,
@@ -38,6 +38,10 @@
     $('library').href = examples;
     document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';
+    document.querySelectorAll('[data-launch]:not([data-launch="data"])').forEach(a => {
+      a.href = '/start/#' + code + '&task=' + a.dataset.launch;
+    });
+    document.querySelector('.languages').setAttribute('aria-label', t.language);
     document.querySelectorAll('[data-chat]').forEach(a => {
       a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
     });

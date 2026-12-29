@@ -52,7 +52,7 @@ def render(code, t, book):
         body = f'''<h1>{tr("libraryTitle")}</h1>
 <section><span><b>01</b>　{tr("reply")}</span><span><b>02</b>　{tr("weekTitle")}</span></section>'''
     else:
-        body = f'''<article><div><h1>{tr("headline")}</h1><h2>{tr("demo")}</h2></div>
+        body = f'''<article><div><h1>{tr("cardHeadline")}</h1><h2>{tr("demo")}</h2></div>
 <aside>{tr("equal")}{line("recorded",12,"#96f4d0")}{line("live",11,"#d3b4ff")}</aside></article>'''
     return f'''<!doctype html><html lang="{code}" dir="{'rtl' if code in ('ar','fa') else 'ltr'}">
 <meta charset="UTF-8"><style>{STYLES}</style><main class="{'book' if book else 'compare'}">
