@@ -3,10 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>MERIKATION AI · Compare two choices</title>
-<meta name="description" content="Try a private decision exercise in seven languages. Change the scores, test your priorities and download a copy for offline use.">
-<meta property="og:title" content="MERIKATION AI · What would change your mind?">
-<meta property="og:description" content="Compare two options in your browser. Try a shift in priorities and see the result.">
+<title>Compare choices and use free local tools | MERIKATION AI</title>
+<meta name="description" content="Compare two choices, check conclusions, draft work replies and find numbers in text. Four browser tools in seven languages; no online chat quota needed.">
+<meta property="og:title" content="Compare choices and use free local tools | MERIKATION AI">
+<meta property="og:description" content="Compare options, check conclusions, draft replies and find numbers in your browser without using online chat.">
 <meta property="og:url" content="https://merikation-ai.onrender.com/start/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://merikation-ai.onrender.com/cards/compare-en.jpg">
@@ -45,7 +45,7 @@
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
 #stability{overflow-wrap:anywhere}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
 #why{overflow-wrap:anywhere}#whyRows>div{padding:9px 0;border-top:1px solid #ffffff24}#whyRows small,#forecastLabel,#whyTotal{display:block}#whyTotal{color:#8ceac4;margin:8px 0 16px}#forecast{width:100%;margin:6px 0}#forecastResult{color:#dfcbff}
-</style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Compare two choices","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl"],"description":"Compare two choices by changing the weight of benefit, feasibility or reversibility. Scores are calculated in your browser."}</script>
+</style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Free local tools","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl"],"description":"Compare weighted options, check simple conclusions, prepare work replies, and extract lines with numbers in your browser."}</script>
 </head>
 <body><main><header><a id="home" target="_blank" rel="noopener" href="/" dir="ltr"><b>MERIKATION AI</b></a><select id="lang" aria-label="Language"></select></header>
 <nav id="deskNav" hidden>
@@ -62,7 +62,7 @@
 <div id="workStatus" role="status"></div><small id="templateNote"></small>
 </section>
 <div id="comparison"><h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
-<noscript>Enable JavaScript for the local calculator. <a href="https://nexus-studio-merikation.onrender.com/">Open chat</a></noscript>
+<noscript><p>JavaScript powers the four local tools: compare weighted options, check simple conclusions, prepare work replies, and extract lines with numbers. They do not consume online chat requests.</p><p>Read <a href="/examples/">worked examples</a> and <a href="/replies/">work reply templates</a> without JavaScript, or <a href="https://nexus-studio-merikation.onrender.com/">open online chat</a>.</p></noscript>
 <section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
 <output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing" style="overflow-wrap:anywhere"></p>
 <button type="button" id="rateComparison" hidden aria-controls="surveyPanel"></button>
@@ -750,7 +750,7 @@ function openTask(next,push=true){
  if(next==='logic'&&!logicBox.value&&!$('logicOutput').hasChildNodes()&&['en','fa'].includes(lang.value)){
   logicMode.value=lang.value;translateLogic();
  }
- document.title='MERIKATION AI · '+(all||next==='compare'?$('title').textContent:next==='home'?ui[1]:ui[2+localTasks.indexOf(next)]);
+ document.title=all&&lang.value==='en'?'Compare choices and use free local tools | MERIKATION AI':'MERIKATION AI · '+(all||next==='compare'?$('title').textContent:next==='home'?ui[1]:ui[2+localTasks.indexOf(next)]);
  if(push){
   try{history.pushState(null,'',location.pathname+taskHash())}catch{location.hash=taskHash()}
   const focus=$(({home:'deskTitle',compare:'title',logic:'logicTitle',write:'writeTitle',figures:'extractTitle'})[next]);

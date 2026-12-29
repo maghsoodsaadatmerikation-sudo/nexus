@@ -11,6 +11,13 @@ url='http://127.0.0.1:'+str(server.server_port)
 assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ['start/']+[prefix+end for prefix in ('','fa/','ar/','de/','fr/','es/','nl/') for end in ('','examples/','replies/')]}
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
+ # Run the crawlability regression in the same CI Chromium, without network access.
+ import runpy
+ crawl=runpy.run_path(os.path.join(os.path.dirname(__file__),'check-launch-paths.py'))
+ crawl_page=b.new_page(java_script_enabled=False,service_workers='block',locale='en-US')
+ crawl_page.route('**/*',crawl['serve'])
+ crawl['check_crawlable'](crawl_page)
+ crawl_page.close()
  # Exercise the distributed reader in a fresh offline browser context.
  import json, zipfile
  with zipfile.ZipFile("start/MERIKATION-Offline.zip") as bundle:
@@ -429,7 +436,10 @@ with sync_playwright() as pw:
     p.select_option('#lang',code)
     if path=='/start/':
      assert p.url==url+'/start/#'+code
-     assert p.title()=='MERIKATION AI · '+p.inner_text('#title')
+     expected_title = 'Compare choices and use free local tools | MERIKATION AI' if code == 'en' else 'MERIKATION AI · '+p.inner_text('#title')
+     assert p.title()==expected_title
+     if code == 'en':
+      assert p.get_attribute('meta[property="og:title"]','content')==expected_title
      assert p.get_attribute('#home','href')==('/#en' if code=='en' else '/'+code+'/')
      assert p.get_attribute('#chat','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
      assert p.get_attribute('#review','href')=='../review/#'+code
