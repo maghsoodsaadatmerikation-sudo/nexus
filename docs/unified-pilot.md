@@ -42,3 +42,15 @@ python scripts/check-task-hub.py
 ```
 
 When updating public/merikation-entry/replies/ refresh the embedded templates and labels in start/index.html too. Keep generated landing pages and their source together. Review all links when the Studio panel IDs change.
+
+### Search and switch demo for the international pilot
+
+Start at /start/#en&task=home. Search for “reply work” and press Enter. Edit the example, use the tool selector to compare two choices, then switch back to the reply. The draft stays in the tab. Search for “تحلیل اکسل” in English or “CSV data” in Persian. Enter focuses a single external result for review. Only activate the link if you want to open Studio. No draft or search text travels with it.
+
+**Short launch copy**
+
+Make a decision and draft your reply in one tab. Try MERIKATION AI’s free browser pilot in seven interface languages. No account or chat quota needed for these two tools. [Try the comparison](https://merikation-ai.onrender.com/start/#en&task=compare).
+
+**فارسی**
+
+دو گزینه را مقایسه کن و همان‌جا جواب پیامت را بنویس. برای این دو کار در نسخهٔ آزمایشی مریکیشن، به حساب کاربری یا سهمیهٔ چت نیاز نداری. [مقایسه را امتحان کن](https://merikation-ai.onrender.com/start/#fa&task=compare).

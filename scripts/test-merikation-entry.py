@@ -18,6 +18,8 @@ with sync_playwright() as pw:
  crawl_page.route('**/*',crawl['serve'])
  crawl['check_crawlable'](crawl_page)
  crawl_page.close()
+ hub=runpy.run_path(os.path.join(os.path.dirname(__file__),'check-task-hub.py'))
+ hub['check_hub'](b)
  # Exercise the distributed reader in a fresh offline browser context.
  import json, zipfile
  with zipfile.ZipFile("start/MERIKATION-Offline.zip") as bundle:
