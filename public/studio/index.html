@@ -1628,7 +1628,7 @@ const labels=Object.freeze({
  'Interface language':['Idioma de la interfaz','Langue de l’interface','Sprache der Oberfläche','لغة الواجهة',"Interfacetaal"],
  'Answer language':['Idioma de la respuesta','Langue de réponse','Antwortsprache','لغة الإجابة',"Antwoordtaal"],
  'Automatic':['Automático','Automatique','Automatisch','تلقائي',"Automatisch"],
- 'Connected models follow the current message by default. Local guides follow the interface when set to Automatic.':['Por defecto, el modelo conectado sigue el idioma del mensaje. La guía local usa el idioma de la interfaz en modo automático.','Par défaut, le modèle connecté suit la langue du message. En mode automatique, le guide local utilise la langue de l’interface.','Das verbundene Modell folgt standardmäßig der Nachrichtensprache. Der lokale Leitfaden verwendet im Automatikmodus die Oberflächensprache.','يتبع النموذج المتصل لغة الرسالة افتراضيًا. ويستخدم الدليل المحلي لغة الواجهة في الوضع التلقائي.',"Het verbonden model volgt standaard de taal van je bericht. De lokale gids gebruikt bij Automatisch de interfacetaal."],
+ 'Connected models follow the current message by default. For English and Persian interfaces, local guides follow the current message when set to Automatic.':['Por defecto, el modelo conectado sigue el idioma del mensaje. La guía local usa el idioma de la interfaz en modo automático.','Par défaut, le modèle connecté suit la langue du message. En mode automatique, le guide local utilise la langue de l’interface.','Das verbundene Modell folgt standardmäßig der Nachrichtensprache. Der lokale Leitfaden verwendet im Automatikmodus die Oberflächensprache.','يتبع النموذج المتصل لغة الرسالة افتراضيًا. ويستخدم الدليل المحلي لغة الواجهة في الوضع التلقائي.',"Het verbonden model volgt standaard de taal van je bericht. De lokale gids gebruikt bij Automatisch de interfacetaal."],
  'Some advanced tools display English labels. The small on-device model is designed for short English drafts.':['Algunas herramientas avanzadas tienen etiquetas en inglés. El modelo pequeño del dispositivo está pensado para borradores breves en inglés.','Certains outils avancés affichent des libellés en anglais. Le petit modèle sur l’appareil est conçu pour de courts brouillons en anglais.','Einige erweiterte Werkzeuge zeigen englische Beschriftungen. Das kleine Gerätemodell ist für kurze englische Entwürfe ausgelegt.','تظهر تسميات بعض الأدوات المتقدمة بالإنجليزية. النموذج الصغير على الجهاز مخصص لمسودات قصيرة بالإنجليزية.',"Sommige geavanceerde hulpmiddelen hebben Engelse labels. Het kleine model op je apparaat is bedoeld voor korte Engelse conceptteksten."],
  'How can I help?':['¿En qué puedo ayudarte?','Comment puis-je vous aider ?','Wie kann ich helfen?','كيف يمكنني مساعدتك؟',"Waarmee kan ik je helpen?"],
  'Write a message…':['Escribe un mensaje…','Écrivez un message…','Schreib eine Nachricht…','اكتب رسالة…',"Schrijf een bericht…"],
@@ -2494,12 +2494,12 @@ Object.assign(FA,{
 const forms=()=>profileDirty||editorDirty||window.NexusAstrologyUI?.hasDraft()===true;
 Object.assign(EN,{
  interfaceLanguage:'Interface language',answerLanguage:'Answer language',languageAutomatic:'Automatic',
- languageAnswerHelp:'Connected models follow the current message by default. Local guides follow the interface when set to Automatic.',
+ languageAnswerHelp:'Connected models follow the current message by default. For English and Persian interfaces, local guides follow the current message when set to Automatic.',
  languageCoverage:'Some advanced tools display English labels. The small on-device model is designed for short English drafts.'
 });
 Object.assign(FA,{
  interfaceLanguage:'زبان رابط',answerLanguage:'زبان پاسخ',languageAutomatic:'خودکار',
- languageAnswerHelp:'مدل متصل به‌طور پیش‌فرض به زبان پیام پاسخ می‌دهد. راهنمای محلی در حالت خودکار از زبان رابط استفاده می‌کند.',
+ languageAnswerHelp:'مدل متصل به‌طور پیش‌فرض به زبان پیام پاسخ می‌دهد. در رابط انگلیسی و فارسی، راهنمای محلی در حالت خودکار از زبان پیام پیروی می‌کند.',
  languageCoverage:'بعضی ابزارهای پیشرفته برچسب انگلیسی دارند. مدل کوچک روی دستگاه برای پیش‌نویس کوتاه انگلیسی طراحی شده است.'
 });
 const t=k=>localePacks.get(language)?.messages[k]??NexusLocales.label(language,EN[k]??k,FA[k]??EN[k]??k),el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n},p=()=>data.projects.find(x=>x.id===projectId),chat=()=>p()?.threads.find(x=>x.id===threadId),doc=()=>p()?.documents.find(x=>x.id===documentId);
@@ -3854,11 +3854,16 @@ $('branch').onchange=()=>{
  if(!mayReplaceChat()){$('branch').value=current.head||'';return}
  if(!mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).head=head,{afterCommit:()=>{directChatGrant=null;finishAnswerProgress();window.NexusStudioVision?.clear?.();clearChatDraft()}}))render();
 };
-function localGuideLanguage(){
- return answerLanguage==='auto'?language:answerLanguage;
+function localGuideLanguage(input){
+ if(answerLanguage!=='auto')return answerLanguage;
+ // Match the current message in bilingual UI; retain other interface locales.
+ if(!['en','fa'].includes(language))return language;
+ if(/\p{Script=Arabic}/u.test(input))return 'fa';
+ if(/\p{Script=Latin}/u.test(input))return 'en';
+ return language;
 }
 function localGuide(input,thread){
- const code=localGuideLanguage(),study=$('study-mode').checked;
+ const code=localGuideLanguage(input),study=$('study-mode').checked;
  const plan=NexusSupport.plan(input,S.path(thread).at(-3)?.text);
  // No astrology opener in support responses.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))
@@ -4872,7 +4877,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-3O/XOMk5WqaJxP4364I/91GkcuFWRUW4ehw6q+kKyRc="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
+</script><script src="./studio-composer-ui.js" integrity="sha256-fC5zGHihxTIcjUJCCW6xy0VEw/EFXpKsLTi1YZ+PybI="></script><script>/* Local iCalendar export for explicitly reviewed reminder fields. */
 (() => {
 'use strict';
 const encoder = new TextEncoder();
