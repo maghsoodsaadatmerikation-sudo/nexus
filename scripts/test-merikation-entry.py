@@ -429,7 +429,10 @@ with sync_playwright() as pw:
     p.select_option('#lang',code)
     if path=='/start/':
      assert p.url==url+'/start/#'+code
-     assert p.title()=='MERIKATION AI · '+p.inner_text('#title')
+     expected_title = 'Compare choices and use free local tools | MERIKATION AI' if code == 'en' else 'MERIKATION AI · '+p.inner_text('#title')
+     assert p.title()==expected_title
+     if code == 'en':
+      assert p.get_attribute('meta[property="og:title"]','content')==expected_title
      assert p.get_attribute('#home','href')==('/#en' if code=='en' else '/'+code+'/')
      assert p.get_attribute('#chat','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
      assert p.get_attribute('#review','href')=='../review/#'+code
