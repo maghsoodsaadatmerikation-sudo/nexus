@@ -73,12 +73,12 @@ Object.assign(FA,{
 const forms=()=>profileDirty||editorDirty||window.NexusAstrologyUI?.hasDraft()===true;
 Object.assign(EN,{
  interfaceLanguage:'Interface language',answerLanguage:'Answer language',languageAutomatic:'Automatic',
- languageAnswerHelp:'Connected models follow the current message by default. Local guides follow the interface when set to Automatic.',
+ languageAnswerHelp:'Connected models follow the current message by default. For English and Persian interfaces, local guides follow the current message when set to Automatic.',
  languageCoverage:'Some advanced tools display English labels. The small on-device model is designed for short English drafts.'
 });
 Object.assign(FA,{
  interfaceLanguage:'زبان رابط',answerLanguage:'زبان پاسخ',languageAutomatic:'خودکار',
- languageAnswerHelp:'مدل متصل به‌طور پیش‌فرض به زبان پیام پاسخ می‌دهد. راهنمای محلی در حالت خودکار از زبان رابط استفاده می‌کند.',
+ languageAnswerHelp:'مدل متصل به‌طور پیش‌فرض به زبان پیام پاسخ می‌دهد. در رابط انگلیسی و فارسی، راهنمای محلی در حالت خودکار از زبان پیام پیروی می‌کند.',
  languageCoverage:'بعضی ابزارهای پیشرفته برچسب انگلیسی دارند. مدل کوچک روی دستگاه برای پیش‌نویس کوتاه انگلیسی طراحی شده است.'
 });
 const t=k=>localePacks.get(language)?.messages[k]??NexusLocales.label(language,EN[k]??k,FA[k]??EN[k]??k),el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n},p=()=>data.projects.find(x=>x.id===projectId),chat=()=>p()?.threads.find(x=>x.id===threadId),doc=()=>p()?.documents.find(x=>x.id===documentId);
@@ -1433,11 +1433,16 @@ $('branch').onchange=()=>{
  if(!mayReplaceChat()){$('branch').value=current.head||'';return}
  if(!mutate(v=>projectIn(v).threads.find(x=>x.id===threadId).head=head,{afterCommit:()=>{directChatGrant=null;finishAnswerProgress();window.NexusStudioVision?.clear?.();clearChatDraft()}}))render();
 };
-function localGuideLanguage(){
- return answerLanguage==='auto'?language:answerLanguage;
+function localGuideLanguage(input){
+ if(answerLanguage!=='auto')return answerLanguage;
+ // Match the current message in bilingual UI; retain other interface locales.
+ if(!['en','fa'].includes(language))return language;
+ if(/\p{Script=Arabic}/u.test(input))return 'fa';
+ if(/\p{Script=Latin}/u.test(input))return 'en';
+ return language;
 }
 function localGuide(input,thread){
- const code=localGuideLanguage(),study=$('study-mode').checked;
+ const code=localGuideLanguage(input),study=$('study-mode').checked;
  const plan=NexusSupport.plan(input,S.path(thread).at(-3)?.text);
  // No astrology opener in support responses.
  if(plan&&(plan.safety||answerLanguage==='auto'||code==='en'||code==='fa'))

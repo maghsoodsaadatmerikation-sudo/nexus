@@ -484,6 +484,24 @@ try{
    assert(result.length===2&&result[0].text===input&&result[1].text===expected&&result[1].origin==='guide'&&!result[1].receipt,'offline-exact-result-and-origin');
   }
   checks.push('offline-exact-calculation-fa-en-no-model-receipt','offline-symbolic-logic-fa-en-no-model-receipt','offline-linear-algebra-fa-en-no-model-receipt','offline-capacity-percent-fa-en-no-model-receipt','offline-relative-change-fa-en-no-model-receipt','offline-sequential-arithmetic-fa-en-no-model-receipt');
+  // Replay the founder's reported local-guide questions in one offline conversation.
+  assert(await js("NexusStudioUI.startConversation(true)"),'clinical-education-start');
+  for(const [input,pattern] of [
+   ['افسردگی بدتره یا شیدایی؟',/^راهنمای محلی[\s\S]*هیچ‌کدام همیشه بدتر نیست[\s\S]*شیدایی/],
+   ['درمان افسردگی چیه؟',/^راهنمای محلی[\s\S]*روان‌درمانی[\s\S]*سابقهٔ شیدایی/],
+   ['غم گذرا چگونه درمان میشه؟',/^راهنمای محلی[\s\S]*غم گذرا لزوماً اختلال نیست/],
+   ['What is the treatment for depression?',/^Local guide[\s\S]*Psychological therapies/],
+   ['How is it treated?',/^Local guide[\s\S]*Psychological therapies/],
+   ['Which is worse, depression or mania?',/^Local guide[\s\S]*Neither is always worse/],
+   ['How is it treated?',/^Local guide[\s\S]*Do you mean treatment for depression or mania/]
+  ]){
+   await js("(()=>{const m=document.getElementById('message');m.value="+JSON.stringify(input)+";m.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
+   assert(await js("!document.getElementById('studio-compose-send').disabled"),'clinical-education-send-enabled');
+   await js("document.getElementById('studio-compose-send').click();true");
+   const result=await js("NexusStudioUI.activePath().slice(-2).map(x=>({role:x.role,text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt)}))");
+   assert(result.length===2&&result[0].text===input&&pattern.test(result[1].text)&&result[1].origin==='guide'&&!result[1].receipt,'local-clinical-intent-and-language');
+  }
+  checks.push('offline-bilingual-educational-intent-and-followup-no-model-receipt');
   // One offline conversation combines independent language and math routes.
   // Note content is inert even when it contains a tool-looking sentence.
   assert(await js("NexusStudioUI.startConversation(true)"),'mixed-local-start');
