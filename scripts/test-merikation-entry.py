@@ -493,6 +493,7 @@ with sync_playwright() as pw:
      assert p.locator('html').get_attribute('lang')==code
      assert p.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
      assert p.locator('#tools').get_attribute('href').endswith('/start/#'+code)
+     assert p.get_attribute('#localPilot','href')=='/pilot/#'+code
      assert p.locator('#cases select').first.input_value()=='skip'
      assert p.locator('#audit select').count()==1
      assert p.locator('#audit option').count()==3
@@ -616,4 +617,65 @@ with sync_playwright() as pw:
    assert page.request.get(url+path).ok,path
   showcase.close()
  print('PASS: standalone reviewer showcase, 320/390/1280px, local links, no external requests or storage')
+ # Quota-independent, opt-in self-report: every link contains only the task and locale.
+ for width in (320,390,1280):
+  c=b.new_context(viewport={'width':width,'height':800},service_workers='block',locale='en')
+  c.grant_permissions(['clipboard-read','clipboard-write'])
+  p=c.new_page();sent=[];errors=[]
+  p.on('request',lambda r:sent.append(r.url));p.on('pageerror',lambda e:errors.append(str(e)))
+  p.goto(url+'/pilot/?campaign=PRIVATE#en')
+  assert p.get_attribute('meta[name=robots]','content')=='noindex'
+  for code in langs:
+   p.select_option('#lang',code)
+   expect(p.locator('html')).to_have_attribute('lang',code)
+   assert p.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
+   assert p.is_hidden('#mail') and p.is_disabled('#copy')
+   assert p.get_attribute('#review','href')=='/review/#'+code
+   for task in ('compare','write','figures'):
+    p.select_option('#task',task)
+    assert p.get_attribute('#open','href')=='/start/#'+code+'&task='+task
+    assert p.get_attribute('#open','rel')=='noopener noreferrer'
+    assert p.is_hidden('#sample')==(task!='figures')
+    p.select_option('#outcome','done')
+    p.select_option('#time','lt2');p.select_option('#useful','yes');p.select_option('#repeat','first')
+    expected=f'MERIKATION / pilot-v1 / {code} / {task} / done / lt2 / yes / first'
+    assert p.text_content('#report')==expected
+    assert unquote(p.get_attribute('#mail','href')).endswith(expected)
+    assert 'PRIVATE' not in p.get_attribute('#mail','href')
+    p.click('#copy');expect(p.locator('#state')).not_to_have_text('')
+    assert p.evaluate('navigator.clipboard.readText()')==expected
+    p.click('#invite')
+    assert p.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/pilot/#'+code
+    p.click('#clear');assert p.is_hidden('#mail') and not p.get_attribute('#mail','href')
+    assert p.evaluate('localStorage.length+sessionStorage.length')==0
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(code,width)
+   p.select_option('#task','compare')
+   p.select_option('#outcome','done')
+   p.select_option('#task','write')
+   assert p.input_value('#outcome')=='skip' and p.is_hidden('#mail')
+   p.select_option('#outcome','done')
+   p.select_option('#lang','fa' if code!='fa' else 'en')
+   expect(p.locator('#mail')).to_be_hidden()
+  assert not errors and all(r.startswith(url+'/pilot/') for r in sent),(errors,sent)
+  # A real task opens in a new tab; the report remains a separate opt-in.
+  p.goto(url+'/pilot/#en')
+  for task,panel in [('compare','#comparison'),('write','#workReply'),('figures','#draft')]:
+   p.select_option('#task',task)
+   with c.expect_page() as popup:
+    p.click('#open')
+   q=popup.value
+   expect(q.locator(panel)).to_be_visible()
+   if task=='compare':
+    q.select_option('#priority','0')
+    assert '16' in q.inner_text('#result') and '15' in q.inner_text('#result')
+   elif task=='write':
+    q.select_option('#situation','1');q.select_option('#replyTone','1')
+    assert q.input_value('#workReply').strip()
+   else:
+    q.fill('#draft','A 12\nB 7\nC')
+    expect(q.locator('#found')).to_have_text('A 12\nB 7')
+   q.close()
+  assert p.input_value('#outcome')=='skip' and p.is_hidden('#mail')
+  c.close()
+ print('PASS: no-quota usability pilot, 7 languages, 3 real task routes, no automatic storage or sharing')
  b.close()

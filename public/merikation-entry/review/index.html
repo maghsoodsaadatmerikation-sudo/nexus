@@ -7,6 +7,7 @@
 <body><a id="home" dir="ltr" href="../start/" target="_blank" rel="noopener">← MERIKATION AI</a>
 <h1 data-i="0"></h1><p data-i="1"></p>
 <label><span data-i="2"></span><select id="lang"></select></label>
+<p><a id="localPilot" href="/pilot/#en"></a><small id="localPilotNote"></small></p>
 <label><input id="keep" type="checkbox" autocomplete="off"> <small id="keepText"></small></label>
 <button id="reviewLink" type="button" aria-describedby="linkNote"></button>
 <small id="linkNote"></small><p id="linkState" role="status" dir="auto"></p>
@@ -111,6 +112,15 @@ function update(event){
 }
 
 let words;
+const pilotLabels={
+en:["Try a two-minute task without online chat","Free local usability check; no model requests."],
+fa:["آزمون دو دقیقه‌ای بدون چت آنلاین","ارزیابی رایگان ابزارهای محلی؛ بدون درخواست مدل."],
+ar:["جرّب مهمة لمدة دقيقتين دون محادثة عبر الإنترنت","اختبار استخدام محلي مجاني دون طلبات للنموذج."],
+de:["Zwei-Minuten-Aufgabe ohne Online-Chat testen","Kostenloser lokaler Nutzungstest ohne Modellanfragen."],
+fr:["Tester une tâche de deux minutes sans chat en ligne","Test local gratuit, sans requête au modèle."],
+es:["Probar una tarea de dos minutos sin chat en línea","Prueba local gratuita, sin solicitudes al modelo."],
+nl:["Test een taak van twee minuten zonder online chat","Gratis lokale gebruikstest, zonder modelverzoeken."]
+};
 const reviewLabels={"en":["Copy a link for a new reviewer","Only the review page and language are shared. Your ratings stay here."],"fa":["کپی لینک برای ارزیاب دیگر","فقط نشانی صفحهٔ ارزیابی و زبان آن کپی می‌شود. امتیازهایت در لینک نیست."],"ar":["انسخ رابطًا لمراجع آخر","يحتوي الرابط على صفحة المراجعة ولغتها فقط، دون تقييماتك."],"fr":["Copier le lien pour un autre évaluateur","Le lien indique uniquement la page et la langue, sans vos notes."],"de":["Link für eine weitere Prüfung kopieren","Der Link enthält nur die Prüfseite und die Sprache. Deine Bewertungen bleiben hier."],"es":["Copiar enlace para otro evaluador","El enlace solo incluye la página y el idioma. Tus valoraciones quedan fuera."],"nl":["Kopieer een link voor een andere beoordelaar","De link bevat alleen de pagina en de taal. Je beoordelingen blijven hier."]};
 $('reviewLink').onclick=async()=>{
  const code=$('lang').value;
@@ -123,6 +133,8 @@ $('reviewLink').onclick=async()=>{
 function change(){
  const lang=$('lang').value;
  words=copy[lang].split('|');
+ $('localPilot').href='/pilot/#'+lang;
+ $('localPilot').textContent=pilotLabels[lang][0];$('localPilotNote').textContent=pilotLabels[lang][1];
  $('reviewLink').textContent=reviewLabels[lang][0];
  $('linkNote').textContent=reviewLabels[lang][1];
  $('linkState').textContent='';
