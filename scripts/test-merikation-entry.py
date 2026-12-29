@@ -603,9 +603,11 @@ with sync_playwright() as pw:
   page.on('pageerror',lambda e:errors.append(str(e)))
   response=page.goto(url+'/showcase/')
   assert response.ok
-  expect(page.locator('h1')).to_have_text('AI that supports your judgment.')
-  assert page.locator('article').count()==3
-  assert [a.get_attribute('href') for a in page.locator('article a').all()]==['/start/#en','/replies/','/examples/#code']
+  expect(page.locator('h1')).to_have_text('Useful work, even without AI chat.')
+  assert page.locator('article').count()==4
+  assert [a.get_attribute('href') for a in page.locator('article a').all()]==['/start/#en&task=compare','/start/#en&task=write','/start/#en&task=logic','https://nexus-studio-merikation.onrender.com/#data-card']
+  for n in ('855','856','857'):
+   assert page.locator('a[href$="/pull/'+n+'"]').count()==1
   assert page.locator('section[lang=fa]').get_attribute('dir')=='rtl'
   assert page.locator('meta[name=robots]').get_attribute('content')=='noindex'
   assert page.locator('script,form').count()==0
