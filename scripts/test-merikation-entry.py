@@ -75,6 +75,8 @@ with sync_playwright() as pw:
    suffix=route+sub
    page.goto(url+suffix+'?utm_source=demo&lang=xx')
    assert page.get_attribute('#workReplies','href')==route+'replies/'
+   assert page.get_attribute('#guidedTrial','href')=='/pilot/#'+code
+   expect(page.locator('#guidedTrial')).to_have_text(entry_copy[code]['trial'])
    assert page.locator('html').get_attribute('lang')==code
    assert page.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
    assert page.title() not in titles
@@ -95,6 +97,14 @@ with sync_playwright() as pw:
     assert page.title()==entry_copy[code]['seo']+' | MERIKATION AI'
     assert page.get_attribute('meta[name=description]','content')==entry_copy[code]['intro']
     assert page.get_attribute('meta[property="og:description"]','content')==entry_copy[code]['intro']
+    expect(page.locator('h1')).to_have_text(entry_copy[code]['headline'])
+    page.click('#guidedTrial')
+    assert page.url==url+'/pilot/#'+code
+    expect(page.locator('#lang')).to_have_value(code)
+    page.go_back()
+    expect(page.locator('#guidedTrial')).to_be_visible()
+    assert page.get_attribute('#overview','href')=='/showcase/'
+    expect(page.locator('#overview')).to_have_text(entry_copy[code]['overview'])
     expect(page.locator('p[data-text="intro"]')).to_have_text(entry_copy[code]['intro'])
     expect(page.locator('nav a[data-chat]')).to_have_text(entry_copy[code]['chat'])
     expect(page.locator('#notice')).to_have_text(entry_copy[code]['notice'])
@@ -307,6 +317,9 @@ with sync_playwright() as pw:
   visitor.goto(url+'/?utm_source=sample&fbclid=demo&lang=xx')
   assert visitor.locator('html').get_attribute('lang')==code,code
   assert visitor.title()==entry_copy[code]['seo']+' | MERIKATION AI'
+  assert visitor.get_attribute('#guidedTrial','href')=='/pilot/#'+code
+  expect(visitor.locator('#guidedTrial')).to_have_text(entry_copy[code]['trial'])
+  expect(visitor.locator('#overview')).to_have_text(entry_copy[code]['overview'])
   expect(visitor.locator('nav a[data-chat]')).to_have_text(entry_copy[code]['chat'])
   assert visitor.get_attribute('nav a[data-hub]','href')=='/start/#'+code+'&task=home'
   for task in ('compare','write','logic'):

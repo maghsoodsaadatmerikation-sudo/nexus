@@ -25,8 +25,8 @@
     "notice": "Local tools do not use chat quota. Online AI chat has shared limits and sends messages and recent turns to a model provider via OpenRouter. Avoid sensitive details.",
     "copied": "Link copied",
     "seo": "Free tools for decisions, writing and data",
-    "headline": "Make progress without relying on chat.",
-    "intro": "Compare options, draft replies, test conclusions and analyze data. Start with browser-based tools; use online AI chat only when you need it.",
+    "headline": "What would change your choice?",
+    "intro": "Compare two options, change one priority and see which wins. Then draft a reply, check your reasoning or explore a table in your browser.",
     "action": "Compare my options",
     "demo": "Live or recorded?",
     "hint": "Which priority could reverse the result?",
@@ -78,7 +78,9 @@
     "taskData": "Analyze data in Studio",
     "taskDataDesc": "Inspect and summarize tabular data in your browser.",
     "cardAlt": "Torn between two options? Live or recorded?",
-    "cardHeadline": "Torn between two options?"
+    "cardHeadline": "Torn between two options?",
+    "trial": "Try a two-minute task",
+    "overview": "Product overview for partners and investors"
   },
   "fa": {
     "share": "اشتراک‌گذاری",
@@ -106,8 +108,8 @@
     "notice": "ابزارهای محلی سهمیه نمی‌خواهند. چت هوش مصنوعی سهمیهٔ مشترک دارد؛ پیام‌ها و بخش اخیر گفت‌وگو از طریق OpenRouter به ارائه‌دهندهٔ مدل می‌رسند. اطلاعات حساس وارد نکن.",
     "copied": "لینک کپی شد",
     "seo": "ابزارهای رایگان تصمیم‌گیری، نگارش و تحلیل داده",
-    "headline": "برای پیشرفت، به چت وابسته نباش.",
-    "intro": "گزینه‌ها را مقایسه کن، پاسخ بنویس، نتیجه‌گیری‌ها را بسنج و داده‌ها را تحلیل کن. با ابزارهای مرورگر شروع کن؛ چت آنلاین اختیاری است.",
+    "headline": "چه چیزی نظرت را عوض می‌کند؟",
+    "intro": "دو گزینه را مقایسه کن و ببین با تغییر یک اولویت کدام جلو می‌افتد. بعد در مرورگرت پاسخ بنویس، استدلالت را بررسی کن یا داده‌های یک جدول را تحلیل کن.",
     "action": "مقایسهٔ گزینه‌های من",
     "demo": "کلاس زنده یا ضبط‌شده؟",
     "hint": "کدام معیار نتیجه را عوض می‌کند؟",
@@ -159,7 +161,9 @@
     "taskData": "تحلیل داده در Studio",
     "taskDataDesc": "داده‌های جدولی را در مرورگر بررسی و خلاصه کن.",
     "cardAlt": "بین دو انتخاب مانده‌ای؟ کلاس زنده یا ضبط‌شده؟",
-    "cardHeadline": "بین دو انتخاب مانده‌ای؟"
+    "cardHeadline": "بین دو انتخاب مانده‌ای؟",
+    "trial": "تمرین دو دقیقه‌ای را امتحان کن",
+    "overview": "معرفی محصول برای همکاران و سرمایه‌گذاران (انگلیسی)"
   },
   "ar": {
     "share": "مشاركة",
@@ -187,8 +191,8 @@
     "notice": "الأدوات المحلية لا تستهلك حصة المحادثة. للمحادثة بالذكاء الاصطناعي حصة مشتركة، وتصل رسائلك وآخر الرسائل إلى مزوّد النموذج عبر OpenRouter. تجنّب المعلومات الحساسة.",
     "copied": "تم نسخ الرابط",
     "seo": "أدوات مجانية لاتخاذ القرار والكتابة وتحليل البيانات",
-    "headline": "أنجز مهامك دون الاعتماد على المحادثة.",
-    "intro": "قارن الخيارات، واكتب الردود، واختبر الاستنتاجات، وحلّل البيانات. ابدأ بأدوات المتصفح؛ واستخدم محادثة الذكاء الاصطناعي عند الحاجة فقط.",
+    "headline": "ما الذي قد يغيّر اختيارك؟",
+    "intro": "قارن بين خيارين وغيّر أولوية واحدة لترى أيهما يتقدّم. ثم اكتب ردًا أو راجع استدلالك أو حلّل بيانات جدول في متصفحك.",
     "action": "قارن بين خياريك",
     "demo": "مباشر أم مسجّل؟",
     "hint": "أيّ معيار يغيّر النتيجة؟",
@@ -240,7 +244,9 @@
     "taskData": "تحليل البيانات في Studio",
     "taskDataDesc": "افحص البيانات الجدولية ولخّصها في المتصفح.",
     "cardAlt": "محتار بين خيارين؟ مباشر أم مسجّل؟",
-    "cardHeadline": "محتار بين خيارين؟"
+    "cardHeadline": "محتار بين خيارين؟",
+    "trial": "جرّب مهمة في دقيقتين",
+    "overview": "نبذة عن المنتج للشركاء (بالإنجليزية)"
   },
   "de": {
     "share": "Teilen",
@@ -268,8 +274,8 @@
     "notice": "Lokale Werkzeuge verbrauchen kein Chatkontingent. Der KI-Chat hat ein gemeinsames Limit; Nachrichten und der jüngste Gesprächsverlauf gehen über OpenRouter an einen Modellanbieter. Vermeide sensible Angaben.",
     "copied": "Link kopiert",
     "seo": "Kostenlose Werkzeuge für Entscheidungen, Texte und Daten",
-    "headline": "Erledige Aufgaben unabhängig vom Chat.",
-    "intro": "Vergleiche Optionen, formuliere Antworten, prüfe Schlussfolgerungen und analysiere Daten. Starte im Browser; nutze den Online-KI-Chat nur bei Bedarf.",
+    "headline": "Was würde deine Wahl ändern?",
+    "intro": "Vergleiche zwei Optionen und ändere eine Priorität. Welche liegt jetzt vorn? Entwirf eine Antwort, prüfe einen Schluss oder analysiere eine Tabelle im Browser.",
     "action": "Eigene Optionen vergleichen",
     "demo": "Live oder aufgezeichnet?",
     "hint": "Welches Kriterium dreht das Ergebnis?",
@@ -321,7 +327,9 @@
     "taskData": "Daten in Studio analysieren",
     "taskDataDesc": "Untersuche und fasse Tabellendaten im Browser zusammen.",
     "cardAlt": "Welche Option passt zu dir? Live oder aufgezeichnet?",
-    "cardHeadline": "Welche Option passt zu dir?"
+    "cardHeadline": "Welche Option passt zu dir?",
+    "trial": "Eine Aufgabe in zwei Minuten ausprobieren",
+    "overview": "Produktübersicht für Partner (Englisch)"
   },
   "fr": {
     "share": "Partager",
@@ -349,8 +357,8 @@
     "notice": "Les outils locaux ne consomment pas le quota du chat. Le chat IA a un quota partagé et transmet vos messages et les échanges récents au fournisseur du modèle via OpenRouter. Évitez les données sensibles.",
     "copied": "Lien copié",
     "seo": "Outils gratuits pour décider, écrire et analyser des données",
-    "headline": "Avancez sans dépendre du chat.",
-    "intro": "Comparez des options, rédigez des réponses, testez des conclusions et analysez des données. Commencez dans votre navigateur ; le chat IA en ligne reste facultatif.",
+    "headline": "Qu’est-ce qui changerait votre choix ?",
+    "intro": "Comparez deux options et changez une priorité pour voir laquelle prend l’avantage. Rédigez une réponse, vérifiez un raisonnement ou analysez un tableau dans votre navigateur.",
     "action": "Comparer mes options",
     "demo": "En direct ou en différé ?",
     "hint": "Quel critère inverse le résultat ?",
@@ -402,7 +410,9 @@
     "taskData": "Analyser des données dans Studio",
     "taskDataDesc": "Examinez et résumez des données tabulaires dans le navigateur.",
     "cardAlt": "Vous hésitez entre deux options ? En direct ou en différé ?",
-    "cardHeadline": "Vous hésitez entre deux options ?"
+    "cardHeadline": "Vous hésitez entre deux options ?",
+    "trial": "Essayer un exercice de deux minutes",
+    "overview": "Présentation pour les partenaires (en anglais)"
   },
   "es": {
     "share": "Compartir",
@@ -430,8 +440,8 @@
     "notice": "Las herramientas locales no consumen cuota de chat. El chat de IA tiene un límite compartido y envía mensajes y turnos recientes al proveedor del modelo a través de OpenRouter. Evita información sensible.",
     "copied": "Enlace copiado",
     "seo": "Herramientas gratis para decidir, escribir y analizar datos",
-    "headline": "Avanza sin depender del chat.",
-    "intro": "Compara opciones, redacta respuestas, comprueba conclusiones y analiza datos. Empieza en tu navegador; usa el chat de IA en línea solo si lo necesitas.",
+    "headline": "¿Qué te haría cambiar de opinión?",
+    "intro": "Compara dos opciones y cambia una prioridad para ver cuál gana. Redacta una respuesta, revisa tu razonamiento o analiza una tabla en el navegador.",
     "action": "Comparar mis opciones",
     "demo": "¿En directo o en diferido?",
     "hint": "¿Qué criterio cambia el resultado?",
@@ -483,7 +493,9 @@
     "taskData": "Analizar datos en Studio",
     "taskDataDesc": "Examina y resume datos tabulares en tu navegador.",
     "cardAlt": "¿Dudas entre dos opciones? ¿En directo o en diferido?",
-    "cardHeadline": "¿Dudas entre dos opciones?"
+    "cardHeadline": "¿Dudas entre dos opciones?",
+    "trial": "Probar un ejercicio de dos minutos",
+    "overview": "Presentación para colaboradores (en inglés)"
   },
   "nl": {
     "share": "Delen",
@@ -511,8 +523,8 @@
     "notice": "Lokale hulpmiddelen gebruiken geen chatquotum. AI-chat heeft een gedeelde limiet en stuurt berichten en recente gespreksbeurten via OpenRouter naar de modelaanbieder. Vermijd gevoelige gegevens.",
     "copied": "Link gekopieerd",
     "seo": "Gratis hulpmiddelen voor keuzes, schrijven en data",
-    "headline": "Ga verder zonder afhankelijk te zijn van chat.",
-    "intro": "Vergelijk opties, schrijf antwoorden, toets conclusies en analyseer gegevens. Begin in je browser; gebruik online AI-chat alleen als dat nodig is.",
+    "headline": "Wanneer zou je anders kiezen?",
+    "intro": "Vergelijk twee opties en verander één prioriteit. Welke staat nu bovenaan? Schrijf een antwoord, toets je redenering of analyseer een tabel in je browser.",
     "action": "Mijn opties vergelijken",
     "demo": "Live of opgenomen?",
     "hint": "Welk criterium draait de uitslag om?",
@@ -564,6 +576,8 @@
     "taskData": "Gegevens analyseren in Studio",
     "taskDataDesc": "Bekijk en vat tabelgegevens samen in je browser.",
     "cardAlt": "Twijfel je tussen twee opties? Live of opgenomen?",
-    "cardHeadline": "Twijfel je tussen twee opties?"
+    "cardHeadline": "Twijfel je tussen twee opties?",
+    "trial": "Probeer een oefening van twee minuten",
+    "overview": "Productoverzicht voor partners (Engels)"
   }
 }
