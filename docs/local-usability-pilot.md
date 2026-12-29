@@ -17,7 +17,13 @@ separate optional online-language and local-privacy tests unchanged.
 - After verifying the deployed exact revision, share
   https://merikation-ai.onrender.com/pilot/#en with at least five consenting
   new adult users, focusing on English first. Seven languages are available.
-  Do not contact strangers in bulk or claim endorsements.
+  Do not contact strangers in bulk or claim endorsements. Start with adults
+  who have agreed to try it. The English/Persian showcase links go directly
+  to the local task pilot, without requiring the online language review.
+  Suggested invitation: “Could you try one fictional two-minute task in
+  MERIKATION AI? It is free, no account or online chat needed. I would
+  value honest feedback, including what did not work. Reporting is optional:
+  https://merikation-ai.onrender.com/pilot/#en”.
 - Include test instructions and ask users to report whether they succeeded;
   failures and exclusions count separately. Do not copy private drafts.
 - Track only voluntary codes: language, task, outcome (done/help/blocked),
