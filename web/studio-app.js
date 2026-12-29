@@ -1457,8 +1457,12 @@ function localGuide(input,thread){
  window.NexusStudioCompose?.solveLocal(input,answerLanguage)||window.NexusStudioCompose?.localReference(input,fa)||
  window.NexusStudioCompose?.noteAnswer(S.path(thread),fa);
  if(answer)return answer;
- if(window.location?.hash==='#lang=en'&&!fa&&code==='en'&&!S.asksForChoice(input))
-  return 'I cannot answer that reliably offline. Paste “Text: …” and ask about it, or type “Help” for local tools.';
+ // A factual either/or question is not an invitation to generic decision coaching.
+ const choice=S.asksForChoice(input)&&/\b(?:should (?:i|we)|which option|decide|choose between|pros and cons|trade[- ]offs)\b|تصمیم بگیر|انتخاب کنم|کدام گزینه|کدوم گزینه|مزایا و معایب|چ(?:ه )?کار کنم|^(?:بهتره|بهتر است).+ یا /u.test(S.normalized(input).trim());
+ const clarify=/^(?:help me think clearly|کمکم کن (?:روشنتر|روشن تر|واضحتر|واضح تر) فکر کنم)[.!؟?]?$/u.test(S.normalized(input).trim());
+ if(!choice&&!clarify)return code==='fa'
+  ? 'نمی‌توانم به این پرسش در حالت آفلاین پاسخ قابل‌اتکا بدهم. منبعی داری؟ «متن: …» را بفرست و درباره‌اش بپرس؛ برای ابزارهای محلی «راهنما» را بنویس.'
+  : 'I cannot answer that reliably offline. Paste “Text: …” and ask about it, or type “Help” for local tools.';
  }
  const reply=NexusLocales.guide(code,input,study,S.asksForChoice(input))??
  S.guide(input,code==='fa',{skyTone:!thread.isolated&&$('sky-tone').checked,study});

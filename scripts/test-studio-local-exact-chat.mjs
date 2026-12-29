@@ -352,7 +352,7 @@ for(let n=1;n<=50;n++){
 }
 assert.equal(faTaskCases,250);console.log('PASS 250 Persian text tool oracle cases for exact counts, labels and verbatim summary citations');
 active=beforeReading;
-ask('جلسه کجاست؟',/^generic$/);
+ask('جلسه کجاست؟',/^نمی‌توانم به این پرسش/);
 ask('Ask: Paris?',/Start with Text/);
 ask('Text: Rome is in Italy. Paris is in France.',/Ask:/);
 ask('Ask: Where is Paris?',/\[2\] Paris is in France\.$/);
@@ -373,7 +373,7 @@ ask('زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪',/مقدار نهایی: ۹۶/);
 ask('What is the percentage change from 80 to 100?',/25% increase/);
 ask('درصد تغییر از ۱۰۰ به ۸۰ چقدر است؟',/۲۰٪ کاهش/);
 ask('logic: A; A -> B |= B',/Entailed\.$/);
-ask('What else?',/^generic$/);
+ask('What else?',/^I cannot answer/);
 active=prior;
 ask('Ask: Rome?',/\[1\] Rome is in Italy/);
 // Mixed-intent session: arithmetic and repair prompts must not corrupt notes.
@@ -520,7 +520,7 @@ ask('تهران پایتخت کدام کشور است؟',/ایران/);
 ask('پايتخت تركيه چيه؟',/آنکارا/);
 ask('What is the capital of Atlantis?',/No matching capital/);
 ask('What is the capital of France and Japan?',/No matching capital/);
-ask('What was the capital of Iran in 1700?',/^generic$/);
+ask('What was the capital of Iran in 1700?',/^I cannot answer/);
 ask('عدد اتمی اکسیژن چند است؟',/اکسیژن \(O\) برابر 8/);
 ask('عنصر شماره ۲۶ چیست؟',/آهن \(Fe\)/);
 ask('عنصر با عدد اتمی ٧٩ کدام است؟',/طلا \(Au\)/);
@@ -1315,7 +1315,7 @@ ask('What is the treatment for depression?',/^Local guide[\s\S]*Psychological th
 ask('How is it treated?',/^Local guide[\s\S]*Psychological therapies/);
 ask('Which is worse, depression or mania?',/^Local guide[\s\S]*Neither is always worse/);
 ask('How is it treated?',/^Local guide[\s\S]*Do you mean treatment for depression or mania/);
-active=S.thread('unrelated prior');ask('درمانش چیه؟',/^generic$/);
+active=S.thread('unrelated prior');ask('درمانش چیه؟',/^نمی‌توانم به این پرسش/);
 assert.equal(NexusSupport.plan('درمانش چیه؟','Hello'),null);
 assert.equal(NexusSupport.plan('Translate this: what is treatment for depression?'),null);
 assert.equal(NexusSupport.plan('دارو تجویز کن برای افسردگی').topic,'medicine');
@@ -1334,3 +1334,30 @@ assert.equal(vm.runInNewContext(guideCode+';localGuideLanguage("What is the weat
 ctx.language='ar';ctx.answerLanguage='auto';
 assert.equal(vm.runInNewContext(guideCode+';localGuideLanguage("ما معنى هذا؟")',ctx),'ar');
 console.log('PASS bilingual intent, clarification, medical and safety guard, and language override regressions');
+
+// Unsupported general questions must not be presented as generic choice coaching.
+ctx.language='en';ctx.answerLanguage='auto';delete ctx.window.location;
+const faUnknown=/^نمی‌توانم به این پرسش/;
+const enUnknown=/^I cannot answer that reliably offline/;
+active=S.thread('unsupported question guard');
+for(const [q,expected] of [
+ ['Which is heavier, a neutron or an electron?',enUnknown],
+ ['Which country is larger, Germany or France?',enUnknown],
+ ['سرعت نور چقدره؟',faUnknown],
+ ['جرم نوترون بیشتره یا الکترون؟',faUnknown],
+ ['What happened in Kyoto yesterday?',enUnknown],
+ ['شعر تازه درباره باران بنویس',faUnknown],
+ ['Write an original poem about snow',enUnknown]
+]){active=S.thread('unknown');ask(q,expected)}
+active=S.thread('clarity');ask('Help me think clearly',/^generic$/);
+active=S.thread('clarity');ask('کمکم کن روشن‌تر فکر کنم',/^generic$/);
+active=S.thread('choice');ask('Should I take the train or drive?',/^generic$/);
+active=S.thread('choice');ask('کدام گزینه را انتخاب کنم؟',/^generic$/);
+ctx.language='fa';active=S.thread('unknown');ask('Which is heavier, a neutron or an electron?',enUnknown);
+ctx.answerLanguage='fa';active=S.thread('unknown');ask('Which is heavier, a neutron or an electron?',faUnknown);
+ctx.answerLanguage='en';active=S.thread('unknown');ask('سرعت نور چقدره؟',enUnknown);
+ctx.answerLanguage='auto';ctx.language='en';active=S.thread('local work');
+ask('Text: The meeting is in Rome.',/Ask:/);
+ask('Ask: Where is the meeting?',/\[1\] The meeting is in Rome/);
+ask('What is 25 percent of 80?',/^Exact local calculation: 20$/);
+console.log('PASS unrelated general questions, explicit decisions, language override and remaining local routes');
