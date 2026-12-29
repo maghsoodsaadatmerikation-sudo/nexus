@@ -502,6 +502,21 @@ try{
    assert(result.length===2&&result[0].text===input&&pattern.test(result[1].text)&&result[1].origin==='guide'&&!result[1].receipt,'local-clinical-intent-and-language');
   }
   checks.push('offline-bilingual-educational-intent-and-followup-no-model-receipt');
+  // No false answer or generic decision coaching for unmatched factual questions.
+  for(const [input,pattern] of [
+   ['Which is heavier, a neutron or an electron?',/^I cannot answer that reliably offline/],
+   ['جرم نوترون بیشتره یا الکترون؟',/^نمی‌توانم به این پرسش/],
+   ['What happened in Kyoto yesterday?',/^I cannot answer that reliably offline/],
+   ['سرعت نور چقدره؟',/^نمی‌توانم به این پرسش/]
+  ]){
+   assert(await js("NexusStudioUI.startConversation(true)"),'unsupported-guide-start');
+   await js("(()=>{const m=document.getElementById('message');m.value="+JSON.stringify(input)+";m.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
+   assert(await js("!document.getElementById('studio-compose-send').disabled"),'unsupported-guide-send-enabled');
+   await js("document.getElementById('studio-compose-send').click();true");
+   const result=await js("NexusStudioUI.activePath().slice(-2).map(x=>({role:x.role,text:x.text,origin:x.origin,receipt:Boolean(x.model_receipt)}))");
+   assert(result.length===2&&result[0].text===input&&pattern.test(result[1].text)&&result[1].origin==='guide'&&!result[1].receipt,'unsupported-facts-explicit-local-limit');
+  }
+  checks.push('offline-unknown-factual-question-no-false-choice-or-model-receipt');
   // One offline conversation combines independent language and math routes.
   // Note content is inert even when it contains a tool-looking sentence.
   assert(await js("NexusStudioUI.startConversation(true)"),'mixed-local-start');
