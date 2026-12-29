@@ -1,14 +1,20 @@
 # MERIKATION AI
 
-**Which priority would change your decision?**
+**Make progress without relying on chat.**
 
-[Start with MERIKATION AI](https://merikation-ai.onrender.com/#en) · [Open chat directly](https://nexus-studio-merikation.onrender.com/) · Public pilot
+[Start with MERIKATION AI](https://merikation-ai.onrender.com/#en) · [All tools](https://merikation-ai.onrender.com/start/#en&task=home) · [Optional online chat](https://nexus-studio-merikation.onrender.com/#lang=en) · Free public pilot
+
+A local-first workspace for thinking, writing and analyzing. Start with browser
+tools that do not use the shared chat quota; use online AI only when you need it.
+
+- [Compare choices](https://merikation-ai.onrender.com/start/#en&task=compare) — score options and change priorities.
+- [Write a reply](https://merikation-ai.onrender.com/start/#en&task=write) — editable templates, not generative rewriting.
+- [Check a conclusion](https://merikation-ai.onrender.com/start/#en&task=logic) — controlled English/Persian premise checks, not fact verification.
+- [Analyze tabular data in Studio](https://nexus-studio-merikation.onrender.com/#data-card) — inspect data in the browser. Studio is a separate site with its own tools and settings.
 
 Choose your language: [فارسی](https://merikation-ai.onrender.com/fa/) · [العربية](https://merikation-ai.onrender.com/ar/) · [Deutsch](https://merikation-ai.onrender.com/de/) · [Français](https://merikation-ai.onrender.com/fr/) · [Español](https://merikation-ai.onrender.com/es/) · [Nederlands](https://merikation-ai.onrender.com/nl/).
 
-[Try the quota-independent comparison](https://merikation-ai.onrender.com/start/#en) · [Volunteer for a language and privacy review](https://merikation-ai.onrender.com/review/#en) · [Pilot outreach and evidence protocol](docs/MERIKATION-PILOT-OUTREACH.md).
-
-Compare two options on your device, then ask the online assistant to challenge an assumption or help draft your next step. The comparison works without a model or a chat quota.
+[Volunteer for a language and privacy review](https://merikation-ai.onrender.com/review/#en) · [Pilot outreach and evidence protocol](docs/MERIKATION-PILOT-OUTREACH.md) · [Global market readiness](docs/GLOBAL-MARKET-READINESS.md).
 
 ### Try it in a minute
 
@@ -32,9 +38,14 @@ Online chat is optional and capacity is shared. Sending shares your text and rec
 
 ## Public release status
 
-**Public pilot · 14 December 2026** — [Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/). Start with a non-sensitive text question. Send shares text and recent online turns with OpenRouter. Enable optional review in the + menu. Chats are temporary unless you explicitly save them. Export an encrypted archive before clearing browser storage or switching devices.
+**Public pilot** — [Open MERIKATION AI](https://nexus-studio-merikation.onrender.com/). Start with a non-sensitive text question or a local tool. Online chat sends text and recent online turns through Render and OpenRouter to a model provider. Enable optional review in the + menu. Chats are temporary unless you explicitly save them. Export an encrypted archive before clearing browser storage or switching devices.
 
-The paced pilot shares eight initial attempts, replenishes one every 28 minutes 48 seconds up to eight, and allows at most 50 attempts per rolling day on an uninterrupted worker. The source candidate permits up to four paced requests to run together and two more to wait up to three seconds; confirm deployed status before relying on the higher limit. Failed provider calls can count. Provider limits and restarts affect availability. [Check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status). The local guide does not generate AI answers.
+The online pilot has shared, paced limits. Failed provider calls can count;
+provider limits and restarts affect availability. The local guide does not
+generate AI answers. Do not promise capacity from historical settings:
+[check current capacity](https://nexus-studio-connections.onrender.com/studio-api/public/status).
+The public pilot is not a production SLA; local task availability also depends
+on browser/device support.
 
 General availability remains pending. See the [release checklist](docs/STUDIO-STATIC-PROMOTION.md) and [public source recovery record](docs/STUDIO-LIVE-ROLLBACK-FALLBACK.md).
 
