@@ -538,6 +538,8 @@ try{
    ['chain: 100; *20%; +1',/^Chain format:/],
    ['راهنما',/ابزارهای محلی:.*زنجیره/],
    ['Ask: Rome?',/\[1\] Rome is in Italy/],
+   ['Stats: 2, 9, 4, 6',/^Sum: 21 · Mean: 5.25 · Median: 5 · Count: 4$/],
+   ['میانهٔ ۲، ۹، ۴، ۶',/^میانه: 5 · تعداد: 4$/],
    ['What is 25 percent of 80?',/^Exact local calculation: 20$/],
    ['۲۵ درصد از ۸۰ چقدر است؟',/^محاسبهٔ دقیق روی دستگاه: 20$/],
    ['Solve 2x+3=7',/^Exact local algebra: x = 2$/],

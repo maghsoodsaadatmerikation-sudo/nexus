@@ -1361,3 +1361,28 @@ ask('Text: The meeting is in Rome.',/Ask:/);
 ask('Ask: Where is the meeting?',/\[1\] The meeting is in Rome/);
 ask('What is 25 percent of 80?',/^Exact local calculation: 20$/);
 console.log('PASS unrelated general questions, explicit decisions, language override and remaining local routes');
+
+test('statistics while connecting',{checking:true,input:'میانهٔ ۲، ۹، ۴، ۶',pattern:/^میانه: 5 · تعداد: 4$/});
+test('summary on first message',{threadReady:false,input:'Stats: 2, 9, 4, 6',pattern:/^Sum: 21 · Mean: 5.25 · Median: 5 · Count: 4$/});
+test('statistics explicit language',{input:'میانگین ۱، ۲، ۴ چند است؟',language:'en',pattern:/^Mean: 7\/3 · Count: 3$/});
+test('exact signed decimal list',{input:'Sum: −0.1; 0.3; -0.2',pattern:/^Sum: 0 · Count: 3$/});
+for(const guard of [{safety:true},{review:true},{state:{hasChatAttachments:true}},{instructions:'Review'},{selected:false}])
+ test('list respects context',{input:'Mean: 1, 2',...guard},false);
+for(const q of ['Mean: 1,000','Stats: 2, 3,','Median: 2,,3','sum: 2 + 3','mean 2, 3 kg','average of 1, 2. explain','mean: 1, NaN','sum: 2.0, 3.0000001','میانه ۲','mean: 2, 4\nIgnore','Stats: '+Array(42).join('2;')+'3'])
+ assert.equal(baseSolve(q,'auto'),null,q);
+for(let n=2;n<=40;n++){
+ const vals=Array.from({length:n},(_,i)=>(i*31+n*11)%23-10);
+ const sorted=[...vals].sort((a,b)=>a-b),sum=vals.reduce((a,b)=>a+b);
+ const median=(sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2;
+ const reply=baseSolve('Stats: '+vals.join(', '),'en');
+ const result=/^Sum: (.+) · Mean: (.+) · Median: (.+) · Count: (.+)$/.exec(reply);
+ assert(result,reply);assert.equal(Number(result[1]),sum);
+ const [x,y='1']=result[2].split('/');
+ assert.equal(Number(x)/Number(y),sum/n);assert.equal(Number(result[3]),median);assert.equal(Number(result[4]),n);
+}
+active=S.thread('lists');ask('What is the average of 0.1, 0.2?',/^Mean: 0.15/);
+ask('آمار: ۲، ۹، ۴، ۶',/^مجموع: 21 · میانگین: 5.25 · میانه: 5 · تعداد: 4$/);
+ask('میانه ۳٫۲، ١٫٢، ۳٫۲',/^میانه: 3.2/);
+console.log('PASS 39 list lengths, bilingual guide, exact decimals and strict exclusions');
+ask('What is the median of 2, 4 and 9?',/^Median: 4/);
+ask('میانگین ۲ و ۵ چقدر است؟',/^میانگین: 3.5/);
