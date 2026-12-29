@@ -614,6 +614,11 @@ with sync_playwright() as pw:
   response=page.goto(url+'/showcase/')
   assert response.ok
   expect(page.locator('h1')).to_have_text('Useful work, even without AI chat.')
+  for code in ('en','fa'):
+   invite=page.locator('#pilot-'+code)
+   assert invite.is_visible() and invite.get_attribute('href')=='/pilot/#'+code
+   assert page.locator('a[href="/review/#'+code+'"]').is_visible()
+  assert page.locator('header a').get_attribute('href')=='/'
   assert page.locator('article').count()==4
   assert [a.get_attribute('href') for a in page.locator('article a').all()]==['/start/#en&task=compare','/start/#en&task=write','/start/#en&task=logic','https://nexus-studio-merikation.onrender.com/#data-card']
   for n in ('855','856','857'):
