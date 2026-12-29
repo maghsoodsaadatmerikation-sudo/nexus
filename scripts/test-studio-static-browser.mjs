@@ -245,8 +245,19 @@ try{
  const onlineFirst=PUBLIC_MODE&&await js("Boolean(NexusStudioUI.publicChatState)");
  if(onlineFirst){
   assert(await js("NexusStudioCompose.mode()==='model'&&document.getElementById('studio-compose-mode').options[0].hidden&&document.getElementById('studio-compose-send').disabled"),'public-startup-online-model-and-hidden-guide');
-  // Exercise the existing offline witness after deliberate guide selection.
-  await js("document.getElementById('studio-compose-actions').open=true;document.getElementById('studio-compose-local-guide').click();true");
+  // Previous release fixtures may predate the inline shortcut.
+  if((await readFile(new URL(composerModule,root),'utf8')).includes('studio-quick-guide')){
+   assert(await js(`(()=>{
+    const input=document.getElementById('message'),quick=document.getElementById('studio-quick-guide');
+    const fill=v=>{input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}))};
+    fill('What happened in Kyoto yesterday?');
+    if(!quick?.getClientRects().length||quick.hidden||quick.disabled)return false;
+    quick.click();
+    const kept=input.value==='What happened in Kyoto yesterday?'&&NexusStudioCompose.mode()==='guide'&&quick.hidden;
+    fill('');return kept;
+   })()`),'public-local-shortcut-preserves-unsent-draft');
+   checks.push('local-shortcut-available-without-provider');
+  }else await js("document.getElementById('studio-compose-actions').open=true;document.getElementById('studio-compose-local-guide').click();true");
  }
  assert(await js("Boolean(window.NexusStudioCompose)&&NexusStudioCompose.mode()==='guide'&&document.getElementById('studio-compose-send').disabled&&document.getElementById('studio-compose-privacy').textContent.includes('not generative AI')&&document.getElementById('studio-compose-storage').textContent.includes('No encrypted archive')"),'initial-honest-composer');
  assert(await js("(()=>{const h=document.getElementById('studio-compose-heading'),d=h.parentElement;const closed=!d.open;h.click();const opened=d.open;h.click();return closed&&opened&&!d.open&&h.textContent==='Response settings'})()"),'response-mode-default-disclosure');

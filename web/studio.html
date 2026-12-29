@@ -6386,7 +6386,10 @@ switchOnline.onclick=()=>{
  select.value='model';select.dispatchEvent(new Event('change'));
  $('message').focus({preventScroll:true});
 };
-box.append(row,previousAnswer,disclosure,switchOnline);
+const quickGuide=localGuideAction.cloneNode();
+quickGuide.id='studio-quick-guide';
+quickGuide.onclick=()=>{if(!quickGuide.hidden&&select.value==='model')localGuideAction.click()};
+box.append(row,previousAnswer,quickGuide,disclosure,switchOnline);
 $('branch-notice').after(box);
 
 /* Discover capability from a typed request; proposal only, never execute. */
@@ -8152,6 +8155,7 @@ function needsModelSetup(){
 function refresh(){
  const state=window.NexusStudioUI.uiStatus();
  if(!state)return;
+ const draft=$('message').value;
  const publicState=window.NexusStudioUI.publicChatState();
  const publicRoute=publicState.selected;
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
@@ -8160,9 +8164,9 @@ function refresh(){
  if(publicRoute&&!chosenMode&&!temporaryModel)select.value='model';
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
  const retained=!publicRoute&&!chosenMode&&!temporaryModel&&canDefaultToModel&&
- keepLocalDraft(select.value,availability,$('message').value,state.hasChatAttachments);
+ keepLocalDraft(select.value,availability,draft,state.hasChatAttachments);
  if(!chosenMode&&!temporaryModel&&canDefaultToModel&&!retained)select.value='model';
- switchOnline.hidden=!retained||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
+ switchOnline.hidden=!(retained||publicRoute&&publicState.ready&&select.value==='guide'&&!independentEntry)||state.busy||state.attachmentLoading||state.hasChatAttachments||state.archived||state.pendingReview;
  switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&publicRoute;
@@ -8182,13 +8186,13 @@ function refresh(){
  directRevoke.hidden=!online&&!direct;
  directRevoke.textContent=online?(reviewPublic?words('Use one-tap send','ارسال با یک لمس'):
  words('Review before sending','بازبینی پیش از ارسال')):words('Turn off direct chat','لغو ارسال مستقیم گفتگو');
- if(offeredDraft!==null&&($('message').value!==offeredDraft||state.archived))clearOffer();
+ if(offeredDraft!==null&&(draft!==offeredDraft||state.archived))clearOffer();
  if(workflowState&&!retainedWorkflow())clearWorkflow();
  const model=select.value==='model',ready=!state.busy&&!state.attachmentLoading&&(!state.threadReady||!state.archived);
  $('message').placeholder=independentEntry&&!model&&locale==='en'?'Try “Help” or “Summarize: …”':words('Write a message…','پیامت را بنویس…');
  actionToggle.setAttribute('aria-label',words('Add to conversation','افزودن به گفتگو'));
  actionToggle.title=actionToggle.getAttribute('aria-label');
- highlights.hidden=!$('message').value.trim()||state.busy;
+ highlights.hidden=!draft.trim()||state.busy;
  highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
  labButton.textContent=words('Code and tests','کد و آزمون‌ها');
  compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
@@ -8200,21 +8204,22 @@ function refresh(){
  box.setAttribute('aria-label',words('Conversation actions','گزینه‌های گفتگو'));
  select.setAttribute('aria-label',words('Choose how to respond','روش پاسخ را انتخاب کن'));
  for(const b of suggestions.children)b.textContent=words(b.dataset.en,b.dataset.fa);
- const privateChat=/^\/temporary$/i.test($('message').value.trim());
- const tool=suggestion($('message').value);
- const planning=isWorkflowRequest($('message').value);
- const memory=memoryCommand($('message').value);
+ const privateChat=/^\/temporary$/i.test(draft.trim());
+ const tool=suggestion(draft);
+ const planning=isWorkflowRequest(draft);
+ const memory=memoryCommand(draft);
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(independentEntry&&!model&&locale==='en'&&!memory&&!planning&&!privateChat&&!tool)send.textContent='Send locally';
  if(state.answering)send.textContent=words('Stop','توقف');
  // Startup preserves local guidance and intentional tool commands.
- const dataCommand=window.NexusQualityUI?.isChatCommand($('message').value);
+ const dataCommand=window.NexusQualityUI?.isChatCommand(draft);
  if(dataCommand&&!state.answering)send.textContent=words('Analyze locally','تحلیل روی دستگاه');
- const exact=!memory&&!planning&&!privateChat&&!tool&&!dataCommand&&exactOffer($('message').value,state);
+ const exact=!memory&&!planning&&!privateChat&&!tool&&!dataCommand&&exactOffer(draft,state);
  if(exact)send.textContent=words('Calculate locally','محاسبه روی دستگاه');
- const waiting=!exact&&!dataCommand&&online&&publicState.checking&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt($('message').value);
+ const needsOnline=online&&!publicState.ready&&!exact&&!dataCommand&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt(draft);
+ const waiting=needsOnline&&publicState.checking;
  if(waiting)send.textContent=words('Checking online…','در حال بررسی اتصال…');
- send.disabled=state.answering?false:waiting||!ready||!window.NexusStudio.hasChatText($('message').value);
+ send.disabled=state.answering?false:waiting||!ready||!window.NexusStudio.hasChatText(draft);
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
@@ -8224,6 +8229,8 @@ function refresh(){
  localGuideAction.disabled=state.busy||state.attachmentLoading||state.archived;
  localGuideAction.textContent=select.value==='guide'?words('Use online chat','استفاده از گفتگوی آنلاین'):
  words('Use local guide (not AI)','استفاده از راهنمای محلی (غیرمولد)');
+ quickGuide.hidden=!needsOnline||!ready||state.pendingReview||state.hasChatAttachments;
+ quickGuide.textContent=localGuideAction.textContent;
  select.options[1].textContent=availability.kind==='device'?words('On-device AI','مدل روی دستگاه'):
  publicRoute?words('Online · OpenRouter','آنلاین · OpenRouter'):
  direct?words('Direct chat','گفتگوی مستقیم'):words('AI model','مدل هوش مصنوعی');
