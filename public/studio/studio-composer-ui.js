@@ -117,6 +117,32 @@ function namedFeeling(q){
 // Fixed response cues for the current text, never a diagnosis, score or user profile.
 // Only a short follow-up can borrow a topic from the preceding included user turn.
 // Do not scan memories, attachments, model guesses, unrelated chats or hidden branches.
+// Narrow, reviewed educational cards. Match questions, not disclosures or medication requests.
+// Only a short unambiguous treatment question may reuse the immediately preceding topic.
+function clinicalQuestion(q,previous=''){
+ const clean=s=>normalized(s).trim().replace(/\s+/gu,' ').replace(/[؟?! .]+$/u,'');
+ const text=clean(q);
+ const depression='(?:depression|افسردگی)';
+ const sad='(?:passing sadness|temporary sadness|transient sadness|low mood|غم ?گذرا|غم ?موقت|خلق پایین گذرا)';
+ const mania='(?:mania|شیدایی|مانیا)';
+ const topic=text.match(new RegExp('^(?:'+depression+'|'+mania+') (?:بدتره|بدتر است|خطرناک ?تره|خطرناک ?تر است) یا (?:'+depression+'|'+mania+')$','u'));
+ if(topic&&new RegExp(depression,'u').test(text)&&new RegExp(mania,'u').test(text)||
+   /^(?:which is (?:worse|more serious|more dangerous),? (?:depression or mania|mania or depression)|(?:is )?depression (?:worse|more serious|more dangerous) than mania|(?:is )?mania (?:worse|more serious|more dangerous) than depression|(?:فرق|تفاوت) (?:افسردگی و (?:شیدایی|مانیا)|(?:شیدایی|مانیا) و افسردگی)|(?:what is the )?difference between (?:depression and mania|mania and depression))$/u.test(text))
+  return 'mood-comparison';
+ const treatmentOf=(name)=>new RegExp('^(?:(?:درمان|راه درمان) '+name+' (?:چی(?:ه|ست)|چطور(?:ه| است)|چگونه است)|'+name+' (?:چگونه|چطور|چه جوری) (?:درمان می ?(?:شه|شود)|بهتر می ?(?:شه|شود))|'+name+' را (?:چگونه|چطور) درمان می ?کنند|(?:how is|how do you treat) '+name+'(?: treated)?|(?:what is (?:the )?|what are (?:the )?)?treatments? (?:for|of) '+name+'|how (?:can|does) '+name+' (?:be treated|improve))$','u').test(text);
+ if(treatmentOf(depression))return 'depression-treatment';
+ if(treatmentOf(sad))return 'sadness-care';
+ if(previous&&/^(?:درمانش (?:چیه|چیست|چگونه است)|چگونه درمان می ?(?:شه|شود)|چطور درمان می ?(?:شه|شود)|how is it treated|what is its treatment|what about treatment)$/u.test(text)){
+  const prior=clean(previous);
+  // A comparison refers to two topics: ask which one rather than choosing.
+  const priorCard=clinicalQuestion(prior);
+  if(priorCard==='mood-comparison')return 'clarify-mood-treatment';
+  if(priorCard==='depression-treatment'||/^(?:افسردگی (?:چیه|چیست)|what is depression|define depression)$/u.test(prior))return 'depression-treatment';
+  if(priorCard==='sadness-care'||/^(?:غم ?گذرا (?:چیه|چیست)|what is (?:passing sadness|temporary sadness|low mood))$/u.test(prior))return 'sadness-care';
+ }
+ return null;
+}
+
 function supportPlan(input,previous=''){
  const q=normalized(input).replace(/[’‘]/g,"'").replace(/[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069ـ]/g,'').trim().replace(/\s+/gu,' ');
  // Separate wording/fiction tasks from lived disclosures. Never infer intent
@@ -125,6 +151,8 @@ function supportPlan(input,previous=''){
  if(transform)return null;
  const safety=safetyCue(q);
  if(safety)return {safety,mode:'safety',faith:false};
+ const clinical=clinicalQuestion(q,previous);
+ if(clinical)return {topic:'education',mode:'explain',faith:false,concept:clinical};
  const listen=/\b(?:just (?:listen|hear me|let me talk)|(?:only |just )?(?:want|need) to be heard|hear me out|no advice|don't (?:give me advice|try to fix|want (?:any )?advice)|need to vent)\b|فقط (?:گوش|بشنو|حرف بزنم|می ?خوا(?:م|هم) (?:حرف بزنم|شنیده ب?ش|درد ?دل کنم|درکم کنی|گوش بدی))|نصیحت(?:م)? نکن|(?:نصیحت|راه ?حل|راه ?کار) نمی ?خوا|(?:راه ?حل|راه ?کار) نده|فقط درکم کن|نمی ?خوا(?:م|هم) (?:که )?(?:راه ?حل|راه ?کار|نصیحت)|فقط .{0,20}حرف(?:مو|امو|م رو|م را) (?:گوش|بشنو)/u.test(q);
  const practical=/\b(?:what (?:can|should|do) i (?:do|say|write)|help me cope|practical|how (?:can|do) i (?:cope|deal|handle|calm|respond)|one step)\b|(?:چ(?:ه |ی )?کار|چیکار) کنم|چه کنم|راه ?کار|تمرین بده|قدم عملی|چطور (?:آروم|آرام|کنار بیام|کنار بیایم)|چی (?:بگم|بنویسم|جواب بدم)/u.test(q);
  const frame=spiritualFrame(q),invited=frame==='verse'||frame==='quran';
@@ -429,6 +457,19 @@ function supportReply(plan,fa){
  if(topic==='assessment')return label+say(
   'A message alone cannot establish a diagnosis. What has changed, for how long, and how has it affected everyday life? A concrete example can help a mental health professional assess what is going on.',
   'از روی یک پیام نمی‌شود تشخیص گذاشت. چه تغییری رخ داده، از چه زمانی شروع شده و چه اثری روی زندگی روزمره داشته؟ یک نمونهٔ مشخص می‌تواند در ارزیابی با متخصص سلامت روان کمک کند.');
+ const education={
+  'mood-comparison':[
+   'Neither is always worse. Depression involves persistent low mood or loss of interest; mania involves markedly elevated or irritable mood, increased energy, and often reduced need for sleep. Severe episodes of either can seriously impair functioning. Psychosis, unsafe behavior or risk of suicide require urgent professional assessment. The relative severity depends on the episode, not its label. Source: WHO, Bipolar disorder (who.int/news-room/fact-sheets/detail/bipolar-disorder).',
+   'هیچ‌کدام همیشه بدتر نیست. در افسردگی خلق پایین یا کاهش علاقه برجسته است؛ در شیدایی خلق بسیار بالا یا تحریک‌پذیر و انرژی زیاد، اغلب همراه با کاهش نیاز به خواب دیده می‌شود. شدت هر دو می‌تواند کارکرد روزمره را مختل کند. روان‌پریشی، رفتار پرخطر یا خطر خودکشی نیازمند ارزیابی فوری است. شدت به وضعیت فرد بستگی دارد، نه نام اختلال. منبع: سازمان جهانی بهداشت، اختلال دوقطبی (who.int/news-room/fact-sheets/detail/bipolar-disorder).'],
+  'depression-treatment':[
+   'Depression is treatable. Psychological therapies, such as behavioral activation or cognitive behavioral therapy, are effective; clinicians may also consider antidepressants, depending on severity, history and preferences. Regular sleep, activity and support may complement care. A clinician should assess previous mania or hypomania before deciding on depression treatment; do not start or change medication based on this guide. Source: WHO, Depressive disorder (who.int/news-room/fact-sheets/detail/depression).',
+   'افسردگی قابل درمان است. روان‌درمانی، از جمله فعال‌سازی رفتاری و درمان شناختی‌رفتاری، از روش‌های مؤثر است. پزشک بسته به شدت، سابقه و ترجیح فرد ممکن است داروی ضدافسردگی را نیز بررسی کند. خواب منظم، فعالیت و حمایت اطرافیان می‌تواند مکمل درمان باشد. سابقهٔ شیدایی یا نیمه‌شیدایی باید پیش از انتخاب درمان بررسی شود؛ راهنما توصیه‌ای برای شروع یا تغییر دارو ندارد. منبع: سازمان جهانی بهداشت، افسردگی (who.int/news-room/fact-sheets/detail/depression).'],
+  'sadness-care':[
+   'Passing sadness is not necessarily a disorder and does not always need medical treatment. Rest, regular routines, enjoyable manageable activities and talking to someone you trust may help. If low mood persists for about two weeks, worsens, or disrupts daily life, seek professional assessment; seek urgent help for immediate safety concerns. Source: NHS, Low mood, sadness or depression (nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/low-mood-sadness-depression/).',
+   'غم گذرا لزوماً اختلال نیست و همیشه به درمان پزشکی نیاز ندارد. استراحت، نظم روزمره، فعالیت‌های کوچک لذت‌بخش و صحبت با فردی قابل اعتماد می‌تواند کمک کند. اگر خلق پایین حدود دو هفته ماندگار شد، شدت گرفت یا زندگی روزمره را مختل کرد، ارزیابی حرفه‌ای مناسب است؛ در خطر فوری باید کمک فوری گرفت. منبع: NHS، خلق پایین و غم (nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/low-mood-sadness-depression/).'],
+  'clarify-mood-treatment':['Do you mean treatment for depression or mania? They require different approaches.','منظورت درمان افسردگی است یا شیدایی؟ رویکرد درمانی این دو متفاوت است.']
+ };
+ if(topic==='education'&&Object.hasOwn(education,plan.concept))return label+say(...education[plan.concept]);
  if(plan.concept==='depression')return label+say(
   'Depression can involve a persistent low mood or a loss of interest in activities that used to bring pleasure. Sleep, energy and concentration may also change. Duration and effects on everyday life help distinguish it from a passing low mood. These clues alone do not establish a diagnosis.',
   'در افسردگی ممکن است خلق پایین برای مدتی ادامه پیدا کند یا علاقه به چیزهایی که قبلاً لذت‌بخش بودند کم شود. خواب، انرژی و تمرکز هم ممکن است تغییر کنند. مدت و اثر این تغییرات روی زندگی روزمره در تشخیص تفاوت با غم گذرا مهم‌اند. این نشانه‌ها به‌تنهایی برای تشخیص کافی نیستند.');
