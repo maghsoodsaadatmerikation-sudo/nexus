@@ -7014,7 +7014,7 @@ function localReference(input,fa){
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
- if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین»؛ برای سند ذخیره‌شده: «سند: راهنما»؛ برای گزارش آماری: «داده: راهنما». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین»؛ برای سند ذخیره‌شده: «سند: راهنما»؛ برای فهرست: «آمار: ۲، ۹، ۴، ۶»؛ برای گزارش آماری: «داده: راهنما». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -7235,7 +7235,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”. For a saved writing-canvas document, try “Document: Help”. For a local dataset report, try “Data: Help”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”. For a saved writing-canvas document, try “Document: Help”. For a list, try “Stats: 2, 9, 4, 6”. For a local dataset report, try “Data: Help”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  function natural(s){
   if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
@@ -8119,9 +8119,36 @@ function naturalMath(input){
   .replace(/ ضرب در | ضربدر /g,' * ').replace(/ تقسیم بر /g,' / ').replace(/ به علاوه /g,' + ').replace(/ منهای /g,' - ');
  return exactCalc(value)?{value,lang}:null;
 }
+// A complete list only. A compact 1,000 could also be a grouped integer.
+function listStats(input,language){
+ const q=exactStory(input)?.replace(/(?:[,،])? (?:and|و) (?=[+−\d-])/gi,';');if(!q)return null;
+ const m=/^(?:(?:what is (?:the )?|calculate (?:the )?)?(mean|average|median|sum|stats)(?: of)?|(میانگین|میانهٔ?|مجموع|آمار)(?: اعداد)?)(?: *: *| )([+\-−\d][\d.,،;؛٫ +−-]*?)(?: (?:چند است|چقدر است|را حساب کن))?[?؟]?$/i.exec(q);
+ if(!m)return null;
+ const list=m[3].replace(/٫/g,'.').replace(/−/g,'-');
+ if(/,\d{3}(?![\d.])/.test(list))return null;
+ const parts=list.split(/ *[,،;؛] */);
+ if(parts.length<2||parts.length>40||!parts.every(s=>/^[+-]?\d{1,12}(?:\.\d{1,6})?$/.test(s)))return null;
+ const scale=1000000n,values=parts.map(s=>{
+  const [whole,f='']=s.split('.');
+  return BigInt(whole+f.padEnd(6,'0'));
+ }).sort((a,b)=>a<b?-1:a>b?1:0);
+ const n=values.length,k=n>>1,total=values.reduce((a,b)=>a+b);
+ function fmt(v,d=1n){
+  const [a,b]=reduceFraction(v,scale*d);
+  if(100000000n%b)return a+'/'+b;
+  const s=String((a<0n?-a:a)*100000000n/b).padStart(9,'0');
+  return (a<0n?'-':'')+s.slice(0,-8)+('.'+s.slice(-8)).replace(/0+$/,'').replace(/\.$/,'');
+ }
+ const labels=language==='fa'||(language==='auto'&&m[2])?['مجموع','میانگین','میانه','تعداد']:['Sum','Mean','Median','Count'];
+ const i=({sum:0,مجموع:0,mean:1,average:1,میانگین:1,median:2,میانه:2})[(m[1]||m[2]).toLowerCase().replace('ٔ','')];
+ const out=[fmt(total),fmt(total,BigInt(n)),fmt(values[k]+values[(n-1)>>1],2n),n];
+ return (i===undefined?[0,1,2,3]:[i,3]).map(j=>labels[j]+': '+out[j]).join(' · ');
+}
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
  if(typeof input!=='string')return null;
+ const stats=listStats(input,language);
+ if(stats)return ui.isSafetyPrompt(input)?null:stats;
  const original=input,natural=naturalMath(input);
  if(natural){input=natural.value;if(language==='auto')language=natural.lang;}
  const result=exactCalc(input),logic=result?null:localLogic(input),algebra=result||logic?null:localAlgebra(input),capacity=result||logic||algebra?null:localCapacity(input),change=result||logic||algebra||capacity?null:localChange(input),chain=result||logic||algebra||capacity||change?null:localChain(input);if((!result&&!logic&&!algebra&&!capacity&&!change&&!chain)||ui.isSafetyPrompt(original))return null;
