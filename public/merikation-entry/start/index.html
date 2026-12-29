@@ -36,6 +36,7 @@
 #writer .line label{flex:1;min-width:108px}#writer h2{margin-top:0}
 #writer button{max-width:100%;overflow-wrap:anywhere}
 #writer small{display:block;margin-top:12px}
+#deskNav #switchTask{flex:1 0 100%;width:100%;color:#96f0ce}
 #deskNav a:focus-visible,#desk button:focus-visible{outline:2px solid #96f0ce}
 @media(max-width:420px){#deskNav>*{padding:7px 4px;font-size:.85rem}#localList button{padding:10px;font-size:.94rem}#localList small{font-size:.82rem}}
 
@@ -50,6 +51,7 @@
 <body><main><header><a id="home" target="_blank" rel="noopener" href="/" dir="ltr"><b>MERIKATION AI</b></a><select id="lang" aria-label="Language"></select></header>
 <nav id="deskNav" hidden>
 <button id="allTools"></button><a id="directChat" target="_blank" rel="noopener noreferrer"></a><button id="copyTask"></button>
+<select id="switchTask" hidden autocomplete="off"></select>
 </nav><div id="taskNotice" role="status"></div>
 <section id="writer" hidden>
 <h2 id="writeTitle"></h2>
@@ -90,7 +92,7 @@
 <h1 id="deskTitle"></h1>
 <p id="deskTag"></p><input type="search" autocomplete="off" spellcheck="false" id="toolFilter" maxlength="80">
 <div id="localList"></div><small id="localNote"></small>
-<p role="status" id="emptyList" hidden></p>
+<p role="status" id="emptyList" hidden></p><button id="clearSearch" hidden></button>
 <h2 id="studioTitle"></h2><p id="studioNote"></p><div id="studioList"></div>
 </div>
 <details id="logic"><summary id="logicTitle"></summary>
@@ -729,7 +731,19 @@ $('copyTask').onclick=async()=>{
  try{await navigator.clipboard.writeText(url);if(v===taskVersion)textAt('taskNotice',ui[11])}
  catch{if(v===taskVersion)textAt('taskNotice',url)}
 };
+const switchLabels={
+ en:'Switch tools',fa:'تغییر ابزار',ar:'تبديل الأداة',fr:'Changer d’outil',
+ es:'Cambiar de herramienta',de:'Werkzeug wechseln',nl:'Wissel van hulpmiddel'
+};
+$('switchTask').onchange=event=>openTask(event.target.value);
 function openTask(next,push=true){
+ const picker=$('switchTask');
+ picker.hidden=!localTasks.includes(next);
+ if(!picker.hidden){
+  picker.setAttribute('aria-label',switchLabels[lang.value]);
+  picker.replaceChildren(...localTasks.map((task,i)=>new Option(ui[i+2],task)));
+  picker.value=next;
+ }
  view=next;
  taskVersion++;textAt('taskNotice','');
  const all=next==='default';
@@ -759,9 +773,38 @@ function openTask(next,push=true){
 }
 $('allTools').onclick=()=>{$('toolFilter').value='';buildTools();openTask('home')};
 function normalized(s){return s.toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s\u200c]/gu,'')}
+// Public tool names only. Never index user drafts or send search terms.
+const synonyms={
+ 2:'compare choices options priorities انتخاب مقایسه گزینه ها اولویت مقایسه‌کردن مقارنة خيارات choix comparer opciones comparar vergleich vergleichen keuze vergelijken',
+ 3:'logic argument conclusion نتیجه استدلال منطق حجة raisonnement logica logik razonamiento',
+ 4:'write reply work message email e-mail پیام کاری نوشتن بنویس ایمیل جواب رد رسالة courriel reponse respuesta correo antwort mail antwoord',
+ 5:'extract find figures numbers text استخراج عدد ارقام متن اعداد أرقام chiffres numeros zahlen cijfers',
+ 13:'english practice speaking مکالمه انگلیسی تمرین زبان',
+ 15:'edit writing text ویرایش نوشته',
+ 16:'research sources search web جستجو جست‌وجو اینترنت تحقیق',
+ 19:'analyze analyse spreadsheet table data analysis excel تحلیل داده داده‌ها ها اکسل فایل جدول آنالیز تحليل بيانات donnees analisis datos daten gegevens',
+ 20:'chart graph نمودار رسم graphique grafico diagramm grafiek',
+ 21:'search files pdf جستجو فایل سند',
+ 23:'code debugging کد خطا',
+ 29:'restore archive backup پشتیبان بازیابی آرشیو',
+ 30:'device model offline ai مدل آفلاین محلی',
+ 31:'chat voice microphone calculate file upload ارسال فایل گفتگو گفت‌وگو محاسبه میکروفون صوتی محادثة voz voix stimme stem'
+};
+function toolWords(value){
+ return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[يك]/gu,c=>c==='ي'?'ی':'ک')
+  .replace(/[\u200cـ]/gu,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+const toolNames=Object.values(hubLabels).map(labels=>labels.split('|'));
 function buildTools(){
- const term=normalized($('toolFilter').value);
- const match=(i,extra)=>normalized([ui[i],hubLabels.en.split('|')[i],hubLabels.fa.split('|')[i],extra].join(' ')).includes(term);
+ const words=toolWords($('toolFilter').value);
+ const term=words.length>0;
+ const match=(i,extra)=>{
+  if(!term)return true;
+  const labels=[...toolNames.map(labels=>labels[i]),extra,synonyms[i]||''];
+  const tokens=toolWords(labels.join(' '));
+  return words.every(word=>tokens.some(token=>token.includes(word)))||
+   labels.some(label=>toolWords(label).join('').includes(words.join('')));
+ };
  const local=$('localList'),more=$('studioList');
  local.replaceChildren();more.replaceChildren();
  localTasks.forEach((name,i)=>{
@@ -783,9 +826,23 @@ function buildTools(){
   if(links.childElementCount){group.append(head,links);more.append(group)}
  });
  $('localNote').hidden=!local.childElementCount;
- $('emptyList').hidden=!!(local.childElementCount+more.childElementCount);
+ const noStudio=!more.childElementCount;
+ $('studioTitle').hidden=$('studioNote').hidden=noStudio;
+ $('clearSearch').hidden=$('emptyList').hidden=!!local.childElementCount||!noStudio;
+ textAt('clearSearch',ui[0]);
 }
 $('toolFilter').oninput=buildTools;
+$('clearSearch').onclick=()=>{
+ $('toolFilter').value='';buildTools();$('toolFilter').focus();
+};
+$('toolFilter').onkeydown=event=>{
+ if(event.isComposing||event.key!=='Enter')return;
+ const hits=document.querySelectorAll('#localList button,#studioList a');
+ if(hits.length!==1)return;
+ event.preventDefault();
+ if(hits[0].tagName==='BUTTON')hits[0].click();
+ else hits[0].focus();
+};
 $('returnDesk').onclick=()=>$('allTools').click();
 function translateDesk(){
  ui=hubLabels[lang.value].split('|');

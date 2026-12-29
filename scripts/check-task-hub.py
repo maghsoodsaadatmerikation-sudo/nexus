@@ -5,8 +5,7 @@ from playwright.sync_api import sync_playwright
 
 SITE=Path(__file__).resolve().parents[1]/"public/merikation-entry/start/index.html"
 URL="https://merikation-ai.onrender.com/start/"
-with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=which('chromium'))
+def check_hub(browser):
     p=browser.new_page(viewport={'width':320,'height':750})
     p.set_default_timeout(3500)
     requests,errors=[],[]
@@ -69,6 +68,36 @@ with sync_playwright() as pw:
         assert p.input_value('#workReply')=='Private draft '+lang
         p.click('#allTools')
         assert p.evaluate('localStorage.length+sessionStorage.length')==0
+        task('figures')
+        p.fill('#draft','A 42\nB ۲۰\nA no digits')
+        p.click('#allTools')
+        for query in ('تحليل فايل اکسل','data CSV','analyse données','datos análisis','تحليل بيانات','Daten Excel','gegevens analyse'):
+            p.fill('#toolFilter',query)
+            assert p.locator('#studioList a:visible').count()==1,query
+            p.press('#toolFilter','Enter')
+            assert p.evaluate('document.activeElement.hash')=='#data-card',query
+        p.fill('#toolFilter','unlikely-private-query')
+        assert p.is_visible('#emptyList') and p.is_hidden('#studioTitle')
+        p.click('#clearSearch')
+        assert p.locator('#localList button').count()==4
+        p.fill('#toolFilter','reply work')
+        p.press('#toolFilter','Enter')
+        assert p.input_value('#workReply')=='Private draft '+lang
+        for name in ['logic','figures','compare','write']:
+            p.select_option('#switchTask',name)
+            assert p.url==URL+'#'+lang+'&task='+name
+            fit()
+        assert p.input_value('#workReply')=='Private draft '+lang
+        assert p.locator('#grid input').first.input_value()=='Private decision'
+        assert p.input_value('#draft')=='A 42\nB ۲۰\nA no digits'
+        p.click('#allTools')
+        assert p.evaluate('localStorage.length+sessionStorage.length')==0
         print(lang,'passed')
     assert len(requests)==1 and not errors,(requests,errors)
-    browser.close()
+    p.context.close()
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=which('chromium'))
+        check_hub(browser)
+        browser.close()
