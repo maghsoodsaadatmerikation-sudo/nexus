@@ -13,7 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = "nexus-stage-d-offline-recovery"
 CERT = "docs/keys/stage-d-recovery-public-cert.pem"
-CERT_SHA = "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091"
+CERT_SHA = "e10cbe4e351b341db6e18c36ce764495931c45dd9d8b8466e22ef7e0c13a21a3"
 PROJECT = "2ac7887b-d67a-48be-8a7b-bd54092893ae"
 ENVIRONMENT = "56c4bc45-0e62-4aa9-832f-884bb1aa620c"
 SERVICE = "0032fc74-2c52-475d-b9df-9dca59237d93"

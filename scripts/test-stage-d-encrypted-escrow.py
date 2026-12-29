@@ -128,7 +128,7 @@ class EncryptedEscrowTests(unittest.TestCase):
     def test_repo_public_certificate_is_pinned_and_has_no_private_key(self):
         public = ROOT.parent / "docs/keys/stage-d-recovery-public-cert.pem"
         self.assertEqual(hashlib.sha256(public.read_bytes()).hexdigest(),
-                         "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091")
+                         "e10cbe4e351b341db6e18c36ce764495931c45dd9d8b8466e22ef7e0c13a21a3")
         self.assertIn(b"BEGIN CERTIFICATE", public.read_bytes())
         self.assertNotIn(b"PRIVATE KEY", public.read_bytes())
 
