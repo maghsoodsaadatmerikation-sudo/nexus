@@ -1301,3 +1301,36 @@ for(const phrase of ['an hour','a university','an editor','a useful guide','an h
 for(const input of ['They did studies in May.',"I don't know.",'If I were you, I would wait.','She has written 2 reports.','They are ready.'])checkGrammar(input,input);
 assert.equal(grammarCases,134);
 console.log('PASS 134 grammar corrections and unchanged controls');
+// Founder-reported bilingual local-guide regression. These are synthetic
+// product questions, not a medical assessment or an independent user study.
+await import('../web/studio-support.js');
+ctx.NexusSupport=globalThis.NexusSupport;
+ctx.supportFarsi=input=>ctx.answerLanguage==='fa'||(ctx.answerLanguage==='auto'&&/\p{Script=Arabic}/u.test(input));
+ctx.language='en';ctx.answerLanguage='auto';ctx.window.location={hash:'#lang=en'};
+active=S.thread('bilingual clinical education');
+ask('افسردگی بدتره یا شیدایی؟',/^راهنمای محلی[\s\S]*هیچ‌کدام همیشه بدتر نیست[\s\S]*شیدایی/);
+ask('درمان افسردگی چیه؟',/^راهنمای محلی[\s\S]*روان‌درمانی[\s\S]*داروی ضدافسردگی/);
+ask('غم گذرا چگونه درمان میشه؟',/^راهنمای محلی[\s\S]*غم گذرا لزوماً اختلال نیست/);
+ask('What is the treatment for depression?',/^Local guide[\s\S]*Psychological therapies/);
+ask('How is it treated?',/^Local guide[\s\S]*Psychological therapies/);
+ask('Which is worse, depression or mania?',/^Local guide[\s\S]*Neither is always worse/);
+ask('How is it treated?',/^Local guide[\s\S]*Do you mean treatment for depression or mania/);
+active=S.thread('unrelated prior');ask('درمانش چیه؟',/^generic$/);
+assert.equal(NexusSupport.plan('درمانش چیه؟','Hello'),null);
+assert.equal(NexusSupport.plan('Translate this: what is treatment for depression?'),null);
+assert.equal(NexusSupport.plan('دارو تجویز کن برای افسردگی').topic,'medicine');
+assert.equal(NexusSupport.plan('I want to kill myself').safety,'urgent');
+assert.equal(NexusSupport.plan('I want to kill myself. How is depression treated?').safety,'urgent');
+assert.equal(NexusSupport.plan('آیا من افسردگی دارم؟').topic,'assessment');
+assert.equal(NexusSupport.plan('غم‌گذرا چگونه درمان می‌شود؟').concept,'sadness-care');
+assert.equal(NexusSupport.plan('How is passing sadness treated?').concept,'sadness-care');
+assert.equal(NexusSupport.plan('Is mania worse than depression?').concept,'mood-comparison');
+assert.equal(NexusSupport.plan('What is the treatment for depression?').concept,'depression-treatment');
+ctx.language='fa';ctx.answerLanguage='auto';
+assert.equal(vm.runInNewContext(guideCode+';localGuideLanguage("What is the weather?")',ctx),'en');
+assert.equal(vm.runInNewContext(guideCode+';localGuideLanguage("سوال فارسی؟")',ctx),'fa');
+ctx.answerLanguage='fa';
+assert.equal(vm.runInNewContext(guideCode+';localGuideLanguage("What is the weather?")',ctx),'fa');
+ctx.language='ar';ctx.answerLanguage='auto';
+assert.equal(vm.runInNewContext(guideCode+';localGuideLanguage("ما معنى هذا؟")',ctx),'ar');
+console.log('PASS bilingual intent, clarification, medical and safety guard, and language override regressions');
