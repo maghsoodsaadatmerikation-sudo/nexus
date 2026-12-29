@@ -7,7 +7,7 @@ function test(name,options={},expected=true){
  const p=S.project('project');p.instructions=options.instructions??'';p.threads=[thread];
  let ready=options.threadReady??true;
  const input=options.input??'۲۵٪ از ۸۰';
- const ui={publicChatState:()=>({selected:options.selected??true,ready:options.ready??false,checking:options.checking??false}),
+ const ui={activePath:()=>S.path(thread),publicChatState:()=>({selected:options.selected??true,ready:options.ready??false,checking:options.checking??false}),
  uiStatus:()=>({threadReady:ready,...options.state}),isSafetyPrompt:x=>!!options.safety||options.safetyInput===x,
  selection:()=>({projectId:p.id,threadId:thread.id,head:thread.head,branchBase:options.branchBase}),
  snapshot:()=>({projects:[p]}),startConversation:()=>{started++;ready=true;return true},commitLocalCalculation:(input,result)=>{ctx.input=input;ctx.result=result;return vm.runInContext('commitLocalCalculation(input,result)',sandbox)}};
@@ -18,7 +18,7 @@ function test(name,options={},expected=true){
   installThread:t=>{local++;thread=t;answer=S.path(t).at(-1).text;return true},status:()=>{},
   $:id=>id==='answer-language'?{value:options.language??'auto'}:id==='message'?{value:input}:{checked:options.checked===id},input};
  const sandbox=vm.createContext(ctx);
- vm.runInContext(code,sandbox);
+ vm.runInContext(code+';window.NexusStudioCompose={listFollow}',sandbox);
  const handled=vm.runInContext('dispatchExact(input)',sandbox);
  assert.equal(handled,expected);
  assert.equal(local,expected?1:0);
@@ -1386,3 +1386,29 @@ ask('میانه ۳٫۲، ١٫٢، ۳٫۲',/^میانه: 3.2/);
 console.log('PASS 39 list lengths, bilingual guide, exact decimals and strict exclusions');
 ask('What is the median of 2, 4 and 9?',/^Median: 4/);
 ask('میانگین ۲ و ۵ چقدر است؟',/^میانگین: 3.5/);
+
+const sourceList='Mean: -2, 4, 9, 6';
+const priorList=S.append(S.append(S.thread('stats'),'user',sourceList,'human'),'assistant','Mean: 4.25 · Count: 4','guide');
+test('Persian follow while connecting',{thread:priorList,input:'میانه‌اش چنده؟',checking:true,pattern:/^میانه: 5 · تعداد: 4$/});
+test('English range',{thread:priorList,input:'What is the range?',pattern:/^Range: 11 · Count: 4$/});
+test('explicit language on follow',{thread:priorList,input:'بیشترین؟',language:'en',pattern:/^Maximum: 9/});
+for(const guard of [{review:true},{state:{hasChatAttachments:true}},{safetyInput:sourceList},{instructions:'special'},{branchBase:null},{checked:'use-memory'},{selected:false}])
+ test('follow guard',{thread:priorList,input:'median?',...guard},false);
+const follow=vm.runInNewContext(code+';listFollow',{window:{NexusStudioUI:{isSafetyPrompt:()=>false}}});
+const hist=[human(sourceList),guide('Mean: 4.25 · Count: 4')];
+for(const path of [[],[hist[0],guide('Mean: 0')],[hist[0],{...hist[1],origin:'model'}],[{...hist[0],attached_files:['x']},hist[1]],[...hist,human('Hi'),guide('Hi')],[...hist,human('Median?'),guide('Median: 99')]])
+ assert.equal(follow(path,'range?','auto'),null);
+for(let i=0;i<6;i++){
+ const reply=follow(hist,'Median?','auto');
+ assert.equal(reply,'Median: 5 · Count: 4');
+ hist.push(human('Median?'),guide(reply));
+}
+assert.equal(follow(hist,'Median?','auto'),null);
+active=S.thread('stats-follow');
+ask('میانگین ۱، ۲، ۴ چند است؟',/^میانگین: 7\/3/);
+ask('میانه‌اش چنده؟',/^میانه: 2 · تعداد: 3$/);
+ask('And maximum?',/^Maximum: 4/);
+ask('دامنه؟',/^دامنه: 3/);
+ask('تعدادش چنده؟',/^تعداد: 3$/);
+ask('Minimum: 4, -1.5, 6',/^Minimum: -1.5/);
+ask('Sum?',/^Sum: 8.5/);
