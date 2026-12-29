@@ -1,7 +1,7 @@
 """Run with Python, Playwright and Chromium. No live requests or model usage."""
 from pathlib import Path
 from shutil import which
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin, urldefrag
 from xml.etree import ElementTree
 import unicodedata
 
@@ -23,6 +23,53 @@ def serve(route):
 
 def digits(page, selector):
     return [unicodedata.decimal(c) for c in page.inner_text(selector) if c.isdecimal()]
+
+
+def check_crawlable(page):
+    """Check the actual HTML with scripts disabled, not an interactive simulation."""
+    urls = {e.text for e in ElementTree.parse(SITE / "sitemap.xml").iterfind(".//{*}loc")}
+    titles, descriptions, edges = set(), set(), {}
+    localized = {}
+    for family in ("", "examples/", "replies/"):
+        alternates = {lang: HOST + "/" + ("" if lang == "en" else lang + "/") + family
+                      for lang in LANGS}
+        alternates["x-default"] = alternates["en"]
+        for url in set(alternates.values()):
+            localized[url] = alternates
+    assert set(localized) <= urls
+    for url in sorted(urls):
+        response = page.goto(url)
+        assert response and response.ok, url
+        assert page.locator('link[rel=canonical]').count() == 1, url
+        assert page.locator('link[rel=canonical]').get_attribute("href") == url, url
+        assert not page.locator('meta[name=robots][content*="noindex" i]').count(), url
+        title = page.title().strip()
+        descriptions_meta = page.locator('meta[name=description]')
+        assert descriptions_meta.count() == 1, url
+        description = descriptions_meta.get_attribute("content").strip()
+        assert title and title not in titles, url
+        assert description and description not in descriptions, url
+        titles.add(title)
+        descriptions.add(description)
+        assert page.locator("h1:visible").first.inner_text().strip(), url
+        if url in localized:
+            links = page.locator('link[rel=alternate][hreflang]').evaluate_all(
+                "els => els.map(e => [e.hreflang, e.href])")
+            assert len(links) == len(localized[url]), url
+            assert dict(links) == localized[url], url
+        edges[url] = {urldefrag(urljoin(url, href))[0]
+                      for href in page.locator("a[href]:visible").evaluate_all(
+                          "els => els.map(e => e.getAttribute('href'))")} & urls
+    reached, pending = {HOST + "/"}, [HOST + "/"]
+    while pending:
+        for linked in edges[pending.pop()] - reached:
+            reached.add(linked)
+            pending.append(linked)
+    assert reached == urls, sorted(urls - reached)
+    page.goto(HOST + "/start/")
+    assert page.get_by_role("link", name="worked examples").get_attribute("href") == "/examples/"
+    assert page.get_by_role("link", name="work reply templates").get_attribute("href") == "/replies/"
+    print(len(urls), "sitemap pages reachable without JavaScript; unique metadata and reciprocal locales")
 
 
 def check(page):
@@ -111,6 +158,7 @@ if __name__ == "__main__":
             page.close()
         page = browser.new_page(java_script_enabled=False)
         page.route("**/*", serve)
+        check_crawlable(page)
         page.goto(HOST + "/")
         for code in LANGS:
             assert page.locator(f".languages a[hreflang={code}]").is_visible()
