@@ -102,3 +102,13 @@ const prefSecond=prefController.stage('project-a',prefNotes,prefCandidate.operat
 assert.deepEqual(prefController.approve(prefSecond.ticket,'project-a',prefNotes,{revision:7,approved:true}),['[preference] language = Persian']);
 assert.deepEqual(prefNotes,['[preference] language = English']);
 console.log('PREFERENCE APPROVAL INTEGRATION: PASS');
+
+const joinerOptions={enabled:true,origin:'human'};
+const zwnjPreference=['[preference] برنامهریزی = پیانو'];
+assert.deepEqual(reviewPreference(zwnjPreference,'[preference] برنامه‌ریزی = پیانو',joinerOptions),{status:'unchanged',index:0});
+assert.deepEqual(reviewPreference(zwnjPreference,'[preference] برنامه‌ریزی = سنتور',joinerOptions),{status:'review-replacement',operation:{kind:'replace',index:0,value:'[preference] برنامه‌ریزی = سنتور'}});
+const zwjPreference=['[preference] برنامه‍ریزی = پیانو'];
+assert.deepEqual(reviewPreference(zwjPreference,'[preference] برنامهریزی = پیانو',joinerOptions),{status:'unchanged',index:0});
+assert.deepEqual(reviewPreference(zwjPreference,'[preference] برنامهریزی = سنتور',joinerOptions),{status:'review-replacement',operation:{kind:'replace',index:0,value:'[preference] برنامهریزی = سنتور'}});
+assert.deepEqual(zwnjPreference,['[preference] برنامهریزی = پیانو']);
+assert.deepEqual(zwjPreference,['[preference] برنامه‍ریزی = پیانو']);
