@@ -1349,6 +1349,8 @@ for(const [q,expected] of [
  ['شعر تازه درباره باران بنویس',faUnknown],
  ['Write an original poem about snow',enUnknown]
 ]){active=S.thread('unknown');ask(q,expected)}
+active=S.thread('clarity');ask('Help me think clearly',/^generic$/);
+active=S.thread('clarity');ask('کمکم کن روشن‌تر فکر کنم',/^generic$/);
 active=S.thread('choice');ask('Should I take the train or drive?',/^generic$/);
 active=S.thread('choice');ask('کدام گزینه را انتخاب کنم؟',/^generic$/);
 ctx.language='fa';active=S.thread('unknown');ask('Which is heavier, a neutron or an electron?',enUnknown);
