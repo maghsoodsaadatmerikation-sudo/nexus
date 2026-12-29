@@ -35,6 +35,7 @@
     }
     document.querySelectorAll('[data-text]').forEach(el => {el.textContent = t[el.dataset.text]});
     $('review').href = '/review/#' + code;
+    $('guidedTrial').href = '/pilot/#' + code;
     $('library').href = examples;
     document.querySelectorAll('[data-hub]').forEach(a => { a.href = '/start/#' + code + '&task=home' });
     $('workReplies').href = route + 'replies/';

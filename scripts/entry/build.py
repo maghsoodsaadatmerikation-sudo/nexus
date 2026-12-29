@@ -103,7 +103,7 @@ def page(code, book):
 <a id="code-studio" class="btn" href="{CHAT}#lang={code}">{open_chat}</a>
 <button id="link-code" hidden>{escape(t["direct"])}</button></div>
 <output role="status" id="state-code"></output></article>
-<div class="pills">{hub}<a href="{home}">{escape(t["demo"])}</a></div>'''
+<div class="pills">{hub}<a href="{home}">{escape(t["demo"])}</a>{text("trial", "a", f' id="guidedTrial" href="/pilot/#{code}"')}</div>'''
     else:
         options = "".join(f'<option value="{i-1}" data-text="{key}">{escape(t[key])}</option>'
                           for i, key in enumerate(("equal", "benefit", "feasible", "reverse")))
@@ -132,7 +132,7 @@ def page(code, book):
 <tbody>{rows}</tbody></table>
 <output role="status" id="answer"></output>
 {text("quizLink", "button", ' id="copyChallenge" hidden')}<output role="status" id="quizState"></output></details>
-{local}
+<div class="next">{local}{text("trial", "a", f' class="library" id="guidedTrial" href="/pilot/#{code}"')}</div>
 <details>{text("how", "summary")}{text("explain", "p")}</details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
@@ -172,7 +172,7 @@ def page(code, book):
 {content}
 <details>{text("privacy", "summary")}{text("disclosure", "p")}<small dir="ltr">Maryam Najafi · maryamnajafi4991@gmail.com</small></details>
 <footer>{text("share", "button", ' hidden id="share"')}{text("copy", "button", ' hidden id="copy"')}
-{text("review", "a", f' id="review" href="/review/#{code}"')}{text("contact", "a", ' href="mailto:maryamnajafi4991@gmail.com"')}</footer>
+{text("review", "a", f' id="review" href="/review/#{code}"')}{text("overview", "a", ' id="overview" hreflang="en" href="/showcase/"') if not book else ""}{text("contact", "a", ' href="mailto:maryamnajafi4991@gmail.com"')}</footer>
 <div class="languages" aria-label="{escape(t['language'])}" role="navigation">{fallback}</div>
 <output dir="auto" id="state" role="status" aria-live="polite"></output>
 </main><script>

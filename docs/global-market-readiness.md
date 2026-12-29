@@ -54,3 +54,32 @@ freelancers who value low-cost browser tools. Validate with the
 Expansion is gated on the measured pilot, not on the number of menu items.
 
 The proposed funnel and translations are candidate improvements until deployed.
+
+## English launch messages for small voluntary trials
+
+Use the matching link after checking the deployed page. These are drafts.
+Select one audience per round. Keep participant feedback separate from CI
+checks, founder demonstrations and investor discussions.
+
+| Audience | Invitation | Destination |
+| --- | --- | --- |
+| Adult learners | A recording wins 12–11. Can one change make the live class win? Try the example and see what matters most to you. | [Decision challenge](https://merikation-ai.onrender.com/#challenge) |
+| Freelancers | Need to turn down a project without closing the door? Start with a short reply, adjust the tone and edit the wording in your browser. | [Editable reply](https://merikation-ai.onrender.com/start/#en&task=write) |
+| Research groups | Can a conclusion follow from the rules you supplied? Test a short English or Persian example and inspect the reasoning. Check the facts separately. | [Premise check](https://merikation-ai.onrender.com/start/#en&task=logic) |
+
+For a guided usability session, use the [two-minute task](https://merikation-ai.onrender.com/pilot/#en).
+For partner discussions, use the [product overview](https://merikation-ai.onrender.com/showcase/).
+The seven homepages and example pages now link to localized trials. The
+overview is in English. No query string, answer or draft is included in these links.
+
+### What to measure before widening distribution
+
+In each round record the task, language, number of consenting starters,
+unassisted completions within two minutes, voluntary ratings and missing
+responses. Use all observed starters as the completion denominator. A person
+who sends no report has an unknown outcome unless observed with consent.
+Report self-selected responses separately. With permission, ask after seven
+days whether they actually used the tool again. Record actual reuse separately
+from intent. Do not collect drafts or personal details in the tally. No site
+event tracking is needed. The first five sessions guide usability fixes and
+cannot establish market demand, retention or willingness to pay.
