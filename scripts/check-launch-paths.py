@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = Path(__file__).resolve().parents[1] / "public/merikation-entry"
 HOST = "https://merikation-ai.onrender.com"
-LANGS = "en fa ar de fr es nl".split()
+LANGS = "en fa ar de fr es nl zh-Hans hi".split()
 
 
 def serve(route):
@@ -155,6 +155,23 @@ if __name__ == "__main__":
             assert page.locator("[data-launch=data]").get_attribute("href").endswith("#data-card")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+            page.close()
+        # Exact language paths win over browser preferences; do not silently
+        # substitute Simplified Chinese for an explicitly Traditional locale.
+        for preferences, expected in [
+            (["zh-CN"], "zh-Hans"), (["zh-SG"], "zh-Hans"),
+            (["zh-Hans"], "zh-Hans"), (["hi-IN"], "hi"),
+            (["zh-TW", "hi-IN"], "hi"), (["zh-Hant-HK", "en-US"], "en"),
+        ]:
+            import json
+            page = browser.new_page(locale="en-US", viewport={"width":320,"height":740})
+            page.route("**/*", serve)
+            page.add_init_script("Object.defineProperty(navigator,'languages',{value:"+json.dumps(preferences)+"})")
+            for path in ("/", "/start/", "/review/"):
+                page.goto(HOST+path)
+                assert page.locator("html").get_attribute("lang") == expected, (path, preferences)
+            page.goto(HOST+"/fa/")
+            assert page.locator("html").get_attribute("lang") == "fa"
             page.close()
         page = browser.new_page(java_script_enabled=False)
         page.route("**/*", serve)

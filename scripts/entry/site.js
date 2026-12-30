@@ -4,8 +4,15 @@
   const html = document.documentElement;
   const home = !!$('demo');
   const root = home && html.lang === 'en';
+  function browserCode(value) {
+    const parts = String(value).toLowerCase().split('-');
+    if (parts[0] !== 'zh') return parts[0];
+    if (parts.includes('hant') || parts.some(p => ['tw','hk','mo'].includes(p))) return '';
+    return parts.length === 1 || parts.includes('hans') || parts.some(p => ['cn','sg'].includes(p))
+      ? 'zh-Hans' : '';
+  }
   const locale = (navigator.languages || [navigator.language])
-    .map(s => s.toLowerCase().split('-')[0]).find(s => Object.hasOwn(messages, s));
+    .map(browserCode).find(s => Object.hasOwn(messages, s));
   const code = root && !location.hash && locale ? locale : html.lang;
   const t = messages[code];
   const route = code === 'en' ? '/' : '/' + code + '/';
@@ -44,7 +51,12 @@
     });
     document.querySelector('.languages').setAttribute('aria-label', t.language);
     document.querySelectorAll('[data-chat]').forEach(a => {
-      a.hash = 'lang=' + code + (a.dataset.chat ? '&example=' + a.dataset.chat : '');
+      const example = a.dataset.chat;
+      if (['zh-Hans','hi'].includes(code) && example) {
+        a.href = example === 'course' ? route + '#demo' : examples + '#' + example;
+      } else {
+        a.hash = 'lang=' + code + (example ? '&example=' + example : '');
+      }
     });
   }
   lang.onchange = () => {

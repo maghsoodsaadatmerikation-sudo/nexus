@@ -20,7 +20,7 @@ def check_hub(browser):
         p.click('[data-task="'+name+'"]')
         fit()
     p.goto(URL+'?promo=private#fa&task=home')
-    for lang in 'fa en ar de fr es nl'.split():
+    for lang in 'fa en ar de fr es nl zh-Hans hi'.split():
         p.select_option('#lang',lang)
         assert p.locator('#localList button').count()==4
         assert p.locator('#studioList a').count()==19
