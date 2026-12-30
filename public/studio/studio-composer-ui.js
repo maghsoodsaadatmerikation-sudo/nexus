@@ -1917,7 +1917,7 @@ function localReference(input,fa){
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
- if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین»؛ برای سند ذخیره‌شده: «سند: راهنما»؛ برای فهرست: «آمار: ۲، ۹، ۴، ۶»؛ برای گزارش آماری: «داده: راهنما». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین»؛ برای سند ذخیره‌شده: «سند: راهنما»؛ برای فهرست: «آمار: ۲، ۹، ۴، ۶» و سپس «میانه‌اش چنده؟»؛ برای گزارش آماری: «داده: راهنما». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -2138,7 +2138,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”. For a saved writing-canvas document, try “Document: Help”. For a list, try “Stats: 2, 9, 4, 6”. For a local dataset report, try “Data: Help”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”. For a saved writing-canvas document, try “Document: Help”. For a list, try “Stats: 2, 9, 4, 6” then “Range?”. For a local dataset report, try “Data: Help”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  function natural(s){
   if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
@@ -2926,6 +2926,10 @@ function faNoteTask(path){
  return boundedTextTask(source,op,true);
 }
 function noteAnswer(path,fa){
+ const lastTurn=path.at(-1);
+ if(lastTurn?.role==='user'&&!lastTurn.attached_files?.length&&statQuestion(lastTurn.text)){
+  const reply=listFollow(path.slice(0,-1),lastTurn.text,fa?'fa':'en');if(reply)return reply;
+ }
  const continuation=continueExact(path,fa);if(continuation)return continuation;
  if(fa){const task=faNoteTask(path);if(task)return task;}
  if(!fa){
@@ -2996,10 +3000,10 @@ function exactOffer(input,state){
  const language=$('answer-language').value;
  if(!['auto','en','fa'].includes(language))return null;
  const {projectId,threadId,head,branchBase}=ui.selection();
- if(head!==null||branchBase!==undefined)return null;
+ if(branchBase!==undefined||(head!==null&&!statQuestion(input)))return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
- return solveLocal(input,language);
+ return head===null?solveLocal(input,language):listFollow(ui.activePath(),input,language);
 }
 // Translate only complete, bounded mathematical requests; never execute prose.
 function naturalMath(input){
@@ -3023,9 +3027,31 @@ function naturalMath(input){
  return exactCalc(value)?{value,lang}:null;
 }
 // A complete list only. A compact 1,000 could also be a grouped integer.
-function listStats(input,language){
+function statQuestion(text){
+ const q=exactStory(text);
+ const m=q&&/^(?:(?:and |what about |what is (?:the )?)?(mean|average|sum|median|minimum|maximum|range|count|stats)|(?:و )?(میانگین|میانه|مجموع|کمترین|بیشترین|دامنه|تعداد|آمار)(?: ?(?:اش|ش))?(?: (?:چنده|چند است|چقدر است|چی))?)[?؟]?$/i.exec(q);
+ return m&&(m[1]||m[2]).toLowerCase();
+}
+// Recompute each adjacent guide reply from the original list on this branch.
+function listFollow(path,input,lang){
+ const key=statQuestion(input),ui=window.NexusStudioUI;
+ if(!key||ui.isSafetyPrompt(input))return null;
+ const steps=[];
+ for(let i=path.length-1;i>0&&steps.length<6;i-=2){
+  const u=path[i-1],r=path[i];
+  if(u?.role!=='user'||u.origin!=='human'||u.attached_files?.length||ui.isSafetyPrompt(u.text)||
+   r?.role!=='assistant'||r.origin!=='guide'||r.model_receipt)return null;
+  const op=statQuestion(u.text);
+  steps.push([op,r.text]);
+  if(op)continue;
+  if(!steps.every(([k,reply])=>['en','fa'].some(l=>listStats(u.text,l,k)===reply)))return null;
+  return listStats(u.text,lang,key);
+ }
+ return null;
+}
+function listStats(input,language,op){
  const q=exactStory(input)?.replace(/(?:[,،])? (?:and|و) (?=[+−\d-])/gi,';');if(!q)return null;
- const m=/^(?:(?:what is (?:the )?|calculate (?:the )?)?(mean|average|median|sum|stats)(?: of)?|(میانگین|میانهٔ?|مجموع|آمار)(?: اعداد)?)(?: *: *| )([+\-−\d][\d.,،;؛٫ +−-]*?)(?: (?:چند است|چقدر است|را حساب کن))?[?؟]?$/i.exec(q);
+ const m=/^(?:(?:what is (?:the )?|calculate (?:the )?)?(mean|average|median|sum|stats|minimum|maximum|range|count)(?: of)?|(میانگین|میانهٔ?|مجموع|آمار|کمترین|بیشترین|دامنه|تعداد)(?: اعداد)?)(?: *: *| )([+\-−\d][\d.,،;؛٫ +−-]*?)(?: (?:چند است|چقدر است|را حساب کن))?[?؟]?$/i.exec(q);
  if(!m)return null;
  const list=m[3].replace(/٫/g,'.').replace(/−/g,'-');
  if(/,\d{3}(?![\d.])/.test(list))return null;
@@ -3042,10 +3068,10 @@ function listStats(input,language){
   const s=String((a<0n?-a:a)*100000000n/b).padStart(9,'0');
   return (a<0n?'-':'')+s.slice(0,-8)+('.'+s.slice(-8)).replace(/0+$/,'').replace(/\.$/,'');
  }
- const labels=language==='fa'||(language==='auto'&&m[2])?['مجموع','میانگین','میانه','تعداد']:['Sum','Mean','Median','Count'];
- const i=({sum:0,مجموع:0,mean:1,average:1,میانگین:1,median:2,میانه:2})[(m[1]||m[2]).toLowerCase().replace('ٔ','')];
- const out=[fmt(total),fmt(total,BigInt(n)),fmt(values[k]+values[(n-1)>>1],2n),n];
- return (i===undefined?[0,1,2,3]:[i,3]).map(j=>labels[j]+': '+out[j]).join(' · ');
+ const labels=language==='fa'||(language==='auto'&&(op?/[آ-ی]/.test(op):m[2]))?['مجموع','میانگین','میانه','تعداد','کمترین','بیشترین','دامنه']:['Sum','Mean','Median','Count','Minimum','Maximum','Range'];
+ const i=({sum:0,مجموع:0,mean:1,average:1,میانگین:1,median:2,میانه:2,count:3,تعداد:3,minimum:4,کمترین:4,maximum:5,بیشترین:5,range:6,دامنه:6})[(op||m[1]||m[2]).toLowerCase().replace('ٔ','')];
+ const out=[fmt(total),fmt(total,BigInt(n)),fmt(values[k]+values[(n-1)>>1],2n),n,fmt(values[0]),fmt(values.at(-1)),fmt(values.at(-1)-values[0])];
+ return (i===undefined?[0,1,2,3]:i===3?[3]:[i,3]).map(j=>labels[j]+': '+out[j]).join(' · ');
 }
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
@@ -3361,7 +3387,7 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={solveLocal,localReference,noteAnswer,documentAnswer,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={listFollow,solveLocal,localReference,noteAnswer,documentAnswer,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
 /* NEXUS: reviewed, temporary image analysis inside chat. Image bytes never enter the archive. */
