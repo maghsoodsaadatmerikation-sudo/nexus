@@ -153,6 +153,18 @@ try{
    checks.push('missing-composer-keeps-public-entry-minimal');
   }finally{await rpc('Network.setBlockedURLs',{urls:[]})}
  }
+ if(!PUBLIC_MODE){
+  // Separate actual document navigations: a launch link must preserve the
+  // chosen UI language without storing a preference or dispatching a prompt.
+  stage='unified-entry-links';
+  for(const [path,lang,panel] of [['index.html','hi','data-card'],['','zh-Hans','tools'],['index.html','fa','code-card']]){
+   const hash='#lang='+lang+'&tool='+panel;
+   await rpc('Page.navigate',{url:ORIGIN+path+hash});
+   await poll(()=>retryJs(`location.hash===${JSON.stringify(hash)}&&document.readyState==='complete'&&document.documentElement.classList.contains('studio-public-ready')&&document.documentElement.lang===${JSON.stringify(lang)}&&window.NexusStudioFocus?.active()===${JSON.stringify(panel)}`),15000,'entry-language-and-panel');
+   assert(await js("NexusStudioUI.snapshot().projects.length===0&&document.getElementById('message').value===''&&localStorage.getItem('nexus-studio-interface-language')===null"),'entry-link-must-not-create-or-save-chat');
+  }
+  checks.push('unified-tool-links-preserve-visit-language-and-empty-session');
+ }
  stage='bootstrap';await rpc('Page.navigate',{url:ORIGIN});
  await poll(()=>retryJs("document.readyState==='complete'&&Boolean(window.NexusStudioUI)&&Boolean(document.getElementById('studio-offline'))"),15000,'studio-not-rendered');
 
