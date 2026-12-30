@@ -9,12 +9,13 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -m pip install playwright==1.51.0
-      - name: Test seven languages and local data handling
+      - run: node scripts/test-entry-replies.mjs
+      - name: Test nine languages and local data handling
         working-directory: public/merikation-entry
         run: CHROME="$(command -v google-chrome)" python3 ../../scripts/test-merikation-entry.py

@@ -1,4 +1,4 @@
-"""Build the seven static entry points and example pages. Run with Python 3."""
+"""Build the nine static entry points and example pages. Run with Python 3."""
 import json
 import replies
 from html import escape
@@ -8,12 +8,12 @@ HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[1] / "public" / "merikation-entry"
 HOST = "https://merikation-ai.onrender.com"
 CHAT = "https://nexus-studio-merikation.onrender.com/"
-NAMES = dict(en="English", fa="فارسی", ar="العربية", de="Deutsch", fr="Français", es="Español", nl="Nederlands")
-LOCALES = dict(en="en_US", fa="fa_IR", ar="ar_EG", de="de_DE", fr="fr_FR", es="es_ES", nl="nl_NL")
+NAMES = dict(en="English", fa="فارسی", ar="العربية", de="Deutsch", fr="Français", es="Español", nl="Nederlands", **{"zh-Hans": "简体中文", "hi": "हिन्दी"})
+LOCALES = dict(en="en_US", fa="fa_IR", ar="ar_EG", de="de_DE", fr="fr_FR", es="es_ES", nl="nl_NL", **{"zh-Hans": "zh_CN", "hi": "hi_IN"})
 COPY = json.loads((HERE / "copy.json").read_text())
 TOOLS = dict(en="All tools", fa="همهٔ ابزارها", ar="جميع الأدوات",
              de="Alle Werkzeuge", fr="Tous les outils", es="Todas las herramientas",
-             nl="Alle hulpmiddelen")
+             nl="Alle hulpmiddelen", **{"zh-Hans": "全部工具", "hi": "सभी टूल"})
 for lang, text in COPY.items():
     text["workReplies"] = replies.REPLIES[lang]["link"]
     text["tools"] = TOOLS[lang]
@@ -71,6 +71,12 @@ def page(code, book):
 
     def chat(example="", label=None):
         target = f"{CHAT}#lang={code}" + (f"&amp;example={example}" if example else "")
+        # Studio currently has localized interface labels but not these two
+        # pre-filled example sets. Keep examples on the localized brand page;
+        # readers can copy the actual example and explicitly open Studio.
+        if code in ("zh-Hans", "hi") and example:
+            target = f"{CHAT}#lang={code}" if book else (
+                route(code) + "#demo" if example == "course" else route(code, True) + "#" + example)
         return text(label or example or "chat", "a", f' class="btn" data-chat="{example}" href="{target}"')
 
     local = text("action", "a", f' class="btn primary" data-local href="/start/#{code}"')

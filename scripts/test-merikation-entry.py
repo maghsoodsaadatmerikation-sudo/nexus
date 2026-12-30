@@ -8,7 +8,7 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
-assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ['start/','decision-matrix/']+[prefix+end for prefix in ('','fa/','ar/','de/','fr/','es/','nl/') for end in ('','examples/','replies/')]}
+assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ['start/','decision-matrix/']+[prefix+end for prefix in ('','fa/','ar/','de/','fr/','es/','nl/','zh-Hans/','hi/') for end in ('','examples/','replies/')]}
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
  # Run the crawlability regression in the same CI Chromium, without network access.
@@ -59,7 +59,7 @@ with sync_playwright() as pw:
  # Every page works from a direct link, with no tracking, storage or automatic chat traffic.
  from pathlib import Path
  origin='https://merikation-ai.onrender.com'
- langs='en fa ar de fr es nl'.split()
+ langs='en fa ar de fr es nl zh-Hans hi'.split()
  roots={code:('/' if code=='en' else '/'+code+'/') for code in langs}
  titles=set()
  entry_copy=json.loads(Path('../../scripts/entry/copy.json').read_text())
@@ -160,7 +160,7 @@ with sync_playwright() as pw:
     assert Path(output.path()).read_bytes()==Path('examples/merikation-language-check.json').read_bytes()
     output.delete()
     for part in ('week','reply'):
-     assert page.get_attribute('#'+part+' a','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+part
+     assert page.get_attribute('#'+part+' a','href')==('https://nexus-studio-merikation.onrender.com/#lang='+code+('' if code in ('zh-Hans','hi') else '&example='+part))
      page.click('#copy-'+part)
      expect(page.locator('#state-'+part)).not_to_have_text('')
      text=page.evaluate('navigator.clipboard.readText()')
@@ -181,17 +181,17 @@ with sync_playwright() as pw:
   assert not errors,errors
   assert all(s.startswith(url+'/') for s in sent),sent
   ctx.close()
- assert len(titles)==14
+ assert len(titles)==18
  static=b.new_page(java_script_enabled=False)
  static.goto(url+'/fa/examples/')
  assert static.locator('article li').count()==7
  expect(static.locator('#reply p')).to_be_visible()
  static.close()
- print('PASS: 14 localized pages, image sizes, calculator handoff, examples, no external traffic')
+ print('PASS: 18 localized pages, image sizes, calculator handoff, examples, no external traffic')
  # A local work reply must stay separate from the page link and other templates.
  import json as _json
  replies=_json.loads(Path('../../scripts/entry/replies.json').read_text())
- assert len({text for data in replies.values() for case in data['replies'] for text in case})==42
+ assert len({text for data in replies.values() for case in data['replies'] for text in case})==54
  for code,route in roots.items():
   ctx=b.new_context(locale='en',viewport={'width':320,'height':720})
   ctx.grant_permissions(['clipboard-read','clipboard-write'])
@@ -205,7 +205,7 @@ with sync_playwright() as pw:
   assert page.locator('html').get_attribute('lang')==code
   assert page.get_attribute('link[rel=canonical]','href')==origin+slug
   assert page.get_attribute('meta[property="og:url"]','content')==origin+slug
-  assert page.locator('link[hreflang]').count()==8
+  assert page.locator('link[hreflang]').count()==10
   assert page.title() not in titles
   titles.add(page.title())
   assert page.get_attribute('a[data-hub]','href')=='/start/#'+code+'&task=home'
@@ -219,6 +219,9 @@ with sync_playwright() as pw:
    assert page.input_value('#reply')==replies[target]['replies'][n%3][n%2]
    assert page.get_attribute('#reply','lang')==target
    assert page.get_attribute('#reply','dir')==('rtl' if target in ('fa','ar') else 'ltr')
+  page.select_option('#target','nl')
+  page.select_option('#purpose','0')
+  page.select_option('#tone','0')
   page.fill('#reply','private 1729')
   page.click('#copyText')
   expect(page.locator('#message')).not_to_have_text('')
@@ -244,7 +247,7 @@ with sync_playwright() as pw:
   assert all(s.startswith(url+'/') and '1729' not in s for s in sent),sent
   assert not errors,errors
   ctx.close()
- assert len(titles)==21
+ assert len(titles)==27
  static=b.new_page(java_script_enabled=False)
  static.goto(url+'/fa/replies/')
  assert static.locator('details').count()==3
@@ -308,9 +311,9 @@ with sync_playwright() as pw:
  blocked.locator('#week li input').first.check()
  assert blocked.get_attribute('#meter','value')=='1'
  blocked.context.close()
- print('PASS: 7 clean challenges, section links, optional weekly progress, deletion and unavailable storage')
+ print('PASS: localized clean challenges, section links, optional weekly progress, deletion and unavailable storage')
  # Campaign tags must not override language or travel to the chat or clipboard.
- for code in 'fa ar de es fr nl en'.split():
+ for code in 'fa ar de es fr nl en zh-Hans hi'.split():
   visitor=b.new_page(locale=code,viewport={'width':320,'height':720})
   visitor.context.grant_permissions(['clipboard-read','clipboard-write'])
   visitor.add_init_script("Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data}})")
@@ -329,7 +332,7 @@ with sync_playwright() as pw:
   assert visitor.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
   assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
   for i,kind in enumerate(['course','reply','week']):
-   assert visitor.locator('#examples a[data-chat]').nth(i).get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind
+   assert visitor.locator('#examples a[data-chat]').nth(i).get_attribute('href')==((roots[code]+('#demo' if kind=='course' else 'examples/#'+kind)) if code in ('zh-Hans','hi') else 'https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind)
   assert visitor.get_attribute('#workReplies','href')==roots[code]+'replies/'
   visitor.click('#copy')
   expect(visitor.locator('#state')).not_to_have_text('')
@@ -339,7 +342,7 @@ with sync_playwright() as pw:
   assert visitor.get_attribute('meta[name=description]','content')==entry_copy[code]['intro']
   assert visitor.get_attribute('meta[property="og:title"]','content')==visitor.title()
   assert visitor.get_attribute('meta[property="og:url"]','content')==origin+roots[code]
-  assert visitor.get_attribute('meta[property="og:locale"]','content').startswith(code+'_')
+  assert visitor.get_attribute('meta[property="og:locale"]','content').startswith(('zh' if code=='zh-Hans' else code)+'_')
   for tag in ['meta[property="og:image"]','meta[name="twitter:image"]']:
    assert visitor.get_attribute(tag,'content')==origin+'/cards/compare-'+code+'.jpg'
   visitor.click('#challenge summary')
@@ -378,7 +381,7 @@ with sync_playwright() as pw:
   p.goto(url+'/')
   assert p.locator('head meta[name="google-site-verification"]').count()==1
   assert p.locator('header img').evaluate('e=>e.naturalWidth')==512
-  for code in 'en fa ar de fr es nl'.split():
+  for code in 'en fa ar de fr es nl zh-Hans hi'.split():
    route='/' if code=='en' else '/'+code+'/'
    p.select_option('header select',code)
    expect(p.locator('html')).to_have_attribute('lang',code)
@@ -391,7 +394,7 @@ with sync_playwright() as pw:
     import re
     assert list(map(int,re.findall(r'\d+',p.inner_text('#demoResult'))))==totals
    p.locator('#demo details:not(#challenge) summary').click()
-   assert p.locator('link[hreflang]').count()==8
+   assert p.locator('link[hreflang]').count()==10
    assert p.locator('meta[property="og:image"]').get_attribute('content')=='https://merikation-ai.onrender.com/cards/compare-'+code+'.jpg'
    assert 'MERIKATION AI' in p.title()
    assert p.locator('meta[property="og:title"]').get_attribute('content')==p.title()
@@ -400,7 +403,7 @@ with sync_playwright() as pw:
    assert p.locator('#examples a[data-chat]').count()==3
    for idx,kind in enumerate(('course','reply','week')):
     link=p.locator('#examples a[data-chat]').nth(idx)
-    assert link.get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind
+    assert link.get_attribute('href')==((roots[code]+('#demo' if kind=='course' else 'examples/#'+kind)) if code in ('zh-Hans','hi') else 'https://nexus-studio-merikation.onrender.com/#lang='+code+'&example='+kind)
     assert link.bounding_box()['height']>=44
    p.locator('summary').first.click()
    expect(p.locator('#challenge table')).to_be_visible()
@@ -447,7 +450,7 @@ with sync_playwright() as pw:
     p.locator('details summary').last.click()
     p.locator('#extractTitle').click()
     p.click('#briefTitle');p.click('#keepTitle')
-   for code in 'en fa ar de fr es nl'.split():
+   for code in 'en fa ar de fr es nl zh-Hans hi'.split():
     p.select_option('#lang',code)
     if path=='/start/':
      assert p.url==url+'/start/#'+code
@@ -766,5 +769,5 @@ with sync_playwright() as pw:
    q.close()
   assert p.input_value('#outcome')=='skip' and p.is_hidden('#mail')
   c.close()
- print('PASS: no-quota usability pilot, 7 languages, 3 real task routes, no automatic storage or sharing')
+ print('PASS: no-quota usability pilot, 9 languages, 3 real task routes, no automatic storage or sharing')
  b.close()

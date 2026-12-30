@@ -34,5 +34,5 @@ for(const lang of Object.keys(lib)){
   }
  }
 }
-assert.equal(checks,294);
-console.log('PASS 294 interface, output language, purpose and tone combinations');
+assert.equal(checks,486);
+console.log('PASS 486 interface, output language, purpose and tone combinations');
