@@ -49,6 +49,7 @@
     document.querySelectorAll('[data-launch]:not([data-launch="data"])').forEach(a => {
       a.href = '/start/#' + code + '&task=' + a.dataset.launch;
     });
+    document.querySelector('[data-launch=data]').hash = 'lang=' + code + '&tool=data-card';
     document.querySelector('.languages').setAttribute('aria-label', t.language);
     document.querySelectorAll('[data-chat]').forEach(a => {
       const example = a.dataset.chat;

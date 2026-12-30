@@ -24,6 +24,8 @@ def check_hub(browser):
         p.select_option('#lang',lang)
         assert p.locator('#localList button').count()==4
         assert p.locator('#studioList a').count()==19
+        assert p.locator('#studioList').is_hidden()
+        assert p.get_attribute('#studioTitle','href')=='https://nexus-studio-merikation.onrender.com/#lang='+lang+'&tool=tools'
         assert p.locator('#studioList a[rel="noopener noreferrer"]').count()==19
         fit()
         for term in ['پژوهش','research','csv','voice','music']:
@@ -75,7 +77,7 @@ def check_hub(browser):
             p.fill('#toolFilter',query)
             assert p.locator('#studioList a:visible').count()==1,query
             p.press('#toolFilter','Enter')
-            assert p.evaluate('document.activeElement.hash')=='#data-card',query
+            assert p.evaluate('document.activeElement.hash')=='#lang='+lang+'&tool=data-card',query
         p.fill('#toolFilter','unlikely-private-query')
         assert p.is_visible('#emptyList') and p.is_hidden('#studioTitle')
         p.click('#clearSearch')
