@@ -142,11 +142,14 @@ self.addEventListener('fetch',event=>{
 # These adjacent scripts share one integrity-checked request in public Studio.
 # Keep their original position and evaluation order from the standalone shell.
 COMPOSER_SOURCES = ('studio-support.js', 'studio-quality-ui.js', 'studio-focus-ui.js', COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')
+# Keep the existing public-only examples between the same scripts. Move only
+# adjacent local UI code into the already pinned bundle to retain the HTML cap.
+COMPOSER_TRAILING_SOURCES = ('studio-calendar.js', 'studio-connections-ui.js')
 
 
 def composer_bundle():
     return b''.join((ROOT / 'web' / name).read_bytes()
-                    for name in (*COMPOSER_SOURCES, 'studio-entry-examples.js'))
+                    for name in (*COMPOSER_SOURCES, 'studio-entry-examples.js', *COMPOSER_TRAILING_SOURCES))
 
 
 def render_public_shell(source: str, device_panel: str) -> bytes:
@@ -164,7 +167,7 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     composer_integrity = base64.b64encode(hashlib.sha256(composer).digest()).decode('ascii')
     adjacent_ui = '</script><script>'.join(
         (ROOT / 'web' / name).read_text(encoding='utf-8')
-        for name in COMPOSER_SOURCES)
+        for name in (*COMPOSER_SOURCES, *COMPOSER_TRAILING_SOURCES))
     source = replace_exact(source, '<script>' + adjacent_ui + '</script>',
                            f'<script src="./{COMPOSER_MODULE}" integrity="sha256-{composer_integrity}"></script>')
     source=replace_exact(source, "script-src 'unsafe-inline'", "script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval'")

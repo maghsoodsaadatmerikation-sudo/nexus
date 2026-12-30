@@ -25,7 +25,7 @@ window.addEventListener('load',async()=>{
   window.fetch=()=>{throw Error('unexpected-network')};
   const submit=()=>$('studio-compose-send').click();
   const chooseAnswer=code=>{$('answer-language').value=code;$('answer-language').dispatchEvent(new Event('change'))};
-  const expected=[['nl','Verzenden','Waarmee kan ik je helpen?'],['es','Enviar','¿En qué puedo ayudarte?'],['fr','Envoyer','Comment puis-je vous aider ?'],['de','Senden','Wie kann ich helfen?'],['ar','إرسال','كيف يمكنني مساعدتك؟']];
+  const expected=[['nl','Verzenden','Waarmee kan ik je helpen?'],['es','Enviar','¿En qué puedo ayudarte?'],['fr','Envoyer','Comment puis-je vous aider ?'],['de','Senden','Wie kann ich helfen?'],['zh-Hans','发送','有什么可以帮你？'],['hi','भेजें','मैं आपकी कैसे मदद करूँ?'],['ar','إرسال','كيف يمكنني مساعدتك؟']];
   for(const [code,send,title] of expected){
    change(code);
    assert(document.documentElement.lang===code&&$('studio-compose-send').textContent===send&&
@@ -81,9 +81,11 @@ window.addEventListener('load',async()=>{
   const status=$('status').textContent;await upload(null);assert($('status').textContent===status,'cancelled-picker-is-silent');
   await upload('{invalid');assert(document.documentElement.lang==='fr'&&$('status').textContent.includes('Operation failed'),'invalid-pack-does-not-change-language');
   for(const code of ['de','it','pt','nl','ja'])await upload(pack(code,'Label '+code));
-  assert($('language').options.length===11,'eight-imported-packs-and-seven-builtins-are-deduplicated');const bounded=snapshot();
+  const expectedCodes=['en','fa','es','fr','de','ar','nl','zh-Hans','hi','he','it','pt','ja'].sort();
+  const exactLanguageOptions=()=>JSON.stringify(Array.from($('language').options,o=>o.value).sort())===JSON.stringify(expectedCodes);
+  assert(exactLanguageOptions(),'eight-imported-packs-and-nine-builtins-are-deduplicated');const bounded=snapshot();
   await upload(pack('sv','Overflow'));assert(document.documentElement.lang==='ja'&&!Array.from($('language').options).some(o=>o.value==='sv'),'ninth-pack-is-rejected-without-evicting-existing-packs');
-  await upload(pack('es','Conversación actualizada'));assert(title()==='Conversación actualizada'&&$('language').options.length===11,'existing-pack-can-be-updated-at-capacity');
+  await upload(pack('es','Conversación actualizada'));assert(title()==='Conversación actualizada'&&exactLanguageOptions(),'existing-pack-can-be-updated-at-capacity');
   change('he');assert(title()==='שיחה'&&document.documentElement.dir==='rtl','capacity-and-updates-preserve-other-packs');assert(snapshot()===bounded,'capacity-errors-and-updates-preserve-projects');
   $('nexus-browser-result').textContent=JSON.stringify({status:'PASS',checks,real_file_inputs_tested:true,real_provider:false,authority:'none'});
  }catch(error){$('nexus-browser-result').textContent=JSON.stringify({status:'FAIL',reason:error.message,checks})}
