@@ -142,11 +142,14 @@ self.addEventListener('fetch',event=>{
 # These adjacent scripts share one integrity-checked request in public Studio.
 # Keep their original position and evaluation order from the standalone shell.
 COMPOSER_SOURCES = ('studio-support.js', 'studio-quality-ui.js', 'studio-focus-ui.js', COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')
+# Keep the existing public-only examples between the same scripts. Move only
+# adjacent local UI code into the already pinned bundle to retain the HTML cap.
+COMPOSER_TRAILING_SOURCES = ('studio-calendar.js', 'studio-connections-ui.js')
 
 
 def composer_bundle():
     return b''.join((ROOT / 'web' / name).read_bytes()
-                    for name in (*COMPOSER_SOURCES, 'studio-entry-examples.js'))
+                    for name in (*COMPOSER_SOURCES, 'studio-entry-examples.js', *COMPOSER_TRAILING_SOURCES))
 
 
 def render_public_shell(source: str, device_panel: str) -> bytes:
@@ -164,7 +167,7 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
     composer_integrity = base64.b64encode(hashlib.sha256(composer).digest()).decode('ascii')
     adjacent_ui = '</script><script>'.join(
         (ROOT / 'web' / name).read_text(encoding='utf-8')
-        for name in COMPOSER_SOURCES)
+        for name in (*COMPOSER_SOURCES, *COMPOSER_TRAILING_SOURCES))
     source = replace_exact(source, '<script>' + adjacent_ui + '</script>',
                            f'<script src="./{COMPOSER_MODULE}" integrity="sha256-{composer_integrity}"></script>')
     source=replace_exact(source, "script-src 'unsafe-inline'", "script-src 'self' blob: 'unsafe-inline' 'wasm-unsafe-eval'")
@@ -174,7 +177,7 @@ def render_public_shell(source: str, device_panel: str) -> bytes:
                          "frame-src 'self' blob:; worker-src 'self' blob:")
     source=replace_exact(source, "img-src data:", "img-src 'self' data:; manifest-src 'self'")
     # A language selected on the public landing page applies only to this visit.
-    source=replace_exact(source, "NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))", "(/^#lang=(en|fa|ar|es|de|fr|nl)(?:&example=(?:course|reply|week))?$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language])))")
+    source=replace_exact(source, "NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))", "(/^#lang=(en|fa|ar|es|de|fr|nl|zh-Hans|hi)(?:&example=(?:course|reply|week))?$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language])))")
     source=replace_exact(source, '<title>', '<link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" href="./icons/nexus-192.png"><link rel="apple-touch-icon" href="./icons/nexus-192.png"><meta name="theme-color" content="#185e48">'+PUBLIC_METADATA+'<title>')
     source=replace_exact(source, '</style>', '.studio-fa{display:none}html[lang="fa"] .studio-en{display:none}html[lang="fa"] .studio-fa{display:revert}html:not(.studio-public-ready)>body>main{display:none!important}html.studio-public-ready #studio-public-boot{display:none!important}#studio-public-boot{min-height:100vh;min-height:100dvh;display:grid;place-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#151920;color:#edf4f0}#studio-public-boot h1{font-size:1.45rem;margin:0 0 16px}#studio-public-boot p{max-width:28rem;line-height:1.6;margin:0 auto 16px}#studio-public-boot a{display:inline-block;color:#d8c8ff;padding:12px;min-height:44px}</style>')
     source=replace_exact(source, '<body><main>', '<body><section id="studio-public-boot" aria-labelledby="studio-public-boot-title"><h1 id="studio-public-boot-title">MERIKATION AI</h1><p id="studio-public-boot-status" role="status">Opening chat… / در حال باز کردن گفتگو…</p><a id="studio-public-boot-retry" href="./">Reload / بارگذاری دوباره</a><noscript><p>JavaScript is required for chat. / برای گفتگو جاوااسکریپت لازم است.</p></noscript></section><main>')

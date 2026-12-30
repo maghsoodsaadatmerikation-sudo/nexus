@@ -66,12 +66,15 @@ class ReleaseGateTests(unittest.TestCase):
         composer = assets[gate.COMPOSER_MODULE]
         self.assertIn(b'<script src="./studio-composer-ui.js" integrity="sha256-', assets["index.html"])
         self.assertNotIn(composer, assets["index.html"])
-        ui = [(HERE.parent / "web" / name).read_bytes()
+        before_examples = [(HERE.parent / "web" / name).read_bytes()
               for name in ("studio-support.js", "studio-quality-ui.js", "studio-focus-ui.js", gate.COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')]
+        after_examples = [(HERE.parent / "web" / name).read_bytes()
+                          for name in ("studio-calendar.js", "studio-connections-ui.js")]
+        ui = before_examples + after_examples
         examples = (HERE.parent / "web/studio-entry-examples.js").read_bytes()
         self.assertIn(b"const sample=", examples)
         self.assertNotIn(examples, assets["index.html"])
-        self.assertEqual(composer, b"".join(ui) + examples)
+        self.assertEqual(composer, b"".join(before_examples) + examples + b"".join(after_examples))
         self.assertIn(b"</script><script>".join(ui), (HERE.parent / "web/studio.html").read_bytes())
         for module in ui:
             self.assertNotIn(module, assets["index.html"])
@@ -85,7 +88,7 @@ class ReleaseGateTests(unittest.TestCase):
             stream.truncate(gate.MAX_ZIP + 1)
         with self.assertRaisesRegex(ValueError, "invalid candidate or release manifest"):
             gate.verify(self.archive, self.manifest_file, COMMIT)
-        self.assertEqual(gate.MAX_ZIP, 2_884_000)
+        self.assertEqual(gate.MAX_ZIP, 2_903_000)
 
     def test_bad_commit_and_existing_outputs_refuse_overwrite(self):
         for sha in ("main", "b"*39, "", "D"*40):

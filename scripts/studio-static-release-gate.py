@@ -39,7 +39,9 @@ OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Bilingual intent cards and response-language alignment add 7,388 stored bytes.
 # Exact reviewed ZIP is 2,878,745 bytes; retain a 1,255-byte margin.
 # Only this source ZIP budget changes; phone-local and per-file limits remain unchanged.
-MAX_ZIP = 2_884_000
+# Chinese (Simplified) and Hindi chat labels/consent add 18,503 stored bytes.
+# Retain a bounded 497-byte extra margin over the previous ceiling plus this delta.
+MAX_ZIP = 2_903_000
 
 
 def sha(data):
