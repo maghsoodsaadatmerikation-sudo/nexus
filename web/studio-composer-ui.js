@@ -382,7 +382,6 @@ $('branch-notice').after(box);
 const suggestions=document.createElement('div');suggestions.id='nexus-zen-suggestions';
 attach.after(suggestions);
 const offer=document.createElement('div');offer.id='nexus-zen-offer';offer.hidden=true;offer.setAttribute('role','status');box.after(offer);
-// Catalog discovery never authorizes execution.
 const routes=Object.freeze([
  ...($('device-model-card')?[['device','device-model-card','On-device AI','هوش مصنوعی روی دستگاه',null,'local-ai']]:[]),
  ['orchestra','orchestra-card','Orchestra & vocal','ارکستر و آواز','orchestra-prompt','vocal'],
@@ -466,6 +465,16 @@ function showDirectory(query=''){
  directorySearch.value=query;filterDirectory();directorySearch.focus();
 }
 const explicitResearch=/^(?:search\s+(?:the\s+web\s+)?for|جست[\s\u200c]*و[\s\u200c]*جو\s+کن)\s+(.+)$/is;
+// Short, complete requests only. No fuzzy inference, automatic execution or model call.
+const naturalRoutes=[
+ ['music',/^(?:(?:compose|create|make) (?:a |an )?(?:(?:cinematic|original) )?(?:song|melody|instrumental)|(?:یک )?(?:آهنگ|اهنگ|ملودی|موسیقی)(?: سینمایی)? (?:بساز|تولید کن)|(?:compón|compon|crea) (?:una )?(?:canción|melodía)|(?:compose|crée) (?:une )?(?:chanson|mélodie)|(?:komponiere|erstelle) (?:ein(?:e)? )?(?:lied|melodie)|(?:ألف|أنشئ|اصنع) (?:أغنية|لحن)|(?:componeer|maak) (?:een )?(?:lied|melodie)|(?:创作|生成|制作)(?:一首)?(?:歌曲|音乐|旋律)|(?:एक )?(?:गाना|गीत|धुन) (?:बनाओ|बनाएँ|बनाएं))$/iu],
+ ['chart',/^(?:(?:create|make|draw|plot) (?:a )?(?:chart|graph)|(?:یک )?نمودار (?:بساز|رسم کن|بکش)|(?:crea|dibuja) (?:un )?gráfico|(?:crée|trace) (?:un )?graphique|(?:erstelle|zeichne) (?:ein )?diagramm|(?:ارسم|أنشئ) (?:مخطط(?:ًا)?|رسم(?:اً)? بياني(?:اً)?)|(?:maak|teken) (?:een )?grafiek|(?:创建|绘制|生成)(?:一个)?图表|(?:एक )?चार्ट (?:बनाओ|बनाएँ|बनाएं))$/iu],
+ ['data',/^(?:analy[sz]e (?:this |the )?(?:csv|tsv|json|dataset|spreadsheet)(?: file)?|(?:این )?(?:فایل )?(?:csv|tsv|json|اکسل|داده ها|جدول) (?:را |رو )?تحلیل کن|analiza (?:este |el )?(?:csv|archivo csv)|analyse (?:ce |le )?(?:csv|fichier csv)|analysiere (?:diese? |den )?(?:csv|csv-datei)|حلل (?:هذا )?(?:ملف )?csv|analyseer (?:dit |het )?(?:csv|csv-bestand)|分析(?:这个|此)?(?:csv|数据表)(?:文件)?|(?:इस )?(?:csv|डेटा) का विश्लेषण (?:करो|करें))$/iu]
+];
+function routeResult(command,query=''){
+ const route=routes.find(row=>row[0]===command);
+ return route?{route,query}:null;
+}
 function intent(value){
  const message=value.trim();
  const slash=/^\/([a-z-]+)(?:\s|$)/i.exec(message);
@@ -474,38 +483,22 @@ function intent(value){
  const route=routes.find(x=>x[0]===command||(x[5]||'').split(' ').includes(command));
  return route?{route,query:message.slice(slash[0].length).trim()}:null;
  }
- const search=explicitResearch.exec(message);
- if(search)return {route:routes.find(row=>row[0]==='research'),query:search[1]};
+ const search=explicitResearch.exec(message)||/^(?:busca en (?:la )?web|recherche sur le web|suche im web nach|ابحث في الويب عن|zoek op het web naar|在网上搜索|在网络上搜索|वेब पर खोजें)\s*(.+)$/iu.exec(message);
+ if(search&&search[1].trim())return routeResult('research',search[1].trim());
  const reminder=/^(?:remind me (?:to )?|set (?:a )?reminder(?: for)?\s+|یادآوری کن\s+)(.+)$/i.exec(message);
- if(reminder)return {route:routes.find(row=>row[0]==='remind'),query:reminder[1]};
- if(window.NexusStudio.asksForChoice(message))return null;
- const s=message.slice(0,340).toLocaleLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ');
- if(!/(بساز|ساخت|تولید|طراحی|بنویس|تنظیم|compose|create|make|generate|write|analy[sz]e|search|find|draw|run|open|launch|list|show|check|اجرا|بررسی|تحلیل|نمایش|نشان\s*بده|وضعیت|باز\s*کن|بازکردن|برو\s+به|جست\s*و\s*جو)/i.test(s))return null;
- const kind=/(github|گیت\s*هاب|گیتهاب|pull requests?|درخواست(?:‌|\s)*ادغام)/i.test(s)?'github':
- /(render|رندر|deployment|deploy)/i.test(s)?'render':
- /(ارکستر|گروه کر|وکال|orchestra|choir|vocal)/i.test(s)?'orchestra':
- /(آهنگ|اهنگ|موسیقی|ملودی|music|song|melody)/i.test(s)?'music':
- /(چارت تولد|طالع|astrology|transit)/i.test(s)?'astrology':
- /(نمودار|chart|graph)/i.test(s)?'chart':
- /(کدنویسی|برنامه نویسی|code|javascript|python)/i.test(s)?'code':
- /(csv|tsv|json|داده|فایل|dataset|spreadsheet|data\s+analysis)/i.test(s)?'data':
- /(پژوهش|منبع علمی|research|wikipedia|crossref)/i.test(s)?'research':
- /(داستان|متن بنویس|essay|story|draft|writing\s+canvas|ویرایشگر\s+متن)/i.test(s)?'write':
- /(وظایف|task|workflow)/i.test(s)?'tasks':
- /(یادآور|reminders?)/i.test(s)?'remind':
- /(اتصال(?:ات)?|connections?)/i.test(s)?'connections':
- /(منابع|sources)/i.test(s)?'sources':
- /(حافظه|memory)/i.test(s)?'memory':
- /(آسمان|\bsky\b)/i.test(s)?'sky':null;
- const route=routes.find(x=>x[0]===kind);
- const prefix=kind==='research'?/^find\s+/i.exec(message):null;
- const query=kind==='research'||kind==='orchestra'?message.slice(prefix?.[0].length||0):'';
- return route?{route,query}:null;
+ if(reminder)return routeResult('remind',reminder[1]);
+ if(/^(?:please )?run (?:this )?javascript[.!]?$/i.test(message)||reviewedJavaScript(message)!==null)return routeResult('code');
+ if(message.length>180||/[?؟？\r\n]/u.test(message)||window.NexusStudio.asksForChoice(message))return null;
+ const s=message.normalize('NFC').toLowerCase().replace(/[\s\u200c]+/g,' ').replace(/[.!！。।]+$/u,'').trim().replace(/^(?:please|لطفا|لطفاً) /u,'');
+ for(const [command,pattern] of naturalRoutes)if(pattern.test(s)||pattern.test(s.replace(/[يى]/g,'ی').replace(/ك/g,'ک')))return routeResult(command);
+ if(/^(?:بررسی|نمایش) وضعیت انتشار (?:در )?رندر$/u.test(s))return routeResult('render');
+ const name=s.replace(/^(?:(?:open|launch|abre|ouvre|öffne|افتح|باز کن|برو به) +|打开 *|(?:ابزار|بخش|پنل) )/u,'')
+  .replace(/(?: (?:را|رو) باز کن| खोलो| खोलें)$/u,'');
+ if(name===s)return null;
+ const matches=routes.filter(([command,,en,fa,,aliases])=>
+  [command,en,fa,words(en,fa),...(aliases||'').split(' ')].some(v=>v&&searchText(v)===searchText(name.replace(/^(?:the |el |la |le |die |das |den |de |het )/u,''))));
+ return matches.length===1?{route:matches[0],query:''}:null;
 }
-/* Advisory mapping only; no operation is executed from text classification.
- * The connection dialog verifies actual provider permissions after a separate
- * user-triggered catalog load and requires explicit review before each action.
- */
 // Editor handoff only for literal fenced JS, never descriptions.
 function reviewedJavaScript(message){
  const source=/^(?:\/code|(?:please\s+)?run javascript)\s*:?\s*\r?\n```(?:javascript|js)\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(message.trim());
@@ -757,26 +750,11 @@ let offeredDraft=null;
 function clearOffer(){
  offeredDraft=null;offer.hidden=true;offer.replaceChildren();
 }
-/* Model replies are text-only and cannot operate tools. Honor explicit user
- * requests to open a tool, but never infer permission from a generic question.
- * A suggestion only opens a separate local/connection review surface.
- */
-function explicitToolRequest(message){
- const value=message.trim();
- return value.startsWith('/')||explicitResearch.test(value)||
- /^(?:remind me(?: to)?|set (?:a )?reminder(?: for)?|یادآوری کن)\s+/i.test(value)||
- /^(?:please\s+)?(?:open|launch)\s+/i.test(value)||
- /^(?:لطفاً\s+)?(?:باز\s*کن|برو\s+به)\s+/u.test(value)||
- /^(?:لطفاً?\s+)?(?:ابزار|بخش|پنل)\s+.{1,60}\s+(?:را|رو)\s+باز\s*کن[.!؟]?$/u.test(value)||
- /^(?:please\s+)?analy[sz]e\s+(?:this\s+|the\s+)?(?:csv|tsv|json|dataset|spreadsheet)\b/i.test(value)||
- /^(?:please\s+)?run\s+(?:this\s+)?javascript\b/i.test(value)||
- /^(?:بررسی|نمایش)\s+وضعیت\s+انتشار\s+(?:در\s+)?رندر(?:\s|$)/u.test(value);
-}
+// Model replies never operate tools; user-selected handoffs retain tool consent.
 function suggestion(message){
- if(!window.NexusStudioFocus?.isFocused()||
-  !explicitToolRequest(message))return null;
- return intent(message);
+ return window.NexusStudioFocus?.isFocused()?intent(message):null;
 }
+const toolLabel=(en,fa,action)=>/^(en|fa)$/.test(document.documentElement.lang)?words(action+' '+en,(action==='Open'?'بازکردن ':'بازبینی ')+fa):words('Tools','ابزارها')+' · '+words(en,fa);
 function offerTool(message,result){
  const [,panel,en,fa,field]=result.route;
  clearOffer();offeredDraft=message;offer.hidden=false;
@@ -784,7 +762,7 @@ function offerTool(message,result){
  p.textContent=words('Open '+en+' to review its inputs.','برای بازبینی ورودی‌ها، '+fa+' را باز کن.');
  const boundary=document.createElement('p');boundary.className='help';
  boundary.textContent=toolBoundary(result.route[0]);
- const open=document.createElement('button');open.type='button';open.textContent=words('Open '+en,'بازکردن '+fa);
+ const open=document.createElement('button');open.type='button';open.textContent=toolLabel(en,fa,'Open');
  open.addEventListener('click',()=>{
  if($('message').value!==offeredDraft||window.NexusStudioUI.uiStatus().busy){clearOffer();return}
  clearOffer();
@@ -2247,7 +2225,7 @@ function refresh(){
  const tool=suggestion(draft);
  const planning=isWorkflowRequest(draft);
  const memory=memoryCommand(draft);
- send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?words('Review '+tool.route[2],'بازبینی '+tool.route[3]):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
+ send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?toolLabel(tool.route[2],tool.route[3],'Review'):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(independentEntry&&!model&&locale==='en'&&!memory&&!planning&&!privateChat&&!tool)send.textContent='Send locally';
  if(state.answering)send.textContent=words('Stop','توقف');
  // Startup preserves local guidance and intentional tool commands.

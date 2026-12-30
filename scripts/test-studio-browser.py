@@ -95,6 +95,50 @@ window.addEventListener('load',async()=>{
   change('studio-compose-mode','guide');
   fill('message','تحليل فايل CSV');
   assert(compose.textContent==='Send','ordinary-persian-message-stays-in-chat');
+  // Real multilingual chat entry -> advisory handoff, never execution.
+  const naturalCases=[
+   ['en','Compose an original song','Create a chart','Analyze this CSV','Open Writing','What is a chart?'],
+   ['fa','یک آهنگ بساز','نمودار رسم کن','این فایل CSV را تحلیل کن','نوشتن را باز کن','نمودار چیست؟'],
+   ['es','Crea una canción','Dibuja un gráfico','Analiza este CSV','Abre Escritura','¿Qué es un gráfico?'],
+   ['fr','Compose une chanson','Trace un graphique','Analyse ce CSV','Ouvre Rédaction','Comment créer un graphique ?'],
+   ['de','Komponiere ein Lied','Erstelle ein Diagramm','Analysiere diese CSV-Datei','Öffne Schreiben','Was ist ein Diagramm?'],
+   ['ar','أنشئ أغنية','ارسم مخطط','حلل هذا ملف CSV','افتح الكتابة','ما هو المخطط؟'],
+   ['nl','Maak een lied','Teken een grafiek','Analyseer dit CSV','Open Schrijven','Wat is een grafiek?'],
+   ['zh-Hans','生成一首歌曲','绘制一个图表','分析这个CSV文件','打开写作','什么是图表？'],
+   ['hi','एक गाना बनाओ','एक चार्ट बनाएं','इस CSV का विश्लेषण करें','लेखन खोलें','चार्ट क्या है?']
+  ];
+  for(const [lang,...phrases] of naturalCases){
+   change('language',lang);
+   assert(document.documentElement.lang===lang,'intent-locale-'+lang);
+   for(const [i,panel] of ['music-card','chart-card','data-card','canvas-card'].entries()){
+    const request=phrases[i];fill('message',request);
+    assert(compose.textContent!==NexusLocales.label(lang,'Send','ارسال'),'intent-action-'+lang+'-'+panel);
+    compose.click();
+    assert(!offer.hidden&&NexusStudioFocus.active()==='conversation-card'&&network===0,'intent-review-'+lang+'-'+panel);
+    offer.querySelector('button').click();
+    assert(NexusStudioFocus.active()===panel&&!$(panel).hidden&&$('message').value===request&&network===0&&snapshot().projects.length===0,'intent-handoff-'+lang+'-'+panel);
+    $(panel).querySelector('.studio-return-to-message').click();
+   }
+   fill('message',phrases[4]);
+   assert(compose.textContent===NexusLocales.label(lang,'Send','ارسال')&&offer.hidden,'question-stays-chat-'+lang);
+  }
+  change('language','en');
+  for(const draft of ['the music','Do not create a chart','open music and charts','create a song and draw a chart','Explain how to create a chart','Write JavaScript code','"create a chart"']){
+   fill('message',draft);
+   assert(compose.textContent==='Send'&&offer.hidden,'no-ambiguous-or-quoted-routing-'+draft);
+  }
+  for(const [lang,request,query] of [
+   ['es','Busca en la web sueño','sueño'],['fr','Recherche sur le web sommeil','sommeil'],
+   ['de','Suche im Web nach Schlaf','Schlaf'],['ar','ابحث في الويب عن النوم','النوم'],
+   ['nl','Zoek op het web naar slaap','slaap'],['zh-Hans','在网上搜索睡眠','睡眠'],['hi','वेब पर खोजें नींद','नींद']
+  ]){
+   change('language',lang);fill('research-query','');fill('message',request);compose.click();
+   assert(!offer.hidden&&!$('research-query').value&&network===0,'search-offer-'+lang);
+   offer.querySelector('button').click();
+   assert(NexusStudioFocus.active()==='research-card'&&$('research-query').value===query&&$('message').value===request&&network===0,'search-local-prefill-'+lang);
+   $('research-card').querySelector('.studio-return-to-message').click();fill('research-query','');
+  }
+  change('language','en');fill('message','');
   fill('message','/research Old question');compose.click();
   assert(!offer.hidden,'tool-offer-opens-after-explicit-action');
   fill('message','Revised question');
