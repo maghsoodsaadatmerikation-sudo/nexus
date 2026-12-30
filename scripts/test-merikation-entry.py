@@ -636,7 +636,12 @@ with sync_playwright() as pw:
   assert page.locator('header a').get_attribute('href')=='/'
   assert page.locator('article').count()==4
   assert [a.get_attribute('href') for a in page.locator('article a').all()]==['/start/#en&task=compare','/start/#en&task=write','/start/#en&task=logic','https://nexus-studio-merikation.onrender.com/#data-card']
-  for n in ('855','856','857'):
+  assert page.locator('#local-studio').get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang=en'
+  expect(page.locator('#local-example li')).to_have_count(2)
+  expected_local=['What is the sum of 2, 4, 8?','What is the median?']
+  assert page.locator('#local-example code').all_inner_texts()==expected_local
+  assert 'Sum: 14' in page.inner_text('#local-example') and 'Median: 4' in page.inner_text('#local-example')
+  for n in ('855','856','857','868'):
    assert page.locator('a[href$="/pull/'+n+'"]').count()==1
   assert page.locator('section[lang=fa]').get_attribute('dir')=='rtl'
   assert page.locator('meta[name=robots]').get_attribute('content')=='noindex'
