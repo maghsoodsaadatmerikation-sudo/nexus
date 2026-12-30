@@ -39,6 +39,33 @@ for(const tag of ['fa-IR','es-MX','fr-CA','ar-EG','nl-BE','de-AT','en-GB']){
  checks++;
 }
 assert.equal(browserLanguage(['ja-JP']),'en');
+const {isAnswer,guide,direction,builtins,answers}=globalThis.NexusLocales;
+for(const [tags,expected] of [
+ [['zh-CN'],'zh-Hans'],[['zh-SG'],'zh-Hans'],[['zh-Hans-CN'],'zh-Hans'],
+ [['zh'],'zh-Hans'],[['hi-IN'],'hi'],[['zh-Hant-TW','hi-IN'],'hi'],
+ [['zh-TW','en-GB'],'en'],[['zh-HK'],'en'],[['zh-MO'],'en']
+]){
+ assert.equal(browserLanguage(tags),expected);checks++;
+}
+for(const [code,script,send,hello] of [
+ ['zh-Hans',/\p{Script=Han}/u,'发送','我应该选择哪个方案？'],
+ ['hi',/\p{Script=Devanagari}/u,'भेजें','क्या मुझे यह विकल्प चुनना चाहिए?']
+]){
+ assert.ok(isBuiltin(code)&&isAnswer(code)&&builtins[code]===answers[code]);
+ assert.equal(direction(code),'ltr');assert.equal(label(code,'Send','ارسال'),send);
+ for(const key of ['How can I help?','Write a message…','Settings','Answer language',
+ 'Review before sending','Privacy and feedback','Local guide · not AI','Some advanced tools display English labels. The small on-device model is designed for short English drafts.',
+ 'Send shares this message and recent online turns with OpenRouter.','Shared limit. Check again around {time} (local time).']){
+  const text=label(code,key);
+  assert.notEqual(text,key);assert.match(text,script);
+  if(key.includes('{time}'))assert.ok(text.includes('{time}'));
+  checks++;
+ }
+ assert.match(guide(code,hello),script);assert.ok(guide(code,hello).includes(hello));
+ assert.equal(label(code,'Untranslated advanced tool'),'Untranslated advanced tool');
+ checks++;
+}
+assert.equal(label('es','Privacy and feedback'),'Privacy and feedback');checks++;
 globalThis.localStorage={getItem:()=> 'fr'};
 assert.equal(savedPreference('interface-language',isBuiltin,browserLanguage(['fa-IR'])),'fr');
 delete globalThis.localStorage;
