@@ -111,9 +111,9 @@ with sync_playwright() as pw:
     assert page.get_attribute('nav a[data-chat]','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
     assert page.locator('nav a').count()==2
     assert page.get_attribute('nav a[data-hub]','href')=='/start/#'+code+'&task=home'
-    assert page.locator('nav a').first.get_attribute('data-hub') is not None
+    assert page.locator('nav a').first.get_attribute('data-chat') is not None
     assert page.locator('#tasks a').count()==4
-    assert page.get_attribute('[data-launch=data]','href')=='https://nexus-studio-merikation.onrender.com/#data-card'
+    assert page.get_attribute('[data-launch=data]','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&tool=data-card'
     assert dict(page.locator('.languages a').evaluate_all("els=>els.map(e=>[e.hreflang,e.getAttribute('href')])"))=={lang:('/#en' if lang=='en' else path) for lang,path in roots.items()}
     for task,panel in [('compare','#comparison'),('write','#workReply'),('logic','#logicInput')]:
      page.goto(url+suffix)
@@ -146,7 +146,7 @@ with sync_playwright() as pw:
     assert page.locator('#week li').count()==7
     assert page.locator('article').count()==3
     page.click('.pills a[href="#code"]')
-    assert page.get_attribute('#code-studio','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code
+    assert page.get_attribute('#code-studio','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&tool=code-card'
     page.click('#link-code')
     expect(page.locator('#state-code')).not_to_have_text('')
     assert page.evaluate('navigator.clipboard.readText()')==origin+suffix+'#code'
@@ -327,7 +327,7 @@ with sync_playwright() as pw:
   assert visitor.get_attribute('nav a[data-hub]','href')=='/start/#'+code+'&task=home'
   for task in ('compare','write','logic'):
    assert visitor.get_attribute('[data-launch='+task+']','href')=='/start/#'+code+'&task='+task
-  assert visitor.get_attribute('[data-launch=data]','href')=='https://nexus-studio-merikation.onrender.com/#data-card'
+  assert visitor.get_attribute('[data-launch=data]','href')=='https://nexus-studio-merikation.onrender.com/#lang='+code+'&tool=data-card'
   expect(visitor.locator('#notice')).to_have_text(entry_copy[code]['notice'])
   assert visitor.locator('html').get_attribute('dir')==('rtl' if code in ('fa','ar') else 'ltr')
   assert visitor.evaluate('document.documentElement.scrollWidth<=innerWidth'),code
@@ -665,7 +665,7 @@ with sync_playwright() as pw:
    assert page.locator('a[href="/review/#'+code+'"]').is_visible()
   assert page.locator('header a').get_attribute('href')=='/'
   assert page.locator('article').count()==4
-  assert [a.get_attribute('href') for a in page.locator('article a').all()]==['/start/#en&task=compare','/start/#en&task=write','/start/#en&task=logic','https://nexus-studio-merikation.onrender.com/#data-card']
+  assert [a.get_attribute('href') for a in page.locator('article a').all()]==['/start/#en&task=compare','/start/#en&task=write','/start/#en&task=logic','https://nexus-studio-merikation.onrender.com/#lang=en&tool=data-card']
   assert page.locator('#local-studio').get_attribute('href')=='https://nexus-studio-merikation.onrender.com/#lang=en'
   expect(page.locator('#local-example li')).to_have_count(2)
   expected_local=['What is the sum of 2, 4, 8?','What is the median?']

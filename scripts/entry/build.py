@@ -11,9 +11,9 @@ CHAT = "https://nexus-studio-merikation.onrender.com/"
 NAMES = dict(en="English", fa="فارسی", ar="العربية", de="Deutsch", fr="Français", es="Español", nl="Nederlands", **{"zh-Hans": "简体中文", "hi": "हिन्दी"})
 LOCALES = dict(en="en_US", fa="fa_IR", ar="ar_EG", de="de_DE", fr="fr_FR", es="es_ES", nl="nl_NL", **{"zh-Hans": "zh_CN", "hi": "hi_IN"})
 COPY = json.loads((HERE / "copy.json").read_text())
-TOOLS = dict(en="All tools", fa="همهٔ ابزارها", ar="جميع الأدوات",
-             de="Alle Werkzeuge", fr="Tous les outils", es="Todas las herramientas",
-             nl="Alle hulpmiddelen", **{"zh-Hans": "全部工具", "hi": "सभी टूल"})
+TOOLS = dict(en="Quick local tools", fa="ابزارهای سریع محلی", ar="أدوات محلية",
+             de="Lokale Werkzeuge", fr="Outils locaux", es="Herramientas locales",
+             nl="Lokale hulpmiddelen", **{"zh-Hans": "本地快捷工具", "hi": "स्थानीय टूल"})
 for lang, text in COPY.items():
     text["workReplies"] = replies.REPLIES[lang]["link"]
     text["tools"] = TOOLS[lang]
@@ -77,10 +77,10 @@ def page(code, book):
         if code in ("zh-Hans", "hi") and example:
             target = f"{CHAT}#lang={code}" if book else (
                 route(code) + "#demo" if example == "course" else route(code, True) + "#" + example)
-        return text(label or example or "chat", "a", f' class="btn" data-chat="{example}" href="{target}"')
+        return text(label or example or "chat", "a", f' class="btn{" primary" if not example else ""}" data-chat="{example}" href="{target}"')
 
     local = text("action", "a", f' class="btn primary" data-local href="/start/#{code}"')
-    hub = text("tools", "a", f' class="btn primary" data-hub href="/start/#{code}&amp;task=home"')
+    hub = text("tools", "a", f' class="btn" data-hub href="/start/#{code}&amp;task=home"')
     work = text("workReplies", "a", f' id="workReplies" class="library" href="{replies.path(code)}"')
     brand = '<b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b>'
     matrix_guide = '<p><a id="matrixGuide" href="/decision-matrix/" lang="en" hreflang="en">Read the decision matrix guide (English)</a></p>' if code == "en" else ""
@@ -107,7 +107,7 @@ def page(code, book):
 <article id="code"><h2>{title_lab}</h2><p>{about}</p><p>{how}</p>
 <div class="actions">
 <a id="code-project" class="btn primary" href="/examples/merikation-language-check.json" download="merikation-language-check.json">{download}</a>
-<a id="code-studio" class="btn" href="{CHAT}#lang={code}">{open_chat}</a>
+<a id="code-studio" class="btn" href="{CHAT}#lang={code}&amp;tool=code-card">{open_chat}</a>
 <button id="link-code" hidden>{escape(t["direct"])}</button></div>
 <output role="status" id="state-code"></output></article>
 <div class="pills">{hub}<a href="{home}">{escape(t["demo"])}</a>{text("trial", "a", f' id="guidedTrial" href="/pilot/#{code}"')}</div>'''
@@ -121,9 +121,9 @@ def page(code, book):
             return f'<a class="task-link" data-launch="{task}" href="{href}">{text(key, "strong")}{text(key + "Desc", "small")}</a>'
         paths = "".join(task_link(key, task, f"/start/#{code}&amp;task={task}") for key, task in
                         (("taskCompare", "compare"), ("taskWrite", "write"), ("taskLogic", "logic")))
-        paths += task_link("taskData", "data", CHAT + "#data-card")
+        paths += task_link("taskData", "data", CHAT + f"#lang={code}&amp;tool=data-card")
         content = f'''{text("headline", "h1")}{text("intro", "p")}
-<nav>{hub}{chat()}</nav>
+<nav>{chat()}{hub}</nav>
 {text("notice", "small", ' id="notice"')}
 <section id="tasks" aria-labelledby="tasktitle">{text("taskHeading", "h2", ' id="tasktitle"')}<div class="task-grid">{paths}</div></section>
 <section id="demo" aria-labelledby="demotitle">
