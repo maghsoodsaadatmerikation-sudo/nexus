@@ -63,14 +63,14 @@ checks, founder demonstrations and investor discussions.
 
 | Audience | Invitation | Destination |
 | --- | --- | --- |
-| Adult learners | A recording wins 12–11. Can one change make the live class win? Try the example and see what matters most to you. | [Decision challenge](https://merikation-ai.onrender.com/#challenge) |
-| Freelancers | Need to turn down a project without closing the door? Start with a short reply, adjust the tone and edit the wording in your browser. | [Editable reply](https://merikation-ai.onrender.com/start/#en&task=write) |
-| Research groups | Can a conclusion follow from the rules you supplied? Test a short English or Persian example and inspect the reasoning. Check the facts separately. | [Premise check](https://merikation-ai.onrender.com/start/#en&task=logic) |
+| Adult learners | A recording wins 12–11. Can one change make the live class win? Try the two-minute example and optionally report what happened. | [Decision trial](https://merikation-ai.onrender.com/pilot/#en&task=compare) |
+| Freelancers | Need to ask about a deadline without sounding demanding? Change the tone and edit a fictional reply in your browser. Optionally report whether the task helped. | [Writing trial](https://merikation-ai.onrender.com/pilot/#en&task=write) |
+| Independent researchers | Can you find numeric lines in a short fictional draft without sending it to an AI model? Try the task and optionally report the result. | [Figures trial](https://merikation-ai.onrender.com/pilot/#en&task=figures) |
 
 For a guided usability session, use the [two-minute task](https://merikation-ai.onrender.com/pilot/#en).
 For partner discussions, use the [product overview](https://merikation-ai.onrender.com/showcase/).
 The seven homepages and example pages now link to localized trials. The
-overview is in English. No query string, answer or draft is included in these links.
+overview is in English. The candidate task-specific invitation format contains only an allowlisted locale and task in the fragment (for example `#fa&task=write`). The recipient can change the task or language. No rating, answer, draft, query string, campaign ID or personal data is copied into the invitation. Existing language-only links continue to open the comparison. Verify this candidate after deployment before sharing task-specific invitations.
 
 ### What to measure before widening distribution
 
