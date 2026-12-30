@@ -18,6 +18,7 @@ function browserLanguage(tags){
  return 'en';
 }
 const labels=Object.freeze({
+ 'Quick local tools':['Herramientas locales','Outils locaux','Lokale Werkzeuge','أدوات محلية','Lokale hulpmiddelen','本地快捷工具','स्थानीय टूल'],
  'Online chat ready · Switch to OpenRouter':['Chat listo · Cambiar a OpenRouter','Chat prêt · Passer à OpenRouter','Chat bereit · Zu OpenRouter wechseln','الدردشة جاهزة · الانتقال إلى OpenRouter','Chat gereed · Naar OpenRouter',"在线聊天已就绪 · 切换到 OpenRouter","ऑनलाइन चैट तैयार है · OpenRouter पर जाएँ"],
  'Responding…':['Respondiendo…','Réponse en cours…','Antwort wird erstellt…','جارٍ الرد…','Antwoord wordt opgesteld…',"正在回复…","जवाब तैयार हो रहा है…"],
  'Model details':['Detalles del modelo','Détails du modèle','Modelldetails','تفاصيل النموذج','Modeldetails',"模型详情","मॉडल का विवरण"],
@@ -153,6 +154,11 @@ const labels=Object.freeze({
  "Local request budget storage unavailable. Model requests are blocked; provider access unverified.":[null,null,null,null,null,"无法使用本地请求额度存储。模型请求已阻止，服务提供商的访问尚未验证。","स्थानीय अनुरोध सीमा का स्टोरेज उपलब्ध नहीं है। मॉडल अनुरोध रोक दिए गए हैं; प्रदाता की पहुँच सत्यापित नहीं है।"],
  "Local request budget exhausted. Model requests are blocked; provider access unverified.":[null,null,null,null,null,"本地请求额度已用完。模型请求已阻止，服务提供商的访问尚未验证。","स्थानीय अनुरोध सीमा पूरी हो गई है। मॉडल अनुरोध रोक दिए गए हैं; प्रदाता की पहुँच सत्यापित नहीं है।"],
 });
+// Allow only known, public navigation state; never accept arbitrary fragments.
+function entryRoute(hash){
+ const m=/^#lang=([A-Za-z-]+)(?:&(?:example=(course|reply|week)|tool=(tools|(?:conversation|projects|vault|device-model|canvas|research|music|orchestra|data|chart|sources|profile|code|reminders|tasks|astrology|sky)-card)))?$/.exec(hash);
+ return m&&isBuiltin(m[1])?{language:m[1],panel:m[3]||null}:null;
+}
 function label(code,en,fa=en){
  if(code==='fa')return fa;
  return Object.hasOwn(labels,en)?labels[en][interfaceCodes.indexOf(code)]??en:en;
@@ -276,5 +282,5 @@ class Registry{
   this.#packs.set(code,pack);return pack;
  }
 }
-root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,savedPreference,savePreference});
+root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,entryRoute,savedPreference,savePreference});
 })(globalThis);

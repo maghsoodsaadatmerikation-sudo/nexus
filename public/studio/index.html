@@ -1617,6 +1617,7 @@ function browserLanguage(tags){
  return 'en';
 }
 const labels=Object.freeze({
+ 'Quick local tools':['Herramientas locales','Outils locaux','Lokale Werkzeuge','أدوات محلية','Lokale hulpmiddelen','本地快捷工具','स्थानीय टूल'],
  'Online chat ready · Switch to OpenRouter':['Chat listo · Cambiar a OpenRouter','Chat prêt · Passer à OpenRouter','Chat bereit · Zu OpenRouter wechseln','الدردشة جاهزة · الانتقال إلى OpenRouter','Chat gereed · Naar OpenRouter',"在线聊天已就绪 · 切换到 OpenRouter","ऑनलाइन चैट तैयार है · OpenRouter पर जाएँ"],
  'Responding…':['Respondiendo…','Réponse en cours…','Antwort wird erstellt…','جارٍ الرد…','Antwoord wordt opgesteld…',"正在回复…","जवाब तैयार हो रहा है…"],
  'Model details':['Detalles del modelo','Détails du modèle','Modelldetails','تفاصيل النموذج','Modeldetails',"模型详情","मॉडल का विवरण"],
@@ -1752,6 +1753,11 @@ const labels=Object.freeze({
  "Local request budget storage unavailable. Model requests are blocked; provider access unverified.":[null,null,null,null,null,"无法使用本地请求额度存储。模型请求已阻止，服务提供商的访问尚未验证。","स्थानीय अनुरोध सीमा का स्टोरेज उपलब्ध नहीं है। मॉडल अनुरोध रोक दिए गए हैं; प्रदाता की पहुँच सत्यापित नहीं है।"],
  "Local request budget exhausted. Model requests are blocked; provider access unverified.":[null,null,null,null,null,"本地请求额度已用完。模型请求已阻止，服务提供商的访问尚未验证。","स्थानीय अनुरोध सीमा पूरी हो गई है। मॉडल अनुरोध रोक दिए गए हैं; प्रदाता की पहुँच सत्यापित नहीं है।"],
 });
+// Allow only known, public navigation state; never accept arbitrary fragments.
+function entryRoute(hash){
+ const m=/^#lang=([A-Za-z-]+)(?:&(?:example=(course|reply|week)|tool=(tools|(?:conversation|projects|vault|device-model|canvas|research|music|orchestra|data|chart|sources|profile|code|reminders|tasks|astrology|sky)-card)))?$/.exec(hash);
+ return m&&isBuiltin(m[1])?{language:m[1],panel:m[3]||null}:null;
+}
 function label(code,en,fa=en){
  if(code==='fa')return fa;
  return Object.hasOwn(labels,en)?labels[en][interfaceCodes.indexOf(code)]??en:en;
@@ -1875,7 +1881,7 @@ class Registry{
   this.#packs.set(code,pack);return pack;
  }
 }
-root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,savedPreference,savePreference});
+root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,entryRoute,savedPreference,savePreference});
 })(globalThis);
 </script><script>/* A text-only Markdown subset for finished model replies. */
 (() => {
@@ -2453,7 +2459,7 @@ root.NexusOfficeZip=Object.freeze({readDocx,readPptx,readXlsx,readXlsxAttachment
 })(globalThis);
 </script><script>'use strict';
 const S=NexusStudio,$=id=>document.getElementById(id),vault=new S.Vault(),undoSlot=new S.UndoSlot(),localePacks=new NexusLocales.Registry();
-let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=(/^#lang=(en|fa|ar|es|de|fr|nl|zh-Hans|hi)(?:&example=(?:course|reply|week))?$/.exec(location.hash)?.[1]||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
+let data=S.empty(),projectId=null,threadId=null,documentId=null,dirty=false,profileDirty=false,editorDirty=false,revision=0,branchBase=undefined,pending=null,controller=null,busy=false,language=(NexusLocales.entryRoute(location.hash)?.language||NexusLocales.savedPreference('interface-language',NexusLocales.isBuiltin,NexusLocales.browserLanguage(navigator.languages||[navigator.language]))),modelInfo=null,modelChoices=[],selectedModelSlot='primary',modelReadiness=null,languageImport=0,sourceViewStamp='';
 let answerLanguage=NexusLocales.savedPreference('answer-language',NexusLocales.isAnswer,'auto');
 const parkedDrafts=new Map();
 const draftSaveButton=document.createElement('button');
@@ -4914,7 +4920,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-w/0E15JwYe/ucbSIwWcI9UGNmwZZmI2PvYDJ7qboCsI="></script><script>/* NEXUS Music Lab — expressive, purely procedural and original DSP v2.
+</script><script src="./studio-composer-ui.js" integrity="sha256-6ORY1jSh9rQ3JoQT7hdzna120K20jcj4N/5G6H3QkF0="></script><script>/* NEXUS Music Lab — expressive, purely procedural and original DSP v2.
  * No sample assets, vendor endpoints, user audio, recording, or network access.
  * Approximate timbre modeling only; NOT acoustic instrument authentication.
  */

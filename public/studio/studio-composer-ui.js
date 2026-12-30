@@ -712,6 +712,11 @@ const search=document.createElement('input');search.id='studio-tool-search';sear
 const noTools=document.createElement('p');noTools.className='help';noTools.hidden=true;noTools.setAttribute('role','status');
 const toolsGrid=document.createElement('div');toolsGrid.className='studio-focus-tools-grid';
 toolsTray.append(toolHeading,search,toolsGrid,noTools);
+const quick=document.createElement('a');
+if(location.origin==='https://nexus-studio-merikation.onrender.com'){
+ quick.id='studio-quick-local';quick.target='_blank';quick.rel='noopener noreferrer';
+ toolsTray.append(quick);
+}
 const onboarding=document.createElement('div');onboarding.id='studio-focus-onboarding';onboarding.className='studio-focus-onboarding';
 onboarding.setAttribute('role','group');onboarding.setAttribute('aria-label','Getting started');
 const hint=document.createElement('h2');onboarding.append(hint);
@@ -733,7 +738,7 @@ function labelButton(button,icon,en,fa,descriptionEn='',descriptionFa=''){
  const detail=document.createElement('small');
  if(descriptionEn)label.append(detail);
  button.append(symbol,label);
- labelsToRefresh.push(()=>{title.textContent=words(en,fa);detail.textContent=words(descriptionEn,descriptionFa)});
+ labelsToRefresh.push(()=>{title.textContent=words(en,fa);detail.textContent=words(descriptionEn,descriptionFa);detail.hidden=!!descriptionEn&&detail.textContent===descriptionEn&&!['en','fa'].includes(document.documentElement.lang)});
 }
 for(const [id,en,fa,icon] of labels){
  const button=document.createElement('button');button.type='button';button.className='studio-focus-tab';
@@ -745,12 +750,12 @@ for(const [id,en,fa,icon] of labels){
 }
 // Group existing destinations without duplicating panels or changing chat state.
 const groups=[
- ['Write & research','نوشتن و پژوهش',['canvas-card','research-card','sources-card']],
- ['Create music','ساخت موسیقی',['music-card','orchestra-card']],
- ['Analyze & code','داده و کد',['data-card','chart-card','code-card']],
- ['Plan & organize','برنامه‌ریزی',['tasks-card','reminders-card']],
- ['Explore the sky','آسمان و طالع‌بینی',['sky-card','astrology-card']],
- ['Personalize','تنظیمات شخصی',['profile-card','device-model-card']]
+ ['Writing','نوشتن',['canvas-card','research-card','sources-card']],
+ ['Music Lab','موسیقی',['music-card','orchestra-card']],
+ ['Data analysis','تحلیل داده',['data-card','chart-card','code-card']],
+ ['Tasks','کارها',['tasks-card','reminders-card']],
+ ['Sky','آسمان',['sky-card','astrology-card']],
+ ['Settings','تنظیمات',['profile-card','device-model-card']]
 ];
 const hints={
  'canvas-card':'write edit rewrite essay draft ویرایش بازنویسی مقاله متن',
@@ -807,6 +812,11 @@ function filterTools(){
  noTools.hidden=results!==0;
 }
 function refreshLabels(){
+ if(quick.isConnected){
+  const code=document.documentElement.lang;
+  quick.href='https://merikation-ai.onrender.com/start/#'+(NexusLocales.isBuiltin(code)?code:'en')+'&task=home';
+  quick.textContent=words('Quick local tools','ابزارهای سریع محلی');
+ }
  returnToMessage.textContent=words('Back to message','بازگشت به پیام');
  toggle.textContent=focused?words('Show all sections','نمایش همهٔ بخش‌ها'):words('Focus on one section','تمرکز بر یک بخش');
  toggle.setAttribute('aria-pressed',String(focused));
@@ -904,7 +914,10 @@ document.addEventListener('keydown',event=>{
  if(search.value){search.value='';filterTools();return}
  openPanel(selected);
 });
-function openLinkedPanel(){if(location.hash)openPanel(location.hash.slice(1))}
+function openLinkedPanel(){
+ const panel=NexusLocales.entryRoute(location.hash)?.panel||location.hash.slice(1);
+ if(panel==='tools')openTools();else if(panel)openPanel(panel);
+}
 window.addEventListener('hashchange',openLinkedPanel);
 const textControls='input:not([type="checkbox"]):not([type="radio"]),textarea,select';
 function syncTyping(){

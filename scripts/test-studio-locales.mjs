@@ -70,3 +70,17 @@ globalThis.localStorage={getItem:()=> 'fr'};
 assert.equal(savedPreference('interface-language',isBuiltin,browserLanguage(['fa-IR'])),'fr');
 delete globalThis.localStorage;
 console.log(JSON.stringify({status:'PASS',checks,scope:'bounded-tab-local-label-packs',real_browser_tested:false}));
+
+const {entryRoute}=NexusLocales;
+for(const code of Object.keys(builtins)){
+ for(const panel of ['tools','conversation-card','data-card','code-card','device-model-card','canvas-card']){
+  assert.deepEqual(entryRoute('#lang='+code+'&tool='+panel),{language:code,panel});
+  checks++;
+ }
+ assert.deepEqual(entryRoute('#lang='+code),{language:code,panel:null});
+ assert.notEqual(label(code,'Quick local tools','ابزارهای سریع محلی'),'');
+}
+for(const hash of ['#lang=zh-Hant&tool=data-card','#lang=hi&tool=private-card','#lang=hi&tool=tools&text=secret','#lang=fa&tool=data-card&tool=code-card','#lang=hi&example=course&tool=tools','#lang=en%26tool=tools','#lang=hi&tool=https://example.com']){
+ assert.equal(entryRoute(hash),null);checks++;
+}
+console.log('PASS unified language and tool links');

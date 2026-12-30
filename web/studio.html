@@ -1831,6 +1831,7 @@ function browserLanguage(tags){
  return 'en';
 }
 const labels=Object.freeze({
+ 'Quick local tools':['Herramientas locales','Outils locaux','Lokale Werkzeuge','أدوات محلية','Lokale hulpmiddelen','本地快捷工具','स्थानीय टूल'],
  'Online chat ready · Switch to OpenRouter':['Chat listo · Cambiar a OpenRouter','Chat prêt · Passer à OpenRouter','Chat bereit · Zu OpenRouter wechseln','الدردشة جاهزة · الانتقال إلى OpenRouter','Chat gereed · Naar OpenRouter',"在线聊天已就绪 · 切换到 OpenRouter","ऑनलाइन चैट तैयार है · OpenRouter पर जाएँ"],
  'Responding…':['Respondiendo…','Réponse en cours…','Antwort wird erstellt…','جارٍ الرد…','Antwoord wordt opgesteld…',"正在回复…","जवाब तैयार हो रहा है…"],
  'Model details':['Detalles del modelo','Détails du modèle','Modelldetails','تفاصيل النموذج','Modeldetails',"模型详情","मॉडल का विवरण"],
@@ -1966,6 +1967,11 @@ const labels=Object.freeze({
  "Local request budget storage unavailable. Model requests are blocked; provider access unverified.":[null,null,null,null,null,"无法使用本地请求额度存储。模型请求已阻止，服务提供商的访问尚未验证。","स्थानीय अनुरोध सीमा का स्टोरेज उपलब्ध नहीं है। मॉडल अनुरोध रोक दिए गए हैं; प्रदाता की पहुँच सत्यापित नहीं है।"],
  "Local request budget exhausted. Model requests are blocked; provider access unverified.":[null,null,null,null,null,"本地请求额度已用完。模型请求已阻止，服务提供商的访问尚未验证。","स्थानीय अनुरोध सीमा पूरी हो गई है। मॉडल अनुरोध रोक दिए गए हैं; प्रदाता की पहुँच सत्यापित नहीं है।"],
 });
+// Allow only known, public navigation state; never accept arbitrary fragments.
+function entryRoute(hash){
+ const m=/^#lang=([A-Za-z-]+)(?:&(?:example=(course|reply|week)|tool=(tools|(?:conversation|projects|vault|device-model|canvas|research|music|orchestra|data|chart|sources|profile|code|reminders|tasks|astrology|sky)-card)))?$/.exec(hash);
+ return m&&isBuiltin(m[1])?{language:m[1],panel:m[3]||null}:null;
+}
 function label(code,en,fa=en){
  if(code==='fa')return fa;
  return Object.hasOwn(labels,en)?labels[en][interfaceCodes.indexOf(code)]??en:en;
@@ -2089,7 +2095,7 @@ class Registry{
   this.#packs.set(code,pack);return pack;
  }
 }
-root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,savedPreference,savePreference});
+root.NexusLocales=Object.freeze({Registry,MAX_BYTES,MAX_PACKS,builtins,answers,label,direction,isBuiltin,isAnswer,guide,taskHint,browserLanguage,entryRoute,savedPreference,savePreference});
 })(globalThis);
 </script><script>/* A text-only Markdown subset for finished model replies. */
 (() => {
@@ -5842,6 +5848,11 @@ const search=document.createElement('input');search.id='studio-tool-search';sear
 const noTools=document.createElement('p');noTools.className='help';noTools.hidden=true;noTools.setAttribute('role','status');
 const toolsGrid=document.createElement('div');toolsGrid.className='studio-focus-tools-grid';
 toolsTray.append(toolHeading,search,toolsGrid,noTools);
+const quick=document.createElement('a');
+if(location.origin==='https://nexus-studio-merikation.onrender.com'){
+ quick.id='studio-quick-local';quick.target='_blank';quick.rel='noopener noreferrer';
+ toolsTray.append(quick);
+}
 const onboarding=document.createElement('div');onboarding.id='studio-focus-onboarding';onboarding.className='studio-focus-onboarding';
 onboarding.setAttribute('role','group');onboarding.setAttribute('aria-label','Getting started');
 const hint=document.createElement('h2');onboarding.append(hint);
@@ -5863,7 +5874,7 @@ function labelButton(button,icon,en,fa,descriptionEn='',descriptionFa=''){
  const detail=document.createElement('small');
  if(descriptionEn)label.append(detail);
  button.append(symbol,label);
- labelsToRefresh.push(()=>{title.textContent=words(en,fa);detail.textContent=words(descriptionEn,descriptionFa)});
+ labelsToRefresh.push(()=>{title.textContent=words(en,fa);detail.textContent=words(descriptionEn,descriptionFa);detail.hidden=!!descriptionEn&&detail.textContent===descriptionEn&&!['en','fa'].includes(document.documentElement.lang)});
 }
 for(const [id,en,fa,icon] of labels){
  const button=document.createElement('button');button.type='button';button.className='studio-focus-tab';
@@ -5875,12 +5886,12 @@ for(const [id,en,fa,icon] of labels){
 }
 // Group existing destinations without duplicating panels or changing chat state.
 const groups=[
- ['Write & research','نوشتن و پژوهش',['canvas-card','research-card','sources-card']],
- ['Create music','ساخت موسیقی',['music-card','orchestra-card']],
- ['Analyze & code','داده و کد',['data-card','chart-card','code-card']],
- ['Plan & organize','برنامه‌ریزی',['tasks-card','reminders-card']],
- ['Explore the sky','آسمان و طالع‌بینی',['sky-card','astrology-card']],
- ['Personalize','تنظیمات شخصی',['profile-card','device-model-card']]
+ ['Writing','نوشتن',['canvas-card','research-card','sources-card']],
+ ['Music Lab','موسیقی',['music-card','orchestra-card']],
+ ['Data analysis','تحلیل داده',['data-card','chart-card','code-card']],
+ ['Tasks','کارها',['tasks-card','reminders-card']],
+ ['Sky','آسمان',['sky-card','astrology-card']],
+ ['Settings','تنظیمات',['profile-card','device-model-card']]
 ];
 const hints={
  'canvas-card':'write edit rewrite essay draft ویرایش بازنویسی مقاله متن',
@@ -5937,6 +5948,11 @@ function filterTools(){
  noTools.hidden=results!==0;
 }
 function refreshLabels(){
+ if(quick.isConnected){
+  const code=document.documentElement.lang;
+  quick.href='https://merikation-ai.onrender.com/start/#'+(NexusLocales.isBuiltin(code)?code:'en')+'&task=home';
+  quick.textContent=words('Quick local tools','ابزارهای سریع محلی');
+ }
  returnToMessage.textContent=words('Back to message','بازگشت به پیام');
  toggle.textContent=focused?words('Show all sections','نمایش همهٔ بخش‌ها'):words('Focus on one section','تمرکز بر یک بخش');
  toggle.setAttribute('aria-pressed',String(focused));
@@ -6034,7 +6050,10 @@ document.addEventListener('keydown',event=>{
  if(search.value){search.value='';filterTools();return}
  openPanel(selected);
 });
-function openLinkedPanel(){if(location.hash)openPanel(location.hash.slice(1))}
+function openLinkedPanel(){
+ const panel=NexusLocales.entryRoute(location.hash)?.panel||location.hash.slice(1);
+ if(panel==='tools')openTools();else if(panel)openPanel(panel);
+}
 window.addEventListener('hashchange',openLinkedPanel);
 const textControls='input:not([type="checkbox"]):not([type="radio"]),textarea,select';
 function syncTyping(){
