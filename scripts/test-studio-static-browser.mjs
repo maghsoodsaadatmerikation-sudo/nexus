@@ -650,6 +650,14 @@ try{
  checks.push('pdf-text-extracted-in-offline-worker');
  await js("document.getElementById('clear-chat-files').click();true");
 
+ // Newly built-in languages must be usable in the offline chat surface, not just listed as answer preferences.
+ for(const [code,send,placeholder,answer,nav] of [
+  ['zh-Hans','发送','输入消息…','简体中文',['聊天','对话']],
+  ['hi','भेजें','संदेश लिखें…','हिन्दी',['चैट','बातचीत']]
+ ]){
+  assert(await js(`(()=>{const l=document.getElementById('language');l.value=${JSON.stringify(code)};l.dispatchEvent(new Event('change'));return document.documentElement.lang===${JSON.stringify(code)}&&document.documentElement.dir==='ltr'&&document.getElementById('message').placeholder===${JSON.stringify(placeholder)}&&document.getElementById('studio-compose-send').textContent===${JSON.stringify(send)}&&${JSON.stringify(nav)}.includes(document.querySelector('#studio-focus-nav button[data-panel=conversation-card] .studio-control-label').textContent)&&Array.from(document.getElementById('answer-language').options).filter(o=>o.value===${JSON.stringify(code)}&&o.textContent===${JSON.stringify(answer)}).length===1})()`),'localized-chat-'+code);
+  checks.push('offline-interface-'+code);
+ }
  await js("document.getElementById('language').value='fa';document.getElementById('language').dispatchEvent(new Event('change'));true");
  assert(await js("document.documentElement.dir==='rtl'&&getComputedStyle(document.querySelector('.studio-en')).display==='none'&&document.querySelector('#studio-focus-nav button[data-panel=conversation-card] .studio-control-label').textContent==='گفتگو'&&document.getElementById('studio-compose-send').textContent==='ارسال'"),'persian-static-panel');checks.push('persian-rtl-navigation-and-installation-panel');
  stage='remove';await setOffline(false);
