@@ -674,20 +674,20 @@ const targets=[
   ['vault-card','save','Save','ذخیره']
 ];
 const tools=[
-  ...($('device-model-card')?[['device-model-card','On-device AI','هوش مصنوعی روی دستگاه','◉','No API key; small English drafts','بدون کلید API؛ پیش‌نویس کوتاه انگلیسی']]:[]),
-  ['canvas-card','Writing','نوشتن','¶','Draft and revisit versions','پیش‌نویس و بازبینی نسخه‌ها'],
-  ['research-card','Research','پژوهش','⌕','Look up public sources','جست‌وجوی منابع عمومی'],
-  ['music-card','Music Lab','موسیقی','♪','Compose and export WAV or MIDI','آهنگ‌سازی و خروجی WAV یا MIDI'],
-  ['orchestra-card','Orchestra & vocal','ارکستر و آواز','♫','Arrange and mix your vocal','تنظیم ارکستر و میکس وکال'],
-  ['data-card','Data analysis','تحلیل داده','∑','Summarize CSV and JSON','خلاصه‌سازی CSV و JSON'],
-  ['chart-card','Charts','نمودارها','▥','Draw charts and export PNG','رسم نمودار و خروجی PNG'],
-  ['sources-card','Sources','منابع','▤','Find text in your files','یافتن متن در فایل‌های پروژه'],
-  ['profile-card','Assistant & memory','دستیار و حافظه','◎','Set project preferences','تنظیم ترجیحات پروژه'],
-  ['code-card','Code','کدنویسی','‹›','Run reviewed JavaScript','اجرای JavaScript بازبینی‌شده'],
-  ['reminders-card','Reminders','یادآورها','◷','Export a calendar reminder','خروجی یادآور برای تقویم'],
-  ['tasks-card','Tasks','کارها','▦','Run a reviewed task plan','اجرای برنامهٔ بازبینی‌شدهٔ کارها'],
-  ['astrology-card','Astrology','اخترشناسی','✧','Explore charts and transits','بررسی چارت و گذرها'],
-  ['sky-card','Sky','آسمان','◐','Inspect local sky calculations','بررسی محاسبات آسمان']
+  ...($('device-model-card')?[['device-model-card','On-device AI','هوش مصنوعی روی دستگاه','◉']]:[]),
+  ['canvas-card','Writing','نوشتن','¶'],
+  ['research-card','Research','پژوهش','⌕'],
+  ['music-card','Music Lab','موسیقی','♪'],
+  ['orchestra-card','Orchestra & vocal','ارکستر و آواز','♫'],
+  ['data-card','Data analysis','تحلیل داده','∑'],
+  ['chart-card','Charts','نمودارها','▥'],
+  ['sources-card','Sources','منابع','▤'],
+  ['profile-card','Assistant & memory','دستیار و حافظه','◎'],
+  ['code-card','Code','کدنویسی','‹›'],
+  ['reminders-card','Reminders','یادآورها','◷'],
+  ['tasks-card','Tasks','کارها','▦'],
+  ['astrology-card','Astrology','اخترشناسی','✧'],
+  ['sky-card','Sky','آسمان','◐']
 ];
 const sections=[...targets.map(x=>x[0]),...tools.map(x=>x[0])];
 if(sections.some(id=>!$(id))||!$('language')||!$('conversation-card'))return;
@@ -730,15 +730,13 @@ const labels=[
   ['vault-card','Save','ذخیره','◇']
 ];
 const labelsToRefresh=[];
-function labelButton(button,icon,en,fa,descriptionEn='',descriptionFa=''){
+function labelButton(button,icon,en,fa){
  const symbol=document.createElement('span');symbol.className='studio-control-icon';symbol.textContent=icon;
  symbol.setAttribute('aria-hidden','true');
  const label=document.createElement('span');label.className='studio-control-label';
  const title=document.createElement('span');label.append(title);
- const detail=document.createElement('small');
- if(descriptionEn)label.append(detail);
  button.append(symbol,label);
- labelsToRefresh.push(()=>{title.textContent=words(en,fa);detail.textContent=words(descriptionEn,descriptionFa);detail.hidden=!!descriptionEn&&detail.textContent===descriptionEn&&!['en','fa'].includes(document.documentElement.lang)});
+ labelsToRefresh.push(()=>{title.textContent=words(en,fa)});
 }
 for(const [id,en,fa,icon] of labels){
  const button=document.createElement('button');button.type='button';button.className='studio-focus-tab';
@@ -758,20 +756,20 @@ const groups=[
  ['Settings','تنظیمات',['profile-card','device-model-card']]
 ];
 const hints={
- 'canvas-card':'write edit rewrite essay draft ویرایش بازنویسی مقاله متن',
+ 'canvas-card':'write edit rewrite essay draft versions ویرایش بازنویسی مقاله متن',
  'research-card':'search web internet جستجو وب اینترنت',
- 'sources-card':'files documents اسناد فایل',
- 'music-card':'song piano melody آهنگ ملودی پیانو',
- 'orchestra-card':'voice vocal mix صدا خوانندگی',
- 'data-card':'table analyze جدول آمار',
- 'chart-card':'graph plot رسم گراف',
- 'code-card':'js script اسکریپت برنامه نویسی',
+ 'sources-card':'files documents اسناد فایل متن',
+ 'music-card':'song piano melody wav midi compose export آهنگ ملودی پیانو',
+ 'orchestra-card':'voice vocal mix arrange صدا خوانندگی میکس وکال تنظیم',
+ 'data-card':'table analyze summarize csv json جدول آمار اکسل',
+ 'chart-card':'graph plot export png رسم نمودار گراف',
+ 'code-card':'javascript js script اسکریپت برنامه نویسی',
  'reminders-card':'remind calendar تقویم یادآوری',
  'tasks-card':'plan task فهرست وظایف برنامه ریزی',
- 'astrology-card':'birth transit طالع بینی تولد',
- 'sky-card':'moon stars ماه ستاره',
+ 'astrology-card':'birth transit charts طالع بینی تولد گذر',
+ 'sky-card':'moon stars calculations ماه ستاره محاسبات',
  'profile-card':'preferences memory ترجیحات حافظه',
- 'device-model-card':'offline local ai آفلاین محلی'
+ 'device-model-card':'offline local ai english draft no api key آفلاین محلی'
 };
 const ungrouped=tools.map(([id])=>id).filter(id=>!groups.some(group=>group[2].includes(id)));
 if(ungrouped.length)groups.push(['Other tools','سایر ابزارها',ungrouped]);
@@ -784,10 +782,10 @@ for(const [groupEn,groupFa,ids] of groups){
  for(const id of ids){
   const tool=tools.find(row=>row[0]===id);
   if(!tool)continue;
-  const [,en,fa,icon,descriptionEn,descriptionFa]=tool;
+  const [,en,fa,icon]=tool;
   const button=document.createElement('button');button.type='button';
   button.dataset.panel=id;
-  labelButton(button,icon,en,fa,descriptionEn,descriptionFa);
+  labelButton(button,icon,en,fa);
   labelsToRefresh.push(()=>button.setAttribute('aria-label',words(en,fa)));
   button.setAttribute('aria-controls',id);
   button.addEventListener('click',()=>openPanel(id));toolsGrid.append(button);
@@ -801,7 +799,7 @@ function filterTools(){
  const query=normalize(search.value).split(/\s+/).filter(Boolean);
  let results=0;
  for(const tool of tools){
-  const text=normalize([words(tool[1],tool[2]),words(tool[4],tool[5]),...tool.slice(1,3),...tool.slice(4),hints[tool[0]]].join(' '));
+  const text=normalize([words(tool[1],tool[2]),...tool.slice(1,3),hints[tool[0]]].join(' '));
   const visible=query.every(word=>text.includes(word));
   toolButtons.get(tool[0]).hidden=!visible;
   if(visible)results++;
