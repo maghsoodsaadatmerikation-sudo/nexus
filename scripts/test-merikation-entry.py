@@ -8,7 +8,7 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
-assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ['start/']+[prefix+end for prefix in ('','fa/','ar/','de/','fr/','es/','nl/') for end in ('','examples/','replies/')]}
+assert {n.text for n in ElementTree.parse("sitemap.xml").findall('.//{*}loc')}=={'https://merikation-ai.onrender.com/'+part for part in ['start/','decision-matrix/']+[prefix+end for prefix in ('','fa/','ar/','de/','fr/','es/','nl/') for end in ('','examples/','replies/')]}
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ.get('CHROME'))
  # Run the crawlability regression in the same CI Chromium, without network access.
@@ -619,6 +619,33 @@ with sync_playwright() as pw:
   blocked.locator('#cases select').first.select_option('pass')
   assert blocked.is_visible('#mail')
   blocked.close()
+ # Search-facing guide: useful without JS, reachable from the English home, and connected to the existing calculator.
+ for width in (320,390,1280):
+  c=b.new_context(viewport={'width':width,'height':800},service_workers='block',locale='en-US')
+  p=c.new_page();sent=[];errors=[]
+  p.on('request',lambda r:sent.append(r.url))
+  p.on('pageerror',lambda e:errors.append(str(e)))
+  p.goto(url+'/')
+  expect(p.locator('#matrixGuide')).to_be_visible()
+  assert p.get_attribute('#matrixGuide','href')=='/decision-matrix/'
+  p.click('#matrixGuide')
+  assert p.url==url+'/decision-matrix/'
+  expect(p.locator('h1')).to_have_text('Free decision matrix for two options')
+  assert p.get_attribute('link[rel=canonical]','href')==origin+'/decision-matrix/'
+  assert p.get_attribute('meta[property="og:url"]','content')==origin+'/decision-matrix/'
+  assert p.locator('script,form,meta[name=robots][content*="noindex" i]').count()==0
+  assert p.locator('#example-scores tbody td').all_inner_texts()==['5','3','3','5','3','4','11','12']
+  assert '16' in p.inner_text('#weighted-result') and '15' in p.inner_text('#weighted-result')
+  assert p.get_attribute('#guided-comparison','href')=='/pilot/#en&task=compare'
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+  assert p.evaluate('localStorage.length+sessionStorage.length')==0
+  assert not errors and all(r.startswith(url+'/') for r in sent),(errors,sent)
+  p.click('#open-calculator')
+  expect(p.locator('#comparison')).to_be_visible()
+  p.select_option('#priority','0')
+  assert '16' in p.inner_text('#result') and '15' in p.inner_text('#result')
+  c.close()
+ print('PASS: decision-matrix guide, canonical, worked totals, mobile layout and actual calculator handoff')
  # Standalone showcase: no inference or automatic external calls, even with JavaScript enabled.
  for width in (320, 390, 1280):
   showcase=b.new_context(viewport={'width':width,'height':800},service_workers='block')
