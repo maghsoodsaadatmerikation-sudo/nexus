@@ -495,8 +495,11 @@ function intent(value){
  const name=s.replace(/^(?:(?:open|launch|abre|ouvre|öffne|افتح|باز کن|برو به) +|打开 *|(?:ابزار|بخش|پنل) )/u,'')
   .replace(/(?: (?:را|رو) باز کن| खोलो| खोलें)$/u,'');
  if(name===s)return null;
+ const target=searchText(name.replace(/^(?:the |el |la |le |die |das |den |de |het )/u,'').replace(/ tool$/u,''));
+ if(target==='writing canvas')return routeResult('write');
+ if(/^(?:github (?:pull requests?|branches?|files?|readme)|render (?:deployments?|deploys|deployment status))$/.test(target))return routeResult(target.split(' ')[0]);
  const matches=routes.filter(([command,,en,fa,,aliases])=>
-  [command,en,fa,words(en,fa),...(aliases||'').split(' ')].some(v=>v&&searchText(v)===searchText(name.replace(/^(?:the |el |la |le |die |das |den |de |het )/u,''))));
+  [command,en,fa,words(en,fa),...(aliases||'').split(' ')].some(v=>v&&searchText(v)===target));
  return matches.length===1?{route:matches[0],query:''}:null;
 }
 // Editor handoff only for literal fenced JS, never descriptions.
