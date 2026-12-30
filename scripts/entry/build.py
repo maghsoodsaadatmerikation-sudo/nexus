@@ -77,6 +77,7 @@ def page(code, book):
     hub = text("tools", "a", f' class="btn primary" data-hub href="/start/#{code}&amp;task=home"')
     work = text("workReplies", "a", f' id="workReplies" class="library" href="{replies.path(code)}"')
     brand = '<b dir="ltr"><img width="38" height="38" src="/brand.png" alt="">MERIKATION AI</b>'
+    matrix_guide = '<p><a id="matrixGuide" href="/decision-matrix/" lang="en" hreflang="en">Read the decision matrix guide (English)</a></p>' if code == "en" else ""
     if book:
         brand = f'<a href="{home}">{brand}</a>'
         title_lab, about, how, download, open_chat = map(escape, CODE[code])
@@ -133,7 +134,7 @@ def page(code, book):
 <output role="status" id="answer"></output>
 {text("quizLink", "button", ' id="copyChallenge" hidden')}<output role="status" id="quizState"></output></details>
 <div class="next">{local}{text("trial", "a", f' class="library" id="guidedTrial" href="/pilot/#{code}"')}</div>
-<details>{text("how", "summary")}{text("explain", "p")}</details>
+<details>{text("how", "summary")}{text("explain", "p")}{matrix_guide}</details>
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 {text("samples", "h2", ' id="sampleLabel"')}{text("draft", "small")}
@@ -197,6 +198,7 @@ if __name__ == "__main__":
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(replies.render(locale, NAMES, COPY, HOST, CSS, to_js))
     urls.append(HOST + "/start/")
+    urls.append(HOST + "/decision-matrix/")
     (SITE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{url}</loc></url>\n" for url in urls) + "</urlset>\n")
