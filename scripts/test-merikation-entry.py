@@ -682,7 +682,7 @@ with sync_playwright() as pw:
     p.click('#copy');expect(p.locator('#state')).not_to_have_text('')
     assert p.evaluate('navigator.clipboard.readText()')==expected
     p.click('#invite')
-    assert p.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/pilot/#'+code
+    assert p.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/pilot/#'+code+'&task='+task
     p.click('#clear');assert p.is_hidden('#mail') and not p.get_attribute('#mail','href')
     assert p.evaluate('localStorage.length+sessionStorage.length')==0
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(code,width)
@@ -693,6 +693,31 @@ with sync_playwright() as pw:
    p.select_option('#outcome','done')
    p.select_option('#lang','fa' if code!='fa' else 'en')
    expect(p.locator('#mail')).to_be_hidden()
+   expect(p.locator('#task')).to_have_value('write')
+  if width==320:
+   for code in langs:
+    for task in ('compare','write','figures'):
+     p.goto(url+'/pilot/#'+code+'&task='+task)
+     expect(p.locator('#lang')).to_have_value(code)
+     expect(p.locator('#task')).to_have_value(task)
+     assert p.get_attribute('#open','href')=='/start/#'+code+'&task='+task
+     assert p.is_hidden('#mail') and p.is_disabled('#copy')
+     p.click('#invite')
+     assert p.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/pilot/#'+code+'&task='+task
+   for bad in ('#xx&task=write','#fa&task=unknown','#fa&task=write&task=figures','#fa&task=write&report=PRIVATE'):
+    p.goto(url+'/pilot/?campaign=PRIVATE'+bad)
+    expect(p.locator('#lang')).to_have_value('en')
+    expect(p.locator('#task')).to_have_value('compare')
+    p.click('#invite')
+    assert p.evaluate('navigator.clipboard.readText()')=='https://merikation-ai.onrender.com/pilot/#en&task=compare'
+    assert p.is_hidden('#mail') and p.is_disabled('#copy')
+   p.goto(url+'/pilot/?campaign=PRIVATE#fa&task=write')
+   p.select_option('#task','figures')
+   assert p.url==url+'/pilot/#fa&task=figures'
+   p.reload()
+   expect(p.locator('#task')).to_have_value('figures')
+   assert p.is_hidden('#mail')
+   assert p.evaluate('localStorage.length+sessionStorage.length')==0
   assert not errors and all(r.startswith(url+'/pilot/') for r in sent),(errors,sent)
   # A real task opens in a new tab; the report remains a separate opt-in.
   p.goto(url+'/pilot/#en')
