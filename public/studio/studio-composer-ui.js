@@ -1185,7 +1185,9 @@ const transferNotice=Object.freeze({
  fr:'L’envoi transmet votre texte et les messages en ligne récents à OpenRouter.',
  de:'Beim Senden erhält OpenRouter deinen Text und die letzten Online-Nachrichten.',
  nl:'Bij verzenden ontvangt OpenRouter je tekst en recente online berichten.',
- ar:'عند الإرسال، يصل نصك ورسائلك الأخيرة عبر الإنترنت إلى OpenRouter.'
+ ar:'عند الإرسال، يصل نصك ورسائلك الأخيرة عبر الإنترنت إلى OpenRouter.',
+ 'zh-Hans':'发送时，你的文本和近期在线对话将与 OpenRouter 共享。',
+ hi:'भेजने पर आपका टेक्स्ट और हाल के ऑनलाइन संदेश OpenRouter से साझा होंगे।'
 });
 // Selected branch only; no fresh inference.
 function recoveryReader(){
