@@ -134,7 +134,7 @@ def page(code, book):
 <output role="status" id="answer"></output>
 {text("quizLink", "button", ' id="copyChallenge" hidden')}<output role="status" id="quizState"></output></details>
 <div class="next">{local}{text("trial", "a", f' class="library" id="guidedTrial" href="/pilot/#{code}"')}</div>
-<details>{text("how", "summary")}{text("explain", "p")}{matrix_guide}</details>
+<details>{text("how", "summary")}{text("explain", "p")}</details>{matrix_guide}
 </section>
 <section id="examples" aria-labelledby="sampleLabel">
 {text("samples", "h2", ' id="sampleLabel"')}{text("draft", "small")}
