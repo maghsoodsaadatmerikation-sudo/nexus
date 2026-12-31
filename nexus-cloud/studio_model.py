@@ -55,7 +55,7 @@ PUBLIC_FREE_MAX_MESSAGES = 9
 PUBLIC_FREE_UNAVAILABLE_PAUSE_SECONDS = 15
 
 
-def strict_provider_json(raw: bytes) -> object:
+def strict_provider_json(raw: bytes | str) -> object:
     """Decode security-sensitive provider JSON without ambiguous object keys."""
     def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
         result: dict[str, object] = {}
@@ -801,6 +801,28 @@ class BufferedAnswerError(ValueError):
         self.category = category
 
 
+def _provider_answer(raw: bytes | str) -> dict:
+    """Reject ambiguous JSON and explicit errors before reading any answer fields."""
+    try:
+        reply = strict_provider_json(raw)
+    except (ArithmeticError, RecursionError) as exc:
+        raise ValueError("Invalid provider JSON") from exc
+    if not isinstance(reply, dict) or reply.get("error") is not None:
+        raise ValueError("Invalid provider answer envelope")
+    return reply
+
+
+def _single_choice(choices, *, streaming: bool) -> dict:
+    """Buffered replies may omit the index. Streams must explicitly identify choice 0."""
+    if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+        raise ValueError("Invalid model choices")
+    choice = choices[0]
+    index = choice.get("index", None if streaming else 0)
+    if type(index) is not int or index != 0:
+        raise ValueError("Invalid model choice index")
+    return choice
+
+
 def accepted_buffered_answer(raw: bytes) -> tuple[str, bool]:
     """Apply the same text-only reply contract used by the public Studio endpoint.
 
@@ -808,13 +830,7 @@ def accepted_buffered_answer(raw: bytes) -> tuple[str, bool]:
     cannot count model responses the actual browser gateway would reject.
     """
     try:
-        output = json.loads(raw)
-        choices = output["choices"]
-        if not isinstance(choices, list) or len(choices) != 1:
-            raise ValueError("ambiguous model choices")
-        choice = choices[0]
-        if not isinstance(choice, dict):
-            raise ValueError("invalid model choice")
+        choice = _single_choice(_provider_answer(raw)["choices"], streaming=False)
         message = choice["message"]
         if not isinstance(message, dict):
             raise ValueError("invalid model message")
@@ -847,8 +863,8 @@ def accepted_anthropic_answer(raw: bytes) -> tuple[str, bool]:
     envelopes, or partial/unknown stop reasons must not become a completed chat.
     """
     try:
-        message = json.loads(raw)
-        if (not isinstance(message, dict) or message.get("type") != "message"
+        message = _provider_answer(raw)
+        if (message.get("type") != "message"
             or message.get("role") != "assistant"
             or message.get("stop_reason") not in {"end_turn", "max_tokens"}):
             raise ValueError("Invalid Anthropic message envelope")
@@ -927,14 +943,14 @@ class ModelAnswerStream:
         self._buffer.extend(tail)
 
     def _read_delta(self, raw):
-        choices = json.loads(raw.decode("utf-8"))["choices"]
+        choices = _provider_answer(raw.decode("utf-8"))["choices"]
         if choices == []:
             return None
-        if not isinstance(choices, list) or len(choices) != 1 or self._finish_reason is not None:
+        if self._finish_reason is not None:
             raise ValueError("invalid stream choice")
-        choice = choices[0]
+        choice = _single_choice(choices, streaming=True)
         delta = choice["delta"]
-        if (choice.get("index") != 0 or not isinstance(delta, dict)
+        if (not isinstance(delta, dict)
             or delta.get("tool_calls") or delta.get("function_call")
             or delta.get("role") not in {None, "assistant"}):
             raise ValueError("non-text stream delta")
