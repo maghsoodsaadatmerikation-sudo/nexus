@@ -47,6 +47,12 @@
 #stability{overflow-wrap:anywhere;margin-top:8px}#stability summary{cursor:pointer;color:#96f0ce}#testNearby{margin-top:10px;white-space:normal}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
 #why{overflow-wrap:anywhere}#whyRows>div{padding:9px 0;border-top:1px solid #ffffff24}#whyRows small,#forecastLabel,#whyTotal{display:block}#whyTotal{color:#8ceac4;margin:8px 0 16px}#forecast{width:100%;margin:6px 0}#forecastResult{color:#dfcbff}
 #flip{overflow-wrap:anywhere;background:linear-gradient(135deg,#251c39,#131420 68%);border-color:#665180;margin-block:16px}
+#decisionBuilder{border:1px solid #554867;border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}
+#builderTitle{color:#96f0ce;font-weight:600;line-height:1.55;padding-block:5px}
+#decisionLine{margin:10px 0 0}
+#builderPreview{white-space:pre-line;margin-block:8px}
+#buildDecision{background:#96f0ce;color:#10181a;font-weight:650;max-width:100%;white-space:normal}
+#buildDecision:disabled{opacity:.55;cursor:default}
 #customCriteria{margin:0 0 16px;overflow-wrap:anywhere}
 #criteriaTitle{color:#96f0ce;font-weight:600;min-height:44px}
 #criteriaFields label{display:block;margin-bottom:10px}
@@ -95,6 +101,13 @@
 </section>
 <div id="comparison"><h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
 <noscript><p>JavaScript powers the four local tools: compare weighted options, check simple conclusions, prepare work replies, and extract lines with numbers. They do not consume online chat requests.</p><p>Read <a href="/examples/">worked examples</a> and <a href="/replies/">work reply templates</a> without JavaScript, or <a href="https://nexus-studio-merikation.onrender.com/">open online chat</a>.</p></noscript>
+<details id="decisionBuilder">
+<summary id="builderTitle"></summary>
+<textarea id="decisionLine" rows="2" dir="auto" autocomplete="off" spellcheck="false" aria-labelledby="builderTitle" aria-describedby="builderExample"></textarea>
+<small id="builderExample"></small>
+<div id="builderPreview" role="status" dir="auto"></div>
+<button type="button" id="buildDecision" disabled></button>
+</details>
 <section id="flip" tabindex="-1" hidden aria-labelledby="flipTitle">
 <div class="flipTop"><strong id="flipTitle"></strong><button id="editScores"></button></div>
 <div class="distance"><b id="flipDistance"></b><span id="flipReason"></span></div>
@@ -441,7 +454,7 @@ $('copyBrief').onclick=async()=>{
 };
 let restoredColumns=false;
 function refreshNames(){
- names.forEach((n,i)=>{n.placeholder=restoredColumns||customMask()?['A','B'][i]:labels[4+i];n.setAttribute('aria-label',n.placeholder)});
+ names.forEach((n,i)=>{n.placeholder=builtDecision||restoredColumns||customMask()?['A','B'][i]:labels[4+i];n.setAttribute('aria-label',n.placeholder)});
 }
 const criterionCopy={
  en:'Use your own criteria|Name up to three things that matter. Give 5 to the better outcome, e.g. a shorter commute. Names are not saved. Restored custom rows are numbered.|Reset criterion names|What evidence supports this rating?',
@@ -794,7 +807,7 @@ function showFlip(selected=null){
   let question='';
   if(k){
    const i=plan[k-1].i,row=i>>1;
-   const sample=!customMask()&&!restoredColumns&&names.every(el=>!el.value.trim());
+   const sample=!builtDecision&&!customMask()&&!restoredColumns&&names.every(el=>!el.value.trim());
    const prompt=(customMask()&(1<<row))?criterionCopy[lang.value].split('|')[3]:flipQuestions[lang.value].split('|')[sample?[3,3,4,5,6,6][i]:row];
    question='\u2068'+options[i%2]+'\u2069 · '+labels[6+row]+' — '+prompt;
   }
@@ -839,6 +852,7 @@ $('editScores').onclick=()=>{names[0].focus();grid.scrollIntoView({block:'center
 
 function render(){
  syncCriteria();
+ $('intro').textContent=builtDecision||customMask()||restoredColumns||names.some(n=>n.value.trim())?builderText[lang.value].split('|')[4]:labels[2];
  showFlip();
  $('keepState').textContent='';
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
@@ -864,6 +878,62 @@ function render(){
  $('bar').style.width=100*total[0]/(total[0]+total[1])+'%';
  $('change').textContent=(total[0]===total[1]?labels[13]+' · ':'')+labels[changed?11:12];
 }
+// Parse an explicit two-option question in the selected UI language. No inference or network.
+const builderText={
+ en:'Start with a question|Remote work or office? Pay, free time and growth|Use two options and up to three criteria, as in the example.|Replace comparison · start all scores at 3|Rate each option from 1 to 5. Higher is better.',
+ fa:'از یک سؤال شروع کن|دورکاری یا کار حضوری؟ درآمد، زمان آزاد و رشد|مثل نمونه دو گزینه و حداکثر سه معیار بنویس.|جایگزینی مقایسه با نمره‌های اولیهٔ ۳|به هر گزینه از ۱ تا ۵ نمره بده. نمرهٔ بیشتر یعنی وضعیت بهتر.',
+ ar:'ابدأ بسؤال|العمل عن بعد أم المكتب؟ الدخل، وقت الفراغ، التطور|اكتب خيارين وثلاثة معايير كحد أقصى كما في المثال.|استبدل المقارنة وابدأ كل الدرجات من ٣|قيّم كل خيار من ١ إلى ٥. الأعلى أفضل.',
+ de:'Mit einer Frage starten|Homeoffice oder Büro? Gehalt, Freizeit und Entwicklung|Zwei Optionen und bis zu drei Kriterien wie im Beispiel eingeben.|Vergleich ersetzen · alle Werte auf 3 setzen|Bewerte jede Option von 1 bis 5. Höher ist besser.',
+ fr:'Commencer par une question|Télétravail ou bureau ? Salaire, temps libre et évolution|Saisissez deux options et jusqu’à trois critères comme dans l’exemple.|Remplacer la comparaison · notes initiales de 3|Notez chaque option de 1 à 5. Plus la note est élevée, mieux c’est.',
+ es:'Empieza con una pregunta|¿Teletrabajo u oficina? Salario, tiempo libre y desarrollo|Escribe dos opciones y hasta tres criterios como en el ejemplo.|Reemplazar comparación · empezar con 3 en todo|Puntúa cada opción del 1 al 5. Más alto es mejor.',
+ nl:'Begin met een vraag|Thuiswerken of kantoor? Salaris, vrije tijd en groei|Geef twee opties en maximaal drie criteria zoals in het voorbeeld.|Vergelijking vervangen · alle scores op 3|Geef elke optie 1 tot 5 punten. Hoger is beter.',
+ hi:'एक सवाल से शुरू करें|घर से काम या दफ़्तर? वेतन, खाली समय और तरक्की|उदाहरण की तरह दो विकल्प और अधिकतम तीन मानदंड लिखें।|तुलना बदलें · सभी अंक 3 से शुरू करें|दोनों विकल्पों को 1 से 5 अंक दें। अधिक अंक बेहतर हैं।',
+ 'zh-Hans':'从一个问题开始|居家办公还是去办公室？收入、闲暇时间和成长|请按示例输入两个选项和最多三项标准。|替换当前比较，所有评分从 3 开始|为每个选项打 1 至 5 分，分数越高越好。'
+};
+function parseDecision(raw,code){
+ if(raw.length>320||/[\u202a-\u202e\u2066-\u2069]/u.test(raw))return null;
+ const text=raw.normalize('NFC').trim().replace(/^¿/u,'').replace(/\s+/gu,' ').replace(/[.。।]$/u,'');
+ const parts=text.split(/[?؟？:：]/u);
+ if(parts.length>2)return null;
+ const either={en:/ or /iu,fa:/ یا /u,ar:/ (?:أم|أو|او) /u,de:/ oder /iu,fr:/ ou /iu,es:/ (?:o|u) /iu,nl:/ of /iu,hi:/ या /u,'zh-Hans':/还是|或者/u};
+ const both={en:/ and /iu,fa:/ و /u,ar:/ و /u,de:/ und /iu,fr:/ et /iu,es:/ y /iu,nl:/ en /iu,hi:/ और /u,'zh-Hans':/和|以及/u};
+ const clean=t=>t.trim();
+ const pair=parts[0].replace(/^should I (?:choose|pick) /iu,'').replace(/^بین (?=.+ یا )/u,'');
+ const options=pair.split(either[code]).flatMap(x=>x.split(/ vs\.? /iu)).map(clean);
+ const tail=(parts[1]||'').trim();
+ const rows=tail?tail.split(/[,،，、;؛]/u).flatMap(x=>x.split(both[code])).map(clean):[];
+ const valid=(xs,max)=>xs.every(x=>x&&x.length<=max)&&new Set(xs.map(x=>x.toLocaleLowerCase(code))).size===xs.length;
+ if(options.length!==2||options.some(x=>/[,،，、;؛]/u.test(x))||!valid(options,40)||rows.length>3||!valid(rows,36))return null;
+ return {options,rows};
+}
+let builtDecision=false;
+function updateDecision(){
+ const words=builderText[lang.value].split('|'),line=$('decisionLine');
+ const draft=parseDecision(line.value,lang.value);
+ $('builderTitle').textContent=words[0];
+ line.placeholder=words[1];$('builderExample').textContent=words[2];
+ $('buildDecision').textContent=words[3];$('buildDecision').disabled=!draft;
+ if(!draft){
+  $('builderPreview').textContent=line.value.trim()?words[1]:'';
+  return;
+ }
+ const rows=criteria.map((_,i)=>draft.rows[i]||texts[lang.value][6+i]);
+ const isolate=x=>'\u2068'+x+'\u2069';
+ $('builderPreview').textContent=draft.options.map(isolate).join(' ↔ ')+'\n'+rows.map(isolate).join(' · ');
+}
+$('decisionLine').oninput=updateDecision;
+$('buildDecision').onclick=()=>{
+ const draft=parseDecision($('decisionLine').value,lang.value);
+ if(!draft)return;
+ reset();
+ builtDecision=true;
+ names.forEach((field,i)=>field.value=draft.options[i]);
+ fields.forEach((field,i)=>field.value=draft.rows[i]||'');
+ scores.forEach(score=>score.value='3');
+ render();
+ scores[0].focus({preventScroll:true});
+ grid.scrollIntoView({block:'center'});
+};
 function translate(){
  $('rateComparison').textContent={"en":"Rate this comparison (optional)","fa":"ارزیابی این مقایسه (اختیاری)","ar":"قيّم هذه المقارنة (اختياري)","fr":"Évaluer cette comparaison (facultatif)","de":"Vergleich bewerten (freiwillig)","es":"Valorar esta comparación (opcional)","nl":"Beoordeel deze vergelijking (optioneel)","zh-Hans":"评价此次比较（可选）","hi":"इस तुलना को रेट करें (वैकल्पिक)"}[lang.value];
  $('home').href=lang.value==='en'?'/#en':'/'+lang.value+'/';
@@ -874,7 +944,7 @@ function translate(){
  labels=texts[lang.value];document.title='MERIKATION AI · '+labels[1];document.documentElement.lang=lang.value;
  document.documentElement.dir=['fa','ar'].includes(lang.value)?'rtl':'ltr';
  for(const [id,index] of Object.entries({title:1,intro:2,weight:9,reset:14,chat:15,notice:16,tools:17,info:18,offline:19,reader:20,feedback:21,policy:22,opt:23,yes:24,no:25}))$(id).textContent=labels[index];
- translateLogic();
+ updateDecision();translateLogic();
  const parts=survey[lang.value].split('|');
  $('taskLabel').textContent=parts[0];
  task.replaceChildren(...['skip','first','repeat','stuck'].map((v,i)=>new Option(parts[i+1],v)));
@@ -886,6 +956,8 @@ function translate(){
  render();
 }
 function reset(){
+ builtDecision=false;
+ $('decisionLine').value='';$('decisionBuilder').open=false;updateDecision();
  clearCriteria();
  $('paths').open=false;
  $('stability').open=false;
