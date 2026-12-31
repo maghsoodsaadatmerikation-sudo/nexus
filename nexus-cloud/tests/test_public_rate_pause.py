@@ -14,10 +14,14 @@ from adaptive_homeostasis import AdaptiveHomeostasis
 class PublicRatePause(unittest.TestCase):
     def test_limit_with_no_usable_delay_preserves_next_attempt(self):
         for headers in ([], [("Retry-After", "0")], [("Retry-After", "bad")],
-                        [("Retry-After", "3601")], [("Retry-After", "2")] * 2,
-                        [("Retry-After", "3")]):
+                        [("Retry-After", "3601")], [("Retry-After", "2")] * 2):
             with self.subTest(headers=headers):
-                self.check_pause(headers, 3 if headers == [("Retry-After", "3")] else 15)
+                self.check_pause(headers, 15)
+
+    def test_explicit_delay_takes_precedence_at_both_bounds(self):
+        for delay in (1, 3, 3600):
+            with self.subTest(delay=delay):
+                self.check_pause([("Retry-After", str(delay))], delay)
 
     def check_pause(self, headers, delay):
         env = {
