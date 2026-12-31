@@ -667,6 +667,30 @@ with sync_playwright() as pw:
   fp.click('#reset')
   assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
   assert fp.is_hidden('#flipCheck')
+  fp.click('#pathsTitle')
+  choices=fp.locator('#pathList button')
+  assert choices.count()==5 and fp.inner_text('#pathsNote')
+  choices.last.click()
+  assert fp.inner_text('#flipLead0')=='✓'
+  assert fp.text_content('#flipChanges') in fp.input_value('#manual')
+  assert choices.last.get_attribute('aria-pressed')=='true'
+  assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  fp.click('#jumpFlip')
+  fp.locator('#fixed input').nth(1).check()
+  assert choices.count()==3
+  fp.click('#clearLocks')
+  fp.select_option('#priority','0')
+  assert choices.first.inner_text() and choices.count()>=3
+  choices.last.click()
+  assert fp.get_attribute('#progressFlip','max')=='2'
+  fp.click('#jumpFlip')
+  assert fp.get_attribute('#progressFlip','max')=='1'
+  for el in fp.locator('#grid select').all():el.select_option('3')
+  assert choices.count()==12
+  choices.last.click()
+  assert fp.inner_text('#flipLead0')=='✓'
+  fp.click('#reset')
+  assert fp.is_hidden('#pathList')
   fp.click('#editScores')
   assert fp.evaluate("document.activeElement===document.querySelector('#grid input')")
   fp.click('#viewFlip')
@@ -706,6 +730,8 @@ with sync_playwright() as pw:
   fp.click('#reset')
   for i,el in enumerate(fp.locator('#grid select').all()):el.select_option('1' if i%2 else '5')
   assert fp.get_attribute('#progressFlip','max')=='13'
+  fp.click('#pathsTitle')
+  assert choices.count()==0 and fp.inner_text('#pathsNote')
   fp.click('#jumpFlip')
   assert fp.inner_text('#flipLead1')=='✓'
   assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')

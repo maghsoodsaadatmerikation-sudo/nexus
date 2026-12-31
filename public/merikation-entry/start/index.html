@@ -61,6 +61,11 @@
 #viewFlip{margin-block:8px;color:#96f0ce}
 #flipCheck{margin-top:10px;padding:10px 12px;border-inline-start:3px solid #96f0ce;background:#142326;color:#cdf8e8;overflow-wrap:anywhere}
 #flipChanges{white-space:pre-line;color:#f5e1b4}
+#paths{margin-block:12px;padding:10px;border:1px solid #554867;border-radius:12px}
+#paths summary{cursor:pointer;color:#96f0ce;font-weight:600}
+#pathList button{width:100%;margin-top:8px;display:flex;align-items:center;justify-content:space-between;text-align:start;gap:8px;white-space:normal;overflow-wrap:anywhere}
+#pathList bdi{flex-shrink:0;color:#96f0ce}
+#pathList [aria-pressed=true]{border-color:#96f0ce;background:#193332}
 #fixed{border:0;border-top:1px solid #ffffff24;padding:6px 0 0;margin:12px 0 0;min-width:0}
 #fixed legend{padding-inline-end:10px;font-size:.92rem;color:#d7cde8;max-width:100%}
 #fixed label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-inline-end:10px;max-width:100%;cursor:pointer}
@@ -95,6 +100,7 @@
 <div class="flipTop"><input type="range" min="0" step="1" id="progressFlip" aria-describedby="flipHelp"><bdi id="flipStep" dir="ltr"></bdi><button id="jumpFlip"></button></div>
 <div aria-live="polite" aria-atomic="true"><div id="flipResult"></div><div id="flipChanges"></div><div id="flipCheck" hidden></div></div>
 <small id="flipHelp"></small>
+<details id="paths"><summary id="pathsTitle"></summary><small id="pathsNote"></small><div id="pathList"></div></details>
 <fieldset id="fixed"><legend id="fixedLabel"></legend>
 <label><input type="checkbox" autocomplete="off"><span></span></label>
 <label><input type="checkbox" autocomplete="off"><span></span></label>
@@ -594,6 +600,31 @@ function flipPlan(values,weight,locks){
  }
  return [];
 }
+// Each direction is separate because a tie may be broken in either direction.
+function singlePaths(values,weight,locked){
+ const [a,b]=calculate(values,weight).total,paths=[];
+ values.forEach((value,i)=>{
+  if(locked[i>>1])return;
+  const cost=Math.floor(Math.abs(a-b)/((i>>1)===weight?2:1))+1;
+  for(const delta of [1,-1]){
+   const to=value+cost*delta;
+   if(to<1||to>5||(a-b)*(i%2?-delta:delta)>0)continue;
+   paths.push({i,delta,to,cost});
+  }
+ });
+ return paths.sort((x,y)=>x.cost-y.cost||y.delta-x.delta||x.i-y.i);
+}
+const pathsCopy={
+ en:'Which score could change the result?|Select a change to preview it. Smallest changes first. All other scores stay fixed.|One score alone cannot do it. Try the combined preview above.|Points for this change',
+ fa:'کدام نمره به‌تنهایی نتیجه را عوض می‌کند؟|برای پیش‌نمایش، یک تغییر را انتخاب کن. کمترین تغییرها اول آمده‌اند. بقیهٔ نمره‌ها ثابت می‌مانند.|یک نمره کافی نیست. پیش‌نمایش ترکیبی بالا را ببین.|میزان تغییر در این نمره',
+ ar:'أي درجة وحدها قد تغيّر النتيجة؟|اختر تغييرًا لمعاينته. أصغر التغييرات أولًا وبقية الدرجات ثابتة.|درجة واحدة لا تكفي. جرّب المعاينة المجمّعة أعلاه.|مقدار التغيير في هذه الدرجة',
+ de:'Welche einzelne Bewertung kann das Ergebnis ändern?|Wähle eine Änderung für die Vorschau. Die kleinsten stehen oben. Alle anderen Werte bleiben gleich.|Ein Wert reicht nicht. Nutze die kombinierte Vorschau oben.|Punkte für diese Änderung',
+ fr:'Quelle note peut changer le résultat à elle seule ?|Sélectionnez une variation pour la tester. Les plus petites apparaissent en premier. Les autres notes restent fixes.|Une note ne suffit pas. Essayez la combinaison ci-dessus.|Écart pour cette note',
+ es:'¿Qué puntuación puede cambiar el resultado por sí sola?|Elige un cambio para probarlo. Los menores aparecen primero. Las demás puntuaciones se mantienen.|Una puntuación no basta. Prueba la combinación de arriba.|Puntos de este cambio',
+ nl:'Welke score kan op zichzelf de uitkomst veranderen?|Kies een wijziging om te testen. De kleinste staan bovenaan. Andere scores blijven gelijk.|Eén score is niet genoeg. Probeer de combinatie hierboven.|Punten voor deze wijziging',
+ hi:'कौन सा एक अंक नतीजा बदल सकता है?|बदलाव चुनकर देखें। सबसे छोटे बदलाव पहले हैं। बाकी अंक स्थिर रहेंगे।|एक अंक बदलना काफ़ी नहीं है। ऊपर दिए गए संयुक्त बदलाव को आज़माएँ।|इस बदलाव के लिए ज़रूरी अंक',
+ 'zh-Hans':'单独改变哪一项评分能改变结果？|选择一项预览，按改动幅度从小到大排列。其他评分保持不变。|只改一项不够，请查看上方的组合预览。|此项需要改变的分数'
+};
 const flipCopy={
 en:'Flip Point|Smallest point change that switches the lead|Minimum points to break the tie|Hold these criteria fixed|See the switch|Back to start|No switch is possible with these limits.|What if?|Preview only. Each step changes one score by one point. Weights stay fixed.|Edit scores',
 fa:'نقطهٔ چرخش|کمترین تغییر امتیاز برای عوض شدن برنده|کمترین تغییر برای شکستن تساوی|این معیارها را ثابت نگه دار|تغییر نتیجه را ببین|بازگشت به شروع|با این محدودیت‌ها نتیجه عوض نمی‌شود.|اگر امتیاز تغییر کند|این فقط یک آزمایش است. هر گام یک نمره را یک واحد تغییر می‌دهد. وزن‌ها ثابت‌اند.|ویرایش امتیازها',
@@ -622,16 +653,29 @@ function comparisonNames(){
  const options=names.map(n=>n.value.trim()||n.placeholder);
  return options[0]===options[1]?options.map((name,i)=>(i?'B':'A')+' · '+name):options;
 }
-function showFlip(){
+function showFlip(selected=null){
  const t=flipCopy[lang.value].split('|'),w=Number(priority.value);
  const ui=briefCopy[lang.value].split('|');
  const options=comparisonNames();
  const v=scores.map(s=>Number(s.value)),base=calculate(v,w).total;
- const plan=flipPlan(v,w,locks.map(el=>el.checked)),n=plan.length;
+ const fixed=locks.map(el=>el.checked),paths=singlePaths(v,w,fixed);
+ const words=pathsCopy[lang.value].split('|');
+ const plan=selected?Array(selected.cost).fill(selected):flipPlan(v,w,fixed),n=plan.length;
  const slider=$('progressFlip'),jump=$('jumpFlip'),num=x=>x.toLocaleString(lang.value);
  $('flipTitle').textContent=t[0];
  $('flipDistance').textContent=n?num(n):'—';
- $('flipReason').textContent=n?t[base[0]===base[1]?2:1]:t[6];
+ $('paths').hidden=!n;
+ $('pathsTitle').textContent=words[0];
+ $('pathsNote').textContent=words[paths.length?1:2];
+ $('pathList').replaceChildren(...paths.map(path=>{
+  const {i,to}=path,button=document.createElement('button'),value=document.createElement('bdi');
+  value.dir='ltr';value.textContent=num(v[i])+' → '+num(to);
+  button.append(labels[6+(i>>1)]+' · \u2068'+options[i%2]+'\u2069',value);
+  button.setAttribute('aria-pressed',String(selected?.i===i&&selected.to===to));
+  button.onclick=()=>{showFlip(path);viewFlip()};
+  return button;
+ }));
+ $('flipReason').textContent=selected?words[3]:n?t[base[0]===base[1]?2:1]:t[6];
  $('fixedLabel').textContent=t[3];
  $('clearLocks').hidden=!locks.some(el=>el.checked);
  $('clearLocks').textContent=ui[2];
@@ -640,7 +684,7 @@ function showFlip(){
  $('flipHelp').textContent=t[8];
  $('editScores').textContent=t[9];
  locks.forEach((el,i)=>el.nextElementSibling.textContent=labels[6+i]);
- slider.max=String(n);slider.value='0';
+ slider.max=String(n);slider.value=selected?String(n):'0';
  slider.hidden=jump.hidden=!n;
  slider.setAttribute('aria-label',t[7]);
  function project(k){
@@ -682,11 +726,14 @@ function showFlip(){
   $('flipStage').textContent=ui[k?1:0];
   showBrief(options,base,v,w,n?(k?state:end):null,step(k||n));
  }
- slider.oninput=preview;
- jump.onclick=()=>{slider.value=Number(slider.value)===n?'0':String(n);preview()};
+ slider.oninput=()=>{if(selected&&!Number(slider.value))showFlip();else preview()};
+ jump.onclick=()=>{
+  if(selected&&Number(slider.value)===n){showFlip();return}
+  slider.value=Number(slider.value)===n?'0':String(n);preview();
+ };
  preview();
 }
-locks.forEach(el=>el.onchange=showFlip);
+locks.forEach(el=>el.onchange=()=>showFlip());
 function viewFlip(){
  $('flip').focus({preventScroll:true});
  $('flip').scrollIntoView({block:'start'});
@@ -745,6 +792,7 @@ function translate(){
  priority.value=before;render();
 }
 function reset(){
+ $('paths').open=false;
  locks.forEach(el=>el.checked=false);
  $('forecast').value='';
  $('rateComparison').hidden=true;

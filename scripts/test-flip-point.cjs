@@ -29,6 +29,23 @@ for(let w=-1;w<3;w++)for(let mask=0;mask<8;mask++){
   assert.equal(plan.length,goal===100||goal===-1?0:goal);
   for(const {i,delta} of plan){trial[i]+=delta;assert(!flags[i>>1]&&trial[i]>=1&&trial[i]<=5)}
   if(plan.length){const [a,b]=calculate(trial,w).total;assert(a!==b&&Math.sign(a-b)!==Math.sign(margin[n]))}
+  // Exhaustively try every replacement, independently of the threshold formula.
+  const paths=singlePaths(all[n],w,flags);
+  let expected=0;
+  for(let i=0;i<6;i++){
+   if(flags[i>>1])continue;
+   for(const direction of [-1,1]){
+    for(let to=all[n][i]+direction;to>=1&&to<=5;to+=direction){
+     const after=margin[n]+(to-all[n][i])*(i%2?-1:1)*((i>>1)===w?2:1);
+     if(!after||Math.sign(after)===Math.sign(margin[n]))continue;
+     expected++;
+     assert(paths.some(p=>p.i===i&&p.to===to&&p.delta===direction&&p.cost===Math.abs(to-all[n][i])));
+     break;
+    }
+   }
+  }
+  assert.equal(paths.length,expected);
+  assert(paths.every((p,i)=>!i||paths[i-1].cost<=p.cost));
   count++;
  }
 }
