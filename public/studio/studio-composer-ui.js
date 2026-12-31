@@ -1758,7 +1758,7 @@ function exactCalc(input){
 function reduceFraction(u,v){
  if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
 }
-// Narrow, complete bilingual capacity questions; never guess unstated counts.
+// Explicit counts only.
 function exactStory(input){
  if(typeof input!=='string'||input.length>320||/[\r\n]/.test(input))return null;
  return input.trim().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
@@ -1789,7 +1789,7 @@ function capacityReply(r,fa){
  const all=r.total===1n?r.unit.slice(0,-1):r.unit;
  return 'Exact local calculation: '+percent+' of capacity remains available. This means '+r.remaining+' of '+r.total+' '+all+' '+(r.remaining===1n?'is':'are')+' available.';
 }
-// Relative change uses a strictly positive baseline. Decimal inputs are exact.
+// Exact decimals, positive baseline.
 function localChange(input){
  const q=exactStory(input)?.replace(/٫/g,'.');if(!q)return null;
  const n=String.raw`(\d{1,9}(?:\.\d{1,4})?)`;
@@ -1809,7 +1809,6 @@ function changeReply(r,fa){
  return fa?'محاسبهٔ دقیق روی دستگاه: '+p+' '+(r.dir>0?'افزایش':r.dir<0?'کاهش':'تغییر')+'. مبنا مقدار اولیه است.':
  'Exact local calculation: '+p+' '+(r.dir>0?'increase':r.dir<0?'decrease':'change')+'. The original value is the baseline.';
 }
-// Explicit sequential operations: each step uses the previous exact result.
 function localChain(input){
  const q=exactStory(input)?.replace(/[٫−×÷]/g,c=>'.-*/'['٫−×÷'.indexOf(c)]);
  const prefix=/^(chain:|زنجیره:)/i.exec(q||'');if(!prefix)return null;
@@ -1898,10 +1897,9 @@ function localLogic(q){
  return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
  }catch{return null}
 }
-// Reviewed, finite reference tables. Match complete questions only in Local Guide.
+// Local Guide reference tables.
 function localReference(input,fa){
- // A malformed explicit chain stays in the guide, with a repair example.
- // The exact route still rejects it; this never authorizes online sending.
+// Invalid chains get guide repair hints only.
  if(/^(?:chain:|زنجیره:)/i.test(input.trim()))return fa?
   'قالب زنجیره: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪». دو تا شش عمل؛ درصد فقط با جمع یا تفریق.':
   'Chain format: chain: 100; +20%; -20%. Use 2–6 operations; percentages only with + or -.';
@@ -2743,7 +2741,6 @@ function reviseNotes(path){
  }
  return cut===start?path:[{role:"user",text:"Text: "+snapshot},...path.slice(cut+1)];
 }
-// Continue only an immediately preceding, reproducible local scalar calculation.
 function followOperation(input){
  const q=exactStory(input)?.replace(/٫/g,'.').replace(/[.!?؟]$/,'');if(!q)return null;
  const en=/^(?:now|then) (add|subtract|multiply by|divide by) (\d{1,9}(?:\.\d{1,4})?)( ?(?:%|percent))?$/i.exec(q);
@@ -2793,7 +2790,6 @@ function continueExact(path,fa,strict=false){
   value=next;
  }
 }
-// Keep equally relevant evidence visible instead of selecting the first tie.
 function closestPassages(body,query,fa){
  const say=(en,pe)=>fa?pe:en;
  const words=s=>new Set(s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu));
@@ -2824,7 +2820,6 @@ function faNotePart(input,follow){
   /(?:^| )(?:و|حالا|این|آن|او|اینجا|آنجا|چی|کجا|چرا|کی|چند|کجاست|است|را|کن|بگو|چه)(?: |$)/u.test(m[1]))return null;
  return {subject:m[1],kind:m[2]};
 }
-// Reconstruct only a short location/time question chain from this selected path.
 function continueNote(path,body){
  const last=path.length-1,steps=[];let i=last,part=faNotePart(path[i]?.text,true);
  const repair='پرسش کامل فارسی دربارهٔ متن بنویس؛ برای نمونه «جلسه کجاست؟» یا «جلسه چه زمانی است؟».';
@@ -2846,8 +2841,7 @@ function continueNote(path,body){
   if(!guide(ack)||!evidence(result)||ack.text!==answer)return repair;
  }
 }
-// Persian text tools reuse the local extractive summarizer. Only explicitly
-// supplied human text is evidence; labels, not guessed tasks or dates, are listed.
+// Human text only.
 function faTextOperation(command){
  return /^(?:خلاصه|خلاصه کن|(?:این )?متن را خلاصه کن)$/.test(command)?'summary':
   /^(?:تعداد (?:واژه|کلمه) ها|تعداد (?:واژه|کلمه|کلمات)|شمارش (?:واژه|کلمه) ها|شمارش کلمات|چند (?:کلمه|واژه) دارد)$/.test(command)?'count':
@@ -2864,8 +2858,7 @@ function enTextOperation(command){
   /^(?:labeled deadlines|deadlines)$/i.test(command)?'deadlines':null;
 }
 function textTaskRows(source){return source.split(/\n+|(?<=[.!?؟])\s+/u).map((text,i)=>({text:text.trim(),i})).filter(x=>x.text);}
-// Document and pasted-note text tools share exact counting, section citations
-// and bounded verbatim extraction. No inferred commitments or dates.
+// Verbatim extraction with section citations.
 function boundedTextTask(source,op,fa){
  const say=(en,pe)=>fa?pe:en;
  if(source.length>24000)return say('Use a shorter passage (up to 24,000 characters).','متن کوتاه‌تر (حداکثر ۲۴ هزار نویسه) بده.');
@@ -2992,14 +2985,23 @@ function exactOffer(input,state){
  state.archived||state.hasChatAttachments||state.attachmentLoading||
  ['use-memory','use-sources','use-related-chats','use-astrology','astro-historical','study-mode'].some(id=>$(id).checked))return null;
  const language=$('answer-language').value;
- if(!['auto','en','fa'].includes(language))return null;
+
  const {projectId,threadId,head,branchBase}=ui.selection();
  if(branchBase!==undefined||(head!==null&&!statQuestion(input)&&!followOperation(input)))return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
+ if(head===null&&typeof input==='string'&&input.length<=100&&!/[\r\n]/.test(input)){
+  const q=input.trim().replace(/[०-९０-９＋－＊／]/gu,c=>String.fromCharCode(c.charCodeAt(0)-(c>'९'?0xfee0:0x966-48)));
+  const m=/^(?:(?:¿?cuánto es|combien font|wie viel ist|hoeveel is|احسب|كم يساوي) +|计算 *|算一下 *)([0-9٠-٩۰-۹]+ *[+*/×÷−-] *[0-9٠-٩۰-۹]+) *[?؟？。]?$/iu.exec(q)
+   ||/^([0-9]+ *[+*/×÷−-] *[0-9]+) *(?:कितना है|等于多少)[?？।]?$/u.exec(q);
+  if(m&&!ui.isSafetyPrompt(input)){
+   const r=exactCalc(m[1]);
+   if(r?.kind==='exact')return m[1]+' = '+r.value;
+  }
+ }
+ if(!['auto','en','fa'].includes(language))return null;
  return head===null?solveLocal(input,language):exactFollow(ui.activePath(),input,language);
 }
-// Translate only complete, bounded mathematical requests; never execute prose.
 function naturalMath(input){
  const q=exactStory(input);if(!q||/[\u0000-\u001f\u007f]/.test(q))return null;
  const fa=/[آ-ی]/.test(q),lang=fa?'fa':'en',plain=q.replace(/[?؟.!]$/,'').trim();
@@ -3020,7 +3022,6 @@ function naturalMath(input){
   .replace(/ ضرب در | ضربدر /g,' * ').replace(/ تقسیم بر /g,' / ').replace(/ به علاوه /g,' + ').replace(/ منهای /g,' - ');
  return exactCalc(value)?{value,lang}:null;
 }
-// A complete list only. A compact 1,000 could also be a grouped integer.
 function statQuestion(text){
  const q=exactStory(text);
  const m=q&&/^(?:(?:and |what about |what is (?:the )?)?(mean|average|sum|median|minimum|maximum|range|count|stats)|(?:و )?(میانگین|میانه|مجموع|کمترین|بیشترین|دامنه|تعداد|آمار)(?: ?(?:اش|ش))?(?: (?:چنده|چند است|چقدر است|چی))?)[?؟]?$/i.exec(q);
@@ -3032,7 +3033,6 @@ function exactFollow(path,input,lang){
  const answer=continueExact([...path.slice(-12),{role:'user',origin:'human',text:input}],fa,true);
  return answer?.length<=240?answer:null;
 }
-// Verify prior replies against the original list.
 function listFollow(path,input,lang){
  const key=statQuestion(input),ui=window.NexusStudioUI;
  if(!key||ui.isSafetyPrompt(input))return null;
@@ -3116,7 +3116,6 @@ function refresh(){
  const publicRoute=publicState.selected;
  if(temporaryModel&&!state.hasChatAttachments){select.value='guide';temporaryModel=false;chosenMode=true}
  const availability=window.NexusStudioUI.modelAvailability();
- // Default online; retain explicit local mode even on recovery.
  if(publicRoute&&!chosenMode&&!temporaryModel)select.value='model';
  const canDefaultToModel=availability.configured&&(availability.kind!=='public'||availability.remainingRequests>0);
  const retained=!publicRoute&&!chosenMode&&!temporaryModel&&canDefaultToModel&&
@@ -3126,7 +3125,6 @@ function refresh(){
  switchOnline.textContent=words('Online chat ready · Switch to OpenRouter','چت آماده است · تغییر به OpenRouter');
  const direct=select.value==='model'&&window.NexusStudioUI.directChatAllowed?.();
  const online=select.value==='model'&&publicRoute;
- // Local answers should not prompt a gateway check or model download.
  if(independentEntry&&select.value==='guide'&&$('studio-public-first-run'))
   $('studio-public-first-run').hidden=true;
  readerDownload.textContent=words('Download offline reader (backup separately)','دانلود ابزار آفلاین خواندن پشتیبان (فایل پشتیبان را جدا بگیر)');

@@ -1418,3 +1418,16 @@ test('offline scalar continuation',{thread:scalarHistory,input:'حالا ۱۰ د
 test('scalar continuation while connecting',{thread:scalarHistory,input:'then divide by 3',checking:true,pattern:/100\/3/});
 for(const guard of [{review:true},{state:{hasChatAttachments:true}},{safetyInput:'80+20'},{instructions:'special'},{branchBase:null},{checked:'use-memory'},{selected:false}])
  test('scalar follow guard',{thread:scalarHistory,input:'now add 1',...guard},false);
+
+for(const [language,input] of [
+ ['ar','كم يساوي ٨٠+٢٠؟'],['zh-Hans','计算８０＋２０'],['hi','८०+२० कितना है?'],
+ ['es','¿Cuánto es 80+20?'],['de','Wie viel ist 80+20?'],
+ ['nl','Hoeveel is 80+20?'],['fr','Combien font 80+20 ?']
+]){
+ for(const lang of ['auto',language])test('local arithmetic '+language+' '+lang,{language:lang,input,checking:true,pattern:/ = 100$/});
+ for(const guard of [{review:true},{checked:'use-memory'},{safetyInput:input},{thread:scalarHistory},{state:{hasChatAttachments:true}},{selected:false}])
+  test('localized guard '+language,{input,...guard},false);
+}
+test('exact Hindi division',{input:'१÷३ कितना है?',pattern:/ = 1\/3$/});
+for(const input of ['计算1/0','احسب ٣+٥ ثم اشرح','计算1+2+3','¿Cuánto es 1,000+2?','“计算2+2”','计算2+2\nExplain','Wie viel ist 1.500+3?'])
+ test('refuse ambiguous calculation '+input,{input},false);
