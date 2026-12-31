@@ -18,7 +18,7 @@ function test(name,options={},expected=true){
   installThread:t=>{local++;thread=t;answer=S.path(t).at(-1).text;return true},status:()=>{},
   $:id=>id==='answer-language'?{value:options.language??'auto'}:id==='message'?{value:input}:{checked:options.checked===id},input};
  const sandbox=vm.createContext(ctx);
- vm.runInContext(code+';window.NexusStudioCompose={listFollow}',sandbox);
+ vm.runInContext(code+';window.NexusStudioCompose={exactFollow,listFollow}',sandbox);
  const handled=vm.runInContext('dispatchExact(input)',sandbox);
  assert.equal(handled,expected);
  assert.equal(local,expected?1:0);
@@ -1412,3 +1412,9 @@ ask('دامنه؟',/^دامنه: 3/);
 ask('تعدادش چنده؟',/^تعداد: 3$/);
 ask('Minimum: 4, -1.5, 6',/^Minimum: -1.5/);
 ask('Sum?',/^Sum: 8.5/);
+
+const scalarHistory=S.append(S.append(S.thread('arithmetic'),'user','80+20','human'),'assistant','Exact local calculation: 100','guide');
+test('offline scalar continuation',{thread:scalarHistory,input:'حالا ۱۰ درصد کم کن',pattern:/مقدار نهایی: ۹۰/});
+test('scalar continuation while connecting',{thread:scalarHistory,input:'then divide by 3',checking:true,pattern:/100\/3/});
+for(const guard of [{review:true},{state:{hasChatAttachments:true}},{safetyInput:'80+20'},{instructions:'special'},{branchBase:null},{checked:'use-memory'},{selected:false}])
+ test('scalar follow guard',{thread:scalarHistory,input:'now add 1',...guard},false);

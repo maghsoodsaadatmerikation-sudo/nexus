@@ -1929,7 +1929,7 @@ document.addEventListener('change',renderStorage);
 document.addEventListener('nexus-studio-media-state',renderStorage);
 function commitLocalCalculation(input,answer){
  if(input!==$('message').value||busy||pending||forms()||hasChatMaterials()||!chat()||chat().archived||chat().isolated||branchBase!==undefined||p().instructions.trim()||chatOptions.some(id=>$(id).checked)||NexusSupport.plan(input)?.safety||typeof answer!=='string'||answer.length>240)return false;
- if(chat().nodes.length&&window.NexusStudioCompose?.listFollow?.(S.path(chat()),input,$('answer-language').value)!==answer)return false;
+ if(chat().nodes.length&&window.NexusStudioCompose?.exactFollow?.(S.path(chat()),input,$('answer-language').value)!==answer)return false;
  try{return installThread(S.append(candidate(),'assistant',answer,'guide'))}catch{status('failed');return false}
 }
 function appendVisionResult({prompt,answer,selection}){

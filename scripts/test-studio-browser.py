@@ -44,6 +44,24 @@ window.addEventListener('load',async()=>{
    modePicker.getBoundingClientRect().height>=44&&modePicker.getAttribute('aria-label')==='روش پاسخ را انتخاب کن'&&
    modePicker.options[1].textContent==='مدل هوش مصنوعی','inline-mode-picker-is-visible-in-persian-before-first-chat');
   change('language','en');
+  {
+   const api=NexusStudioCompose, path=[];
+   const push=(text,answer)=>path.push({role:'user',origin:'human',text},{role:'assistant',origin:'guide',text:answer});
+   push('80+20',api.solveLocal('80+20','en'));
+   const q='حالا ۱۰ درصد کم کن',next=api.exactFollow(path,q,'auto');
+   assert(next?.includes('مقدار نهایی: ۹۰.'),'verified-local-percent');
+   push(q,next);
+   assert(api.exactFollow(path,'then divide by 4','en')?.includes('45/2'),'verified-local-fraction');
+   for(const changed of [{origin:'model'},{model_receipt:{}},{text:'90'}])
+    assert(!api.exactFollow([...path.slice(0,-1),{...path.at(-1),...changed}],'then add 1','en'),'reject-unverified-continuation');
+   assert(!api.exactFollow(path,'then add 2 lines','en')&&!api.exactFollow([],q,'fa'),'no-prose-or-missing-history');
+   fill('message','80+20');compose.click();
+   fill('message','then subtract 10%');
+   assert(compose.textContent==='Calculate locally','local-follow-up-offered');
+   compose.click();
+   assert(NexusStudioUI.activePath().at(-1)?.text.includes('Final value: 90.')&&network===0,'local-follow-up-no-provider');
+   $('lock').click();
+  }
   const offer=$('nexus-zen-offer'),firstMessage='My first message';
   fill('message',firstMessage);compose.click();
   const firstProjects=snapshot().projects;
