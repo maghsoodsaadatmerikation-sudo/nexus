@@ -134,6 +134,21 @@ class ModelRequestBudget:
         pass
 
 
+def _reject_if_paused(tomography, route: str, delay: int) -> None:
+    if delay:
+        tomography.reject(route, "cooldown")
+        raise HTTPException(503, "Selected model provider is temporarily unavailable",
+                            headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
+
+
+def _reserve_public_attempt(budget, homeostasis) -> tuple[bool, int]:
+    """Recheck the shared pause in the worker after connection and thread waits."""
+    delay = homeostasis.retry_after("public")
+    if delay:
+        return False, delay
+    return budget.reserve(), 0
+
+
 async def acquire_chat_slot(limiter, public_free: bool, wait_seconds: float = 3.0) -> bool:
     """Bound concurrent provider calls. Allow one waiting wave on the four-slot public route."""
     try:
@@ -1214,10 +1229,7 @@ def register(app):
         # Keep the existing post-validation cooldown check for races.
         if public_free:
             delay = request.app.state.adaptive_homeostasis.retry_after("public")
-            if delay:
-                tomography.reject(route, "cooldown")
-                raise HTTPException(503, "Selected model provider is temporarily unavailable",
-                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
+            _reject_if_paused(tomography, route, delay)
         try:
             queued = await acquire_chat_slot(limiter, public_free)
         except (anyio.WouldBlock, TimeoutError):
@@ -1285,10 +1297,7 @@ def register(app):
             homeostasis = request.app.state.adaptive_homeostasis
             cooldown_slot = "public" if public_free else c.slot
             delay = homeostasis.retry_after(cooldown_slot)
-            if delay:
-                tomography.reject(route, "cooldown")
-                raise HTTPException(503, "Selected model provider is temporarily unavailable",
-                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
+            _reject_if_paused(tomography, route, delay)
             # The per-process attempt is charged only after authentication,
             # request bounds, explicit consent and configuration review pass.
             # Never refund a charged attempt: an interrupted call can still
@@ -1298,7 +1307,12 @@ def register(app):
             # close to reservation as possible. Never refund a dispatched call.
             if public_free and await request.is_disconnected():
                 raise HTTPException(408, "Request disconnected")
-            if public_free or not economy.enabled:
+            if public_free:
+                admitted, delay = await anyio.to_thread.run_sync(
+                    _reserve_public_attempt, budget, homeostasis
+                )
+                _reject_if_paused(tomography, route, delay)
+            elif not economy.enabled:
                 admitted = await anyio.to_thread.run_sync(budget.reserve)
             else:
                 input_bytes = message_bytes(messages)
