@@ -20,6 +20,20 @@ def check_hub(browser):
         p.click('[data-task="'+name+'"]')
         fit()
     p.goto(URL+'?promo=private#fa&task=home')
+    p.select_option('#lang','hi')
+    task('write')
+    assert p.input_value('#replyLang')=='hi'
+    p.select_option('#replyLang','fr')
+    p.select_option('#lang','zh-Hans')
+    assert p.input_value('#replyLang')=='fr'
+    p.click('#allTools')
+    for query,task_name in [('ईमेल','write'),('写邮件','write'),('提取数字','figures'),('तर्क','logic'),('对比','compare')]:
+        p.fill('#toolFilter',query)
+        assert p.locator('#localList button').count()==1,query
+        assert p.locator('#studioList a').count()==0,query
+        p.press('#toolFilter','Enter')
+        assert p.url.endswith('&task='+task_name),query
+        p.click('#allTools')
     for lang in 'fa en ar de fr es nl zh-Hans hi'.split():
         p.select_option('#lang',lang)
         assert p.locator('#localList button').count()==4
@@ -56,6 +70,10 @@ def check_hub(browser):
         assert p.evaluate('window.clip')==URL+'#'+lang+'&task=write'
         p.click('#allTools')
         task('figures')
+        p.fill('#draft','A ۲۰\nB ٢٠\nC २०\nD ２０\nE 20\nF 21')
+        for digits in ['20','۲۰','٢٠','२०','２０']:
+            p.fill('#numberFilter',digits)
+            assert p.inner_text('#found').splitlines()==['A ۲۰','B ٢٠','C २०','D ２０','E 20']
         p.fill('#draft','A 42\nB ۲۰\nA no digits')
         p.fill('#numberFilter','b')
         assert p.inner_text('#found')=='B ۲۰'
@@ -73,7 +91,7 @@ def check_hub(browser):
         task('figures')
         p.fill('#draft','A 42\nB ۲۰\nA no digits')
         p.click('#allTools')
-        for query in ('تحليل فايل اکسل','data CSV','analyse données','datos análisis','تحليل بيانات','Daten Excel','gegevens analyse'):
+        for query in ('数据分析','डाटा विश्लेषण','ＣＳＶ','تحليل فايل اکسل','data CSV','analyse données','datos análisis','تحليل بيانات','Daten Excel','gegevens analyse'):
             p.fill('#toolFilter',query)
             assert p.locator('#studioList a:visible').count()==1,query
             p.press('#toolFilter','Enter')

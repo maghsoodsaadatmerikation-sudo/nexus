@@ -772,27 +772,41 @@ function openTask(next,push=true){
  }
 }
 $('allTools').onclick=()=>{$('toolFilter').value='';buildTools();openTask('home')};
-function normalized(s){return s.toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s\u200c]/gu,'')}
+// Match decimal digits across common keyboards without rewriting the source line.
+function normalized(s){return s.normalize('NFC').replace(/[۰-۹٠-٩०-९０-９]/gu,c=>{
+ const n=c.charCodeAt(0);
+ return String(n-(n>=0xff10?0xff10:n>=0x966?0x966:n>=0x6f0?0x6f0:0x660));
+}).toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s\u200c]/gu,'')}
 // Public tool names only. Never index user drafts or send search terms.
 const synonyms={
- 2:'compare choices options priorities انتخاب مقایسه گزینه ها اولویت مقایسه‌کردن مقارنة خيارات choix comparer opciones comparar vergleich vergleichen keuze vergelijken',
- 3:'logic argument conclusion نتیجه استدلال منطق حجة raisonnement logica logik razonamiento',
- 4:'write reply work message email e-mail پیام کاری نوشتن بنویس ایمیل جواب رد رسالة courriel reponse respuesta correo antwort mail antwoord',
- 5:'extract find figures numbers text استخراج عدد ارقام متن اعداد أرقام chiffres numeros zahlen cijfers',
- 13:'english practice speaking مکالمه انگلیسی تمرین زبان',
- 15:'edit writing text ویرایش نوشته',
- 16:'research sources search web جستجو جست‌وجو اینترنت تحقیق',
- 19:'analyze analyse spreadsheet table data analysis excel تحلیل داده داده‌ها ها اکسل فایل جدول آنالیز تحليل بيانات donnees analisis datos daten gegevens',
- 20:'chart graph نمودار رسم graphique grafico diagramm grafiek',
- 21:'search files pdf جستجو فایل سند',
- 23:'code debugging کد خطا',
- 29:'restore archive backup پشتیبان بازیابی آرشیو',
- 30:'device model offline ai مدل آفلاین محلی',
- 31:'chat voice microphone calculate file upload ارسال فایل گفتگو گفت‌وگو محاسبه میکروفون صوتی محادثة voz voix stimme stem'
+ 14:'测试翻译 翻译文件 अनुवाद जाँच',
+ 17:'音乐 作曲 गीत गाना धुन',
+ 18:'人声 गायन आवाज़',
+ 22:'设置 记忆 सेटिंग्स मेमोरी',
+ 24:'提醒 याद दिलाना',
+ 25:'待办 काम सूची',
+ 26:'星座 कुंडली',
+ 27:'星空 आसमान',
+ 28:'项目 परियोजना',
+
+ 2:'对比 选择 决策 विकल्प तुलना निर्णय compare choices options priorities انتخاب مقایسه گزینه ها اولویت مقایسه‌کردن مقارنة خيارات choix comparer opciones comparar vergleich vergleichen keuze vergelijken',
+ 3:'逻辑 推理 结论 तर्क निष्कर्ष logic argument conclusion نتیجه استدلال منطق حجة raisonnement logica logik razonamiento',
+ 4:'邮件 电子邮件 写邮件 回信 ईमेल ई-मेल जवाब उत्तर पत्र write reply work message email e-mail پیام کاری نوشتن بنویس ایمیل جواب رد رسالة courriel reponse respuesta correo antwort mail antwoord',
+ 5:'提取数字 数字 संख्या अंक extract find figures numbers text استخراج عدد ارقام متن اعداد أرقام chiffres numeros zahlen cijfers',
+ 13:'英语口语 练口语 अंग्रेजी अभ्यास english practice speaking مکالمه انگلیسی تمرین زبان',
+ 15:'写作 编辑 लेखन संपादन edit writing text ویرایش نوشته',
+ 16:'搜索网页 研究 调研 रिसर्च शोध research sources search web جستجو جست‌وجو اینترنت تحقیق',
+ 19:'数据分析 分析表格 电子表格 डाटा विश्लेषण स्प्रेडशीट एक्सेल analyze analyse spreadsheet table data analysis excel تحلیل داده داده‌ها ها اکسل فایل جدول آنالیز تحليل بيانات donnees analisis datos daten gegevens',
+ 20:'图表 绘图 ग्राफ चार्ट chart graph نمودار رسم graphique grafico diagramm grafiek',
+ 21:'文件搜索 搜索文档 दस्तावेज़ खोज search files pdf جستجو فایل سند',
+ 23:'编程 调试 प्रोग्रामिंग code debugging کد خطا',
+ 29:'备份 恢复 बैकअप restore archive backup پشتیبان بازیابی آرشیو',
+ 30:'本地模型 离线模型 ऑफलाइन मॉडल device model offline ai مدل آفلاین محلی',
+ 31:'聊天 上传 语音 计算器 चैट अपलोड कैलकुलेटर chat voice microphone calculate file upload ارسال فایل گفتگو گفت‌وگو محاسبه میکروفون صوتی محادثة voz voix stimme stem'
 };
 function toolWords(value){
- return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[يك]/gu,c=>c==='ي'?'ی':'ک')
-  .replace(/[\u200cـ]/gu,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+ return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u065f\u0670]/gu,'').normalize('NFC').replace(/[يك]/gu,c=>c==='ي'?'ی':'ک')
+  .replace(/[\u200cـ]/gu,'').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
 }
 const toolNames=Object.values(hubLabels).map(labels=>labels.split('|'));
 function buildTools(){
@@ -845,7 +859,11 @@ $('toolFilter').onkeydown=event=>{
  else hits[0].focus();
 };
 $('returnDesk').onclick=()=>$('allTools').click();
+let explicitReplyLanguage=false;
+$('replyLang').addEventListener('change',()=>{explicitReplyLanguage=true});
+const languageLabels={en:'Language',fa:'زبان',ar:'اللغة',fr:'Langue',es:'Idioma',de:'Sprache',nl:'Taal','zh-Hans':'语言',hi:'भाषा'};
 function translateDesk(){
+ lang.setAttribute('aria-label',languageLabels[lang.value]);
  ui=hubLabels[lang.value].split('|');
  const w=writerLabels[lang.value];
  for(const [id,i] of Object.entries({allTools:0,deskTitle:1,localNote:6,studioTitle:8,studioNote:9,copyTask:10,emptyList:12,directChat:31,writeTitle:4}))textAt(id,ui[i]);
@@ -856,8 +874,9 @@ function translateDesk(){
  menu('situation',w.slice(2,5));menu('replyTone',w.slice(6,8));
  if(!$('replyLang').options.length){
   for(const choice of lang.options)$('replyLang').add(new Option(choice.text,choice.value));
-  $('replyLang').value=lang.value;
  }
+ // Follow the interface only while the user has neither edited nor chosen a reply.
+ if(!explicitReplyLanguage&&!edits.size&&!restorations.size)$('replyLang').value=lang.value;
  const x=extras[lang.value].split('|');
  textAt('undoWork',x[1]);textAt('filterHint',x[2]);textAt('deskTag',x[4]);
  displayReply();buildTools();
