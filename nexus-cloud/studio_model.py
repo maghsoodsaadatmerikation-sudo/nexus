@@ -55,7 +55,7 @@ PUBLIC_FREE_MAX_MESSAGES = 9
 PUBLIC_FREE_UNAVAILABLE_PAUSE_SECONDS = 15
 
 
-def strict_provider_json(raw: bytes) -> object:
+def strict_provider_json(raw: bytes | str) -> object:
     """Decode security-sensitive provider JSON without ambiguous object keys."""
     def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
         result: dict[str, object] = {}
@@ -132,6 +132,21 @@ class ModelRequestBudget:
 
     def close(self) -> None:
         pass
+
+
+def _reject_if_paused(tomography, route: str, delay: int) -> None:
+    if delay:
+        tomography.reject(route, "cooldown")
+        raise HTTPException(503, "Selected model provider is temporarily unavailable",
+                            headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
+
+
+def _reserve_public_attempt(budget, homeostasis) -> tuple[bool, int]:
+    """Recheck the shared pause in the worker after connection and thread waits."""
+    delay = homeostasis.retry_after("public")
+    if delay:
+        return False, delay
+    return budget.reserve(), 0
 
 
 async def acquire_chat_slot(limiter, public_free: bool, wait_seconds: float = 3.0) -> bool:
@@ -801,6 +816,28 @@ class BufferedAnswerError(ValueError):
         self.category = category
 
 
+def _provider_answer(raw: bytes | str) -> dict:
+    """Reject ambiguous JSON and explicit errors before reading any answer fields."""
+    try:
+        reply = strict_provider_json(raw)
+    except (ArithmeticError, RecursionError) as exc:
+        raise ValueError("Invalid provider JSON") from exc
+    if not isinstance(reply, dict) or reply.get("error") is not None:
+        raise ValueError("Invalid provider answer envelope")
+    return reply
+
+
+def _single_choice(choices, *, streaming: bool) -> dict:
+    """Buffered replies may omit the index. Streams must explicitly identify choice 0."""
+    if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+        raise ValueError("Invalid model choices")
+    choice = choices[0]
+    index = choice.get("index", None if streaming else 0)
+    if type(index) is not int or index != 0:
+        raise ValueError("Invalid model choice index")
+    return choice
+
+
 def accepted_buffered_answer(raw: bytes) -> tuple[str, bool]:
     """Apply the same text-only reply contract used by the public Studio endpoint.
 
@@ -808,13 +845,7 @@ def accepted_buffered_answer(raw: bytes) -> tuple[str, bool]:
     cannot count model responses the actual browser gateway would reject.
     """
     try:
-        output = json.loads(raw)
-        choices = output["choices"]
-        if not isinstance(choices, list) or len(choices) != 1:
-            raise ValueError("ambiguous model choices")
-        choice = choices[0]
-        if not isinstance(choice, dict):
-            raise ValueError("invalid model choice")
+        choice = _single_choice(_provider_answer(raw)["choices"], streaming=False)
         message = choice["message"]
         if not isinstance(message, dict):
             raise ValueError("invalid model message")
@@ -847,8 +878,8 @@ def accepted_anthropic_answer(raw: bytes) -> tuple[str, bool]:
     envelopes, or partial/unknown stop reasons must not become a completed chat.
     """
     try:
-        message = json.loads(raw)
-        if (not isinstance(message, dict) or message.get("type") != "message"
+        message = _provider_answer(raw)
+        if (message.get("type") != "message"
             or message.get("role") != "assistant"
             or message.get("stop_reason") not in {"end_turn", "max_tokens"}):
             raise ValueError("Invalid Anthropic message envelope")
@@ -927,14 +958,14 @@ class ModelAnswerStream:
         self._buffer.extend(tail)
 
     def _read_delta(self, raw):
-        choices = json.loads(raw.decode("utf-8"))["choices"]
+        choices = _provider_answer(raw.decode("utf-8"))["choices"]
         if choices == []:
             return None
-        if not isinstance(choices, list) or len(choices) != 1 or self._finish_reason is not None:
+        if self._finish_reason is not None:
             raise ValueError("invalid stream choice")
-        choice = choices[0]
+        choice = _single_choice(choices, streaming=True)
         delta = choice["delta"]
-        if (choice.get("index") != 0 or not isinstance(delta, dict)
+        if (not isinstance(delta, dict)
             or delta.get("tool_calls") or delta.get("function_call")
             or delta.get("role") not in {None, "assistant"}):
             raise ValueError("non-text stream delta")
@@ -1198,10 +1229,7 @@ def register(app):
         # Keep the existing post-validation cooldown check for races.
         if public_free:
             delay = request.app.state.adaptive_homeostasis.retry_after("public")
-            if delay:
-                tomography.reject(route, "cooldown")
-                raise HTTPException(503, "Selected model provider is temporarily unavailable",
-                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
+            _reject_if_paused(tomography, route, delay)
         try:
             queued = await acquire_chat_slot(limiter, public_free)
         except (anyio.WouldBlock, TimeoutError):
@@ -1269,10 +1297,7 @@ def register(app):
             homeostasis = request.app.state.adaptive_homeostasis
             cooldown_slot = "public" if public_free else c.slot
             delay = homeostasis.retry_after(cooldown_slot)
-            if delay:
-                tomography.reject(route, "cooldown")
-                raise HTTPException(503, "Selected model provider is temporarily unavailable",
-                                    headers={"Retry-After": str(delay), "Cache-Control": "no-store"})
+            _reject_if_paused(tomography, route, delay)
             # The per-process attempt is charged only after authentication,
             # request bounds, explicit consent and configuration review pass.
             # Never refund a charged attempt: an interrupted call can still
@@ -1282,7 +1307,12 @@ def register(app):
             # close to reservation as possible. Never refund a dispatched call.
             if public_free and await request.is_disconnected():
                 raise HTTPException(408, "Request disconnected")
-            if public_free or not economy.enabled:
+            if public_free:
+                admitted, delay = await anyio.to_thread.run_sync(
+                    _reserve_public_attempt, budget, homeostasis
+                )
+                _reject_if_paused(tomography, route, delay)
+            elif not economy.enabled:
                 admitted = await anyio.to_thread.run_sync(budget.reserve)
             else:
                 input_bytes = message_bytes(messages)
@@ -1331,12 +1361,11 @@ def register(app):
                                 if public_free:
                                     homeostasis.observe_public_retry_after(int(delay))
                         if public_free:
-                            # A headerless/invalid 503 or 529 can otherwise burn
-                            # the next user's scarce attempt immediately. Honor
-                            # positive provider delays; use a short local pause
-                            # only when there is no usable positive delay.
-                            if (upstream.status_code in {503, 529}
-                                    and not int(response_headers.get("Retry-After", "0"))):
+                            # Preserve the opt-in two-signal policy for 429.
+                            # Without it, a missing or unusable delay would allow
+                            # the next request to spend another scarce attempt.
+                            fallback = upstream.status_code != 429 or not homeostasis.enabled
+                            if fallback and not int(response_headers.get("Retry-After", "0")):
                                 homeostasis.observe_public_retry_after(PUBLIC_FREE_UNAVAILABLE_PAUSE_SECONDS)
                             # No new admission consumes an attempt during it.
                             shared_delay = homeostasis.retry_after("public")
