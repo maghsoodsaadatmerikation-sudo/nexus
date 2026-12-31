@@ -18,12 +18,15 @@ ROOT = Path(__file__).resolve().parent.parent
 CERT = "docs/keys/stage-d-recovery-public-cert.pem"
 VERIFIER = "scripts/verify-stage-d-recovery-key.py"
 PASSPHRASE = "scripts/stage_d_passphrase.py"
-ALLOWED = (CERT, VERIFIER, PASSPHRASE)
+CANDIDATE = "docs/keys/stage-d-recovery-public-cert-candidate-20261212.pem"
+PREFLIGHT = "scripts/stage_d_recipient_preflight.py"
+CANDIDATE_SHA256 = "b3609fcf12be61c528c662bedc51601c159d3104e5144578c50ac597195ef5be"
+ALLOWED = (CERT, CANDIDATE, VERIFIER, PASSPHRASE, PREFLIGHT)
 CERT_SHA256 = "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091"
 BUNDLE_ROOT = "nexus-stage-d-owner-keycheck"
 SCHEMA = "nexus.stage-d-owner-keycheck-kit.v1"
 FIXED_TIME = (2020, 1, 1, 0, 0, 0)
-LIMITS = {CERT: 16384, VERIFIER: 32768, PASSPHRASE: 4096}
+LIMITS = {CERT: 16384, CANDIDATE: 16384, VERIFIER: 32768, PASSPHRASE: 4096, PREFLIGHT: 16384}
 README = """NEXUS | Stage D owner-local key check (Termux / Linux)
 =====================================================
 
@@ -42,6 +45,10 @@ Android / Termux (only after extracting this ZIP privately):
 
 For an encrypted PEM key, append --prompt-passphrase. Enter the passphrase
 only at the hidden prompt in the local terminal.
+
+For the new candidate certificate, explicitly select its independently confirmed pin:
+  python3 scripts/verify-stage-d-recovery-key.py --private-key /ABS/key.pem --recipient candidate-20261212 --expected-recipient-sha256 b3609fcf12be61c528c662bedc51601c159d3104e5144578c50ac597195ef5be --prompt-passphrase
+The candidate is not yet activated. The legacy launcher retains its original default.
 
 Use a PRIVATE key already held by the owner. Place it ONLY in a controlled
 private device location outside this package; permissions must be 0600,
@@ -105,8 +112,10 @@ def data_files(commit):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("exact 40-character lower-case Git commit required")
     public = {p: get_source(p) for p in ALLOWED}
-    if sha(public[CERT]) != CERT_SHA256:
+    if sha(public[CERT]) != CERT_SHA256 or sha(public[CANDIDATE]) != CANDIDATE_SHA256:
         raise ValueError("pinned certificate does not match public source")
+    if any(b"PRIVATE KEY" in public[name] for name in (CERT, CANDIDATE)):
+        raise ValueError("private material prohibited")
     if b"never copies a private key" in public[VERIFIER]:
         # Don't use textual markers as a security check.
         pass
@@ -117,6 +126,7 @@ def data_files(commit):
         "schema": SCHEMA,
         "source_commit": commit,
         "pinned_recipient_cert_sha256": CERT_SHA256,
+        "candidate_recipient_cert_sha256": CANDIDATE_SHA256,
         "contents": items,
         "private_key_included": False,
         "live_backup_included": False,

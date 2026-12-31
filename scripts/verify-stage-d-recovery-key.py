@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 from stage_d_passphrase import passphrase_input
+from stage_d_recipient_preflight import RECIPIENTS, load_recipient
 
 REPO = Path(__file__).resolve().parent.parent
 CERT = REPO / "docs/keys/stage-d-recovery-public-cert.pem"
@@ -92,13 +93,22 @@ def main():
                    help="absolute private key path, outside public repo; NEVER paste key content")
     p.add_argument("--prompt-passphrase", action="store_true",
                    help="read the passphrase without echo from the local terminal")
+    p.add_argument("--recipient", choices=RECIPIENTS)
+    p.add_argument("--expected-recipient-sha256")
     args = p.parse_args()
     # Prevent accidental key placement/execution on a hosted or public runner.
     if os.environ.get("GITHUB_ACTIONS", "").lower() == "true":
         print("LOCAL RECOVERY KEY PROOF: BLOCKED (cloud runner prohibited)", file=sys.stderr)
         return 1
     try:
-        prove(args.private_key, prompt_passphrase=args.prompt_passphrase)
+        if args.recipient is None:
+            require(args.expected_recipient_sha256 is None)
+            prove(args.private_key, prompt_passphrase=args.prompt_passphrase)
+        else:
+            load_recipient(args.recipient, args.expected_recipient_sha256)
+            cert = CERT.parent / RECIPIENTS[args.recipient][0]
+            prove(args.private_key, cert=cert, pinned_digest=args.expected_recipient_sha256,
+                  prompt_passphrase=args.prompt_passphrase)
     except (ValueError, OSError, RuntimeError):
         print("LOCAL RECOVERY KEY PROOF: BLOCKED (no backup or recovery claim)", file=sys.stderr)
         return 1

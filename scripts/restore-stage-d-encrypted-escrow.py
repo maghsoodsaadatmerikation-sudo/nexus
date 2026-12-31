@@ -76,7 +76,7 @@ def validate_paths(ciphertext, receipt, key, destination):
         require(stat.S_ISDIR(folder.st_mode) and folder.st_uid == os.getuid() and
                 stat.S_IMODE(folder.st_mode) & 0o077 == 0)
 
-def require_receipt(raw, ciphertext_bytes):
+def require_receipt(raw, ciphertext_bytes, *, expected_pin=None):
     data = strict_json(raw)
     fixed = {
         "schema": "nexus.stage-d-encrypted-escrow.v1",
@@ -87,7 +87,7 @@ def require_receipt(raw, ciphertext_bytes):
         "release_authorized": False,
         "seal": False,
         "authority": "none",
-        "recipient_cert_sha256": escrow.CERT_SHA256,
+        "recipient_cert_sha256": escrow.CERT_SHA256 if expected_pin is None else expected_pin,
         "ciphertext_sha256": hashlib.sha256(ciphertext_bytes).hexdigest(),
         "ciphertext_bytes": len(ciphertext_bytes),
     }
@@ -95,7 +95,7 @@ def require_receipt(raw, ciphertext_bytes):
     for k, v in fixed.items():
         require(type(data[k]) is type(v) and data[k] == v)
 
-def decrypt_authenticated(verified_ciphertext, key, private_home, *, prompt_passphrase=False):
+def decrypt_authenticated(verified_ciphertext, key, private_home, *, prompt_passphrase=False, cert=None):
     """Authenticate the EXACT ciphertext bytes already hashed and checked.
 
     Pass immutable bytes on stdin: reopening a pathname after its SHA check
@@ -104,7 +104,7 @@ def decrypt_authenticated(verified_ciphertext, key, private_home, *, prompt_pass
     with passphrase_input(prompt_passphrase) as (options, descriptors):
         process = subprocess.run(
             ["openssl", "cms", "-decrypt", "-inform", "DER",
-             "-recip", str(escrow.CERT), "-inkey", str(key), *options],
+             "-recip", str(escrow.CERT if cert is None else cert), "-inkey", str(key), *options],
             input=verified_ciphertext, pass_fds=descriptors,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             timeout=90, check=False,
@@ -218,7 +218,7 @@ def validate_quarantined_tree(root, records):
                                   len(snapshot.RECOVERY_BYTES)) == snapshot.RECOVERY_BYTES)
 
 def recover(ciphertext, receipt, key, destination, *, expected_deployment=None, expected_runtime=None,
-            prompt_passphrase=False):
+            prompt_passphrase=False, recipient_id=None, expected_pin=None):
     if expected_deployment is None and expected_runtime is None:
         expected_deployment, expected_runtime = capture.DEPLOYMENT, capture.RUNTIME
     require(isinstance(expected_deployment, str) and
@@ -227,13 +227,30 @@ def recover(ciphertext, receipt, key, destination, *, expected_deployment=None, 
     validate_paths(ciphertext, receipt, key, destination)
     encrypted = private_regular(ciphertext, MAX_CIPHER)
     receipt_bytes = private_regular(receipt, MAX_RECEIPT)
-    require_receipt(receipt_bytes, encrypted)
-    require(hashlib.sha256(private_regular(escrow.CERT, 16384)).hexdigest()
-            == escrow.CERT_SHA256)
+    if recipient_id is None:
+        require(expected_pin is None)
+        cert = escrow.CERT
+        pin = escrow.CERT_SHA256
+    else:
+        pem = escrow.load_recipient(recipient_id, expected_pin)
+        cert = escrow.CERT.parent / escrow.RECIPIENTS[recipient_id][0]
+        pin = expected_pin
+        require(private_regular(cert, 16384) == pem)
+    require_receipt(receipt_bytes, encrypted, expected_pin=pin)
+    require(hashlib.sha256(private_regular(cert, 16384)).hexdigest() == pin)
     # Never write partial or unauthenticated decryption output to disk.
     private_home = destination.parent if destination is not None else key.parent
-    plaintext = decrypt_authenticated(encrypted, key, private_home,
-                                      prompt_passphrase=prompt_passphrase)
+    if recipient_id is None:
+        plaintext = decrypt_authenticated(encrypted, key, private_home,
+                                          prompt_passphrase=prompt_passphrase)
+    else:
+        # Use a private, exact copy of the validated public certificate rather
+        # than reopening a mutable repo path after verification.
+        with tempfile.TemporaryDirectory(prefix="recipient-", dir=private_home) as tmp:
+            local_cert = Path(tmp) / "recipient.pem"
+            local_cert.write_bytes(pem)
+            plaintext = decrypt_authenticated(encrypted, key, private_home,
+                                              prompt_passphrase=prompt_passphrase, cert=local_cert)
     files = parse_three_files(plaintext)
     archive_bytes = files["nexus-private-data-snapshot.json"]
     require(len(archive_bytes) <= snapshot.MAX_BYTES)
@@ -305,13 +322,16 @@ def main():
     parser.add_argument("--expected-runtime", help="40-character Git SHA from the archived capture")
     parser.add_argument("--prompt-passphrase", action="store_true",
                         help="read the passphrase without echo from the local terminal")
+    parser.add_argument("--recipient", choices=escrow.RECIPIENTS)
+    parser.add_argument("--expected-recipient-sha256")
     args = parser.parse_args()
     try:
         return recover(args.ciphertext, args.receipt,
                        args.private_key, args.destination,
                        expected_deployment=args.expected_deployment,
                        expected_runtime=args.expected_runtime,
-                       prompt_passphrase=args.prompt_passphrase)
+                       prompt_passphrase=args.prompt_passphrase,
+                       recipient_id=args.recipient, expected_pin=args.expected_recipient_sha256)
     except (OSError, ValueError, TypeError, RecursionError,
             subprocess.SubprocessError, tarfile.TarError):
         # No secret content, identifiers, file paths or OpenSSL errors in logs.

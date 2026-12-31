@@ -19,6 +19,9 @@ OLD_DEPLOYMENT = "db2fd959-918e-49d5-b077-1ac74fac9a82"
 PREVIOUS_RUNTIME = "9abbc067aad3ebbb0956432cf6682d2ea70e2824"
 OLD_RUNTIME = "3c0977f4c7fc9fb5e9a78bdb1eeb581cb3cb4959"
 
+LEGACY_PIN = "b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091"
+CANDIDATE_PIN = "b3609fcf12be61c528c662bedc51601c159d3104e5144578c50ac597195ef5be"
+
 FIRST = "      - name: Fail-closed target and recipient check (no secret)"
 SECOND = "      - name: Fail-closed selected Railway credential scope BEFORE CLI download"
 CAPTURE_STEP = "      - name: Exact-target READ-ONLY download + private quarantine rehearsal"
@@ -41,18 +44,37 @@ class LivePinTests(unittest.TestCase):
         cls.workflow, cls.script = bash_first_step()
 
     def check(self, *, volume=ORIGINAL_VOLUME, deployment=CURRENT_DEPLOYMENT,
-              runtime=CURRENT_RUNTIME, key_ack="I VERIFIED MY STAGE D RECOVERY KEY LOCALLY"):
+              runtime=CURRENT_RUNTIME, key_ack="I VERIFIED MY STAGE D RECOVERY KEY LOCALLY",
+              recipient="candidate-20261212", pin=CANDIDATE_PIN):
         env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/tmp",
                "CONFIRM_VOLUME": volume, "CONFIRM_DEPLOYMENT": deployment,
                "CONFIRM_RUNTIME": runtime, "KEY_ACK": key_ack}
+        if recipient is not None:
+            env["RECIPIENT_ID"] = recipient
+        if pin is not None:
+            env["EXPECTED_RECIPIENT_SHA256"] = pin
         return subprocess.run(["bash", "-c", self.script], cwd=REPO,
                               env=env, capture_output=True, text=True, timeout=5)
 
     def test_current_exact_values_pass_synthetic_only_no_provider(self):
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stdout.strip(), "RECIPIENT PREFLIGHT: PASS (public pin match only; no activation)")
         self.assertNotIn("RAILWAY_TOKEN", result.stderr)
+
+    def test_legacy_recipient_explicit_match(self):
+        result = self.check(recipient="legacy-20261111", pin=LEGACY_PIN)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_missing_unknown_or_cross_recipient_blocks(self):
+        for recipient, pin in ((None, CANDIDATE_PIN), ("candidate-20261212", None),
+                               ("unknown", CANDIDATE_PIN), ("candidate-20261212", LEGACY_PIN),
+                               ("legacy-20261111", CANDIDATE_PIN), ("candidate-20261212", ""),
+                               ("candidate-20261212", "0" * 64)):
+            with self.subTest(recipient=recipient, pin=pin):
+                result = self.check(recipient=recipient, pin=pin)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("PREFLIGHT: PASS", result.stdout)
 
     def test_removed_and_other_deployments_block(self):
         for val in (PREVIOUS_DEPLOYMENT, OLD_DEPLOYMENT, "", "0" * 36, CURRENT_DEPLOYMENT + " "):

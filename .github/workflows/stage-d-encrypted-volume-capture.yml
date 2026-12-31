@@ -19,6 +19,17 @@ on:
         description: "After your private local key decryption test passes, enter I VERIFIED MY STAGE D RECOVERY KEY LOCALLY"
         required: true
         type: string
+      recovery_recipient:
+        description: "Explicit recipient version; do not choose a key you cannot decrypt with"
+        required: true
+        type: choice
+        options:
+          - candidate-20261212
+          - legacy-20261111
+      confirm_recipient_sha256:
+        description: "Exact SHA-256 of selected public PEM file, confirmed on owner handset"
+        required: true
+        type: string
       credential_scope:
         description: "Prefer project. Workspace grants broader access; select only if project token fails."
         required: true
@@ -59,6 +70,8 @@ jobs:
         env:
           CONFIRM_VOLUME: ${{ inputs.confirm_volume }}
           KEY_ACK: ${{ inputs.confirm_recovery_key }}
+          RECIPIENT_ID: ${{ inputs.recovery_recipient }}
+          EXPECTED_RECIPIENT_SHA256: ${{ inputs.confirm_recipient_sha256 }}
           CONFIRM_DEPLOYMENT: ${{ inputs.confirm_deployment }}
           CONFIRM_RUNTIME: ${{ inputs.confirm_runtime }}
         run: |
@@ -79,9 +92,9 @@ jobs:
             echo 'BLOCKED: owner-local recovery-key decryptability must be acknowledged before any provider download'
             exit 1
           }
-          printf '%s  %s\n' \
-            'b27cc7a84e333fce78f790dce20335258b11e724bac1a91b3b7c886ac3812091' \
-            docs/keys/stage-d-recovery-public-cert.pem | sha256sum --check --status
+          python3 scripts/stage_d_recipient_preflight.py \
+            --recipient "$RECIPIENT_ID" \
+            --expected-pem-sha256 "$EXPECTED_RECIPIENT_SHA256"
           python3 -m py_compile \
             scripts/capture-railway-volume-readonly.py \
             scripts/verify-offhost-volume-export.py \
@@ -164,6 +177,9 @@ jobs:
 
       - name: Encrypt only three validated private evidence files
         shell: bash
+        env:
+          RECIPIENT_ID: ${{ inputs.recovery_recipient }}
+          EXPECTED_RECIPIENT_SHA256: ${{ inputs.confirm_recipient_sha256 }}
         run: |
           set -euo pipefail
           umask 077
@@ -171,11 +187,15 @@ jobs:
           # Private recovery key never enters the runner or this repo.
           python3 scripts/stage-d-encrypted-escrow.py \
             --private-root "$RUNNER_TEMP/nexus-stage-d-private-copy" \
-            --encrypted-output-dir "$RUNNER_TEMP/nexus-stage-d-encrypted"
+            --encrypted-output-dir "$RUNNER_TEMP/nexus-stage-d-encrypted" \
+            --recipient "$RECIPIENT_ID" \
+            --expected-recipient-sha256 "$EXPECTED_RECIPIENT_SHA256"
 
       - name: Anchor non-secret ciphertext digest to this GitHub run log
         id: capture_anchor
         shell: bash
+        env:
+          EXPECTED_RECIPIENT_SHA256: ${{ inputs.confirm_recipient_sha256 }}
         run: |
           set -euo pipefail
           # The log anchor contains ONLY hashes, byte lengths, workflow/run
@@ -185,7 +205,8 @@ jobs:
           test -z "${RAILWAY_API_TOKEN:-}"
           test -z "${NEXUS_API_TOKEN:-}"
           python3 scripts/stage-d-run-log-anchor.py emit \
-            --encrypted-dir "$RUNNER_TEMP/nexus-stage-d-encrypted" | tee "$RUNNER_TEMP/nexus-stage-d-anchor.txt"
+            --encrypted-dir "$RUNNER_TEMP/nexus-stage-d-encrypted" \
+            --expected-recipient-sha256 "$EXPECTED_RECIPIENT_SHA256" | tee "$RUNNER_TEMP/nexus-stage-d-anchor.txt"
           # This carries ONLY already logged hashes and run metadata; no secret or plaintext.
           printf 'anchor_b64=%s\n' "$(base64 -w0 < "$RUNNER_TEMP/nexus-stage-d-anchor.txt")" >> "$GITHUB_OUTPUT"
 
@@ -256,6 +277,7 @@ jobs:
           TRANSFER_ANCHOR_B64: ${{ needs.encrypted-private-capture.outputs.anchor_b64 }}
           TRANSFER_ARTIFACT_ID: ${{ needs.encrypted-private-capture.outputs.artifact_id }}
           EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_RECIPIENT_SHA256: ${{ inputs.confirm_recipient_sha256 }}
           RETRIEVED_ARTIFACT_DIR: ${{ runner.temp }}/nexus-stage-d-redownloaded/nexus-stage-d-encrypted-offsite-copy
         run: |
           set -euo pipefail

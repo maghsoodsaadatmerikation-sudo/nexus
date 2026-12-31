@@ -118,6 +118,26 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(edited, [True])
         self.assertFalse(self.archive.exists())
 
+    def test_android_without_os_link_uses_atomic_no_replace(self):
+        with patch.object(snapshot.os, "link", None), patch.object(snapshot.sys, "platform", "android"):
+            self.capture()
+            snapshot.restore(self.archive, self.target)
+        self.assertEqual((self.target / "77.json").read_bytes(),
+                         (self.source / "77.json").read_bytes())
+        self.assertEqual(self.archive.stat().st_nlink, 1)
+        self.assertFalse(list(self.root.glob(".nexus-snapshot-*")))
+
+    def test_android_no_link_destination_race_preserves_existing_file(self):
+        original = snapshot.publish_directory_no_replace
+        def race(stage, target):
+            Path(target).write_bytes(b"existing")
+            original(stage, target)
+        with patch.object(snapshot.os, "link", None), patch.object(snapshot.sys, "platform", "android"), patch.object(snapshot, "publish_directory_no_replace", side_effect=race):
+            with self.assertRaises((ValueError, OSError)):
+                self.capture()
+        self.assertEqual(self.archive.read_bytes(), b"existing")
+        self.assertFalse(list(self.root.glob(".nexus-snapshot-*")))
+
     def test_complete_round_trip_preserves_pending_and_uncertain_bytes(self):
         self.capture()
         self.assertEqual(snapshot.restore(self.archive, self.target), 4)
