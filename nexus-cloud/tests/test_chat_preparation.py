@@ -65,3 +65,21 @@ class ChatPreparation(unittest.TestCase):
                 self.assertEqual(calls[-1][1:], turns)
                 self.assertEqual("word_count_check" in response.json(), i == 1)
                 turns.append({"role": "assistant", "content": response.json()["text"]})
+
+    def test_analysis_is_bounded_and_evidence_sensitive(self):
+        for text, expected in (
+            ("logic: A; A -> B; C |= B", "support set by premise number: 1, 2."),
+            ("منطق: A; A; A -> B ⊨ B", "indispensable for this support: 3."),
+            ("logic: A; !A; B |= B", "conflict set by premise number: 1, 2."),
+            ("logic: A; !A; B; !B |= C", "indispensable for this conflict: none."),
+            ("logic: A |= B", "Both truth values remain possible"),
+            ("logic: A; !B |= B", "support for the negation set by premise number: 2."),
+            ("logic: |= A | !A", "support set by premise number: none."),
+        ):
+            turns = [{"role": "user", "content": text}]
+            prepared = model.response_messages(model.PUBLIC_CHAT_POLICY, turns, public_free=True)
+            self.assertIn(expected, prepared[0]["content"])
+            self.assertIn("what still holds without it", prepared[0]["content"])
+            self.assertEqual(prepared[1:], turns)
+        for text in ("logic: A;B;C;D;E;F;G;H;A |= B", "logic: A |= invalid", "سلام"):
+            self.assertIsNone(model.entailment_guidance(text))

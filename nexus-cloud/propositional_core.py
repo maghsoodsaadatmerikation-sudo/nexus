@@ -5,7 +5,7 @@ parentheses. Unicode logical operator equivalents are accepted. This proves
 only relations between symbolic propositions, not factual truth in the world.
 """
 from dataclasses import dataclass
-from itertools import product
+from itertools import combinations, product
 import re
 
 _MAX_QUERY = 512
@@ -115,6 +115,11 @@ def assess(premises, conclusion):
     """
     if not isinstance(premises, (list, tuple)) or len(premises) > _MAX_PREMISES:
         raise ValueError("Invalid premise list")
+    return _analyze(premises, conclusion)[0]
+
+
+def _analyze(premises, conclusion):
+    # Reuse a single truth table. Each bit represents one assignment.
     formulas = [*premises, conclusion]
     if any(not isinstance(f, str) for f in formulas):
         raise ValueError("Expected symbolic formula strings")
@@ -125,19 +130,51 @@ def assess(premises, conclusion):
     atoms = sorted(set.union(*(parser.atoms for parser in parsers)))
     if len(atoms) > _MAX_ATOMS:
         raise ValueError("Atom limit")
-    premise_models = 0
-    counterexample = None
-    for values in product((False, True), repeat=len(atoms)):
+    masks = [0] * len(trees)
+    assignments = list(product((False, True), repeat=len(atoms)))
+    universe = (1 << len(assignments)) - 1
+    for bit, values in enumerate(assignments):
         assignment = dict(zip(atoms, values))
-        if all(_evaluate(tree, assignment) for tree in trees[:-1]):
-            premise_models += 1
-            if counterexample is None and not _evaluate(trees[-1], assignment):
-                counterexample = tuple(zip(atoms, values))
-    if premise_models == 0:
-        return Entailment("inconsistent_premises", 0)
-    if counterexample is not None:
-        return Entailment("not_entailed", premise_models, counterexample)
-    return Entailment("entailed", premise_models)
+        for i, tree in enumerate(trees):
+            if _evaluate(tree, assignment):
+                masks[i] |= 1 << bit
+    claim = masks.pop()
+
+    def models(indices):
+        result = universe
+        for i in indices:
+            result &= masks[i]
+        return result
+
+    indices = tuple(range(len(masks)))
+    joint = models(indices)
+    if not joint:
+        result = Entailment("inconsistent_premises", 0)
+        excluded, kind = universe, "conflict"
+    elif joint & ~claim:
+        counter = joint & ~claim
+        values = assignments[(counter & -counter).bit_length() - 1]
+        result = Entailment("not_entailed", joint.bit_count(), tuple(zip(atoms, values)))
+        if joint & claim:
+            return result, "Both truth values remain possible given the premises."
+        excluded, kind = claim, "support for the negation"
+    else:
+        result = Entailment("entailed", joint.bit_count())
+        excluded, kind = universe ^ claim, "support"
+
+    # A premise is necessary only if its removal from the full set changes
+    # the test. A single smallest explanation may contain optional premises.
+    essential = [i for i in indices if models(j for j in indices if j != i) & excluded]
+    smallest = next(group for size in range(len(indices) + 1)
+                    for group in combinations(indices, size)
+                    if not (models(group) & excluded))
+
+    def numbers(group):
+        return ", ".join(str(i + 1) for i in group) or "none"
+
+    detail = (f"One minimum {kind} set by premise number: {numbers(smallest)}. "
+              f"Individually indispensable for this {kind}: {numbers(essential)}.")
+    return result, detail
 
 
 def assess_query(query):
@@ -146,6 +183,11 @@ def assess_query(query):
     Return None for unsupported, malformed, or oversized input. Do not infer
     formulas from natural language, arbitrary code, or untrusted preambles.
     """
+    outcome = _query_analysis(query)
+    return outcome[0] if outcome else None
+
+
+def _query_analysis(query):
     if not isinstance(query, str) or len(query) > _MAX_QUERY or "\n" in query or "\r" in query:
         return None
     text = query.strip(" \t")
@@ -161,7 +203,9 @@ def assess_query(query):
     left, right = body.split("|=")
     premises = left.split(";") if left.strip(" \t") else []
     try:
-        return assess(premises, right)
+        if len(premises) > _MAX_PREMISES:
+            return None
+        return _analyze(premises, right)
     except ValueError:
         return None
 
@@ -171,9 +215,10 @@ def entailment_guidance(query):
 
     A provider may still misstate it; generated replies are not verified.
     """
-    result = assess_query(query)
-    if result is None:
+    analysis = _query_analysis(query)
+    if analysis is None:
         return None
+    result, audit = analysis
     if result.status == "inconsistent_premises":
         detail = "premises are inconsistent; do not treat vacuous entailment as meaningful proof."
     elif result.status == "entailed":
@@ -182,5 +227,5 @@ def entailment_guidance(query):
         witness = ", ".join(f"{atom}={'true' if value else 'false'}"
                             for atom, value in result.counterexample)
         detail = f"the conclusion is not entailed. Counterexample: {witness}."
-    return ("Exact symbolic logic result: " + detail +
+    return ("Exact symbolic logic result: " + detail + " " + audit +
             " Explain this result faithfully; it establishes only symbolic entailment, not factual truth.")
