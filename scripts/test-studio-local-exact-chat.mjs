@@ -1472,3 +1472,7 @@ test('republication is one source',{input:audit+one+'\n'+one,pattern:/تک‌م�
 test('changed statement by same source',{input:audit+one+'\nالف|جمعه|تعطیل',pattern:/تفاوت متن/});
 for(const input of [audit,audit+'الف||خبر',audit+'الف|روز|باز|اضافی',audit+(one+'\n').repeat(13)])test('report format help',{input,pattern:/منبع اصلی/});
 for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect audit context',{input:example,...opt},false);
+test('one origin changes wording',{input:audit+one+'\nالف|جمعه|تعطیل',pattern:/جمعه — تفاوت متن؛ چند روایت از الف؛/});
+test('independent labels only',{input:example,pattern:/تفاوت متن بین منابع؛ اصل/});
+test('flag both changing origins only once',{input:audit+one+'\nب|جمعه|باز\nالف|جمعه|تعطیل\nب|جمعه|شاید\nج|جمعه|شاید\nالف|جمعه|شاید',pattern:/تفاوت متن بین منابع؛ چند روایت از الف، ب؛/});
+test('same origin different topics',{input:audit+one+'\nالف|شنبه|تعطیل',pattern:/جمعه — تک‌منبعی\nباز ← الف\nشنبه — تک‌منبعی/});
