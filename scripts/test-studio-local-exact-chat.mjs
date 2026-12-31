@@ -1445,3 +1445,12 @@ ask('مهلت‌های ثبت شده: • مهلت: دوشنبه.\nشاید شن
 ask('خلاصه: 开始。结果是１２。结束。',/\n\[2\] 结果是１２。$/);
 ask('Summary: पहले।फिर ३।अंत।',/\n\[2\] फिर ३।$/);
 assert.equal(vm.runInNewContext(code+";localHighlights('कल।काल।कुल।').length",{}),1);
+
+const guard=vm.runInNewContext('('+app.slice(app.indexOf("function unexpectedScript("),app.indexOf("function preparePublicChat("))+')');
+const fa='در دو جملهٔ کوتاه فارسی دلیل و یک احتمال دیگر را بگو.';
+assert.equal(guard(fa,'خبرگزاری‌ها می‌گویند نمایشگاه جمعه باز است، اماESSAGE برگزارکننده از تعطیلی همان جمعه خبر می‌دهد. باید بررسی کنیم째 Which منهما صحیح است وznamاعةвести역公開되는 순서를 به‌روزرسانی کنیم.'),true);
+assert.equal(guard(fa,'خیر، حتماًacchar نمی‌شود. ممکن است لامب گ éch کرده باشد یا سوئیچ خاموش باشد. در منطق، نتیجه‌ی عادی می‌تواند از دلایل مختلفی رو به رخ دهد.'),true);
+assert.equal(guard(fa,'چراغ خاموشabc است.'),true);
+for(const line of ['شاید کلید خاموش باشد.','نسخهAPI و مدلGPT و گوشیiPhone و Pythonها','مثال «واژهabc» و `کدabc` و https://example.org/واژهabc','متن«مثال»english'])assert.equal(guard(fa,line),false,line);
+assert.equal(guard('واژهabc چیست؟','واژهabc نام است.'),false);
+assert.equal(guard('ترجمه کن','متنabc'),false);
