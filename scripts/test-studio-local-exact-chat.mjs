@@ -1465,3 +1465,10 @@ for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'cus
 test('avoid inferring a transition from a state',{input:rule+'دروازه باز است. آیا چراغ سبز شده؟'},false);
 test('avoid assuming instantaneous effects',{input:'اگر برق قطع شود چراغ خاموش می‌شود. برق قطع است. آیا چراغ خاموش است؟'},false);
 test('alternative for another device',{input:'اگر برق قطع شود لامپ خاموش می‌شود. لامپ خاموش است. آیا برق قطع شده است؟ دلیل و یک احتمال دیگر را بگو.',pattern:/کلید لامپ خاموش باشد/});
+
+const audit='بررسی منابع\n',one='الف | جمعه | باز',example=audit+one+'\n'+one+'\nب | جمعه | تعطیل\nالف | شنبه | ۱۰\nب | شنبه | ۱۰';
+test('report agreement and difference',{input:example,pattern:/جمعه — تفاوت متن[^\n]*\nباز ← الف\nتعطیل ← ب\nشنبه — توافق\n۱۰ ← الف، ب\n/});
+test('republication is one source',{input:audit+one+'\n'+one,pattern:/تک‌منبعی\nباز ← الف\n/});
+test('changed statement by same source',{input:audit+one+'\nالف|جمعه|تعطیل',pattern:/تفاوت متن/});
+for(const input of [audit,audit+'الف||خبر',audit+'الف|روز|باز|اضافی',audit+(one+'\n').repeat(13)])test('report format help',{input,pattern:/منبع اصلی/});
+for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect audit context',{input:example,...opt},false);

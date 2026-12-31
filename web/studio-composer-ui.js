@@ -980,30 +980,48 @@ function localReference(input,fa){
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
- const places=[
- ['Iran','ایران','Tehran','تهران'],['Canada','کانادا','Ottawa','اتاوا'],
- ['France','فرانسه','Paris','پاریس'],['Japan','ژاپن','Tokyo','توکیو'],
- ['Australia','استرالیا','Canberra','کانبرا'],['Italy','ایتالیا','Rome','رم'],
- ['Germany','آلمان','Berlin','برلین'],['Spain','اسپانیا','Madrid','مادرید'],
- ['Portugal','پرتغال','Lisbon','لیسبون'],['Brazil','برزیل','Brasília','برازیلیا'],
- ['Argentina','آرژانتین','Buenos Aires','بوئنوس آیرس'],['Mexico','مکزیک','Mexico City','مکزیکوسیتی'],
- ['the United States','آمریکا','Washington, D.C.','واشینگتن دی‌سی'],
- ['the United Kingdom','بریتانیا','London','لندن'],['Ireland','ایرلند','Dublin','دوبلین'],
- ['India','هند','New Delhi','دهلی نو'],['China','چین','Beijing','پکن'],
- ['South Korea','کره جنوبی','Seoul','سئول'],['Russia','روسیه','Moscow','مسکو'],
- ['Türkiye','ترکیه','Ankara','آنکارا'],['Iraq','عراق','Baghdad','بغداد'],
- ['Pakistan','پاکستان','Islamabad','اسلام‌آباد'],['Armenia','ارمنستان','Yerevan','ایروان'],
- ['Azerbaijan','جمهوری آذربایجان','Baku','باکو'],['Georgia','گرجستان','Tbilisi','تفلیس'],
- ['Uzbekistan','ازبکستان','Tashkent','تاشکند'],['Tajikistan','تاجیکستان','Dushanbe','دوشنبه'],
- ['the United Arab Emirates','امارات متحده عربی','Abu Dhabi','ابوظبی'],
- ['Qatar','قطر','Doha','دوحه'],['Oman','عمان','Muscat','مسقط'],
- ['Saudi Arabia','عربستان سعودی','Riyadh','ریاض'],['Egypt','مصر','Cairo','قاهره'],
- ['Greece','یونان','Athens','آتن'],['Austria','اتریش','Vienna','وین'],
- ['Sweden','سوئد','Stockholm','استکهلم'],['Norway','نروژ','Oslo','اسلو'],
- ['Finland','فنلاند','Helsinki','هلسینکی'],['Denmark','دانمارک','Copenhagen','کپنهاگ'],
- ['Belgium','بلژیک','Brussels','بروکسل'],['Poland','لهستان','Warsaw','ورشو'],
- ['New Zealand','نیوزیلند','Wellington','ولینگتون'],['Thailand','تایلند','Bangkok','بانکوک']
- ];
+ const places=`Iran|ایران|Tehran|تهران
+Canada|کانادا|Ottawa|اتاوا
+France|فرانسه|Paris|پاریس
+Japan|ژاپن|Tokyo|توکیو
+Australia|استرالیا|Canberra|کانبرا
+Italy|ایتالیا|Rome|رم
+Germany|آلمان|Berlin|برلین
+Spain|اسپانیا|Madrid|مادرید
+Portugal|پرتغال|Lisbon|لیسبون
+Brazil|برزیل|Brasília|برازیلیا
+Argentina|آرژانتین|Buenos Aires|بوئنوس آیرس
+Mexico|مکزیک|Mexico City|مکزیکوسیتی
+the United States|آمریکا|Washington, D.C.|واشینگتن دی‌سی
+the United Kingdom|بریتانیا|London|لندن
+Ireland|ایرلند|Dublin|دوبلین
+India|هند|New Delhi|دهلی نو
+China|چین|Beijing|پکن
+South Korea|کره جنوبی|Seoul|سئول
+Russia|روسیه|Moscow|مسکو
+Türkiye|ترکیه|Ankara|آنکارا
+Iraq|عراق|Baghdad|بغداد
+Pakistan|پاکستان|Islamabad|اسلام‌آباد
+Armenia|ارمنستان|Yerevan|ایروان
+Azerbaijan|جمهوری آذربایجان|Baku|باکو
+Georgia|گرجستان|Tbilisi|تفلیس
+Uzbekistan|ازبکستان|Tashkent|تاشکند
+Tajikistan|تاجیکستان|Dushanbe|دوشنبه
+the United Arab Emirates|امارات متحده عربی|Abu Dhabi|ابوظبی
+Qatar|قطر|Doha|دوحه
+Oman|عمان|Muscat|مسقط
+Saudi Arabia|عربستان سعودی|Riyadh|ریاض
+Egypt|مصر|Cairo|قاهره
+Greece|یونان|Athens|آتن
+Austria|اتریش|Vienna|وین
+Sweden|سوئد|Stockholm|استکهلم
+Norway|نروژ|Oslo|اسلو
+Finland|فنلاند|Helsinki|هلسینکی
+Denmark|دانمارک|Copenhagen|کپنهاگ
+Belgium|بلژیک|Brussels|بروکسل
+Poland|لهستان|Warsaw|ورشو
+New Zealand|نیوزیلند|Wellington|ولینگتون
+Thailand|تایلند|Bangkok|بانکوک`.split("\n").map(r=>r.split("|"));
  const capital=/^(?:(?:what is |what's |where is )?(?:the )?capital(?: city)? of (.+)|پایتخت (.+?)(?: کجاست| کدام است| چیست| کدام شهر است| چیه| کجاس)?)$/.exec(q);
  const reverse=/^(?:which country has (.+) as its capital|(.+) پایتخت کدام کشور است)$/.exec(q);
  if(capital||reverse){
@@ -1016,26 +1034,51 @@ function localReference(input,fa){
   }
   return label(say('No matching capital in this list.','در فهرست پایتخت‌ها پیدا نشد.'));
  }
- const elements=[
- [1,'H','Hydrogen','هیدروژن'],[2,'He','Helium','هلیوم'],[3,'Li','Lithium','لیتیم'],
- [4,'Be','Beryllium','بریلیم'],[5,'B','Boron','بور'],[6,'C','Carbon','کربن'],
- [7,'N','Nitrogen','نیتروژن'],[8,'O','Oxygen','اکسیژن'],[9,'F','Fluorine','فلوئور'],
- [10,'Ne','Neon','نئون'],[11,'Na','Sodium','سدیم'],[12,'Mg','Magnesium','منیزیم'],
- [13,'Al','Aluminium','آلومینیوم'],[14,'Si','Silicon','سیلیسیم'],[15,'P','Phosphorus','فسفر'],
- [16,'S','Sulfur','گوگرد'],[17,'Cl','Chlorine','کلر'],[18,'Ar','Argon','آرگون'],
- [19,'K','Potassium','پتاسیم'],[20,'Ca','Calcium','کلسیم'],[21,'Sc','Scandium','اسکاندیم'],
- [22,'Ti','Titanium','تیتانیوم'],[23,'V','Vanadium','وانادیم'],[24,'Cr','Chromium','کروم'],
- [25,'Mn','Manganese','منگنز'],[26,'Fe','Iron','آهن'],[27,'Co','Cobalt','کبالت'],
- [28,'Ni','Nickel','نیکل'],[29,'Cu','Copper','مس'],[30,'Zn','Zinc','روی'],
- [35,'Br','Bromine','برم'],[36,'Kr','Krypton','کریپتون'],[47,'Ag','Silver','نقره'],
- [50,'Sn','Tin','قلع'],[53,'I','Iodine','ید'],[54,'Xe','Xenon','زنون'],
- [78,'Pt','Platinum','پلاتین'],[79,'Au','Gold','طلا'],[80,'Hg','Mercury','جیوه'],
- [82,'Pb','Lead','سرب'],[92,'U','Uranium','اورانیوم']
- ];
+ const elements=`1|H|Hydrogen|هیدروژن
+2|He|Helium|هلیوم
+3|Li|Lithium|لیتیم
+4|Be|Beryllium|بریلیم
+5|B|Boron|بور
+6|C|Carbon|کربن
+7|N|Nitrogen|نیتروژن
+8|O|Oxygen|اکسیژن
+9|F|Fluorine|فلوئور
+10|Ne|Neon|نئون
+11|Na|Sodium|سدیم
+12|Mg|Magnesium|منیزیم
+13|Al|Aluminium|آلومینیوم
+14|Si|Silicon|سیلیسیم
+15|P|Phosphorus|فسفر
+16|S|Sulfur|گوگرد
+17|Cl|Chlorine|کلر
+18|Ar|Argon|آرگون
+19|K|Potassium|پتاسیم
+20|Ca|Calcium|کلسیم
+21|Sc|Scandium|اسکاندیم
+22|Ti|Titanium|تیتانیوم
+23|V|Vanadium|وانادیم
+24|Cr|Chromium|کروم
+25|Mn|Manganese|منگنز
+26|Fe|Iron|آهن
+27|Co|Cobalt|کبالت
+28|Ni|Nickel|نیکل
+29|Cu|Copper|مس
+30|Zn|Zinc|روی
+35|Br|Bromine|برم
+36|Kr|Krypton|کریپتون
+47|Ag|Silver|نقره
+50|Sn|Tin|قلع
+53|I|Iodine|ید
+54|Xe|Xenon|زنون
+78|Pt|Platinum|پلاتین
+79|Au|Gold|طلا
+80|Hg|Mercury|جیوه
+82|Pb|Lead|سرب
+92|U|Uranium|اورانیوم`.split("\n").map(r=>r.split("|"));
  const el=/^(?:(?:what is |what's )?(?:the )?(?:atomic number|(?:chemical )?symbol) of (.+)|(?:element |which element has atomic number )(\d+)|(?:عدد اتمی|نماد شیمیایی|نماد) (.+?)(?: چند است| چندست| چنده| چیست| کدام است| چیه)?|عنصر (?:شماره |با عدد اتمی )?(\d+)(?: چیست| کدام است)?)$/.exec(q);
  if(el){
   const term=el.slice(1).find(Boolean);
-  for(const [n,s,en,pe] of elements){
+  for(const [num,s,en,pe] of elements){const n=+num;
    const symbol=key(s)===term&&new RegExp('(?:^|\\s)'+s+'(?=\\s|[?؟.]|$)').test(input);
    if(symbol||[String(n),key(en),key(pe)].includes(term)||(n===13&&term==='aluminum')||(n===3&&term==='لیتیوم'))
     return label(say(en+' ('+s+') has atomic number '+n+'.','عدد اتمی '+pe+' ('+s+') برابر '+n+' است.'));
@@ -2144,6 +2187,19 @@ function listStats(input,language,op){
  const out=[fmt(total),fmt(total,BigInt(n)),fmt(values[k]+values[(n-1)>>1],2n),n,fmt(values[0]),fmt(values.at(-1)),fmt(values.at(-1)-values[0])];
  return (i===undefined?[0,1,2,3]:i===3?[3]:[i,3]).map(j=>labels[j]+': '+out[j]).join(' · ');
 }
+function reports(q){
+ if(q.length>1800||!/^بررسی منابع(?:\r?\n|$)/.test(q))return;
+ const rows=q.trim().split(/\r?\n/).slice(1),map=new Map;
+ if(!rows.length||rows.length>12||rows.some(l=>{
+  const [s,k,v,...rest]=l.split('|').map(x=>x.trim());
+  if(rest.length||![s,k,v].every(x=>x&&x.length<=60))return true;
+  if(!map.has(k))map.set(k,new Map);
+  const a=map.get(k);
+  if(!a.has(v))a.set(v,new Set);
+  a.get(v).add(s);
+ }))return '۱ تا ۱۲ سطر مثل این بنویس\nمنبع اصلی | موضوع | ادعا';
+ return [...map].map(([k,a])=>k+' — '+(a.size>1?'تفاوت متن؛ اصل و تاریخ را بررسی کن':a.values().next().value.size>1?'توافق':'تک‌منبعی')+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n')).join('\n')+'\nمقایسهٔ متن است. صحت و استقلال منابع نامعلوم است.';
+}
 function conditionalFa(q){
  if(q.length>320)return;
  const m=/^اگر ([^ .]+ [^ .]+) (باشد|شود)،? ([^ .]+ [^ .]+) (است|می‌شود)\. ([^ .]+ [^ .]+) است\. آیا (?:حتماً? )?([^ .]+ [^ .]+)( است| شده است| شده)؟(?: (?:در دو جملهٔ? (?:کوتاه )?(?:فارسی )?)?دلیل و یک احتمال دیگر را بگو\.?)?$/u.exec(q.trim());
@@ -2162,7 +2218,7 @@ function conditionalFa(q){
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
  if(typeof input!=='string')return null;
- const stats=listStats(input,language)||(['auto','fa'].includes(language)&&conditionalFa(input));
+ const stats=listStats(input,language)||(['auto','fa'].includes(language)&&(reports(input)||conditionalFa(input)));
  if(stats)return ui.isSafetyPrompt(input)?null:stats;
  const original=input,natural=naturalMath(input);
  if(natural){input=natural.value;if(language==='auto')language=natural.lang;}
