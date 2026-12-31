@@ -40,7 +40,7 @@
 #deskNav a:focus-visible,#desk button:focus-visible{outline:2px solid #96f0ce}
 @media(max-width:420px){#deskNav>*{padding:7px 4px;font-size:.85rem}#localList button{padding:10px;font-size:.94rem}#localList small{font-size:.82rem}}
 
-#logic{overflow-wrap:anywhere}#logicMode{margin-bottom:10px}#logicInput.sentences{white-space:pre-wrap;overflow-wrap:anywhere}#logicOutput pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#211e33;padding:10px;font:15px/1.6 system-ui;border-radius:10px}#logicInput{margin:10px 0;white-space:pre;font:16px/1.5 system-ui}#logicInput::placeholder{color:#bdb9ce}#logicCheck{background:#94f3cf;color:#10181a;font-weight:650}#logicOutput>div{border-inline-start:3px solid #cdb4ff;padding-inline-start:10px;margin:12px 0}#logicOutput [data-state=both]{border-color:#ffb978;color:#ffca94}#logic small{display:block;margin:6px 0}#logic button:disabled{opacity:.55;cursor:default}
+#logic{overflow-wrap:anywhere}#logicOutput .dependent{color:#ffd196;font-weight:600}#logicOutput details{margin:8px 0;border-inline-start:2px solid #665180;padding-inline-start:10px}#logicOutput summary{color:#96f0ce}#logicOutput small{display:block}#logicMode{margin-bottom:10px}#logicInput.sentences{white-space:pre-wrap;overflow-wrap:anywhere}#logicOutput pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#211e33;padding:10px;font:15px/1.6 system-ui;border-radius:10px}#logicInput{margin:10px 0;white-space:pre;font:16px/1.5 system-ui}#logicInput::placeholder{color:#bdb9ce}#logicCheck{background:#94f3cf;color:#10181a;font-weight:650}#logicOutput>div{border-inline-start:3px solid #cdb4ff;padding-inline-start:10px;margin:12px 0}#logicOutput [data-state=both]{border-color:#ffb978;color:#ffca94}#logic small{display:block;margin:6px 0}#logic button:disabled{opacity:.55;cursor:default}
 
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
@@ -264,7 +264,7 @@ const logicWords={
 function inferStatements(raw){
  const label=/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_\u200c-]{0,47}$/u;
  const literal=s=>/^[+-]/.test(s)&&label.test(s.slice(1));
- const proofs=new Map(), rules=[], names=new Set(), questions=new Set();
+ const facts=[], rules=[], names=new Set(), questions=new Set();
  const lines=raw.replace(/(?:\r\n|\n|\r)$/,'').split(/\r\n?|\n/,49);
  if(lines.length>48)return {error:49};
  for(let i=0;i<lines.length;i++){
@@ -277,7 +277,7 @@ function inferStatements(raw){
   }
   const parts=line.split('->').map(s=>s.trim());
   if(parts.length===1&&literal(line)){
-   if(!proofs.has(line))proofs.set(line,[n]);
+   facts.push({line,n});
    names.add(line.slice(1));continue;
   }
   const needs=parts[0].split('&').map(s=>s.trim());
@@ -285,21 +285,57 @@ function inferStatements(raw){
   rules.push({needs,out:parts[1],n});
   names.add(parts[1].slice(1));
  }
- let changed;
- do{
-  changed=false;
-  for(const {needs,out,n} of rules){
-   if(proofs.has(out)||!needs.every(s=>proofs.has(s)))continue;
-   proofs.set(out,[...new Set(needs.flatMap(s=>proofs.get(s)).concat(n))]);
-   changed=true;
-  }
- }while(changed);
+ // Recompute from the original lines, including duplicates. A cycle cannot seed itself.
+ function derive(skip=0,blocked=new Set()){
+  const found=new Map();
+  for(const {line,n} of facts)if(n!==skip&&!found.has(line))found.set(line,[n]);
+  let changed;
+  do{
+   changed=false;
+   for(const {needs,out,n} of rules){
+    if(n===skip||found.has(out)||!needs.every(x=>found.has(x)&&!blocked.has(x.slice(1))))continue;
+    found.set(out,[...new Set(needs.flatMap(x=>found.get(x)).concat(n))]);
+    changed=true;
+   }
+  }while(changed);
+  return found;
+ }
+ const proofs=derive();
+ const disputed=new Set([...names].filter(x=>proofs.has('+'+x)&&proofs.has('-'+x)));
+ // A conflict may still be reported, but neither sign can serve as a clean prerequisite.
+ const clean=disputed.size?derive(0,disputed):proofs;
+ const replays=new Map();
+ function audit(key){
+  const trace=clean.get(key)||proofs.get(key);
+  if(!trace)return null;
+  const essential=trace.filter(n=>{
+   if(!replays.has(n))replays.set(n,derive(n));
+   return !replays.get(n).has(key);
+  });
+  return {trace,essential,dependent:!clean.has(key)};
+ }
  const results=Array.from(new Set([...questions,...names]),name=>{
-  const yes=proofs.get('+'+name), no=proofs.get('-'+name);
-  return {name,yes,no,asked:questions.has(name),state:yes&&no?'both':yes?'yes':no?'no':'unknown'};
+  const positive=audit('+'+name),negative=audit('-'+name);
+  const yes=positive?.trace,no=negative?.trace;
+  const missing=[];
+  if(!yes&&!no)for(const {needs,out,n} of rules){
+   if(out.slice(1)===name)missing.push({n,needs:needs.filter(x=>!proofs.has(x))});
+  }
+  return {name,yes,no,positive,negative,missing,asked:questions.has(name),state:yes&&no?'both':yes?'yes':no?'no':'unknown'};
  });
  return {results:results.filter(r=>r.asked||r.state==='both'||!questions.size)};
 }
+const auditCopy={
+ en:'Depends on disputed premises|Check the reasoning|Removing any one of these lines breaks this inference|No single line is essential. Sources may repeat.|Missing premises for rule|No rule or fact establishes either side.|Unresolved',
+ fa:'وابسته به مقدمات متناقض|بازبینی استدلال|با حذف هر یک از این خط‌ها این استنتاج از بین می‌رود|هیچ خطی به‌تنهایی ضروری نیست. ممکن است منبع تکراری باشد.|مقدمات موجود نیستند، قاعدهٔ|برای هیچ‌یک از دو طرف شاهد یا قاعده‌ای ثبت نشده است.|حل‌نشده',
+ ar:'يعتمد على مقدمات متعارضة|مراجعة الاستدلال|حذف أي سطر من هذه الأسطر يوقف الاستنتاج|لا يوجد سطر ضروري بمفرده. قد تتكرر المصادر.|مقدمات مفقودة للقاعدة|لا توجد حقيقة أو قاعدة تثبت أي طرف.|غير محسوم',
+ de:'Beruht auf widersprüchlichen Annahmen|Schluss prüfen|Ohne eine dieser Zeilen entfällt der Schluss|Keine einzelne Zeile ist nötig. Quellen können sich wiederholen.|Fehlende Voraussetzungen für Regel|Für beide Seiten fehlen Fakten oder Regeln.|Ungeklärt',
+ fr:'Dépend de prémisses contradictoires|Vérifier le raisonnement|Retirer une de ces lignes annule cette déduction|Aucune ligne indispensable. Les sources peuvent se répéter.|Prémisses manquantes pour la règle|Aucun fait ni règle pour établir une réponse.|Non résolu',
+ es:'Depende de premisas contradictorias|Revisar razonamiento|Quitar cualquiera de estas líneas invalida la deducción|Ninguna línea es indispensable. Las fuentes pueden repetirse.|Premisas ausentes para la regla|Ningún hecho o regla respalda una respuesta.|Sin resolver',
+ nl:'Hangt af van tegenstrijdige aannames|Redenering controleren|Zonder een van deze regels vervalt de afleiding|Geen enkele regel is onmisbaar. Bronnen kunnen dubbel zijn.|Ontbrekende voorwaarden voor regel|Geen feit of regel onderbouwt een van beide kanten.|Onbeslist',
+ hi:'विरोधी आधारों पर निर्भर|तर्क की जाँच करें|इनमें से कोई भी पंक्ति हटाने पर यह निष्कर्ष नहीं निकलता|कोई एक पंक्ति अनिवार्य नहीं है। स्रोत दोहराए जा सकते हैं।|नियम के लिए अनुपलब्ध आधार|किसी पक्ष के लिए तथ्य या नियम नहीं है।|अनिर्णीत',
+ 'zh-Hans':'依赖有冲突的前提|复核推理|删去其中任意一行就无法推出此结论|没有单独不可缺少的行，来源可能重复。|规则缺少的前提|没有事实或规则支持任何一方。|尚未确定'
+};
 // Deliberately small grammar. A subject/property pair becomes one opaque atom.
 // No cross-language equivalence, implicit negation, or guessing word boundaries.
 const sentenceModes={
@@ -385,16 +421,30 @@ function checkLogic(){
  for(const r of data.results){
   const row=document.createElement('div'), head=document.createElement('strong'), name=document.createElement('bdi');
   name.textContent=mode==='fa'?r.name.replace('_',' ')+' است':mode==='en'?r.name.replace('_',' is '):r.name;
-  row.dataset.state=r.state;
-  head.append(name,' · ',t[{both:6,yes:7,no:8,unknown:9}[r.state]]);
+  const audit=auditCopy[lang.value].split('|');
+  const depends=r.positive?.dependent||r.negative?.dependent;
+  const unresolved=depends&&r.state!=='both';
+  row.dataset.state=unresolved?'dependent':r.state;
+  head.append(name,' · ',unresolved?audit[6]:t[{both:6,yes:7,no:8,unknown:9}[r.state]]);
   row.append(head);
-  for(const sign of ['yes','no']){
-   if(!r[sign])continue;
-   const source=document.createElement('small'), trace=document.createElement('bdi');
-   trace.dir='ltr';trace.textContent=r[sign].join(', ');
-   source.append(t[sign==='yes'?7:8]+' · '+t[10]+' ',trace);
-   row.append(source);
+  const review=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent=audit[1];review.append(summary);
+  function entry(parent,label,value=''){
+   const source=document.createElement('small'),trace=document.createElement('bdi');
+   trace.dir='ltr';trace.textContent=value;
+   source.append(label,value?' · ':'',trace);parent.append(source);return source;
   }
+  for(const sign of ['yes','no']){
+   const side=sign==='yes'?r.positive:r.negative;
+   if(!side)continue;
+   const polarity=side.dependent?(sign==='yes'?'+':'−'):t[sign==='yes'?7:8];
+   if(side.dependent)entry(row,audit[0],(sign==='yes'?'+':'−')+r.name).className='dependent';
+   entry(row,polarity+' · '+t[10],side.trace.join(', '));
+   entry(review,polarity+' · '+audit[side.essential.length?2:3],side.essential.join(', '));
+  }
+  for(const item of r.missing)entry(review,audit[4]+' '+item.n,item.needs.join(' & '));
+  if(r.state==='unknown'&&!r.missing.length)entry(review,audit[5]);
+  row.append(review);
   panel.append(row);
  }
 }

@@ -667,6 +667,40 @@ with sync_playwright() as pw:
   assert '16' in p.inner_text('#result') and '15' in p.inner_text('#result')
   c.close()
  print('PASS: decision-matrix guide, canonical, worked totals, mobile layout and actual calculator handoff')
+ # Replay the supplied rules. Missing support must not become negation.
+ audit=b.new_page(viewport={'width':320,'height':750})
+ audit.goto(url+'/start/#en&task=logic')
+ for locale in 'en fa ar fr de es nl hi zh-Hans'.split():
+  audit.select_option('#lang',locale)
+  audit.select_option('#logicMode','symbols')
+  def check_rules(raw):
+   audit.fill('#logicInput',raw)
+   assert audit.text_content('#logicOutput')==''
+   audit.click('#logicCheck')
+   return audit.locator('#logicOutput [data-state]').first
+  row=check_rules('+A\n-A\n+A -> +B\n+B -> +C\n?C')
+  assert row.get_attribute('data-state')=='dependent' and row.locator('.dependent').count()==1
+  row.locator('summary').click()
+  assert '1, 3, 4' in row.locator('details').inner_text()
+  assert audit.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  row=check_rules('+A\n-A\n+A -> +B\n+D\n+D -> +B\n+B -> +C\n?C')
+  assert row.get_attribute('data-state')=='yes' and '4, 5, 6' in row.inner_text()
+  assert row.locator('details bdi').text_content()=='6'
+  row=check_rules('+A\n+A\n+A -> -B\n?B')
+  assert row.get_attribute('data-state')=='no' and row.locator('details bdi').text_content()=='3'
+  row=check_rules('+A -> +B\n+B -> +A\n?B')
+  assert row.get_attribute('data-state')=='unknown' and '+A' in row.locator('details').text_content()
+  row=check_rules('+A\n+A & -B -> +C\n?C')
+  assert row.get_attribute('data-state')=='unknown' and '-B' in row.locator('details').text_content()
+  row=check_rules('+A\n-A\n?A')
+  assert row.get_attribute('data-state')=='both' and row.locator('details small').count()==2
+  audit.click('#logicClear')
+  audit.select_option('#logicMode','fa' if locale=='fa' else 'en')
+  audit.click('#logicExample')
+  assert audit.locator('#logicOutput [data-state=both] details').count()==1
+  audit.click('#logicClear')
+ assert audit.evaluate('localStorage.length+sessionStorage.length')==0
+ audit.close()
  # Flip Point is a projection. Locks never mutate or persist scores.
  fp=b.new_page(viewport={'width':320,'height':750})
  fp.goto(url+'/start/#en&task=compare')
