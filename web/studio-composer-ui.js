@@ -1826,9 +1826,9 @@ function followOperation(input){
  const [a,b='']=(en?.[2]||fa?.[1]||product[1]||product[2]).split('.');
  return {op,pct,c:BigInt(a+b),d:10n**BigInt(b.length)};
 }
-function continueExact(path,fa){
+function continueExact(path,fa,strict=false){
  const last=path.length-1,command=followOperation(path[last]?.text);if(!command)return;
- const reopen=fa?'برای ادامه، ابتدا یک محاسبهٔ دقیق جدید انجام بده. فقط نتیجهٔ معتبرِ پیام قبلی قابل استفاده است.':'Start a new exact calculation first. I can only continue the immediately preceding verified calculation.';
+ const reopen=strict?null:fa?'برای ادامه، ابتدا یک محاسبهٔ دقیق جدید انجام بده. فقط نتیجهٔ معتبرِ پیام قبلی قابل استفاده است.':'Start a new exact calculation first. I can only continue the immediately preceding verified calculation.';
  const human=n=>n?.role==='user'&&n.origin==='human'&&!n.attached_files?.length;
  const guide=n=>n?.role==='assistant'&&n.origin==='guide'&&!n.model_receipt;
  const safe=n=>!window.NexusStudioUI.isSafetyPrompt(n.text);
@@ -2064,10 +2064,10 @@ function exactOffer(input,state){
  const language=$('answer-language').value;
  if(!['auto','en','fa'].includes(language))return null;
  const {projectId,threadId,head,branchBase}=ui.selection();
- if(branchBase!==undefined||(head!==null&&!statQuestion(input)))return null;
+ if(branchBase!==undefined||(head!==null&&!statQuestion(input)&&!followOperation(input)))return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
- return head===null?solveLocal(input,language):listFollow(ui.activePath(),input,language);
+ return head===null?solveLocal(input,language):exactFollow(ui.activePath(),input,language);
 }
 // Translate only complete, bounded mathematical requests; never execute prose.
 function naturalMath(input){
@@ -2096,7 +2096,13 @@ function statQuestion(text){
  const m=q&&/^(?:(?:and |what about |what is (?:the )?)?(mean|average|sum|median|minimum|maximum|range|count|stats)|(?:و )?(میانگین|میانه|مجموع|کمترین|بیشترین|دامنه|تعداد|آمار)(?: ?(?:اش|ش))?(?: (?:چنده|چند است|چقدر است|چی))?)[?؟]?$/i.exec(q);
  return m&&(m[1]||m[2]).toLowerCase();
 }
-// Recompute each adjacent guide reply from the original list on this branch.
+function exactFollow(path,input,lang){
+ if(!followOperation(input))return listFollow(path,input,lang);
+ const fa=lang==='fa'||lang==='auto'&&/[آ-ی]/.test(input);
+ const answer=continueExact([...path.slice(-12),{role:'user',origin:'human',text:input}],fa,true);
+ return answer?.length<=240?answer:null;
+}
+// Verify prior replies against the original list.
 function listFollow(path,input,lang){
  const key=statQuestion(input),ui=window.NexusStudioUI;
  if(!key||ui.isSafetyPrompt(input))return null;
@@ -2231,7 +2237,6 @@ function refresh(){
  send.textContent=memory?memory.edit?words('Review memory correction','بازبینی اصلاح حافظه'):memory.remove?words('Review memory removal','بازبینی حذف یادداشت'):words('Review memory note','بازبینی یادداشت حافظه'):planning?words('Review workflow','بازبینی گردش‌کار'):privateChat?words('Start temporary chat','شروع گفتگوی موقت'):tool?toolLabel(tool.route[2],tool.route[3],'Review'):needsModelSetup()?words('Set up AI','راه‌اندازی مدل'):model&&(online?reviewPublic:!direct&&availability.kind!=='device')?words('Review and send','بازبینی و ارسال'):words('Send','ارسال');
  if(independentEntry&&!model&&locale==='en'&&!memory&&!planning&&!privateChat&&!tool)send.textContent='Send locally';
  if(state.answering)send.textContent=words('Stop','توقف');
- // Startup preserves local guidance and intentional tool commands.
  const dataCommand=window.NexusQualityUI?.isChatCommand(draft);
  if(dataCommand&&!state.answering)send.textContent=words('Analyze locally','تحلیل روی دستگاه');
  const exact=!memory&&!planning&&!privateChat&&!tool&&!dataCommand&&exactOffer(draft,state);
@@ -2243,7 +2248,6 @@ function refresh(){
  send.setAttribute('aria-label',send.textContent);
  select.disabled=state.busy;
  select.options[0].textContent=words('Local guide · not AI','راهنمای محلی (غیرمولد)');
- // Show guide source only when selected in +.
  select.options[0].hidden=publicRoute&&select.value!=='guide';
  localGuideAction.hidden=!publicRoute;
  localGuideAction.disabled=state.busy||state.attachmentLoading||state.archived;
@@ -2298,7 +2302,6 @@ function refresh(){
  words(availability.model+' · '+availability.providerHost+' · configured only; real access and quality are not verified.',
   availability.model+' · '+availability.providerHost+' · فقط پیکربندی تأیید شده؛ دسترسی و کیفیت واقعی هنوز بررسی نشده‌اند.');
  save.textContent=state.vaultUnlocked?words('Save encrypted session','ذخیرهٔ رمزگذاری‌شدهٔ نشست'):words('Set up private archive','تنظیم آرشیو خصوصی');
- // Preserve noForms() and draft guards.
  const pendingDraft=Boolean($('message').value.trim());
  save.disabled=state.busy||(state.vaultUnlocked&&(state.unsavedForms||pendingDraft));
  config.hidden=!model;
@@ -2324,7 +2327,6 @@ function refresh(){
     'آرشیو رمزگذاری‌شده‌ای باز نیست. با بسته‌شدن برگه ممکن است کار از بین برود.');
 }
 function run({routeTools=true}={}){
- // Gate on live state and draft, not a stale button.
  const state=window.NexusStudioUI.uiStatus();
  if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
   !window.NexusStudio.hasChatText($('message').value))return;
@@ -2343,13 +2345,11 @@ function run({routeTools=true}={}){
  if(window.NexusStudioUI.startConversation(true,{isolated:true}))$('message').focus();
  return;
  }
- // Explicit data commands always use the local guide, even in online mode.
  if(window.NexusQualityUI?.isChatCommand(message)){
   clearOffer();closeDirectory();
   if(!state.threadReady&&!window.NexusStudioUI.startConversation()){refresh();return}
   $('guide').click();refresh();return;
  }
- // Declined tool has no route.
  const tool=routeTools?suggestion(message):null;
  if(tool?.route[0]==='tools'){clearOffer();showDirectory();return}
  if(tool){closeDirectory();offerTool(message,tool);return}
@@ -2437,7 +2437,6 @@ $('message').addEventListener('keydown',event=>{
  if(!event.defaultPrevented&&event.key==='Enter'&&!event.shiftKey&&!event.altKey&&!event.isComposing&&event.keyCode!==229&&
   document.documentElement.classList.contains('studio-focus-mode')){
  event.preventDefault();
- // Suppress duplicate dispatch only in focused mode.
  event.stopPropagation();
  if(!event.repeat)run();
  }
@@ -2451,6 +2450,6 @@ document.addEventListener('nexus-studio-open-chat',()=>{
  $('chat-file-panel').open=true;refresh();
  $('message').focus({preventScroll:true});
 });
-window.NexusStudioCompose={listFollow,solveLocal,localReference,noteAnswer,documentAnswer,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
+window.NexusStudioCompose={exactFollow,listFollow,solveLocal,localReference,noteAnswer,documentAnswer,refresh,mode:()=>select.value,catalog:()=>catalog,useDevice:()=>{select.value='model';temporaryModel=false;refresh()}};
 refresh();
 })();
