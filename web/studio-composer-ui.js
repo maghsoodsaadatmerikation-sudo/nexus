@@ -200,14 +200,14 @@ compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('m
 // Local extraction; no model, history or network.
 function localHighlights(source){
  if(source.length>60000)return [];
- const sentences=source.split(/\n+|(?<=[.!?؟])\s+|(?<=[。！？])/u).map(s=>s.trim()).filter(Boolean);
+ const sentences=sections(source);
  const seen=new Set(),freq=new Map(),rows=[];
  const stop=new Set('the this that and for with from are was were have has about which would their they you در برای است این شده بود که های هایش اما یک به از را کرد میشود میکند'.split(' '));
  for(const text of sentences){
- const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,'').replace(/\p{M}/gu,'').replace(/\s+/gu,' ').replace(/[.?!؟。！？]+$/u,'');
+ const key=text.normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,'').replace(/[\u064b-\u065f]/gu,'').replace(/\s+/gu,' ').replace(/[.?!؟。！？।]+$/u,'');
  if(seen.has(key))continue;
  seen.add(key);
- const terms=new Set((key.match(/[\p{L}\p{N}]{2,}/gu)||[]).filter(term=>!stop.has(term)));
+ const terms=new Set((key.match(/[\p{L}\p{M}\p{N}]{2,}/gu)||[]).filter(term=>!stop.has(term)));
  for(const term of terms)freq.set(term,(freq.get(term)||0)+1);
  rows.push({text,terms,index:rows.length});
  }
@@ -233,6 +233,9 @@ function localHighlights(source){
  for(const term of best.terms)covered.add(term);
  }
  return chosen.sort((a,b)=>a.index-b.index).map(row=>row.text);
+}
+function sections(s){
+ return s.split(/\n+|(?<=[.!?؟])\s+|(?<=[。！？।])/u).map(x=>x.trim()).filter(Boolean);
 }
 const highlights=document.createElement('button');
 highlights.type='button';highlights.id='local-highlights';highlights.className='secondary';
@@ -979,7 +982,7 @@ function localReference(input,fa){
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
- if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین»؛ برای سند ذخیره‌شده: «سند: راهنما»؛ برای فهرست: «آمار: ۲، ۹، ۴، ۶» و سپس «میانه‌اش چنده؟»؛ برای گزارش آماری: «داده: راهنما». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
+ if(fa&&/^(?:راهنما|قابلیت های محلی|چه کاری می توانی انجام بدهی)$/.test(q))return   'ابزارهای محلی: «۲۵ درصد از ۸۰ چقدر است؟»، «۲x=۷ را حل کن»، «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪»، سپس «حالا ۱۰٪ کم کن». متن را با «متن: …» بده؛ بعد بپرس یا بنویس «خلاصه کن»، «تعداد واژه‌ها»، «نمایش اعداد»، «کارهای ثبت‌شده»، «مهلت‌های ثبت‌شده» یا «نمایش متن». برای کار و مهلت، برچسب «کار:» و «مهلت:» بگذار. برای اطلاعات ثابت: «دانش آفلاین»؛ برای سند ذخیره‌شده: «سند: راهنما»؛ برای فهرست: «آمار: ۲، ۹، ۴، ۶» و سپس «میانه‌اش چنده؟»؛ برای گزارش آماری: «داده: راهنما». این راهنما پاسخ مولد یا جست‌وجوی آنلاین نیست.';
  if(/^(offline knowledge|دانش آفلاین)$/.test(q))return label(say(
   'Try “What is the capital of Canada?”, “Atomic number of oxygen?” or “Which planet is closest to the Sun?”',
   'بپرس «پایتخت کانادا کجاست؟»، «عدد اتمی اکسیژن چند است؟» یا «نزدیک‌ترین سیاره به خورشید کدام است؟»'));
@@ -1200,7 +1203,7 @@ function englishDesk(path){
  }
  const check=/^(check:|can we conclude that)\s*(.+?)[?.]?$/i.exec(q);
  if(replies.length&&!check)return;
- const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Other tools include summaries, deadlines, comparisons, causes, If rules, algebra and percentages. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”. For a saved writing-canvas document, try “Document: Help”. For a list, try “Stats: 2, 9, 4, 6” then “Range?”. For a local dataset report, try “Data: Help”.';
+ const help='I work on this device. Try “Text: Ada is a poet. Every poet is a writer.” Ask “Would Ada count as a writer?” then “Why?” or “And Lee?” Try “Show notes”, “Correct [1]: Lee is a poet.” or “Undo correction”. Try “Show numbers” to quote sections with digits. Try “What is 25 percent of 80?” or “Solve 2x+3=7”. After a local calculation, try “Now add 10%”. For a saved writing-canvas document, try “Document: Help”. For a list, try “Stats: 2, 9, 4, 6” then “Range?”. For a local dataset report, try “Data: Help”.';
  if(/^(?:hi|hello|hey|help|what can you do|how do you work)[!?. ]*$/i.test(q))return help;
  function natural(s){
   if(s.length>400||!/^([a-z]+\s|isn['’]t )/i.test(s))return s;
@@ -1218,7 +1221,7 @@ function englishDesk(path){
    .replace(/^how many words (?:are there|are in (?:my notes|the text|this passage))$/i,'Word count');
  }
  if(!/[:：]/.test(q)&&!/^if /i.test(q))q=natural(q).replace(/^(?:if|whether) ([a-z][\w-]{0,31}) is /i,'Is $1 ');
- const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
+ const command=/^(summari[sz]e(?: this| the text)?|summary|action items|list (?:the )?action items|deadlines|show numbers|word count|count words)(?:\s*:\s*([\s\S]+)|[?.!]?)$/i.exec(q);
  const text=/^text\s*(\+?)[:：]\s*/i;
  const direct=/^(?:explain|isn['’]t|who|what|when|where|why|which|how|did|does|do|can|will|was|were|is|are|could|would|please|show)\b/i.test(q);
  if(!edit&&!command&&((!direct&&!check)||q.length>400||/^is it true that /i.test(q)))return;
@@ -1243,11 +1246,12 @@ function englishDesk(path){
  }
  if(source.length>24000)return 'Please use at most 24,000 characters.';
  const op=command?.[1].toLowerCase()||'';
+ if(op==='show numbers')return boundedTextTask(source,'digits',false);
  if(op.includes('word')||op==='count words'){
   const n=(source.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[]).length;
   return n+' word'+(n===1?'':'s')+'.';
  }
- const rows=source.split(/\n+|(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+ const rows=sections(source);
  if(rows.length>400)return 'Please split the passage into fewer than 401 sentences.';
  const anchors=new Map();
  const quote=i=>'['+(i+1)+'] '+rows[i];
@@ -1787,7 +1791,7 @@ function reviseNotes(path){
    const part=line.slice(label[0].length);
    if(!part||part.length>24000)return 'Start a new, shorter Text: passage.';
    bytes+=part.length+1;
-   rows.push(...part.split(/\n+|(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean));
+   rows.push(...sections(part));
    if(bytes>24001||rows.length>400)return 'Start a new Text: passage with at most 400 sentences and 24,000 characters.';
    continue;
   }
@@ -1868,7 +1872,7 @@ function closestPassages(body,query,fa){
  let best=0,count=0,rows=[];
  if(keys.size&&keys.size<=32){
   let i=0;
-  for(const line of body.split(/\n+|(?<=[.!?؟])\s+/u)){
+  for(const line of sections(body)){
    i++;const set=words(line);let score=0;
    for(const key of keys)if(set.has(key))score++;
    if(!score||score<best)continue;
@@ -1913,6 +1917,7 @@ function continueNote(path,body){
 }
 // Human text only.
 function faTextOperation(command){
+ if(command==='نمایش اعداد')return 'digits';
  return /^(?:خلاصه|خلاصه کن|(?:این )?متن را خلاصه کن)$/.test(command)?'summary':
   /^(?:تعداد (?:واژه|کلمه) ها|تعداد (?:واژه|کلمه|کلمات)|شمارش (?:واژه|کلمه) ها|شمارش کلمات|چند (?:کلمه|واژه) دارد)$/.test(command)?'count':
   /^(?:کارهای ثبت شده|اقدام های ثبت شده)$/.test(command)?'tasks':
@@ -1921,13 +1926,14 @@ function faTextOperation(command){
 
 }
 function enTextOperation(command){
+ if(/^show numbers$/i.test(command))return 'digits';
  return /^(?:summary|summari[sz]e(?: (?:the )?document)?)$/i.test(command)?'summary':
   /^(?:word count|count words)$/i.test(command)?'count':
   /^(?:show (?:text|sections|document)|display text)$/i.test(command)?'show':
   /^(?:labeled tasks|action items|tasks)$/i.test(command)?'tasks':
   /^(?:labeled deadlines|deadlines)$/i.test(command)?'deadlines':null;
 }
-function textTaskRows(source){return source.split(/\n+|(?<=[.!?؟])\s+/u).map((text,i)=>({text:text.trim(),i})).filter(x=>x.text);}
+function textTaskRows(source){return sections(source).map((text,i)=>({text,i}));}
 // Verbatim extraction with section citations.
 function boundedTextTask(source,op,fa){
  const say=(en,pe)=>fa?pe:en;
@@ -1943,9 +1949,13 @@ function boundedTextTask(source,op,fa){
   const picks=localHighlights(source);result=picks.map(text=>rows.find(r=>r.text===text)).filter(Boolean);
   if(!result.length)result=rows.slice(0,2);
   heading=say('Extractive summary (not a rewrite)','خلاصهٔ گزیده‌ای از متن (نه بازنویسی)');
+ }else if(op==='digits'){
+  result=rows.filter(r=>/\p{Nd}/u.test(r.text));
+  if(!result.length)return say('No digits found.','رقمی پیدا نشد.');
+  heading=say('Sections with digits','بخش‌های دارای رقم');
  }else if(op==='tasks'||op==='deadlines'){
   const label=op==='tasks'?/^(?:کار|اقدام|task|action)\s*[:：]\s*\S/i:/^(?:مهلت|موعد|deadline|due)\s*[:：]\s*\S/i;
-  result=rows.filter(x=>label.test(x.text));
+  result=rows.filter(x=>label.test(x.text.replace(/^[-*•] +/,'')));
   heading=op==='tasks'?say('Explicitly labeled tasks','کارهای صریحاً برچسب‌خورده'):say('Explicitly labeled deadlines','مهلت‌های صریحاً برچسب‌خورده');
   if(!result.length)return say('No explicitly labeled '+(op==='tasks'?'task':'deadline')+' found. No commitment or date inferred.','هیچ '+(op==='tasks'?'کار':'مهلت')+' صریحاً برچسب‌خورده‌ای پیدا نشد. این ابزار از متن، تعهد یا زمان تازه حدس نمی‌زند.');
  }

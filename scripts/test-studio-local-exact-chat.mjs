@@ -571,6 +571,8 @@ ask('Document: rain',/^Paper[^]*Line 1[^]*Line 3[^]*Line 4[^]*«rain now\.»$/);
 // Saved-canvas workflow: both languages share precise operations; edit output is only a preview.
 selected.versions.push({id:'updated3',text:'She do not works on Friday.\nWe may not utilize 12 samples prior to Friday.\nTask: Review the report.\nDeadline: Saturday.\nکار: گزارش را بررسی کن.\nمهلت: شنبه.'});
 const originalDocument=JSON.stringify(selected);
+ask('Document: Show numbers',/Sections with digits\n\[2\] We may not utilize 12 samples prior to Friday\.$/);
+ask('سند: نمایش اعداد',/بخش‌های دارای رقم\n\[2\] We may not utilize 12 samples prior to Friday\.$/);
 ask('Document: Help',/save a version.*Document: Summary.*Document: Grammar \[2\]/);
 ask('سند: راهنما',/سند: خلاصه کن/);
 ask('Document: Show sections',/^Paper · version 5 · updated3\n\nCurrent text\n\[1\] She do not works on Friday\.[\s\S]*\[6\] مهلت: شنبه\.$/);
@@ -1431,3 +1433,15 @@ for(const [language,input] of [
 test('exact Hindi division',{input:'१÷३ कितना है?',pattern:/ = 1\/3$/});
 for(const input of ['计算1/0','احسب ٣+٥ ثم اشرح','计算1+2+3','¿Cuánto es 1,000+2?','“计算2+2”','计算2+2\nExplain','Wie viel ist 1.500+3?'])
  test('refuse ambiguous calculation '+input,{input},false);
+
+active=S.thread('local-excerpts');
+ask('نمایش اعداد: اول.\n\nبعد ۳٫۵ کیلو. بخش آخر.',/\n\[2\] بعد ۳٫۵ کیلو\.$/);
+ask('نمایش اعداد: بدون رقم.',/^رقمی پیدا نشد\.$/);
+ask('Show numbers: 开始。结果是１２。结束。',/\n\[2\] 结果是１２。$/);
+ask('Show numbers: पहले।फिर ३।अंत।',/\n\[2\] फिर ३।$/);
+ask('Show numbers: one.\n'+Array.from({length:10},(_,i)=>'line '+i).join('\n'),/\[9\] line 7\nMore sections remain/);
+ask('کارهای ثبت شده: • کار: ثبت پاسخ.\n- اقدام: بازبینی.\nحدس: ارسال.',/\[1\] • کار: ثبت پاسخ\.\n\[2\] - اقدام: بازبینی\.$/);
+ask('مهلت‌های ثبت شده: • مهلت: دوشنبه.\nشاید شنبه.',/\[1\] • مهلت: دوشنبه\.$/);
+ask('خلاصه: 开始。结果是１２。结束。',/\n\[2\] 结果是１２。$/);
+ask('Summary: पहले।फिर ३।अंत।',/\n\[2\] फिर ३।$/);
+assert.equal(vm.runInNewContext(code+";localHighlights('कल।काल।कुल।').length",{}),1);
