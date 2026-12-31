@@ -1476,3 +1476,7 @@ test('one origin changes wording',{input:audit+one+'\nالف|جمعه|تعطیل
 test('independent labels only',{input:example,pattern:/تفاوت متن بین منابع؛ اصل/});
 test('flag both changing origins only once',{input:audit+one+'\nب|جمعه|باز\nالف|جمعه|تعطیل\nب|جمعه|شاید\nج|جمعه|شاید\nالف|جمعه|شاید',pattern:/تفاوت متن بین منابع؛ چند روایت از الف، ب؛/});
 test('same origin different topics',{input:audit+one+'\nالف|شنبه|تعطیل',pattern:/جمعه — تک‌منبعی\nباز ← الف\nشنبه — تک‌منبعی/});
+test('natural label and table together',{input:audit+'خبرگزاری الف دربارهٔ جمعه: باز\nب|جمعه|تعطیل',pattern:/جمعه — تفاوت متن بین منابع.*\nباز ← خبرگزاری الف\nتعطیل ← ب/});
+test('time and deduplication',{input:audit+'الف درباره شنبه: ۱۰:۳۰\nالف|شنبه|۱۰:۳۰\nب درباره‌ی شنبه: ۱۰:۳۰',pattern:/شنبه — توافق\n۱۰:۳۰ ← الف، ب\n/});
+test('negation kept',{input:audit+'الف درباره جمعه: باز است\nالف درباره جمعه: باز نیست',pattern:/چند روایت از الف.*\nباز است ← الف\nباز نیست ← الف/});
+for(const line of ['الف درباره جمعه','الف درباره جمعه:','الف درباره جمعه درباره شنبه: باز','الف: جمعه باز','الف درباره جمعه: باز|تعطیل'])test('reject ambiguous report',{input:audit+line,pattern:/منبع اصلی/});
