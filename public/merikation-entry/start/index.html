@@ -44,7 +44,7 @@
 
 *{box-sizing:border-box}body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 12% 0%,#221737,transparent 58%),#0a0a11;font:16px/1.6 system-ui,sans-serif;min-height:100vh;color-scheme:dark}main{max-width:780px;padding:20px clamp(14px,4vw,36px) 48px;margin:auto}header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:22px;border-bottom:1px solid #ffffff24}header b{font-size:.84rem;letter-spacing:.14em}header b:before{content:'◍';color:#75ebc3;margin-right:8px}h1{font-size:clamp(2rem,6.8vw,3.8rem);line-height:1.16;letter-spacing:-.04em;margin:28px 0 12px;text-wrap:balance}[dir=rtl] h1{letter-spacing:normal;line-height:1.5}p{color:#c6c4d6;margin:10px 0 18px}button,input,select,a{font:inherit;min-height:44px;border-radius:10px}select,button,input{color:inherit;background:#1a1927;border:1px solid #45435a;padding:7px;min-width:0}button,select,summary{cursor:pointer}a{color:#91f0ce;display:inline-flex;align-items:center}a.primary{background:#94f3cf;color:#10181a;padding:9px 18px;font-weight:650;text-decoration:none}input{width:100%;text-align:center}button:hover,select:hover{border-color:#bca2ff}section{border:1px solid #423953;border-radius:22px;padding:clamp(12px,4vw,26px);background:#12121cf5;margin:22px 0}#grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px 8px;align-items:center}#grid>span{font-size:.9rem;overflow-wrap:anywhere}#grid select{text-align:center;width:100%}#grid input:first-of-type{color:#cfb4ff}#grid input:last-of-type{color:#8ceac4}.line{margin:18px 0 10px}.line select{flex:auto;max-width:100%}#bars{height:9px;border-radius:10px;overflow:hidden;background:#7de0be;direction:ltr}#bar{height:100%;background:#c9a8ff;border-right:3px solid #12121c}output{display:block;font-size:1.1rem;font-weight:650;margin:17px 0 9px;overflow-wrap:anywhere}#change{font-size:.95rem;min-height:1.6em;margin-bottom:0}details{margin-top:24px;padding-top:16px;border-top:1px solid #343141}summary{min-height:44px}details a{margin-inline-end:18px}small{color:#b6b4cb}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
-#stability{overflow-wrap:anywhere}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
+#stability{overflow-wrap:anywhere;margin-top:8px}#stability summary{cursor:pointer;color:#96f0ce}#testNearby{margin-top:10px;white-space:normal}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
 #why{overflow-wrap:anywhere}#whyRows>div{padding:9px 0;border-top:1px solid #ffffff24}#whyRows small,#forecastLabel,#whyTotal{display:block}#whyTotal{color:#8ceac4;margin:8px 0 16px}#forecast{width:100%;margin:6px 0}#forecastResult{color:#dfcbff}
 #flip{overflow-wrap:anywhere;background:linear-gradient(135deg,#251c39,#131420 68%);border-color:#665180;margin-block:16px}
 #flipTitle{font-size:1.28rem;color:#d9c2ff}
@@ -105,6 +105,9 @@
 <label><input type="checkbox" autocomplete="off"><span></span></label>
 <label><input type="checkbox" autocomplete="off"><span></span></label>
 <label><input type="checkbox" autocomplete="off"><span></span></label><button id="clearLocks" hidden></button></fieldset>
+<details id="stability"><summary id="stabilityTitle"></summary>
+<p id="stabilityNote"></p><strong id="stabilityTotal"></strong>
+<div id="stabilityRows"></div><button id="testNearby" hidden></button></details>
 </section>
 <section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
 <button id="viewFlip" aria-controls="flip"></button>
@@ -120,9 +123,7 @@
 <p id="whyNote"></p><div id="whyRows"></div><strong id="whyTotal"></strong>
 <label for="forecast" id="forecastLabel"></label><select id="forecast" autocomplete="off"></select>
 <div role="status" id="forecastResult"></div><small id="forecastNote"></small></details>
-<details id="stability"><summary id="stabilityTitle"></summary>
-<p id="stabilityNote"></p><strong id="stabilityTotal"></strong>
-<div id="stabilityRows"></div></details>
+
 <details id="keep"><summary id="keepTitle"></summary>
 <p id="keepNote"></p><p id="savedTotals"></p>
 <div class="line"><button type="button" id="saveScores"></button><button type="button" hidden id="restoreScores"></button><button type="button" hidden id="deleteScores"></button></div>
@@ -500,28 +501,52 @@ const sensitivityText={
  es:"¿Qué tan estable es el resultado?|Cada puntuación se mantiene o cambia un punto entre 1 y 5. Los pesos se mantienen fijos. El número de casos no indica su probabilidad.|Combinaciones evaluadas|En cabeza|Empate",
  nl:"Hoe stabiel is de uitkomst?|Elke score blijft gelijk of verandert één punt binnen het bereik van 1 tot 5. De weging blijft gelijk. Het aantal gevallen zegt niets over de kans erop.|Geteste combinaties|Voorop|Gelijkspel"
 ,"zh-Hans":"结果有多稳定？|每项分数可保持不变，也可在1至5内上下变动1分。权重固定。这些数量表示情景，不是概率。|测试组合数|领先|并列","hi":"परिणाम कितना स्थिर है?|हर अंक वही रह सकता है या 1–5 के भीतर एक अंक बदल सकता है। भार स्थिर हैं। ये संख्याएँ परिदृश्य हैं, संभावनाएँ नहीं।|जाँचे गए संयोजन|आगे|बराबर"};
-// Enumerate the bounded neighborhood exactly: at most 3^6 leaves.
-function sensitivity(values,weight){
- const trial=values.slice(), counts=[0,0,0];
- function visit(i){
+const nearbyCopy={
+ en:'The lead can switch|Only a tie is possible instead|The lead holds|The tie can break|All scores are fixed|Preview an alternative|Scores changed by one point each|Fixed criteria stay unchanged.',
+ fa:'برنده می‌تواند عوض شود|تنها نتیجهٔ جایگزین، تساوی است|برنده ثابت می‌ماند|تساوی می‌تواند بشکند|همهٔ نمره‌ها ثابت‌اند|نمونهٔ تغییر را ببین|تعداد نمره‌هایی که هر کدام یک واحد تغییر می‌کنند|معیارهای ثابت تغییر نمی‌کنند.',
+ ar:'قد تتغير الصدارة|التعادل هو البديل الوحيد|الصدارة ثابتة|يمكن كسر التعادل|كل الدرجات ثابتة|جرّب نتيجة أخرى|عدد الدرجات التي تتغير بنقطة واحدة|المعايير المثبتة لا تتغير.',
+ de:'Die Führung kann wechseln|Nur ein Gleichstand ist als Alternative möglich|Die Führung bleibt|Der Gleichstand kann enden|Alle Werte sind fest|Alternative testen|Werte mit je einem Punkt Änderung|Fixierte Kriterien bleiben gleich.',
+ fr:'Le classement peut s’inverser|Seule une égalité est possible en plus|La première place est stable|L’égalité peut être rompue|Toutes les notes sont fixes|Tester une autre issue|Notes modifiées d’un point chacune|Les critères verrouillés restent fixes.',
+ es:'Puede cambiar el líder|La única alternativa es un empate|Se mantiene el líder|Se puede romper el empate|Todas las puntuaciones están fijas|Probar otra posibilidad|Puntuaciones que cambian un punto cada una|Los criterios bloqueados se mantienen.',
+ nl:'De koploper kan veranderen|Alleen gelijkspel is ook mogelijk|De koploper blijft voor|Het gelijkspel kan eindigen|Alle scores staan vast|Test een alternatief|Scores die elk één punt veranderen|Vaste criteria blijven gelijk.',
+ hi:'बढ़त बदल सकती है|सिर्फ़ बराबरी भी हो सकती है|बढ़त कायम है|बराबरी टूट सकती है|सभी अंक स्थिर हैं|दूसरा नतीजा देखें|एक-एक अंक बदलने वाले स्कोर|लॉक किए गए मानदंड स्थिर रहते हैं।',
+ 'zh-Hans':'领先方可能改变|另一种结果只能是平局|领先方保持不变|可以打破平局|所有评分均已锁定|预览另一种结果|各变化一分的评分项数|锁定的指标保持不变。'
+};
+// Search at most 729 scenarios. Prefer a lead change over a tie, then the fewest edits.
+function sensitivity(values,weight,fixed){
+ const trial=values.slice(),counts=[0,0,0],best=[null,null,null];
+ const outcome=v=>{const [a,b]=calculate(v,weight).total;return a===b?2:a>b?0:1};
+ const current=outcome(values);
+ function visit(i,cost){
   if(i===values.length){
-   const [a,b]=calculate(trial,weight).total;
-   counts[a===b?2:a>b?0:1]++;
+   const result=outcome(trial);
+   counts[result]++;
+   if(result!==current&&(!best[result]||cost<best[result].length)){
+    best[result]=trial.flatMap((v,j)=>v===values[j]?[]:[{i:j,delta:v-values[j]}]);
+   }
    return;
   }
-  for(let n=Math.max(1,values[i]-1);n<=Math.min(5,values[i]+1);n++){
+  const radius=fixed[i>>1]?0:1;
+  for(let n=Math.max(1,values[i]-radius);n<=Math.min(5,values[i]+radius);n++){
    trial[i]=n;
-   visit(i+1);
+   visit(i+1,cost+Math.abs(n-values[i]));
   }
  }
- visit(0);
- return counts;
+ visit(0,0);
+ const steps=current===2?[best[0],best[1]].filter(Boolean).sort((a,b)=>a.length-b.length)[0]:best[1-current]||best[2];
+ const status=fixed.every(Boolean)?4:current===2?3:best[1-current]?0:best[2]?1:2;
+ return {counts,status,steps};
 }
-function showSensitivity(options){
+function showSensitivity(options,values,weight,fixed){
  const [title,note,total,lead,tie]=sensitivityText[lang.value].split('|');
- $('stabilityTitle').textContent=title;
- $('stabilityNote').textContent=note;
- const counts=sensitivity(scores.map(s=>Number(s.value)),Number(priority.value));
+ const words=nearbyCopy[lang.value].split('|');
+ const {counts,status,steps}=sensitivity(values,weight,fixed);
+ $('stabilityTitle').textContent='±1 · '+words[status];
+ $('stabilityNote').textContent=title+' '+note+' '+words[7];
+ const test=$('testNearby');
+ test.hidden=!steps;
+ test.textContent=words[5];
+ test.onclick=steps?()=>{showFlip({steps});viewFlip()}:null;
  const number=new Intl.NumberFormat(lang.value);
  $('stabilityTotal').textContent=total+' · '+number.format(counts.reduce((a,b)=>a+b));
  $('stabilityRows').replaceChildren(...counts.map((count,i)=>{
@@ -660,7 +685,8 @@ function showFlip(selected=null){
  const v=scores.map(s=>Number(s.value)),base=calculate(v,w).total;
  const fixed=locks.map(el=>el.checked),paths=singlePaths(v,w,fixed);
  const words=pathsCopy[lang.value].split('|');
- const plan=selected?Array(selected.cost).fill(selected):flipPlan(v,w,fixed),n=plan.length;
+ showSensitivity(options,v,w,fixed);
+ const plan=selected?.steps||(selected?Array(selected.cost).fill(selected):flipPlan(v,w,fixed)),n=plan.length;
  const slider=$('progressFlip'),jump=$('jumpFlip'),num=x=>x.toLocaleString(lang.value);
  $('flipTitle').textContent=t[0];
  $('flipDistance').textContent=n?num(n):'—';
@@ -675,7 +701,7 @@ function showFlip(selected=null){
   button.onclick=()=>{showFlip(path);viewFlip()};
   return button;
  }));
- $('flipReason').textContent=selected?words[3]:n?t[base[0]===base[1]?2:1]:t[6];
+ $('flipReason').textContent=selected?.steps?nearbyCopy[lang.value].split('|')[6]:selected?words[3]:n?t[base[0]===base[1]?2:1]:t[6];
  $('fixedLabel').textContent=t[3];
  $('clearLocks').hidden=!locks.some(el=>el.checked);
  $('clearLocks').textContent=ui[2];
@@ -748,7 +774,7 @@ function render(){
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=comparisonNames();
 
- showSensitivity(namesNow);
+
  showReasons(namesNow);
  scores.forEach((s,i)=>s.setAttribute('aria-label',namesNow[i%2]+' · '+labels[6+Math.floor(i/2)]));
  const swings=[];
@@ -793,6 +819,7 @@ function translate(){
 }
 function reset(){
  $('paths').open=false;
+ $('stability').open=false;
  locks.forEach(el=>el.checked=false);
  $('forecast').value='';
  $('rateComparison').hidden=true;

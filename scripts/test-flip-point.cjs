@@ -50,3 +50,41 @@ for(let w=-1;w<3;w++)for(let mask=0;mask<8;mask++){
  }
 }
 assert.equal(count,500000);console.log("PASS",count,"Flip Point cases")
+
+// Independently enumerate offsets, including invalid boundary moves and locks.
+eval(s.slice(s.indexOf('function sensitivity('),s.indexOf('function showSensitivity(')));
+let tested=0;
+for(let w=-1;w<3;w++)for(let mask=0;mask<8;mask++)for(let seed=0;seed<64;seed++){
+ const fixed=[0,1,2].map(i=>!!(mask&(1<<i)));
+ const v=Array.from({length:6},(_,i)=>seed===0?3:1+(seed*(i+7)+i*i+Math.floor(seed/(i+1)))%5);
+ const diff=t=>t.reduce((a,x,i)=>a+x*(i%2?-1:1)*((i>>1)===w?2:1),0);
+ const start=Math.sign(diff(v)),expected=[0,0,0];
+ let rank=Infinity;
+ for(let code=0;code<729;code++){
+  let num=code,cost=0,t=[];
+  for(let i=0;i<6;i++){
+   const d=num%3-1;num=Math.floor(num/3);
+   if((d&&fixed[i>>1])||v[i]+d<1||v[i]+d>5)break;
+   t.push(v[i]+d);cost+=Math.abs(d);
+  }
+  if(t.length!==6)continue;
+  const sign=Math.sign(diff(t));
+  expected[sign===0?2:sign>0?0:1]++;
+  if(sign!==start)rank=Math.min(rank,cost+(sign===0?10:0));
+ }
+ const {counts,steps,status}=sensitivity(v,w,fixed);
+ assert.deepEqual(counts,expected);
+ assert.equal(status,mask===7?4:!start?3:rank===Infinity?2:rank>=10?1:0);
+ if(!steps)assert.equal(rank,Infinity);
+ else{
+  const t=v.slice();
+  for(const {i,delta} of steps){
+   assert(!fixed[i>>1]&&Math.abs(delta)===1&&t[i]===v[i]);t[i]+=delta;
+   assert(t[i]>=1&&t[i]<=5);
+  }
+  assert.notEqual(Math.sign(diff(t)),start);
+  assert.equal(steps.length+(diff(t)===0?10:0),rank);
+ }
+ tested++;
+}
+console.log('PASS',tested,'bounded sensitivity grids');
