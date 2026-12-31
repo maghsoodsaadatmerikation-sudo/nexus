@@ -1,0 +1,67 @@
+"""Public chat planning stays local to one request."""
+from contextlib import ExitStack
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+import httpx
+
+import main
+import studio_model as model
+
+
+class ChatPreparation(unittest.TestCase):
+    def test_follow_up_is_scoped_to_supplied_context(self):
+        history = [{"role": "user", "content": "Private draft 57"},
+                   {"role": "assistant", "content": "First step"}]
+        for text in ("گام بعد", "Next step?", "Answer language (BCP 47): fa.\nگام بعدی"):
+            turns = history + [{"role": "user", "content": text}]
+            result = model.response_messages("Policy", turns, public_free=True)
+            self.assertIn("last unfinished step", result[0]["content"])
+            self.assertNotIn("Private draft", result[0]["content"])
+            self.assertEqual(result[1:], turns)
+            self.assertEqual(model.response_messages("Policy", turns[-1:], public_free=True)[0]["content"],
+                             "Policy")
+            self.assertNotIn("last unfinished step", model.response_messages(
+                "Policy", turns, public_free=False)[0]["content"])
+        for text in ('Translate "next step"', '«گام بعد»', 'New project', '2+3'):
+            turns = history + [{"role": "user", "content": text}]
+            self.assertEqual(model.response_messages("Policy", turns, public_free=True)[0]["content"],
+                             "Policy")
+
+    def test_contracts_computed_once_and_not_reused_between_turns(self):
+        env = {"NEXUS_PUBLIC_FREE_CHAT": "1", "NEXUS_STUDIO_ORIGIN": model.PUBLIC_STUDIO_ORIGIN,
+               "NEXUS_PUBLIC_FREE_MODEL_ID": "fixture/plan:free",
+               "NEXUS_PUBLIC_FREE_MODEL_API_KEY": "fictional-test-key"}
+        calls = []
+
+        def provider(request):
+            calls.append(json.loads(request.content)["messages"])
+            return httpx.Response(200, json={
+                "model": env["NEXUS_PUBLIC_FREE_MODEL_ID"], "usage": {"cost": 0},
+                "choices": [{"message": {"content": "Draft response"}, "finish_reason": "stop"}],
+            })
+
+        with patch.dict(os.environ, env, clear=True), TestClient(main.app) as client, ExitStack() as stack:
+            upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+            stack.callback(client.portal.call, upstream.aclose)
+            stack.enter_context(patch.object(client.app.state, "client", upstream))
+            checks = [stack.enter_context(patch.object(model, name, wraps=getattr(model, name)))
+                      for name in ("explicit_prose_word_range", "explicit_research_integer_cues",
+                                   "explicit_research_draft_selection")]
+            config = client.get("/studio-api/public/status").json()["configuration_id"]
+            turns = []
+            for i, text in enumerate(("Write a 75-word paragraph about rain.", "Next step"), 1):
+                turns.append({"role": "user", "content": text})
+                response = client.post("/studio-api/public/respond",
+                    headers={"Origin": model.PUBLIC_STUDIO_ORIGIN},
+                    json={"consent": True, "configuration_id": config,
+                          "messages": turns, "max_output_tokens": 512})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual([check.call_count for check in checks], [i] * 3)
+                self.assertEqual(len(calls), i)
+                self.assertEqual(calls[-1][1:], turns)
+                self.assertEqual("word_count_check" in response.json(), i == 1)
+                turns.append({"role": "assistant", "content": response.json()["text"]})
