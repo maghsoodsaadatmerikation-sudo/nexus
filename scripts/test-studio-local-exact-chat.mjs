@@ -1454,3 +1454,14 @@ assert.equal(guard(fa,'چراغ خاموشabc است.'),true);
 for(const line of ['شاید کلید خاموش باشد.','نسخهAPI و مدلGPT و گوشیiPhone و Pythonها','مثال «واژهabc» و `کدabc` و https://example.org/واژهabc','متن«مثال»english'])assert.equal(guard(fa,line),false,line);
 assert.equal(guard('واژهabc چیست؟','واژهabc نام است.'),false);
 assert.equal(guard('ترجمه کن','متنabc'),false);
+
+const lampQuestion='اگر برق قطع شود چراغ خاموش می‌شود. چراغ خاموش است. آیا حتماً برق قطع شده؟ در دو جملهٔ کوتاه فارسی دلیل و یک احتمال دیگر را بگو.';
+test('converse with a concrete alternative',{input:lampQuestion,pattern:/^لزوماً نه[^.]*\. ممکن است برق وصل باشد و کلید چراغ خاموش باشد\.$/});
+const rule='اگر دروازه باز باشد، چراغ سبز است. ';
+test('apply conditional',{input:rule+'دروازه باز است. آیا چراغ سبز است؟',pattern:/^بله،.*دروازه باز.*چراغ سبز/});
+test('reject converse',{input:rule+'چراغ سبز است. آیا حتما دروازه باز است؟',pattern:/چراغ سبز باشد ولی دروازه باز نباشد/});
+for(const input of [rule+'پنجره باز است. آیا چراغ سبز است؟',rule+'چراغ سبز است. آیا دروازه بسته است؟',lampQuestion+' ادامه بده',lampQuestion.replace('اگر','فقط اگر'),lampQuestion.replace('قطع شود','قطع نشود'),lampQuestion.replace('برق قطع شود','برق قطع شود یا باران ببارد')])test('decline ambiguous or extended conditional',{input},false);
+for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect conditional routing',{input:lampQuestion,...opt},false);
+test('avoid inferring a transition from a state',{input:rule+'دروازه باز است. آیا چراغ سبز شده؟'},false);
+test('avoid assuming instantaneous effects',{input:'اگر برق قطع شود چراغ خاموش می‌شود. برق قطع است. آیا چراغ خاموش است؟'},false);
+test('alternative for another device',{input:'اگر برق قطع شود لامپ خاموش می‌شود. لامپ خاموش است. آیا برق قطع شده است؟ دلیل و یک احتمال دیگر را بگو.',pattern:/کلید لامپ خاموش باشد/});

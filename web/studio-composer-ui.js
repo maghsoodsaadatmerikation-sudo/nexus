@@ -2153,10 +2153,25 @@ function listStats(input,language,op){
  const out=[fmt(total),fmt(total,BigInt(n)),fmt(values[k]+values[(n-1)>>1],2n),n,fmt(values[0]),fmt(values.at(-1)),fmt(values.at(-1)-values[0])];
  return (i===undefined?[0,1,2,3]:i===3?[3]:[i,3]).map(j=>labels[j]+': '+out[j]).join(' · ');
 }
+function conditionalFa(q){
+ if(q.length>320)return;
+ const m=/^اگر ([^ .]+ [^ .]+) (باشد|شود)،? ([^ .]+ [^ .]+) (است|می‌شود)\. ([^ .]+ [^ .]+) است\. آیا (?:حتماً? )?([^ .]+ [^ .]+)( است| شده است| شده)؟(?: (?:در دو جملهٔ? (?:کوتاه )?(?:فارسی )?)?دلیل و یک احتمال دیگر را بگو\.?)?$/u.exec(q.trim());
+ if(!m)return;
+ const [,a,v,b,w,x,y,end]=m,extra=m[0].includes('احتمال');
+ if(a.split(" ")[0]===b.split(" ")[0]||![a,b].every(s=>/^[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]{2,18} (?:باز|بسته|قطع|وصل|روشن|خاموش|فعال|غیرفعال|خیس|خشک|گرم|سرد|سبز|قرمز)$/.test(s)))return;
+ const forward=x===a&&y===b;
+ if(forward?end!==' است'||v!=='باشد'||w!=='است':!(x===b&&y===a))return;
+ const r=localLogic(forward?'logic: A->B; A |= B':'logic: A->B; B |= A');
+ if(r?.status==='entailed'&&!extra)return 'بله، طبق فرض مسئله چون '+a+' است، '+b+' است.';
+ if(r?.status==='not_entailed'){
+  const lamp=/^(چراغ|لامپ|تلویزیون) خاموش$/.test(b)&&a==='برق قطع';
+  if(!extra||lamp)return 'لزوماً نه، چون شرط داده‌شده فقط یک‌طرفه است. '+(lamp?'ممکن است برق وصل باشد و کلید '+b+' باشد.':'ممکن است '+b+' باشد ولی '+a+' نباشد.');
+ }
+}
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
  if(typeof input!=='string')return null;
- const stats=listStats(input,language);
+ const stats=listStats(input,language)||(['auto','fa'].includes(language)&&conditionalFa(input));
  if(stats)return ui.isSafetyPrompt(input)?null:stats;
  const original=input,natural=naturalMath(input);
  if(natural){input=natural.value;if(language==='auto')language=natural.lang;}
