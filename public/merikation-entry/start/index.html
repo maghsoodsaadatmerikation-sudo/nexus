@@ -57,6 +57,7 @@
 .meter b{text-align:end;font-variant-numeric:tabular-nums}
 #progressFlip{flex:1;min-width:100px;padding:0;accent-color:#96f0ce;cursor:pointer}
 #jumpFlip{background:#96f0ce;color:#10181a;font-weight:650;padding-inline:16px}
+#flipCheck{margin-top:10px;padding:10px 12px;border-inline-start:3px solid #96f0ce;background:#142326;color:#cdf8e8;overflow-wrap:anywhere}
 #flipChanges{white-space:pre-line;color:#f5e1b4}
 #fixed{border:0;border-top:1px solid #ffffff24;padding:6px 0 0;margin:12px 0 0;min-width:0}
 #fixed legend{padding-inline-end:10px;font-size:.92rem;color:#d7cde8;max-width:100%}
@@ -88,7 +89,7 @@
 <div aria-live="polite" aria-atomic="true">
 <div class="meter"><bdi id="flipName0"></bdi><span><i id="flipTrack0"></i></span><b id="flipScore0"></b><b id="flipLead0"></b></div>
 <div class="meter"><bdi id="flipName1"></bdi><span><i id="flipTrack1"></i></span><b id="flipScore1"></b><b id="flipLead1"></b></div>
-<div id="flipResult"></div><div id="flipChanges"></div></div>
+<div id="flipResult"></div><div id="flipChanges"></div><div id="flipCheck" hidden></div></div>
 <div class="flipTop"><input type="range" min="0" step="1" id="progressFlip" aria-describedby="flipHelp"><bdi id="flipStep" dir="ltr"></bdi><button id="jumpFlip"></button></div>
 <small id="flipHelp"></small>
 <fieldset id="fixed"><legend id="fixedLabel"></legend>
@@ -615,6 +616,18 @@ nl:'Omslagpunt|Minimaal aantal punten om de koploper te wisselen|Minimaal aantal
 'zh-Hans':'转折点|改变领先者所需的最小分值变化|打破平局所需的最小分值变化|锁定以下指标|查看反转|返回起点|在当前限制下无法改变结果。|如果改变评分|仅供模拟。每步只将一项评分调整一分，权重不变。|编辑评分',
 hi:'मोड़ बिंदु|बढ़त पलटने के लिए न्यूनतम अंक बदलाव|बराबरी तोड़ने के लिए न्यूनतम अंक|इन मानदंडों को स्थिर रखें|बदलाव देखें|शुरुआत पर लौटें|इन सीमाओं में नतीजा नहीं बदल सकता।|क्या हो अगर…|केवल उदाहरण। हर कदम पर एक स्कोर एक अंक बदलता है। भार स्थिर रहते हैं।|अंक बदलें'
 };
+// Ask about the last projected step. Course-specific prompts only fit the original example.
+const flipQuestions={
+ en:'What result would justify this score?|What time and resources would this take?|What would it cost to change course?|Can you try a lesson to check its value?|Can you attend every live session?|Can you fit the recordings into your week?|Can you switch formats or get a refund?',
+ fa:'چه نتیجه‌ای این امتیاز را توجیه می‌کند؟|چقدر زمان و چه امکاناتی لازم است؟|تغییر تصمیم چه هزینه‌ای دارد؟|می‌توانی یک جلسه را امتحان کنی تا ببینی چقدر مفید است؟|می‌توانی در همهٔ جلسه‌های زنده شرکت کنی؟|در طول هفته برای دیدن ضبط جلسه‌ها وقت داری؟|می‌توانی نوع دوره را عوض کنی یا پولت را پس بگیری؟',
+ ar:'ما النتيجة التي تبرر هذه الدرجة؟|كم من الوقت وما الموارد اللازمة؟|ما تكلفة التراجع عن القرار؟|هل يمكنك تجربة درس لتقييم فائدته؟|هل يمكنك حضور كل الجلسات المباشرة؟|هل لديك وقت خلال الأسبوع لمشاهدة التسجيلات؟|هل يمكنك تغيير نوع الدورة أو استرداد المبلغ؟',
+ es:'¿Qué resultado justificaría esta puntuación?|¿Cuánto tiempo y qué recursos necesitas?|¿Cuánto costaría cambiar de plan?|¿Puedes probar una clase para valorar su utilidad?|¿Puedes asistir a todas las sesiones en directo?|¿Tienes tiempo esta semana para ver las grabaciones?|¿Puedes cambiar de modalidad o pedir un reembolso?',
+ de:'Welches Ergebnis würde diese Punktzahl rechtfertigen?|Wie viel Zeit und welche Mittel brauchst du?|Was würde ein Kurswechsel kosten?|Kannst du eine Probestunde nutzen, um den Nutzen zu prüfen?|Kannst du an allen Live-Terminen teilnehmen?|Hast du diese Woche Zeit für die Aufnahmen?|Kannst du das Format wechseln oder dein Geld zurückbekommen?',
+ fr:'Quel résultat justifierait cette note ?|Combien de temps et quelles ressources faut-il ?|Combien coûterait un changement de plan ?|Peux-tu essayer un cours pour en évaluer l’intérêt ?|Peux-tu assister à toutes les séances en direct ?|As-tu le temps de voir les vidéos cette semaine ?|Peux-tu changer de formule ou obtenir un remboursement ?',
+ nl:'Welk resultaat zou deze score rechtvaardigen?|Hoeveel tijd en welke middelen heb je nodig?|Wat zou het kosten om van plan te veranderen?|Kun je een proefles volgen om het nut te beoordelen?|Kun je alle live lessen bijwonen?|Heb je deze week tijd voor de opnames?|Kun je van lesvorm wisselen of je geld terugkrijgen?',
+ hi:'किस नतीजे से यह अंक सही साबित होगा?|कितना समय और कौन से संसाधन चाहिए?|फ़ैसला बदलने की क्या कीमत होगी?|क्या आप एक कक्षा आज़माकर उसका लाभ परख सकते हैं?|क्या आप हर लाइव सत्र में शामिल हो सकते हैं?|क्या इस हफ़्ते रिकॉर्डिंग देखने का समय है?|क्या आप कक्षा का तरीका बदल सकते हैं या पैसे वापस पा सकते हैं?',
+ 'zh-Hans':'什么结果能说明这个分数合理？|需要多少时间和哪些资源？|改变决定需要付出什么代价？|能否先试听一节课，看看是否有帮助？|每节直播课你都能参加吗？|这周你有时间看录播吗？|能否更换上课方式或申请退款？'
+};
 const locks=[...document.querySelectorAll('#fixed input')];
 function showFlip(){
  const t=flipCopy[lang.value].split('|'),w=Number(priority.value);
@@ -653,6 +666,15 @@ function showFlip(){
    changes.push(labels[6+(i>>1)]+' · \u2068'+options[i%2]+'\u2069 · \u2066'+num(v[i])+' → '+num(score)+'\u2069');
   });
   $('flipChanges').textContent=changes.join('\n');
+  const check=$('flipCheck');
+  check.hidden=!k;
+  check.textContent='';
+  if(k){
+   const i=plan[k-1].i,row=i>>1;
+   const sample=!restoredColumns&&names.every(el=>!el.value.trim());
+   const question=flipQuestions[lang.value].split('|')[sample?[3,3,4,5,6,6][i]:row];
+   check.textContent='\u2068'+options[i%2]+'\u2069 · '+labels[6+row]+' — '+question;
+  }
   $('flipStep').textContent=n?num(k)+' / '+num(n):'';
  }
  slider.oninput=preview;

@@ -659,13 +659,26 @@ with sync_playwright() as pw:
   fp.select_option('#lang',language)
   fp.click('#reset')
   assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
+  assert fp.is_hidden('#flipCheck')
   fp.focus('#progressFlip')
   fp.press('#progressFlip','ArrowUp')
   assert fp.inner_text('#flipResult')
   fp.click('#jumpFlip')
   assert fp.inner_text('#flipLead0')=='✓' and fp.inner_text('#flipChanges')
   assert fp.locator('#grid select').nth(2).input_value()=='3'
+  prompt=fp.inner_text('#flipCheck')
+  assert fp.is_visible('#flipCheck') and prompt.endswith(('?', '؟', '？'))
+  if language=='en':assert 'every live session' in prompt
+  if language=='fa':assert 'جلسه‌های زنده' in prompt
+  fp.locator('#grid input').first.fill('Project A')
+  assert fp.is_hidden('#flipCheck')
+  fp.click('#jumpFlip')
+  assert 'Project A' in fp.inner_text('#flipCheck') and prompt.split(' — ')[-1] not in fp.inner_text('#flipCheck')
+  fp.locator('#fixed input').nth(1).check()
+  fp.click('#jumpFlip')
+  if language=='en':assert 'change course' in fp.inner_text('#flipCheck')
   for el in fp.locator('#fixed input').all():el.check()
+  assert fp.is_hidden('#flipCheck')
   assert fp.is_hidden('#jumpFlip') and fp.is_hidden('#progressFlip')
   assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
   fp.click('#reset')
