@@ -675,6 +675,35 @@ with sync_playwright() as pw:
   fp.click('#reset')
   assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
   assert fp.is_hidden('#flipCheck')
+  fp.click('#builderTitle')
+  line=fp.locator('#decisionLine')
+  example=line.get_attribute('placeholder')
+  fp.select_option('#priority','1')
+  fp.locator('#fixed input').first.check()
+  for invalid in ['A vs A','A vs B vs C','A vs B? a,b,c,d','A vs B? a,a','x'*41+' vs B','B vs C? '+('x'*37)]:
+   line.fill(invalid)
+   assert fp.is_disabled('#buildDecision')
+  line.fill('<b>271</b> vs B? Cost,Time')
+  assert fp.is_enabled('#buildDecision') and fp.locator('#builderPreview b').count()==0
+  assert fp.input_value('#priority')=='1' and fp.locator('#fixed input').first.is_checked()
+  line.fill(example)
+  assert fp.is_enabled('#buildDecision')
+  assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  preview=fp.text_content('#builderPreview')
+  assert fp.locator('#grid input').first.input_value()==''
+  fp.click('#buildDecision')
+  assert line.input_value()=='' and fp.input_value('#priority')=='-1'
+  assert not fp.locator('#fixed input:checked').count()
+  assert all(el.input_value()=='3' for el in fp.locator('#grid select').all())
+  assert all(el.input_value() and el.input_value() in preview for el in fp.locator('#grid input,#criteriaFields input').all())
+  if language=='fa':
+   assert [el.input_value() for el in fp.locator('#grid input').all()]==['دورکاری','کار حضوری']
+   assert [el.input_value() for el in fp.locator('#criteriaFields input').all()]==['درآمد','زمان آزاد','رشد']
+  fp.click('#viewFlip')
+  assert fp.inner_text('#flipResult')
+  fp.click('#jumpFlip')
+  assert fp.locator('#criteriaFields input').first.input_value() in fp.inner_text('#flipCheck')
+  fp.click('#reset')
   fp.click('#criteriaTitle')
   custom=fp.locator('#criteriaFields input')
   assert custom.count()==3
