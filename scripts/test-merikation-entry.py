@@ -667,6 +667,24 @@ with sync_playwright() as pw:
   fp.click('#reset')
   assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
   assert fp.is_hidden('#flipCheck')
+  fp.click('#stabilityTitle')
+  def nearby_counts():
+   return [int(el.inner_text()) for el in fp.locator('#stabilityRows strong').all()]
+  assert nearby_counts()==[66,197,61]
+  fp.click('#testNearby')
+  assert fp.inner_text('#flipLead0')=='✓' and fp.inner_text('#flipChanges').count('→')==2
+  assert fp.text_content('#flipChanges') in fp.input_value('#manual')
+  fp.locator('#fixed input').nth(1).check()
+  assert sum(nearby_counts())==54
+  for el in fp.locator('#fixed input').all():el.check()
+  assert nearby_counts()==[0,1,0] and fp.is_hidden('#testNearby')
+  fp.click('#clearLocks')
+  for el,val in zip(fp.locator('#grid select').all(),'513133'):el.select_option(val)
+  assert nearby_counts()==[215,0,1]
+  fp.click('#testNearby')
+  assert fp.inner_text('#flipResult') and fp.inner_text('#flipChanges').count('→')==6
+  assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  fp.click('#reset')
   fp.click('#pathsTitle')
   choices=fp.locator('#pathList button')
   assert choices.count()==5 and fp.inner_text('#pathsNote')
@@ -732,6 +750,8 @@ with sync_playwright() as pw:
   assert fp.get_attribute('#progressFlip','max')=='13'
   fp.click('#pathsTitle')
   assert choices.count()==0 and fp.inner_text('#pathsNote')
+  fp.click('#stabilityTitle')
+  assert nearby_counts()==[64,0,0] and fp.is_hidden('#testNearby')
   fp.click('#jumpFlip')
   assert fp.inner_text('#flipLead1')=='✓'
   assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
