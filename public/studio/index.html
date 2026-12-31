@@ -3658,9 +3658,11 @@ function publicChatBlocked(regenerate){
 // Preserve suspect text; exclude from follow-up.
 function unexpectedScript(question,reply){
  const foreign=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Thai}\p{Script=Armenian}\p{Script=Georgian}]/u;
- if(!foreign.test(reply)||foreign.test(question)||
+ if(foreign.test(question)||
   /ترجمه|زبان|چینی|ژاپنی|کره‌ای|روسی|هندی|تایلندی|ارمنی|گرجی|الفبا|آوانویسی|translate|transliterate|script|multilingual/i.test(question))return false;
- const prose=reply.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|https?:\/\/\S+/gu,'');
+ const prose=reply.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|https?:\/\/\S+/gu,' ');
+ for(const [word] of prose.matchAll(/[\p{L}\p{M}]+/gu))
+  if(/[ء-يپچژگکی]\p{M}*[a-z]{3,}(?![a-zA-Z])/u.test(word)&&!question.includes(word))return true;
  return /\p{Script=Arabic}/u.test(prose)&&foreign.test(prose);
 }
 function preparePublicChat(regenerate,oneTap=false){
