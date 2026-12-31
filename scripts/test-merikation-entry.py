@@ -675,6 +675,33 @@ with sync_playwright() as pw:
   fp.click('#reset')
   assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
   assert fp.is_hidden('#flipCheck')
+  fp.click('#addThird')
+  assert fp.is_visible('#ranking') and fp.is_hidden('#pairPreview') and fp.is_hidden('#keep')
+  positions=fp.locator('#standings strong')
+  def totals():
+   return [int(title.split(' · ')[-1]) for title in positions.all_inner_texts()]
+  assert totals()==[12,11,9]
+  fp.locator('#additional input').first.fill('گزینه 271 <b>test</b>')
+  for el in fp.locator('#additional select').all():el.select_option('4')
+  assert totals()==[12,12,11]
+  assert positions.nth(0).inner_text().split('.')[0]==positions.nth(1).inner_text().split('.')[0]
+  assert 'گزینه 271' in fp.input_value('#manual') and fp.locator('#standings b').count()==0
+  fp.select_option('#priority','0')
+  assert totals()==[16,16,15]
+  for el in fp.locator('#fixed input').all():el.check()
+  assert '→' not in fp.input_value('#manual')
+  fp.click('#clearLocks')
+  assert '→' in fp.input_value('#manual')
+  fp.click('#addMore');fp.click('#addMore')
+  assert positions.count()==5 and fp.is_hidden('#addMore')
+  assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  fp.locator('#additional button').first.click()
+  assert positions.count()==4 and 'گزینه 271' not in fp.input_value('#manual')
+  for _ in range(2):fp.locator('#additional button').last.click()
+  assert fp.is_visible('#pairPreview') and fp.is_hidden('#ranking') and fp.is_visible('#keepTitle')
+  assert fp.input_value('#priority')=='0' and fp.locator('#grid select').first.input_value()=='5'
+  fp.click('#addThird');fp.click('#reset')
+  assert fp.locator('#additional input').count()==0 and fp.is_visible('#addThird')
   fp.click('#builderTitle')
   line=fp.locator('#decisionLine')
   example=line.get_attribute('placeholder')
