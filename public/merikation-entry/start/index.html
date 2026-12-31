@@ -880,8 +880,8 @@ function render(){
 }
 // Parse an explicit two-option question in the selected UI language. No inference or network.
 const builderText={
- en:'Start with a question|Remote work or office? Pay, free time and growth|Use two options and up to three criteria, as in the example.|Replace comparison · start all scores at 3|Rate each option from 1 to 5. Higher is better.',
- fa:'از یک سؤال شروع کن|دورکاری یا کار حضوری؟ درآمد، زمان آزاد و رشد|مثل نمونه دو گزینه و حداکثر سه معیار بنویس.|جایگزینی مقایسه با نمره‌های اولیهٔ ۳|به هر گزینه از ۱ تا ۵ نمره بده. نمرهٔ بیشتر یعنی وضعیت بهتر.',
+ en:'Start with a question|I’m torn between remote work and the office. I care about pay, free time and growth|Use two options and up to three criteria, as in the example.|Replace comparison · start all scores at 3|Rate each option from 1 to 5. Higher is better.',
+ fa:'از یک سؤال شروع کن|بین دورکاری و کار حضوری موندم. برام درآمد، زمان آزاد و رشد مهمه|مثل نمونه دو گزینه و حداکثر سه معیار بنویس.|جایگزینی مقایسه با نمره‌های اولیهٔ ۳|به هر گزینه از ۱ تا ۵ نمره بده. نمرهٔ بیشتر یعنی وضعیت بهتر.',
  ar:'ابدأ بسؤال|العمل عن بعد أم المكتب؟ الدخل، وقت الفراغ، التطور|اكتب خيارين وثلاثة معايير كحد أقصى كما في المثال.|استبدل المقارنة وابدأ كل الدرجات من ٣|قيّم كل خيار من ١ إلى ٥. الأعلى أفضل.',
  de:'Mit einer Frage starten|Homeoffice oder Büro? Gehalt, Freizeit und Entwicklung|Zwei Optionen und bis zu drei Kriterien wie im Beispiel eingeben.|Vergleich ersetzen · alle Werte auf 3 setzen|Bewerte jede Option von 1 bis 5. Höher ist besser.',
  fr:'Commencer par une question|Télétravail ou bureau ? Salaire, temps libre et évolution|Saisissez deux options et jusqu’à trois critères comme dans l’exemple.|Remplacer la comparaison · notes initiales de 3|Notez chaque option de 1 à 5. Plus la note est élevée, mieux c’est.',
@@ -890,31 +890,66 @@ const builderText={
  hi:'एक सवाल से शुरू करें|घर से काम या दफ़्तर? वेतन, खाली समय और तरक्की|उदाहरण की तरह दो विकल्प और अधिकतम तीन मानदंड लिखें।|तुलना बदलें · सभी अंक 3 से शुरू करें|दोनों विकल्पों को 1 से 5 अंक दें। अधिक अंक बेहतर हैं।',
  'zh-Hans':'从一个问题开始|居家办公还是去办公室？收入、闲暇时间和成长|请按示例输入两个选项和最多三项标准。|替换当前比较，所有评分从 3 开始|为每个选项打 1 至 5 分，分数越高越好。'
 };
-function parseDecision(raw,code){
+// Strip only recognized request forms. A bare "and" is not a two-choice request.
+const conversation={
+ en:[/^(?:(?:please )?(?:compare|help me (?:choose|decide) between|choose between)|i(?:['’]m| am) (?:torn|deciding) between|between) /iu,/^(?:should I (?:choose|pick) |which (?:one )?is better[, ]+)/iu,/,? which (?:one )?is better$/iu,'Which two options? Separate them with “or”.','Which criteria matter? List up to three distinct names.'],
+ fa:[/^(?:(?:من )?(?:بین|میان)|(?:لطفاً? )?مقایسه کن) /u,/^(?:به نظرت |به نظر تو )?(?:(?:کدوم|کدام) (?:بهتره|بهتر است)[،, ]+)?/u,/(?:[،,]? (?:کدوم|کدام)(?:شون|ش)? (?:بهتره|بهتر است|رو انتخاب کنم|را انتخاب کنم)| (?:موندم|ماندم|مردد(?:م| هستم)|گیر کردم|شک دارم)| (?:رو|را) مقایسه کن)$/u,'کدام دو گزینه را مقایسه کنم؟ بینشان «یا» بنویس.','کدام معیارها مهم‌اند؟ تا سه نام متفاوت بنویس.'],
+ ar:[/^(?:قارن بين|أحتار بين|أنا محتار بين|بين) /u,/^أيهما أفضل[،, ]+/u,/[،,]? أيهما أفضل$/u,'ما الخياران؟ افصل بينهما بكلمة «أو».','ما المعايير المهمة؟ اكتب ثلاثة أسماء مختلفة على الأكثر.'],
+ de:[/^(?:vergleiche|ich schwanke zwischen|zwischen) /iu,/^was ist besser[, ]+/iu,/,? was ist besser$/iu,'Welche zwei Optionen? Trenne sie mit „oder“.','Welche Kriterien zählen? Nenne bis zu drei verschiedene.'],
+ fr:[/^(?:compare|j['’]hésite entre|entre) /iu,/^que choisir[, ]+/iu,/,? que choisir$/iu,'Quelles options comparer ? Séparez-les par « ou ».','Quels critères comptent ? Indiquez jusqu’à trois noms distincts.'],
+ es:[/^(?:compara|estoy entre|dudo entre|entre) /iu,/^qué es mejor[, ]+/iu,/,? qué es mejor$/iu,'¿Qué dos opciones? Sepáralas con «o».','¿Qué criterios importan? Indica hasta tres nombres distintos.'],
+ nl:[/^(?:vergelijk|ik twijfel tussen|tussen) /iu,/^wat is beter[, ]+/iu,/,? wat is beter$/iu,'Welke opties? Zet ‘of’ ertussen.','Welke criteria tellen mee? Noem maximaal drie verschillende.'],
+ hi:[/^तुलना करें /u,/^क्या मैं /u,/,? (?:कौन बेहतर है|क्या बेहतर है|चुनूँ)$/u,'कौन से दो विकल्प? बीच में “या” लिखें।','कौन से मानदंड ज़रूरी हैं? तीन तक अलग नाम दें।'],
+ 'zh-Hans':[/^(?:请)?(?:比较一下|比较|对比)/u,/^我该选/u,/[，,]?(?:哪个更好|哪个好|怎么选)$/u,'要比较哪两个选项？用“还是”分隔。','哪些标准重要？最多填写三个不同的名称。']
+};
+function parseDecision(raw,code,issue={}){
+ issue.index=3;
  if(raw.length>320||/[\u202a-\u202e\u2066-\u2069]/u.test(raw))return null;
- const text=raw.normalize('NFC').trim().replace(/^¿/u,'').replace(/\s+/gu,' ').replace(/[.。।]$/u,'');
+ const [between,prefix,suffix]=conversation[code];
+ let text=raw.normalize('NFC').trim().replace(/^¿/u,'').replace(/[?؟？.。।!！]+$/u,'').trim()
+  .replace(/[ \t]*[?؟？:：]?[ \t]*[\r\n]+[ \t]*/gu,'?').replace(/\s+/gu,' ');
+ if(code==='fa')text=text.replace(/ي/gu,'ی').replace(/ك/gu,'ک');
+ if(!/[?؟？:：]/u.test(text)){
+  if(code==='fa')text=text.replace(/[.؛]\s+(?=.+ (?:مهمه|مهمند|مهم‌اند|مهم هستن|مهم است|مهم هستند)$)/u,'?');
+  if(code==='en')text=text.replace(/\.\s+(?=.+ (?:matter to me|are important to me)$)/iu,'?');
+ }
+ if(!/[?؟？:：]/u.test(text)){
+  if(code==='fa')text=text.replace(/[.،,؛]?\s+(?=(?:(?:برام |برای من )(?!(?:مهمه|مهم است)$)|از نظر |با معیارهای ))/u,'?');
+  if(code==='en')text=text.replace(/[.,]?\s+(?=(?:I care about |based on |my criteria are ))/iu,'?');
+ }
  const parts=text.split(/[?؟？:：]/u);
- if(parts.length>2)return null;
+ if(parts.length>2){issue.index=4;return null}
  const either={en:/ or /iu,fa:/ یا /u,ar:/ (?:أم|أو|او) /u,de:/ oder /iu,fr:/ ou /iu,es:/ (?:o|u) /iu,nl:/ of /iu,hi:/ या /u,'zh-Hans':/还是|或者/u};
  const both={en:/ and /iu,fa:/ و /u,ar:/ و /u,de:/ und /iu,fr:/ et /iu,es:/ y /iu,nl:/ en /iu,hi:/ और /u,'zh-Hans':/和|以及/u};
  const clean=t=>t.trim();
- const pair=parts[0].replace(/^should I (?:choose|pick) /iu,'').replace(/^بین (?=.+ یا )/u,'');
- const options=pair.split(either[code]).flatMap(x=>x.split(/ vs\.? /iu)).map(clean);
- const tail=(parts[1]||'').trim();
- const rows=tail?tail.split(/[,،，、;؛]/u).flatMap(x=>x.split(both[code])).map(clean):[];
+ let pair=parts[0].trim().replace(prefix,'').trim();
+ const paired=between.test(pair)||(code==='fa'&&/ (?:رو|را) مقایسه کن$/u.test(pair))||
+  (code==='hi'&&/ (?:की तुलना करें|में से कौन बेहतर है)$/u.test(pair));
+ pair=pair.replace(between,'').replace(suffix,'').trim();
+ if(code==='hi'&&paired)pair=pair.replace(/ (?:की तुलना करें|में से)$/u,'');
+ let options=pair.split(either[code]).flatMap(x=>x.split(/ vs\.? /iu));
+ if(paired&&options.length===1)options=pair.split(both[code]);
+ else if(paired&&both[code].test(pair))return null;
+ options=options.map(clean);
  const valid=(xs,max)=>xs.every(x=>x&&x.length<=max)&&new Set(xs.map(x=>x.toLocaleLowerCase(code))).size===xs.length;
- if(options.length!==2||options.some(x=>/[,،，、;؛]/u.test(x))||!valid(options,40)||rows.length>3||!valid(rows,36))return null;
+ if(options.length!==2||options.some(x=>/[,،，、;؛]/u.test(x))||!valid(options,40))return null;
+ issue.index=4;
+ let tail=(parts[1]||'').trim();
+ if(code==='fa')tail=tail.replace(/^(?:برام |برای من |از نظر |با معیارهای )/u,'').replace(/ (?:برام |برای من )?(?:مهمه|مهمند|مهم‌اند|مهم هستن|مهم است|مهم هستند)$/u,'');
+ if(code==='en')tail=tail.replace(/^(?:I care about |based on |my criteria are )/iu,'').replace(/ (?:matter to me|are important to me)$/iu,'').replace(/,\s+and /giu,', ');
+ const rows=tail?tail.split(/[,،，、;؛]/u).flatMap(x=>x.split(both[code])).map(clean):[];
+ if(rows.length>3||!valid(rows,36))return null;
  return {options,rows};
 }
 let builtDecision=false;
 function updateDecision(){
  const words=builderText[lang.value].split('|'),line=$('decisionLine');
- const draft=parseDecision(line.value,lang.value);
+ const issue={},draft=parseDecision(line.value,lang.value,issue);
  $('builderTitle').textContent=words[0];
  line.placeholder=words[1];$('builderExample').textContent=words[2];
  $('buildDecision').textContent=words[3];$('buildDecision').disabled=!draft;
  if(!draft){
-  $('builderPreview').textContent=line.value.trim()?words[1]:'';
+  $('builderPreview').textContent=line.value.trim()?conversation[lang.value][issue.index]+'\n'+words[1]:'';
   return;
  }
  const rows=criteria.map((_,i)=>draft.rows[i]||texts[lang.value][6+i]);
