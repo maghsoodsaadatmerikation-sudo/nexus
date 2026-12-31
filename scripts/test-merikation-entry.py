@@ -467,7 +467,10 @@ with sync_playwright() as pw:
      p.click('#reset')
      assert '12' in p.inner_text('#result') and '11' in p.inner_text('#result')
      assert '→' in p.inner_text('#swing')
-     assert '5 → 3' in p.inner_text('#scenario') or '3 → 1' in p.inner_text('#scenario') or '3 → 5' in p.inner_text('#scenario')
+     def digits(value):
+      import unicodedata
+      return ''.join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in value)
+     assert '3 → 5' in digits(p.inner_text('#scenario'))
      p.locator('#grid select').first.select_option('4')
      p.locator('#grid select').nth(3).select_option('4')
      assert '→' in p.inner_text('#swing')
@@ -475,17 +478,21 @@ with sync_playwright() as pw:
      p.select_option('#priority','0')
      assert '16' in p.inner_text('#result')
      p.locator('#grid input').first.fill('TEST-271')
-     assert '5 → 4' in p.inner_text('#scenario')
+     assert '3 → 4' in digits(p.inner_text('#scenario'))
      p.click('#copyBrief')
      expect(p.locator('#copyState')).not_to_have_text('')
      copied=p.evaluate('navigator.clipboard.readText()')
-     assert 'TEST-271' in copied and '5 → 4' in copied and '16' in copied
+     assert 'TEST-271' in copied and '3 → 4' in digits(copied) and '16' in digits(copied) and p.text_content('#scenario') in copied
      for i in range(6):
       p.locator('#grid select').nth(i).select_option('3')
-     assert '3 → 2' in p.inner_text('#scenario')
+     assert '3 → 4' in digits(p.inner_text('#scenario'))
+     p.click('#jumpFlip')
+     assert p.inner_text('#flipLead0')=='✓' and p.text_content('#flipChanges') in p.text_content('#scenario')
      for i in range(6):
       p.locator('#grid select').nth(i).select_option('1' if i%2 else '5')
-     assert '→' not in p.inner_text('#scenario')
+     p.click('#jumpFlip')
+     assert p.text_content('#flipChanges').count('→')==3
+     assert p.text_content('#flipChanges') in p.text_content('#scenario')
      p.click('#reset')
      assert 'TEST-271' not in p.input_value('#manual')
      p.locator('#grid input').first.fill('TEST-271')
@@ -660,9 +667,15 @@ with sync_playwright() as pw:
   fp.click('#reset')
   assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
   assert fp.is_hidden('#flipCheck')
+  fp.click('#editScores')
+  assert fp.evaluate("document.activeElement===document.querySelector('#grid input')")
+  fp.click('#viewFlip')
+  assert fp.evaluate("document.activeElement.id==='flip'")
   fp.focus('#progressFlip')
   fp.press('#progressFlip','ArrowUp')
   assert fp.inner_text('#flipResult')
+  assert fp.text_content('#flipChanges') in fp.input_value('#manual')
+  assert '→' in fp.inner_text('#flipScore0')
   fp.click('#jumpFlip')
   assert fp.inner_text('#flipLead0')=='✓' and fp.inner_text('#flipChanges')
   assert fp.locator('#grid select').nth(2).input_value()=='3'
@@ -679,8 +692,17 @@ with sync_playwright() as pw:
   if language=='en':assert 'change course' in fp.inner_text('#flipCheck')
   for el in fp.locator('#fixed input').all():el.check()
   assert fp.is_hidden('#flipCheck')
+  assert fp.is_visible('#briefTitle') and '→' not in fp.input_value('#manual')
   assert fp.is_hidden('#jumpFlip') and fp.is_hidden('#progressFlip')
   assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  fp.click('#clearLocks')
+  assert fp.is_visible('#jumpFlip') and fp.is_hidden('#clearLocks')
+  fp.locator('#grid input').last.fill('Project A')
+  assert fp.inner_text('#flipName0')!=fp.inner_text('#flipName1')
+  fp.click('#jumpFlip')
+  assert fp.text_content('#flipCheck') in fp.input_value('#manual')
+  fp.click('#jumpFlip')
+  assert fp.is_hidden('#flipCheck') and '→' not in fp.inner_text('#flipScore0')
   fp.click('#reset')
   for i,el in enumerate(fp.locator('#grid select').all()):el.select_option('1' if i%2 else '5')
   assert fp.get_attribute('#progressFlip','max')=='13'
