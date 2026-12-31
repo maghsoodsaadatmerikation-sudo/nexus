@@ -1361,12 +1361,11 @@ def register(app):
                                 if public_free:
                                     homeostasis.observe_public_retry_after(int(delay))
                         if public_free:
-                            # A headerless/invalid 503 or 529 can otherwise burn
-                            # the next user's scarce attempt immediately. Honor
-                            # positive provider delays; use a short local pause
-                            # only when there is no usable positive delay.
-                            if (upstream.status_code in {503, 529}
-                                    and not int(response_headers.get("Retry-After", "0"))):
+                            # Preserve the opt-in two-signal policy for 429.
+                            # Without it, a missing or unusable delay would allow
+                            # the next request to spend another scarce attempt.
+                            fallback = upstream.status_code != 429 or not homeostasis.enabled
+                            if fallback and not int(response_headers.get("Retry-After", "0")):
                                 homeostasis.observe_public_retry_after(PUBLIC_FREE_UNAVAILABLE_PAUSE_SECONDS)
                             # No new admission consumes an attempt during it.
                             shared_delay = homeostasis.retry_after("public")
