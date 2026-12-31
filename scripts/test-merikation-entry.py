@@ -678,6 +678,44 @@ with sync_playwright() as pw:
   fp.click('#builderTitle')
   line=fp.locator('#decisionLine')
   example=line.get_attribute('placeholder')
+  keywords={'en':['Job','University','Apartment','Laptop'],'fa':['دورکاری','دانشگاه','خانه','لپ‌تاپ'],'ar':['وظيفة','جامعة','شقة','هاتف'],'de':['Büro','Uni','Wohnung','Handy'],'fr':['Bureau','École','Maison','Téléphone'],'es':['Empleo','Curso','Piso','Móvil'],'nl':['Baan','Studie','Woning','Telefoon'],'hi':['काम','पढ़ाई','मकान','फोन'],'zh-Hans':['办公','大学','公寓','手机']}[language]
+  ideas=fp.locator('#ideaList button')
+  topics=set()
+  for word in keywords:
+   line.fill(word+' vs B')
+   assert fp.is_visible('#ideas') and ideas.count()==3
+   topics.add(fp.inner_text('#ideasLabel'))
+   assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert len(topics)==4
+  line.fill(keywords[0]+' vs '+keywords[1])
+  assert fp.is_hidden('#ideas')
+  line.fill('A vs B')
+  assert fp.is_hidden('#ideas')
+  question=keywords[0]+' vs B'
+  line.fill(question)
+  first=ideas.first.inner_text()
+  line.fill(question+'? '+first)
+  assert ideas.count()==2 and first not in ideas.all_inner_texts()
+  line.fill(question+'? X, Y, Z')
+  assert fp.is_hidden('#ideas')
+  line.fill(question+'? X, Y')
+  suggestion=ideas.first.inner_text()
+  ideas.first.click()
+  assert ideas.last.is_disabled() and suggestion in fp.inner_text('#builderPreview')
+  assert fp.locator('#criteriaFields input').last.input_value()==''
+  ideas.first.click()
+  assert ideas.last.is_enabled() and suggestion not in fp.inner_text('#builderPreview')
+  ideas.last.click()
+  line.fill('A vs B')
+  assert ideas.count()==0 and fp.is_hidden('#ideas')
+  line.fill(question+'? X, Y')
+  ideas.first.click()
+  fp.click('#buildDecision')
+  assert [el.input_value() for el in fp.locator('#criteriaFields input').all()]==['X','Y',suggestion]
+  assert suggestion in fp.input_value('#manual')
+  assert all(el.input_value()=='3' for el in fp.locator('#grid select').all())
+  fp.click('#reset')
+  fp.click('#builderTitle')
   fp.select_option('#priority','1')
   fp.locator('#fixed input').first.check()
   for invalid in ['A vs A','A vs B vs C','A vs B? a,b,c,d','A vs B? a,a','x'*41+' vs B','B vs C? '+('x'*37)]:
