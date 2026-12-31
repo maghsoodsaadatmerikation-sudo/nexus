@@ -6126,7 +6126,7 @@ function render(){
  history.replaceChildren();
  const state=window.NexusStudioUI?.snapshot?.(),key=NexusStudio.searchKey,q=key(find.value);
  let n=0;
- // Use session state, not the filtered history pane.
+ // Session, not filter.
  for(const project of [...(state?.projects||[])].reverse()){
  for(const thread of [...(project.threads||[])].reverse()){
   if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
@@ -6265,7 +6265,6 @@ const labButton=document.createElement('button');labButton.type='button';labButt
 labButton.onclick=()=>{actions.open=false;window.NexusStudioFocus?.openPanel('code-card');$('code-suite').open=true};
 const compareLocal=document.createElement('button');compareLocal.type='button';compareLocal.className='secondary';
 compareLocal.onclick=()=>{actions.open=false;document.dispatchEvent(new Event('merikation-compare'))};
-// Local extraction; no model, history or network.
 function localHighlights(source){
  if(source.length>60000)return [];
  const sentences=sections(source);
@@ -6341,7 +6340,7 @@ const transferNotice=Object.freeze({
  'zh-Hans':'发送时，你的文本和近期在线对话将与 OpenRouter 共享。',
  hi:'भेजने पर आपका टेक्स्ट और हाल के ऑनलाइन संदेश OpenRouter से साझा होंगे।'
 });
-// Selected branch only; no fresh inference.
+// Branch only.
 function recoveryReader(){
  async function readBackup(raw,pass){
  const e=JSON.parse(raw),enc=new TextEncoder();
@@ -6536,7 +6535,7 @@ function showDirectory(query=''){
  directorySearch.value=query;filterDirectory();directorySearch.focus();
 }
 const explicitResearch=/^(?:search\s+(?:the\s+web\s+)?for|جست[\s\u200c]*و[\s\u200c]*جو\s+کن)\s+(.+)$/is;
-// Short, complete requests only. No fuzzy inference, automatic execution or model call.
+// Exact handoff only.
 const naturalRoutes=[
  ['music',/^(?:(?:compose|create|make) (?:a |an )?(?:(?:cinematic|original) )?(?:song|melody|instrumental)|(?:یک )?(?:آهنگ|اهنگ|ملودی|موسیقی)(?: سینمایی)? (?:بساز|تولید کن)|(?:compón|compon|crea) (?:una )?(?:canción|melodía)|(?:compose|crée) (?:une )?(?:chanson|mélodie)|(?:komponiere|erstelle) (?:ein(?:e)? )?(?:lied|melodie)|(?:ألف|أنشئ|اصنع) (?:أغنية|لحن)|(?:componeer|maak) (?:een )?(?:lied|melodie)|(?:创作|生成|制作)(?:一首)?(?:歌曲|音乐|旋律)|(?:एक )?(?:गाना|गीत|धुन) (?:बनाओ|बनाएँ|बनाएं))$/iu],
  ['chart',/^(?:(?:create|make|draw|plot) (?:a )?(?:chart|graph)|(?:یک )?نمودار (?:بساز|رسم کن|بکش)|(?:crea|dibuja) (?:un )?gráfico|(?:crée|trace) (?:un )?graphique|(?:erstelle|zeichne) (?:ein )?diagramm|(?:ارسم|أنشئ) (?:مخطط(?:ًا)?|رسم(?:اً)? بياني(?:اً)?)|(?:maak|teken) (?:een )?grafiek|(?:创建|绘制|生成)(?:一个)?图表|(?:एक )?चार्ट (?:बनाओ|बनाएँ|बनाएं))$/iu],
@@ -6573,13 +6572,12 @@ function intent(value){
   [command,en,fa,words(en,fa),...(aliases||'').split(' ')].some(v=>v&&searchText(v)===target));
  return matches.length===1?{route:matches[0],query:''}:null;
 }
-// Editor handoff only for literal fenced JS, never descriptions.
+// Fenced JS only.
 function reviewedJavaScript(message){
  const source=/^(?:\/code|(?:please\s+)?run javascript)\s*:?\s*\r?\n```(?:javascript|js)\r?\n([\s\S]*?)\r?\n```\s*$/i.exec(message.trim());
  if(!source||!source[1].trim()||source[1].length>100000)return null;
  return source[1];
 }
-// Explain permissions before review.
 function toolBoundary(command){
  switch(command){
  case 'device': return words(
@@ -6678,7 +6676,7 @@ function openReviewedSurface(result,message){
  input.value=result.query.slice(0,limit>0?limit:480);
  input.dispatchEvent(new Event('input',{bubbles:true}));
  }
- // Handoff, not execution; preserve draft.
+ // Keep draft.
  if(panel==='code-card'){
  const snippet=reviewedJavaScript(message),code=$('code');
  if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
@@ -6805,7 +6803,7 @@ function reviewWorkflow(message){
  })),index:0,opened:false};
  showWorkflow();
 }
-// Consented local UI events are not authorization or attestation.
+// Events never authorize.
 document.addEventListener('nexus-studio-local-tool-lifecycle',event=>{
  if(!retainedWorkflow()||!workflowState.opened)return;
  const detail=event.detail;
@@ -6824,7 +6822,7 @@ let offeredDraft=null;
 function clearOffer(){
  offeredDraft=null;offer.hidden=true;offer.replaceChildren();
 }
-// Model replies never operate tools; user-selected handoffs retain tool consent.
+// User consent only.
 function suggestion(message){
  return window.NexusStudioFocus?.isFocused()?intent(message):null;
 }
@@ -6848,12 +6846,12 @@ function offerTool(message,result){
  proceed.textContent=select.value==='model'?words('Review as model message','بازبینی برای ارسال به مدل'):
  words('Continue with local guide','ادامه با راهنمای محلی');
  proceed.addEventListener('click',()=>{
- // Bind to the exact reviewed proposal.
+ // Bind proposal.
  const current=$('message').value===message;
  clearOffer();
  const state=window.NexusStudioUI.uiStatus();
  if(!current||state.busy||state.archived)return;
- // Start a thread for the local guide, never infer model consent.
+ // Guide only.
  if(!state.threadReady&&!window.NexusStudioUI.startConversation()){
   refresh();return;
  }
@@ -6863,7 +6861,7 @@ function offerTool(message,result){
  offer.append(p,boundary,open,proceed,dismiss);
 }
 
-// The English entry opens locally. Switching to online chat is explicit.
+// Local until opt-in.
 const independentEntry=window.location?.hash==='#lang=en';
 let running=false,temporaryModel=false,lastModelChoices='',chosenMode=independentEntry;
 if(independentEntry)select.value='guide';
@@ -6877,7 +6875,7 @@ function memoryCommand(value){
  const match=remove||/^(?:\/remember(?:\s+|$)|به خاطر بسپار\s*[:：]\s*)/i.exec(value.trim());
  return match?{remove:!!remove,note:value.trim().slice(match[0].length).trim()}:null;
 }
-// Late status must not send local drafts online.
+// No late send.
 function keepLocalDraft(mode,availability,text,hasFiles){
  return mode==='guide'&&availability.kind==='public'&&(text.length>0||hasFiles);
 }
@@ -6899,7 +6897,6 @@ function exactCalc(input){
 function reduceFraction(u,v){
  if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
 }
-// Explicit counts only.
 function exactStory(input){
  if(typeof input!=='string'||input.length>320||/[\r\n]/.test(input))return null;
  return input.trim().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
@@ -6930,7 +6927,6 @@ function capacityReply(r,fa){
  const all=r.total===1n?r.unit.slice(0,-1):r.unit;
  return 'Exact local calculation: '+percent+' of capacity remains available. This means '+r.remaining+' of '+r.total+' '+all+' '+(r.remaining===1n?'is':'are')+' available.';
 }
-// Exact decimals, positive baseline.
 function localChange(input){
  const q=exactStory(input)?.replace(/٫/g,'.');if(!q)return null;
  const n=String.raw`(\d{1,9}(?:\.\d{1,4})?)`;
@@ -7038,9 +7034,7 @@ function localLogic(q){
  return {status:!valid?'inconsistent_premises':bad?'not_entailed':'entailed',premise_models:count,counterexample:bad?atoms.map((a,i)=>[a,Boolean(row&(1<<(atoms.length-i-1)))]):null};
  }catch{return null}
 }
-// Local Guide reference tables.
 function localReference(input,fa){
-// Invalid chains get guide repair hints only.
  if(/^(?:chain:|زنجیره:)/i.test(input.trim()))return fa?
   'قالب زنجیره: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪». دو تا شش عمل؛ درصد فقط با جمع یا تفریق.':
   'Chain format: chain: 100; +20%; -20%. Use 2–6 operations; percentages only with + or -.';
@@ -7090,7 +7084,6 @@ function localReference(input,fa){
   }
   return label(say('No matching capital in this list.','در فهرست پایتخت‌ها پیدا نشد.'));
  }
- // Atomic number, symbol, English and Persian name.
  const elements=[
  [1,'H','Hydrogen','هیدروژن'],[2,'He','Helium','هلیوم'],[3,'Li','Lithium','لیتیم'],
  [4,'Be','Beryllium','بریلیم'],[5,'B','Boron','بور'],[6,'C','Carbon','کربن'],
@@ -7129,8 +7122,8 @@ function localReference(input,fa){
  if(/^(?:(?:which|what) planet is closest to the sun|نزدیک ترین سیاره به خورشید (?:کدام است|چیست))$/.test(q))return label(say('Mercury','عطارد'));
  if(/^(?:(?:what|which) is the largest planet in (?:the|our) solar system|بزرگ ترین سیاره منظومه شمسی (?:کدام است|چیست))$/.test(q))return label(say('Jupiter','مشتری'));
 }
-// Interpret commands only after the explicit document prefix. A saved
-// document is read-only input; any editing output is a suggestion, not a save.
+// Explicit doc prefix.
+// Suggest, never save.
 function documentAnswer(input,fa,read,path){
  const m=/^(?:document|سند)\s*(\+?)[:：]/i.exec(input.trim());
  if(!m)return;
@@ -7164,7 +7157,7 @@ function documentAnswer(input,fa,read,path){
  if(!keys.length||keys.length>24||question.length>400)return say('Use 1–24 keywords.','بین ۱ تا ۲۴ کلیدواژه بنویس.');
  if(!version?.text.trim())return say('Select a document and save a text version first.','ابتدا سند را انتخاب کن و یک نسخهٔ متنی ذخیره کن.');
  const hits=[],seen=new Set;
- // Rank verbatim passages by term coverage, then by proximity.
+ // Coverage then proximity.
  for(const [index,line] of version.text.split(/\r\n?|\n/).entries()){
   for(const part of line.matchAll(/.+?(?:[.!?؟。](?=\s)|$)/gu)){
    const raw=part[0],sentence=raw.trim();
@@ -7208,9 +7201,9 @@ function documentAnswer(input,fa,read,path){
  }
  return [header,...result].join('\n\n');
 }
-// Explicit notes stay on the selected path. Quote matching lines verbatim.
-// No assistant echoes, project-wide searches, link following or tool execution.
- // One pass over plain prose. Quoted and technical text stays untouched.
+// Quote selected path.
+// No echo or tools.
+ // Plain prose only.
 function rewriteLocalProse(s){
   if(!s||s.length>2000)return 'Use Rewrite: followed by up to 2,000 characters.';
   const words=new Map([
@@ -7338,8 +7331,8 @@ function englishDesk(path){
   return rows[i]?show(transform(rows[i]),[i]):'Use a sentence number from Show notes.';
  }
  if(/^show notes[.!?]?$/i.test(q))return show('Current notes',rows.map((_,i)=>i));
- // Compare two independent forward closures of explicit rules. Only a source
- // fact may be replaced. A conclusion can still have other support.
+ // Compare closures.
+ // Replace facts only.
  const goal=check&&(check[1].toLowerCase()==='check:'||rows.some(r=>/^if /i.test(r)))?check[2].toLowerCase().replace(/\s+/g,' ').trim():'';
  if(goal||/^what if\b/i.test(q)){
   const hint='Use short statements and rules, for example “Text: The draft is ready. If the draft is ready and the editor is free, review starts.” Then ask “What if the editor is free?”';
@@ -7381,7 +7374,7 @@ function englishDesk(path){
   }
   const opposite=x=>x.replace(/\b(is|are)( not)? /,(_,v,n)=>v+(n?' ':' not '));
   if(goal){
-   // Replay only consecutive replies to our own matching local questions.
+   // Matching turns only.
    const answers=[],skip=new Set(),outputs=new Set(rules.map(r=>r.out));
    const other=x=>opposite(x)===x?null:opposite(x);
    const cite=ids=>[...new Set(ids.filter(i=>typeof i==='number'))];
@@ -7392,7 +7385,7 @@ function englishDesk(path){
      return show('Conflicting evidence for “'+k+'”.'+trail(),cite([...why,...known.get(other(k))]));
     const proved=known.has(goal),proof=known.get(goal)||known.get(other(goal));
     if(proof)return show((proved?'Supported: ':'The opposite is supported: ')+(proved?goal:other(goal))+'.'+trail(),cite(proof));
-    // Find a possible proof with unanswered, non-derived premises as leaves.
+    // Unproved leaves.
     const possible=new Map(facts);
     for(const {needs} of rules)for(const k of needs)
      if(!outputs.has(k)&&!known.has(k)&&!known.has(other(k))&&!skip.has(k))possible.set(k,[k]);
@@ -7480,7 +7473,7 @@ function englishDesk(path){
  const reasonRequested=/^why is /i.test(q);
  const question=(why?prior.shift():phrasing(q))?.replace(/^are they (an? )/i,'Is they $1');
  if(!question)return 'Ask a comparison or category question about this text first.';
- // Report claims from the current notes. A path is not a direct causal claim.
+ // Path ≠ direct cause.
  const cq=question.toLowerCase();
  const reason=/^why (was|were) (.+) ([a-z]+ed)$/.exec(cq);
  const upstream=reason?[cq,reason[2]+' '+reason[1]+' '+reason[3]]:/^what (?:caused|led to|triggered) (.+)$/.exec(cq)||/^why did (.+) (?:happen|occur)$/.exec(cq);
@@ -7551,7 +7544,7 @@ function englishDesk(path){
   const label=back?'The stated cause'+(direct.length>1?'s of ':' of '):'The stated effect'+(direct.length>1?'s of ':' of ');
   return show(label+start+(direct.length>1?' are ':' is ')+direct.join(' and ')+'.\nLinks from your notes\n'+lines.join('\n'),ids);
  }
- // A definition is local to this Text block. "Every" remains one-way.
+ // Local one-way rule.
  const term=s=>/^[a-z][\w-]{0,31}(?: [a-z][\w-]{0,31}){0,2}$/.test(s)&&
   !/\b(?:a|an|the|not|never|or|and|maybe|no|if|unless|but|is|only|sometimes|every|either|neither|nor|except|who|with|without)\b/.test(s);
  const definitions=new Map();
@@ -7584,7 +7577,7 @@ function englishDesk(path){
   query=membership.exec(previous.replace(/^who is (an? )/i,'Is '+follow[1]+' $1'));
   if(query)query[1]=follow[1];
  }
- // Keep source indices even when one sentence supplies several roles.
+ // Keep source indices.
  const profile=/^what (?:do (?:we|you) know|can you tell me) about ([a-z][\w-]{0,31})$/i.exec(question);
  const who=/^who is (an?) (.+)$/i.exec(question);
  const facts=[],subjects=new Set(),unresolved=[];
@@ -7735,7 +7728,7 @@ function englishDesk(path){
     return {line:(present.length?'The notes identify '+name+' as '+present.map(title).join(' and ')+'. ':'')+'I still need to know whether '+name+' is '+missing.map(title).join(' and ')+'.',ids:present.flatMap(p=>known.get(p))};
    }
    if(!proof){
-    // If assuming the category implies its own exclusion, it has no members.
+    // Self-exclusion ⇒ empty.
     const impossible=close(new Map([[goal,[]]])).get('!'+goal);
     if(impossible)return show('No. These rules exclude every member of “'+category+'”.',[...new Set(impossible)]);
     const def=definitions.get(goal);
@@ -7788,7 +7781,7 @@ function englishDesk(path){
   }
   const left=reach(a),right=reach(b),yes=left.get(b),no=right.get(a);
   if(a===b)return 'Compare two different names.';
-  // Reject a cycle even when only an intermediate name belongs to it.
+  // Reject nested cycles.
   const active=new Set(),done=new Set();
   function cycle(x){
    if(active.has(x))return [];
@@ -7820,7 +7813,7 @@ function englishDesk(path){
   return show(yes?'Yes, according to your text.':'No, the text supports the reverse order.',yes||no);
  }
  const skip=new Set('a an the this that what which when where why how who many much is are was were do did does can will to from about for in at on of by my our it and'.split(' '));
- // Search hints only. These groups never create logical equivalences.
+ // Hints only.
  const synonyms=new Map();
  for(const group of ['purchase buy bought purchased','begin start began started','finish end finished ended','location place','cost price','assist help','postpone delay postponed delayed','arrive reach arrived reached','error mistake','require need','use utilize']){
   const list=group.split(' ');
@@ -7918,7 +7911,7 @@ function continueExact(path,fa,strict=false){
  for(const [operation,ack] of steps){
   if(!value)return reopen;
   const [a,b]=value,{op,c,d,pct}=operation,sign=op==='-'?-1n:1n;
-  // Relative increase/decrease on a negative balance is ambiguous.
+  // No negative baseline.
   if(pct&&(a<0n||op==='-'&&c>100n*d))return reopen;
   const next=op==='/'&&!c?null:reduceFraction(...(pct?[a*(100n*d+sign*c),b*100n*d]:op==='*'?[a*c,b*d]:op==='/'?[a*d,b*c]:[a*d+sign*b*c,b*d]));
   if(next&&next.some(n=>n>=(1n<<512n)||n<=-(1n<<512n)))return reopen;
@@ -7983,7 +7976,6 @@ function continueNote(path,body){
   if(!guide(ack)||!evidence(result)||ack.text!==answer)return repair;
  }
 }
-// Human text only.
 function faTextOperation(command){
  if(command==='نمایش اعداد')return 'digits';
  return /^(?:خلاصه|خلاصه کن|(?:این )?متن را خلاصه کن)$/.test(command)?'summary':
@@ -8002,7 +7994,6 @@ function enTextOperation(command){
   /^(?:labeled deadlines|deadlines)$/i.test(command)?'deadlines':null;
 }
 function textTaskRows(source){return sections(source).map((text,i)=>({text,i}));}
-// Verbatim extraction with section citations.
 function boundedTextTask(source,op,fa){
  const say=(en,pe)=>fa?pe:en;
  if(source.length>24000)return say('Use a shorter passage (up to 24,000 characters).','متن کوتاه‌تر (حداکثر ۲۴ هزار نویسه) بده.');
@@ -8221,10 +8212,25 @@ function listStats(input,language,op){
  const out=[fmt(total),fmt(total,BigInt(n)),fmt(values[k]+values[(n-1)>>1],2n),n,fmt(values[0]),fmt(values.at(-1)),fmt(values.at(-1)-values[0])];
  return (i===undefined?[0,1,2,3]:i===3?[3]:[i,3]).map(j=>labels[j]+': '+out[j]).join(' · ');
 }
+function conditionalFa(q){
+ if(q.length>320)return;
+ const m=/^اگر ([^ .]+ [^ .]+) (باشد|شود)،? ([^ .]+ [^ .]+) (است|می‌شود)\. ([^ .]+ [^ .]+) است\. آیا (?:حتماً? )?([^ .]+ [^ .]+)( است| شده است| شده)؟(?: (?:در دو جملهٔ? (?:کوتاه )?(?:فارسی )?)?دلیل و یک احتمال دیگر را بگو\.?)?$/u.exec(q.trim());
+ if(!m)return;
+ const [,a,v,b,w,x,y,end]=m,extra=m[0].includes('احتمال');
+ if(a.split(" ")[0]===b.split(" ")[0]||![a,b].every(s=>/^[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی]{2,18} (?:باز|بسته|قطع|وصل|روشن|خاموش|فعال|غیرفعال|خیس|خشک|گرم|سرد|سبز|قرمز)$/.test(s)))return;
+ const forward=x===a&&y===b;
+ if(forward?end!==' است'||v!=='باشد'||w!=='است':!(x===b&&y===a))return;
+ const r=localLogic(forward?'logic: A->B; A |= B':'logic: A->B; B |= A');
+ if(r?.status==='entailed'&&!extra)return 'بله، طبق فرض مسئله چون '+a+' است، '+b+' است.';
+ if(r?.status==='not_entailed'){
+  const lamp=/^(چراغ|لامپ|تلویزیون) خاموش$/.test(b)&&a==='برق قطع';
+  if(!extra||lamp)return 'لزوماً نه، چون شرط داده‌شده فقط یک‌طرفه است. '+(lamp?'ممکن است برق وصل باشد و کلید '+b+' باشد.':'ممکن است '+b+' باشد ولی '+a+' نباشد.');
+ }
+}
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
  if(typeof input!=='string')return null;
- const stats=listStats(input,language);
+ const stats=listStats(input,language)||(['auto','fa'].includes(language)&&conditionalFa(input));
  if(stats)return ui.isSafetyPrompt(input)?null:stats;
  const original=input,natural=naturalMath(input);
  if(natural){input=natural.value;if(language==='auto')language=natural.lang;}
