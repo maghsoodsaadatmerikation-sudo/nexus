@@ -6126,7 +6126,6 @@ function render(){
  history.replaceChildren();
  const state=window.NexusStudioUI?.snapshot?.(),key=NexusStudio.searchKey,q=key(find.value);
  let n=0;
- // Session, not filter.
  for(const project of [...(state?.projects||[])].reverse()){
  for(const thread of [...(project.threads||[])].reverse()){
   if(thread.isolated||(thread.archived&&!archiveToggle.checked))continue;
@@ -6340,7 +6339,6 @@ const transferNotice=Object.freeze({
  'zh-Hans':'发送时，你的文本和近期在线对话将与 OpenRouter 共享。',
  hi:'भेजने पर आपका टेक्स्ट और हाल के ऑनलाइन संदेश OpenRouter से साझा होंगे।'
 });
-// Branch only.
 function recoveryReader(){
  async function readBackup(raw,pass){
  const e=JSON.parse(raw),enc=new TextEncoder();
@@ -6676,7 +6674,6 @@ function openReviewedSurface(result,message){
  input.value=result.query.slice(0,limit>0?limit:480);
  input.dispatchEvent(new Event('input',{bubbles:true}));
  }
- // Keep draft.
  if(panel==='code-card'){
  const snippet=reviewedJavaScript(message),code=$('code');
  if(snippet!==null&&code&&!code.value&&code.maxLength>=snippet.length){
@@ -6846,12 +6843,10 @@ function offerTool(message,result){
  proceed.textContent=select.value==='model'?words('Review as model message','بازبینی برای ارسال به مدل'):
  words('Continue with local guide','ادامه با راهنمای محلی');
  proceed.addEventListener('click',()=>{
- // Bind proposal.
  const current=$('message').value===message;
  clearOffer();
  const state=window.NexusStudioUI.uiStatus();
  if(!current||state.busy||state.archived)return;
- // Guide only.
  if(!state.threadReady&&!window.NexusStudioUI.startConversation()){
   refresh();return;
  }
@@ -7165,7 +7160,6 @@ Thailand|تایلند|Bangkok|بانکوک`.split("\n").map(r=>r.split("|"));
  if(/^(?:(?:which|what) planet is closest to the sun|نزدیک ترین سیاره به خورشید (?:کدام است|چیست))$/.test(q))return label(say('Mercury','عطارد'));
  if(/^(?:(?:what|which) is the largest planet in (?:the|our) solar system|بزرگ ترین سیاره منظومه شمسی (?:کدام است|چیست))$/.test(q))return label(say('Jupiter','مشتری'));
 }
-// Explicit doc prefix.
 // Suggest, never save.
 function documentAnswer(input,fa,read,path){
  const m=/^(?:document|سند)\s*(\+?)[:：]/i.exec(input.trim());
@@ -7200,7 +7194,6 @@ function documentAnswer(input,fa,read,path){
  if(!keys.length||keys.length>24||question.length>400)return say('Use 1–24 keywords.','بین ۱ تا ۲۴ کلیدواژه بنویس.');
  if(!version?.text.trim())return say('Select a document and save a text version first.','ابتدا سند را انتخاب کن و یک نسخهٔ متنی ذخیره کن.');
  const hits=[],seen=new Set;
- // Coverage then proximity.
  for(const [index,line] of version.text.split(/\r\n?|\n/).entries()){
   for(const part of line.matchAll(/.+?(?:[.!?؟。](?=\s)|$)/gu)){
    const raw=part[0],sentence=raw.trim();
@@ -7244,9 +7237,7 @@ function documentAnswer(input,fa,read,path){
  }
  return [header,...result].join('\n\n');
 }
-// Quote selected path.
 // No echo or tools.
- // Plain prose only.
 function rewriteLocalProse(s){
   if(!s||s.length>2000)return 'Use Rewrite: followed by up to 2,000 characters.';
   const words=new Map([
@@ -7374,7 +7365,6 @@ function englishDesk(path){
   return rows[i]?show(transform(rows[i]),[i]):'Use a sentence number from Show notes.';
  }
  if(/^show notes[.!?]?$/i.test(q))return show('Current notes',rows.map((_,i)=>i));
- // Compare closures.
  // Replace facts only.
  const goal=check&&(check[1].toLowerCase()==='check:'||rows.some(r=>/^if /i.test(r)))?check[2].toLowerCase().replace(/\s+/g,' ').trim():'';
  if(goal||/^what if\b/i.test(q)){
@@ -7417,7 +7407,6 @@ function englishDesk(path){
   }
   const opposite=x=>x.replace(/\b(is|are)( not)? /,(_,v,n)=>v+(n?' ':' not '));
   if(goal){
-   // Matching turns only.
    const answers=[],skip=new Set(),outputs=new Set(rules.map(r=>r.out));
    const other=x=>opposite(x)===x?null:opposite(x);
    const cite=ids=>[...new Set(ids.filter(i=>typeof i==='number'))];
@@ -7428,7 +7417,6 @@ function englishDesk(path){
      return show('Conflicting evidence for “'+k+'”.'+trail(),cite([...why,...known.get(other(k))]));
     const proved=known.has(goal),proof=known.get(goal)||known.get(other(goal));
     if(proof)return show((proved?'Supported: ':'The opposite is supported: ')+(proved?goal:other(goal))+'.'+trail(),cite(proof));
-    // Unproved leaves.
     const possible=new Map(facts);
     for(const {needs} of rules)for(const k of needs)
      if(!outputs.has(k)&&!known.has(k)&&!known.has(other(k))&&!skip.has(k))possible.set(k,[k]);
@@ -7620,7 +7608,6 @@ function englishDesk(path){
   query=membership.exec(previous.replace(/^who is (an? )/i,'Is '+follow[1]+' $1'));
   if(query)query[1]=follow[1];
  }
- // Keep source indices.
  const profile=/^what (?:do (?:we|you) know|can you tell me) about ([a-z][\w-]{0,31})$/i.exec(question);
  const who=/^who is (an?) (.+)$/i.exec(question);
  const facts=[],subjects=new Set(),unresolved=[];
@@ -7954,7 +7941,6 @@ function continueExact(path,fa,strict=false){
  for(const [operation,ack] of steps){
   if(!value)return reopen;
   const [a,b]=value,{op,c,d,pct}=operation,sign=op==='-'?-1n:1n;
-  // No negative baseline.
   if(pct&&(a<0n||op==='-'&&c>100n*d))return reopen;
   const next=op==='/'&&!c?null:reduceFraction(...(pct?[a*(100n*d+sign*c),b*100n*d]:op==='*'?[a*c,b*d]:op==='/'?[a*d,b*c]:[a*d+sign*b*c,b*d]));
   if(next&&next.some(n=>n>=(1n<<512n)||n<=-(1n<<512n)))return reopen;
@@ -8257,19 +8243,18 @@ function listStats(input,language,op){
 }
 function reports(q){
  if(q.length>1800||!/^بررسی منابع(?:\r?\n|$)/.test(q))return;
- const rows=q.trim().split(/\r?\n/).slice(1),map=new Map;
+ const rows=q.trim().split(/\r?\n/).slice(1),m=new Map;
  if(!rows.length||rows.length>12||rows.some(l=>{
   const [s,k,v,...rest]=l.split('|').map(x=>x.trim());
   if(rest.length||![s,k,v].every(x=>x&&x.length<=60))return true;
-  if(!map.has(k))map.set(k,new Map);
-  const a=map.get(k);
+  if(!m.has(k))m.set(k,new Map);
+  const a=m.get(k);
   if(!a.has(v))a.set(v,new Set);
   a.get(v).add(s);
  }))return '۱ تا ۱۲ سطر مثل این بنویس\nمنبع اصلی | موضوع | ادعا';
- return [...map].map(([k,a])=>{
-  const all=[...a.values()].flatMap(s=>[...s]),ids=[...new Set(all)],multi=ids.filter(x=>all.indexOf(x)!==all.lastIndexOf(x));
-  const tag=a.size<2?ids.length>1?'توافق':'تک‌منبعی':'تفاوت متن'+(ids.length>1?' بین منابع':'')+(multi.length?'؛ چند روایت از '+multi.join('، '):'')+'؛ اصل و تاریخ را بررسی کن';
-  return k+' — '+tag+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n');
+ return [...m].map(([k,a])=>{
+  const src=[...a.values()].flatMap(s=>[...s]),ids=new Set(src),multi=[...ids].filter(x=>src.filter(y=>x===y).length>1);
+  return k+' — '+(a.size<2?ids.size>1?'توافق':'تک‌منبعی':'تفاوت متن'+(ids.size>1?' بین منابع':'')+(multi.length?'؛ چند روایت از '+multi.join('، '):'')+'؛ اصل و تاریخ را بررسی کن')+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n');
  }).join('\n')+'\nمقایسهٔ متن است. صحت و استقلال منابع نامعلوم است.';
 }
 function conditionalFa(q){
