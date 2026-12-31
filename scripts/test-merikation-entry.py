@@ -1,3 +1,6 @@
+import subprocess
+from pathlib import Path
+subprocess.run(["node","scripts/test-flip-point.cjs"],cwd=Path(__file__).resolve().parents[1],check=True)
 from playwright.sync_api import sync_playwright, expect
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import threading,os
@@ -649,6 +652,30 @@ with sync_playwright() as pw:
   assert '16' in p.inner_text('#result') and '15' in p.inner_text('#result')
   c.close()
  print('PASS: decision-matrix guide, canonical, worked totals, mobile layout and actual calculator handoff')
+ # Flip Point is a projection. Locks never mutate or persist scores.
+ fp=b.new_page(viewport={'width':320,'height':750})
+ fp.goto(url+'/start/#en&task=compare')
+ for language in 'en fa ar fr de es nl hi zh-Hans'.split():
+  fp.select_option('#lang',language)
+  fp.click('#reset')
+  assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
+  fp.focus('#progressFlip')
+  fp.press('#progressFlip','ArrowUp')
+  assert fp.inner_text('#flipResult')
+  fp.click('#jumpFlip')
+  assert fp.inner_text('#flipLead0')=='✓' and fp.inner_text('#flipChanges')
+  assert fp.locator('#grid select').nth(2).input_value()=='3'
+  for el in fp.locator('#fixed input').all():el.check()
+  assert fp.is_hidden('#jumpFlip') and fp.is_hidden('#progressFlip')
+  assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  fp.click('#reset')
+  for i,el in enumerate(fp.locator('#grid select').all()):el.select_option('1' if i%2 else '5')
+  assert fp.get_attribute('#progressFlip','max')=='13'
+  fp.click('#jumpFlip')
+  assert fp.inner_text('#flipLead1')=='✓'
+  assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ assert fp.evaluate('localStorage.length+sessionStorage.length')==0
+ fp.close()
  # Standalone showcase: no inference or automatic external calls, even with JavaScript enabled.
  for width in (320, 390, 1280):
   showcase=b.new_context(viewport={'width':width,'height':800},service_workers='block')
@@ -658,7 +685,10 @@ with sync_playwright() as pw:
   page.on('pageerror',lambda e:errors.append(str(e)))
   response=page.goto(url+'/showcase/')
   assert response.ok
-  expect(page.locator('h1')).to_have_text('Useful work, even without AI chat.')
+  expect(page.locator('h1')).to_have_text('What would it take to change your mind?')
+  assert page.get_attribute('#flip-demo','href')=='/start/#en&task=compare'
+  page.click('#replay summary')
+  assert page.locator('#replay strong').all_inner_texts()==['13','12']
   for code in ('en','fa'):
    invite=page.locator('#pilot-'+code)
    assert invite.is_visible() and invite.get_attribute('href')=='/pilot/#'+code

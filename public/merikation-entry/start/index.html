@@ -46,7 +46,24 @@
 [hidden]{display:none!important}textarea{width:100%;font:inherit;background:#171622;color:inherit;padding:.75em;border-radius:12px;border:1px solid #67637e}#found{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400}#swing{color:#92efcd}#extract{padding:10px 0;margin-top:8px}#extract summary{color:#cdb4ff;font-weight:600}a{overflow-wrap:anywhere;max-width:100%}#keep button{max-width:100%;overflow-wrap:anywhere}#savedTotals{color:#92efcd}#home{color:inherit;text-decoration:none;padding:8px 0;border:0;background:none}
 #stability{overflow-wrap:anywhere}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
 #why{overflow-wrap:anywhere}#whyRows>div{padding:9px 0;border-top:1px solid #ffffff24}#whyRows small,#forecastLabel,#whyTotal{display:block}#whyTotal{color:#8ceac4;margin:8px 0 16px}#forecast{width:100%;margin:6px 0}#forecastResult{color:#dfcbff}
-</style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Free local tools","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl"],"description":"Compare weighted options, check simple conclusions, prepare work replies, and extract lines with numbers in your browser."}</script>
+#flip{overflow-wrap:anywhere;background:linear-gradient(135deg,#251c39,#131420 68%);border-color:#665180;margin-block:16px}
+#flipTitle{font-size:1.28rem;color:#d9c2ff}
+.flipTop,.distance{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.distance{justify-content:flex-start;line-height:1.35;margin:10px 0 16px}
+.distance span{flex:1;max-width:28ch}
+#flipDistance{font-size:3.2rem;line-height:1;color:#96f0ce}
+.meter{display:grid;grid-template-columns:30% 1fr 2em 1em;align-items:center;gap:6px;color:#cfb4ff;margin:8px 0}
+.meter+.meter{color:#8ceac4}.meter span{border-radius:8px;background:#ffffff14;overflow:hidden}.meter i{height:10px;display:block;background:currentColor;border-radius:8px}
+.meter b{text-align:end;font-variant-numeric:tabular-nums}
+#progressFlip{flex:1;min-width:100px;padding:0;accent-color:#96f0ce;cursor:pointer}
+#jumpFlip{background:#96f0ce;color:#10181a;font-weight:650;padding-inline:16px}
+#flipChanges{white-space:pre-line;color:#f5e1b4}
+#fixed{border:0;border-top:1px solid #ffffff24;padding:6px 0 0;margin:12px 0 0;min-width:0}
+#fixed legend{padding-inline-end:10px;font-size:.92rem;color:#d7cde8;max-width:100%}
+#fixed label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-inline-end:10px;max-width:100%;cursor:pointer}
+#fixed input{width:18px;height:18px;min-height:0;flex:none;accent-color:#96f0ce}
+@media(max-width:500px){#jumpFlip{width:100%}#fixed label{font-size:.9rem}#flip small{display:block;margin-top:8px}}
+</style><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"MERIKATION AI · Free local tools","url":"https://merikation-ai.onrender.com/start/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":["en","fa","ar","de","fr","es","nl","zh-Hans","hi"],"description":"Compare weighted options, check simple conclusions, prepare work replies, and extract lines with numbers in your browser."}</script>
 </head>
 <body><main><header><a id="home" target="_blank" rel="noopener" href="/" dir="ltr"><b>MERIKATION AI</b></a><select id="lang" aria-label="Language"></select></header>
 <nav id="deskNav" hidden>
@@ -65,6 +82,20 @@
 </section>
 <div id="comparison"><h1 id="title">What would change your mind?</h1><p id="intro">Compare two options, test which priority changes the result and find lines with figures in a draft. These tools run locally without a chat quota.</p>
 <noscript><p>JavaScript powers the four local tools: compare weighted options, check simple conclusions, prepare work replies, and extract lines with numbers. They do not consume online chat requests.</p><p>Read <a href="/examples/">worked examples</a> and <a href="/replies/">work reply templates</a> without JavaScript, or <a href="https://nexus-studio-merikation.onrender.com/">open online chat</a>.</p></noscript>
+<section id="flip" hidden aria-labelledby="flipTitle">
+<div class="flipTop"><strong id="flipTitle"></strong><button id="editScores"></button></div>
+<div class="distance"><b id="flipDistance"></b><span id="flipReason"></span></div>
+<div aria-live="polite" aria-atomic="true">
+<div class="meter"><bdi id="flipName0"></bdi><span><i id="flipTrack0"></i></span><b id="flipScore0"></b><b id="flipLead0"></b></div>
+<div class="meter"><bdi id="flipName1"></bdi><span><i id="flipTrack1"></i></span><b id="flipScore1"></b><b id="flipLead1"></b></div>
+<div id="flipResult"></div><div id="flipChanges"></div></div>
+<div class="flipTop"><input type="range" min="0" step="1" id="progressFlip" aria-describedby="flipHelp"><bdi id="flipStep" dir="ltr"></bdi><button id="jumpFlip"></button></div>
+<small id="flipHelp"></small>
+<fieldset id="fixed"><legend id="fixedLabel"></legend>
+<label><input type="checkbox" autocomplete="off"><span></span></label>
+<label><input type="checkbox" autocomplete="off"><span></span></label>
+<label><input type="checkbox" autocomplete="off"><span></span></label></fieldset>
+</section>
 <section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
 <output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing" style="overflow-wrap:anywhere"></p>
 <button type="button" id="rateComparison" hidden aria-controls="surveyPanel"></button>
@@ -453,7 +484,7 @@ function applyScores(action){
    if(!saved)return syncScores();
    clearReport();task.value='skip';
    scores.forEach((s,i)=>s.value=String(saved.values[i]));
-   $('forecast').value='';priority.value=String(saved.weight);restoredColumns=true;refreshNames();render();
+   $('forecast').value='';priority.value=String(saved.weight);locks.forEach(el=>el.checked=false);restoredColumns=true;refreshNames();render();
   }else localStorage.removeItem(scoreKey);
   syncScores(words[action]);
  }catch{syncScores(labels[26])}
@@ -550,7 +581,89 @@ function showReasons(options){
  $('forecastResult').textContent=before===''?'':t[Number(before)===Math.sign(margin)?6:7];
 }
 $('forecast').onchange=()=>showReasons(names.map(n=>n.value.trim()||n.placeholder));
+// Each unit of score change moves the margin by its criterion weight.
+// Spend the largest available weights first. One extra margin point skips a tie.
+function flipPlan(values,weight,locks){
+ const [a,b]=calculate(values,weight).total;
+ for(const target of a===b?[0,1]:[a<b?0:1]){
+  const steps=[],choices=[];
+  for(let i=0;i<6;i++){
+   const row=i>>1,delta=i%2===target?1:-1;
+   if(locks[row])continue;
+   choices.push({i,delta,w:row===weight?2:1,room:delta===1?5-values[i]:values[i]-1});
+  }
+  choices.sort((x,y)=>y.w-x.w||y.delta-x.delta||y.room-x.room);
+  let needed=Math.abs(a-b)+1;
+  for(const entry of choices){
+   for(let j=0;j<entry.room;j++){
+    steps.push(entry);
+    needed-=entry.w;
+    if(needed<=0)return steps;
+   }
+  }
+ }
+ return [];
+}
+const flipCopy={
+en:'Flip Point|Smallest point change that switches the lead|Minimum points to break the tie|Hold these criteria fixed|See the switch|Back to start|No switch is possible with these limits.|What if?|Preview only. Each step changes one score by one point. Weights stay fixed.|Edit scores',
+fa:'نقطهٔ چرخش|کمترین تغییر امتیاز برای عوض شدن برنده|کمترین تغییر برای شکستن تساوی|این معیارها را ثابت نگه دار|تغییر نتیجه را ببین|بازگشت به شروع|با این محدودیت‌ها نتیجه عوض نمی‌شود.|اگر امتیاز تغییر کند|این فقط یک آزمایش است. هر گام یک نمره را یک واحد تغییر می‌دهد. وزن‌ها ثابت‌اند.|ویرایش امتیازها',
+ar:'نقطة التحول|أقل تغيير بالنقاط لتبديل المتصدر|أقل تغيير لكسر التعادل|ثبّت هذه المعايير|شاهد التغيير|العودة للبداية|لا يمكن تغيير النتيجة بهذه القيود.|ماذا لو؟|معاينة فقط. كل خطوة تغيّر درجة واحدة بنقطة واحدة مع ثبات الأوزان.|تعديل الدرجات',
+de:'Wendepunkt|Minimale Punktänderung für einen Führungswechsel|Mindestpunkte zum Auflösen des Gleichstands|Diese Kriterien festhalten|Wechsel zeigen|Zurück zum Start|Unter diesen Bedingungen ist kein Wechsel möglich.|Was wäre, wenn?|Vorschau. Pro Schritt ändert sich eine Bewertung um einen Punkt. Die Gewichte bleiben gleich.|Bewertungen ändern',
+fr:'Point de bascule|Minimum de points pour inverser le classement|Minimum de points pour départager|Garder ces critères fixes|Voir le basculement|Revenir au départ|Aucun changement possible avec ces contraintes.|Et si…|Simulation. Chaque étape modifie une note d’un point. Les poids restent fixes.|Modifier les notes',
+es:'Punto de giro|Mínimo de puntos para invertir el resultado|Mínimo de puntos para desempatar|Fijar estos criterios|Ver el cambio|Volver al inicio|No es posible cambiar el resultado con estos límites.|¿Y si…?|Simulación. Cada paso cambia una nota en un punto. Los pesos se mantienen.|Editar notas',
+nl:'Omslagpunt|Minimaal aantal punten om de koploper te wisselen|Minimaal aantal punten om de gelijke stand te doorbreken|Zet deze criteria vast|Bekijk de omslag|Terug naar start|Binnen deze grenzen is geen omslag mogelijk.|Wat als?|Voorbeeld. Elke stap verandert één score met één punt. De weging blijft gelijk.|Scores aanpassen',
+'zh-Hans':'转折点|改变领先者所需的最小分值变化|打破平局所需的最小分值变化|锁定以下指标|查看反转|返回起点|在当前限制下无法改变结果。|如果改变评分|仅供模拟。每步只将一项评分调整一分，权重不变。|编辑评分',
+hi:'मोड़ बिंदु|बढ़त पलटने के लिए न्यूनतम अंक बदलाव|बराबरी तोड़ने के लिए न्यूनतम अंक|इन मानदंडों को स्थिर रखें|बदलाव देखें|शुरुआत पर लौटें|इन सीमाओं में नतीजा नहीं बदल सकता।|क्या हो अगर…|केवल उदाहरण। हर कदम पर एक स्कोर एक अंक बदलता है। भार स्थिर रहते हैं।|अंक बदलें'
+};
+const locks=[...document.querySelectorAll('#fixed input')];
+function showFlip(){
+ const t=flipCopy[lang.value].split('|'),w=Number(priority.value);
+ const options=names.map(n=>n.value.trim()||n.placeholder);
+ const v=scores.map(s=>Number(s.value)),base=calculate(v,w).total;
+ const plan=flipPlan(v,w,locks.map(el=>el.checked)),n=plan.length;
+ const slider=$('progressFlip'),jump=$('jumpFlip'),num=x=>x.toLocaleString(lang.value);
+ $('flipTitle').textContent=t[0];
+ $('flipDistance').textContent=n?num(n):'—';
+ $('flipReason').textContent=n?t[base[0]===base[1]?2:1]:t[6];
+ $('fixedLabel').textContent=t[3];
+ if(locks.some(el=>el.checked))$('brief').open=false;
+ $('brief').hidden=locks.some(el=>el.checked);
+ $('flipHelp').textContent=t[8];
+ $('editScores').textContent=t[9];
+ locks.forEach((el,i)=>el.nextElementSibling.textContent=labels[6+i]);
+ slider.max=String(n);slider.value='0';
+ slider.hidden=jump.hidden=!n;
+ slider.setAttribute('aria-label',t[7]);
+ function preview(){
+  const k=Number(slider.value),trial=v.slice();
+  for(const step of plan.slice(0,k))trial[step.i]+=step.delta;
+  const total=calculate(trial,w).total;
+  const tie=total[0]===total[1];
+  jump.textContent=t[k===n?5:4];
+  $('flipResult').textContent=tie?labels[13]:'';
+  options.forEach((name,i)=>{
+   $('flipName'+i).textContent=name;
+   $('flipScore'+i).textContent=num(total[i]);
+   $('flipTrack'+i).style.width=100*total[i]/(w<0?15:20)+'%';
+   $('flipLead'+i).textContent=total[i]>total[1-i]?'✓':'';
+  });
+  const changes=[];
+  trial.forEach((score,i)=>{
+   if(score===v[i])return;
+   changes.push(labels[6+(i>>1)]+' · \u2068'+options[i%2]+'\u2069 · \u2066'+num(v[i])+' → '+num(score)+'\u2069');
+  });
+  $('flipChanges').textContent=changes.join('\n');
+  $('flipStep').textContent=n?num(k)+' / '+num(n):'';
+ }
+ slider.oninput=preview;
+ jump.onclick=()=>{slider.value=Number(slider.value)===n?'0':String(n);preview()};
+ preview();
+}
+locks.forEach(el=>el.onchange=showFlip);
+$('editScores').onclick=()=>{names[0].focus();grid.scrollIntoView({block:'center'})};
+
 function render(){
+ showFlip();
  $('keepState').textContent='';
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
  const namesNow=names.map(n=>n.value.trim()||n.placeholder);
@@ -599,6 +712,7 @@ function translate(){
  priority.value=before;render();
 }
 function reset(){
+ locks.forEach(el=>el.checked=false);
  $('forecast').value='';
  $('rateComparison').hidden=true;
  clearReport();task.value='skip';
@@ -755,6 +869,7 @@ function openTask(next,push=true){
  $('desk').hidden=next!=='home';
  $('allTools').hidden=next==='home';
  $('writer').hidden=next!=='write';
+ $('flip').hidden=next!=='compare'&&!all;
  $('comparison').hidden=!all&&next!=='compare';
  for(const id of ['logic','extract']){
   const panel=$(id),chosen=next===(id==='logic'?'logic':'figures');
