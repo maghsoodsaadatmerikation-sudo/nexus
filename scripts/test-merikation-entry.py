@@ -597,6 +597,14 @@ with sync_playwright() as pw:
   assert p.input_value('#priority')=='-1'
   p.click('#restoreScores')
   assert p.input_value('#priority')=='1' and p.locator('#grid select').first.input_value()=='2'
+  p.click('#criteriaTitle')
+  p.locator('#criteriaFields input').nth(1).fill('Private criterion 271')
+  p.click('#saveScores')
+  assert p.evaluate("localStorage.getItem('merikation.compare.scores.v1')")=='23353422'
+  p.click('#reset')
+  p.click('#restoreScores')
+  assert p.is_visible('#criteriaFields') and 'Private criterion' not in p.input_value('#manual')
+  assert '2' in p.locator('#criteriaFields input').nth(1).get_attribute('placeholder')
   p.evaluate("localStorage.setItem('merikation.compare.scores.v1','9999999')")
   p.reload();p.click('#keepTitle')
   assert p.is_hidden('#restoreScores')
@@ -667,6 +675,29 @@ with sync_playwright() as pw:
   fp.click('#reset')
   assert fp.is_visible('#flip') and fp.get_attribute('#progressFlip','max')=='2'
   assert fp.is_hidden('#flipCheck')
+  fp.click('#criteriaTitle')
+  custom=fp.locator('#criteriaFields input')
+  assert custom.count()==3
+  custom.nth(1).fill('زمان سفر <b>271</b>')
+  assert fp.locator('#grid input').first.get_attribute('placeholder')=='A'
+  assert 'زمان سفر' in fp.text_content('#fixed') and fp.locator('#fixed b').count()==0
+  assert 'زمان سفر' in fp.text_content('#whyRows')
+  assert 'زمان سفر' in fp.get_attribute('#grid select:nth-of-type(3)','aria-label')
+  fp.click('#jumpFlip')
+  assert 'زمان سفر' in fp.inner_text('#flipCheck') and 'زمان سفر' in fp.input_value('#manual')
+  assert 'every live session' not in fp.inner_text('#flipCheck')
+  assert fp.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  fp.select_option('#priority','1')
+  custom.first.fill('زمان سفر <b>271</b>')
+  assert fp.input_value('#priority')=='1'
+  assert fp.locator('#priority option').nth(1).text_content()!=fp.locator('#priority option').nth(2).text_content()
+  fp.select_option('#lang','fa' if language!='fa' else 'en')
+  assert custom.first.input_value()=='زمان سفر <b>271</b>'
+  assert 'زمان سفر' in fp.text_content('#pathList')
+  fp.select_option('#lang',language)
+  fp.click('#criteriaDefault')
+  assert 'زمان سفر' not in fp.input_value('#manual') and fp.input_value('#priority')=='1'
+  fp.click('#reset')
   fp.click('#stabilityTitle')
   def nearby_counts():
    return [int(el.inner_text()) for el in fp.locator('#stabilityRows strong').all()]

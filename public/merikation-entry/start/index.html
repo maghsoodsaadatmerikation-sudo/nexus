@@ -47,6 +47,11 @@
 #stability{overflow-wrap:anywhere;margin-top:8px}#stability summary{cursor:pointer;color:#96f0ce}#testNearby{margin-top:10px;white-space:normal}#stabilityRows>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff24;padding:6px 0}#stabilityRows>div:first-child{color:#cfb4ff}#stabilityRows>div:nth-child(2){color:#8ceac4}
 #why{overflow-wrap:anywhere}#whyRows>div{padding:9px 0;border-top:1px solid #ffffff24}#whyRows small,#forecastLabel,#whyTotal{display:block}#whyTotal{color:#8ceac4;margin:8px 0 16px}#forecast{width:100%;margin:6px 0}#forecastResult{color:#dfcbff}
 #flip{overflow-wrap:anywhere;background:linear-gradient(135deg,#251c39,#131420 68%);border-color:#665180;margin-block:16px}
+#customCriteria{margin:0 0 16px;overflow-wrap:anywhere}
+#criteriaTitle{color:#96f0ce;font-weight:600;min-height:44px}
+#criteriaFields label{display:block;margin-bottom:10px}
+#criteriaFields input{text-align:start;margin-top:4px}
+#criteriaFields input::placeholder{color:#c8bfd7}
 #flipTitle{font-size:1.28rem;color:#d9c2ff}
 .flipTop,.distance{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
 .distance{justify-content:flex-start;line-height:1.35;margin:10px 0 16px}
@@ -109,7 +114,9 @@
 <p id="stabilityNote"></p><strong id="stabilityTotal"></strong>
 <div id="stabilityRows"></div><button id="testNearby" hidden></button></details>
 </section>
-<section><div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
+<section><details id="customCriteria"><summary id="criteriaTitle"></summary>
+<p id="criteriaHelp"></p><div id="criteriaFields"></div><button id="criteriaDefault" type="button"></button></details>
+<div id="grid"></div><label class="line"><span id="weight"></span><select id="priority"></select></label>
 <button id="viewFlip" aria-controls="flip"></button>
 <output id="result" aria-live="polite"></output><div id="bars" aria-hidden="true"><div id="bar"></div></div><p id="change"></p><p id="swing" style="overflow-wrap:anywhere"></p>
 <button type="button" id="rateComparison" hidden aria-controls="surveyPanel"></button>
@@ -434,8 +441,69 @@ $('copyBrief').onclick=async()=>{
 };
 let restoredColumns=false;
 function refreshNames(){
- names.forEach((n,i)=>{n.placeholder=restoredColumns?['A','B'][i]:labels[4+i];n.setAttribute('aria-label',n.placeholder)});
+ names.forEach((n,i)=>{n.placeholder=restoredColumns||customMask()?['A','B'][i]:labels[4+i];n.setAttribute('aria-label',n.placeholder)});
 }
+const criterionCopy={
+ en:'Use your own criteria|Name up to three things that matter. Give 5 to the better outcome, e.g. a shorter commute. Names are not saved. Restored custom rows are numbered.|Reset criterion names|What evidence supports this rating?',
+ fa:'معیارهای خودت را بنویس|تا سه معیار وارد کن. به وضعیت بهتر ۵ بده، مثلاً به رفت‌وآمد کوتاه‌تر. نام معیارها ذخیره نمی‌شود و پس از بازیابی، ردیف‌های شخصی شماره دارند.|بازگشت به نام‌های پیش‌فرض|چه شواهدی این نمره را تأیید می‌کند؟',
+ ar:'اختر معاييرك|سمِّ حتى ثلاثة معايير. أعطِ ٥ للخيار الأفضل، مثل وقت تنقّل أقصر. لا تُحفظ الأسماء وتظهر الصفوف المخصصة بأرقام عند الاستعادة.|استعادة أسماء المعايير|ما الدليل الذي يدعم هذه الدرجة؟',
+ de:'Eigene Kriterien wählen|Bis zu drei Kriterien. Gib dem besseren Ergebnis 5 Punkte, etwa dem kürzeren Arbeitsweg. Namen werden nicht gespeichert. Eigene Zeilen werden beim Laden nummeriert.|Namen zurücksetzen|Was belegt diese Bewertung?',
+ fr:'Choisir mes critères|Nommez jusqu’à trois critères. Donnez 5 au meilleur résultat, par exemple au trajet le plus court. Les noms ne sont pas enregistrés. Les lignes personnalisées sont numérotées à la restauration.|Rétablir les noms|Quel élément justifie cette note ?',
+ es:'Elige tus criterios|Nombra hasta tres criterios. Da 5 al mejor resultado, por ejemplo, al trayecto más corto. Los nombres no se guardan. Al restaurar, las filas personalizadas se numeran.|Restablecer nombres|¿Qué evidencia respalda esta puntuación?',
+ nl:'Eigen criteria kiezen|Kies maximaal drie criteria. Geef 5 aan de betere uitkomst, zoals de kortere reistijd. Namen worden niet opgeslagen. Eigen rijen krijgen bij herstel een nummer.|Namen herstellen|Wat onderbouwt deze score?',
+ hi:'अपने मानदंड चुनें|तीन तक मानदंड लिखें। बेहतर नतीजे को 5 दें, जैसे कम यात्रा समय। नाम सहेजे नहीं जाते। दोबारा खोलने पर निजी पंक्तियों को क्रमांक मिलता है।|मूल नाम वापस लाएँ|इस अंक का आधार क्या है?',
+ 'zh-Hans':'自定义评估标准|最多填写三项。更好的结果给 5 分，例如通勤时间更短。名称不会保存，恢复时自定义行将以编号显示。|恢复默认名称|有什么依据支持这个评分？'
+};
+let numberedRows=0;
+const fields=criteria.map((_,i)=>{
+ const label=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input');
+ input.dir='auto';input.maxLength=36;input.autocomplete='off';input.spellcheck=false;
+ input.setAttribute('aria-describedby','criteriaHelp');
+ label.append(caption,input);$('criteriaFields').append(label);
+ input.oninput=()=>{numberedRows&=~(1<<i);reviseComparison()};
+ return input;
+});
+function customMask(){
+ return fields.reduce((mask,field,i)=>field.value.trim()?mask|(1<<i):mask,numberedRows);
+}
+function rowName(i){return ({en:'Criterion',fa:'معیار',ar:'المعيار',fr:'Critère',de:'Kriterium',es:'Criterio',nl:'Criterium',hi:'मानदंड','zh-Hans':'标准'})[lang.value]+' '+(i+1).toLocaleString(lang.value)}
+function clearCriteria(mask=0){
+ numberedRows=mask;
+ fields.forEach(field=>field.value='');
+ $('customCriteria').open=!!mask;
+}
+$('criteriaDefault').onclick=()=>{clearCriteria();reviseComparison();$('criteriaTitle').focus()};
+function syncCriteria(){
+ const original=texts[lang.value],words=criterionCopy[lang.value].split('|');
+ labels=original.slice();
+ refreshNames();
+ $('criteriaTitle').textContent=words[0];$('criteriaHelp').textContent=words[1];
+ $('criteriaDefault').textContent=words[2];
+ const rows=fields.map((field,i)=>{
+  field.previousElementSibling.textContent=rowName(i);
+  field.placeholder=(numberedRows&(1<<i))?rowName(i):original[6+i];
+  return field.value.trim()||field.placeholder;
+ });
+ const before=priority.value||'-1';
+ priority.replaceChildren(new Option(labels[10],'-1'));
+ criteria.forEach((c,i)=>{
+  const name=rows.filter(x=>x===rows[i]).length>1?(i+1).toLocaleString(lang.value)+' · '+rows[i]:rows[i];
+  labels[6+i]=name;c.textContent=name;c.dir='auto';
+  priority.add(new Option(name,String(i)));
+ });
+ priority.value=before;
+}
+const rowStorage={
+ en:'The saved numbers also mark which rows are custom. Names stay out of storage.',
+ fa:'در اعداد ذخیره‌شده فقط جای ردیف‌های شخصی مشخص می‌شود و نام آن‌ها ذخیره نمی‌شود.',
+ ar:'تحدد الأرقام الصفوف المخصصة دون حفظ أسمائها.',
+ de:'Die Zahlen markieren eigene Zeilen ohne deren Namen.',
+ fr:'Les nombres indiquent les lignes personnalisées sans enregistrer leur nom.',
+ es:'Los números identifican las filas personalizadas sin guardar sus nombres.',
+ nl:'De cijfers markeren aangepaste rijen zonder hun naam op te slaan.',
+ hi:'अंक निजी पंक्तियों को चिह्नित करते हैं। नाम नहीं सहेजे जाते।',
+ 'zh-Hans':'数字会标记自定义行，但不保存名称。'
+};
 const scoreKey='merikation.compare.scores.v1';
 const saveText={
  en:'Keep scores for later|Only scores and weighting are saved in this browser until deleted or cleared. Anyone with access can read them. Restore replaces scores in column order. Keep the same option order.|Save scores|Replace saved scores|Restore scores|Delete saved scores|Saved|Restored|Deleted|Saved totals',
@@ -449,12 +517,12 @@ const saveText={
 function readScores(){
  const value=localStorage.getItem(scoreKey);
  if(value===null)return null;
- if(!/^[1-5]{6}[0-3]$/.test(value))throw Error('invalid scores');
- return {values:Array.from(value.slice(0,6),Number),weight:Number(value[6])-1};
+ if(!/^[1-5]{6}[0-3][1-7]?$/.test(value))throw Error('invalid scores');
+ return {values:Array.from(value.slice(0,6),Number),weight:Number(value[6])-1,mask:Number(value[7]||0)};
 }
 function syncScores(message=''){
  const words=saveText[lang.value].split('|');
- $('keepTitle').textContent=words[0];$('keepNote').textContent=words[1];
+ $('keepTitle').textContent=words[0];$('keepNote').textContent=words[1]+' '+rowStorage[lang.value];
  $('restoreScores').textContent=words[4];$('deleteScores').textContent=words[5];
  $('saveScores').textContent=words[2];$('savedTotals').textContent='';
  $('restoreScores').hidden=$('deleteScores').hidden=true;
@@ -464,7 +532,7 @@ function syncScores(message=''){
   if(saved){
    $('saveScores').textContent=words[3];
    $('restoreScores').hidden=$('deleteScores').hidden=false;
-   $('savedTotals').textContent=words[9]+' · '+calculate(saved.values,saved.weight).total.join(' / ')+' · '+(saved.weight<0?labels[10]:labels[6+saved.weight]+' ×2');
+   $('savedTotals').textContent=words[9]+' · '+calculate(saved.values,saved.weight).total.join(' / ')+' · '+(saved.weight<0?labels[10]:((saved.mask&(1<<saved.weight))?rowName(saved.weight):texts[lang.value][6+saved.weight])+' ×2');
   }
  }catch{
   $('saveScores').disabled=true;$('deleteScores').hidden=false;message=labels[26];
@@ -475,11 +543,12 @@ function applyScores(action){
  const words=saveText[lang.value].split('|');
  try{
   if(action===6){
-   localStorage.setItem(scoreKey,scores.map(s=>s.value).join('')+String(Number(priority.value)+1));
+   localStorage.setItem(scoreKey,scores.map(s=>s.value).join('')+String(Number(priority.value)+1)+(customMask()||''));
   }else if(action===7){
    const saved=readScores();
    if(!saved)return syncScores();
    clearReport();task.value='skip';
+   clearCriteria(saved.mask);
    scores.forEach((s,i)=>s.value=String(saved.values[i]));
    $('forecast').value='';priority.value=String(saved.weight);locks.forEach(el=>el.checked=false);restoredColumns=true;refreshNames();render();
   }else localStorage.removeItem(scoreKey);
@@ -725,8 +794,8 @@ function showFlip(selected=null){
   let question='';
   if(k){
    const i=plan[k-1].i,row=i>>1;
-   const sample=!restoredColumns&&names.every(el=>!el.value.trim());
-   const prompt=flipQuestions[lang.value].split('|')[sample?[3,3,4,5,6,6][i]:row];
+   const sample=!customMask()&&!restoredColumns&&names.every(el=>!el.value.trim());
+   const prompt=(customMask()&(1<<row))?criterionCopy[lang.value].split('|')[3]:flipQuestions[lang.value].split('|')[sample?[3,3,4,5,6,6][i]:row];
    question='\u2068'+options[i%2]+'\u2069 · '+labels[6+row]+' — '+prompt;
   }
   return {total,changes:changes.join('\n'),question};
@@ -769,6 +838,7 @@ $('viewFlip').onclick=viewFlip;
 $('editScores').onclick=()=>{names[0].focus();grid.scrollIntoView({block:'center'})};
 
 function render(){
+ syncCriteria();
  showFlip();
  $('keepState').textContent='';
  const {total,changed}=calculate(scores.map(s=>Number(s.value)),Number(priority.value));
@@ -813,11 +883,10 @@ function translate(){
  copyRating.textContent=parts[5];
  heading.textContent=labels[3];
  refreshNames();syncScores();
- const before=priority.value||'-1';priority.replaceChildren(new Option(labels[10],'-1'));
- criteria.forEach((c,i)=>{c.textContent=labels[6+i];priority.add(new Option(c.textContent,String(i)))});
- priority.value=before;render();
+ render();
 }
 function reset(){
+ clearCriteria();
  $('paths').open=false;
  $('stability').open=false;
  locks.forEach(el=>el.checked=false);
