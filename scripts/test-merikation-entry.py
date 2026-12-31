@@ -683,6 +683,21 @@ with sync_playwright() as pw:
   for invalid in ['A vs A','A vs B vs C','A vs B? a,b,c,d','A vs B? a,a','x'*41+' vs B','B vs C? '+('x'*37)]:
    line.fill(invalid)
    assert fp.is_disabled('#buildDecision')
+  natural={'en':'I’m torn between A and B','fa':'بین A و B موندم','ar':'قارن بين A و B','fr':'J’hésite entre A et B','de':'Ich schwanke zwischen A und B','es':'Estoy entre A y B','nl':'Ik twijfel tussen A en B','hi':'A और B की तुलना करें','zh-Hans':'比较A和B'}
+  line.fill(natural[language]+'\nX, Y, Z')
+  assert fp.is_enabled('#buildDecision')
+  assert fp.text_content('#builderPreview').replace('\u2068','').replace('\u2069','')=='A ↔ B\nX · Y · Z'
+  line.fill('A vs B vs C')
+  option_error=fp.text_content('#builderPreview')
+  line.fill('A vs B? X,Y,Z,W')
+  assert option_error!=fp.text_content('#builderPreview') and fp.is_disabled('#buildDecision')
+  if language=='fa':
+   for phrase in ['تهران یا شیراز کدوم بهتره؟ هزینه و آرامش برام مهمه','بین تهران و شیراز موندم. برام هزینه و آرامش مهمه','تهران يا شيراز؟ هزینه و آرامش؟']:
+    line.fill(phrase)
+    answer=fp.text_content('#builderPreview').replace('\u2068','').replace('\u2069','')
+    assert answer.startswith('تهران ↔ شیراز\nهزینه · آرامش · '),answer
+   line.fill('بین تهران و شیراز و تبریز موندم')
+   assert fp.is_disabled('#buildDecision')
   line.fill('<b>271</b> vs B? Cost,Time')
   assert fp.is_enabled('#buildDecision') and fp.locator('#builderPreview b').count()==0
   assert fp.input_value('#priority')=='1' and fp.locator('#fixed input').first.is_checked()
