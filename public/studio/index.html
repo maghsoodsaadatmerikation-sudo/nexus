@@ -1732,7 +1732,7 @@ const labels=Object.freeze({
  "Review before sending":[null,null,null,null,null,"发送前检查","भेजने से पहले समीक्षा करें"],
  "Turn off direct chat":[null,null,null,null,null,"关闭直接聊天","सीधी चैट बंद करें"],
  "Analyze locally":[null,null,null,null,null,"本地分析","स्थानीय विश्लेषण करें"],
- "Calculate locally":[null,null,null,null,null,"本地计算","स्थानीय गणना करें"],
+ "Calculate locally":["Calcular localmente","Calculer sur cet appareil","Lokal berechnen","احسب على الجهاز","Lokaal berekenen","本地计算","स्थानीय गणना करें"],
  "Local guide · not AI":[null,null,null,null,null,"本地指南 · 非 AI","स्थानीय मार्गदर्शक · AI नहीं"],
  "Use local guide (not AI)":[null,null,null,null,null,"使用本地指南（非 AI）","स्थानीय मार्गदर्शक इस्तेमाल करें (AI नहीं)"],
  "Online text chat via OpenRouter":[null,null,null,null,null,"通过 OpenRouter 进行在线文字聊天","OpenRouter के ज़रिए ऑनलाइन टेक्स्ट चैट"],
@@ -4920,7 +4920,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-E2B5T3UfXdsIurcu2RRbgl0qdbXEsgzkKX3k9vY9VZs="></script><script>/* NEXUS Music Lab — expressive, purely procedural and original DSP v2.
+</script><script src="./studio-composer-ui.js" integrity="sha256-I04sQ4oM6qaJ1u+rJi1TVNyHnA8sfrlGvwHEcgT2MSw="></script><script>/* NEXUS Music Lab — expressive, purely procedural and original DSP v2.
  * No sample assets, vendor endpoints, user audio, recording, or network access.
  * Approximate timbre modeling only; NOT acoustic instrument authentication.
  */

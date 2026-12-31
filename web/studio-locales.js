@@ -133,7 +133,7 @@ const labels=Object.freeze({
  "Review before sending":[null,null,null,null,null,"发送前检查","भेजने से पहले समीक्षा करें"],
  "Turn off direct chat":[null,null,null,null,null,"关闭直接聊天","सीधी चैट बंद करें"],
  "Analyze locally":[null,null,null,null,null,"本地分析","स्थानीय विश्लेषण करें"],
- "Calculate locally":[null,null,null,null,null,"本地计算","स्थानीय गणना करें"],
+ "Calculate locally":["Calcular localmente","Calculer sur cet appareil","Lokal berechnen","احسب على الجهاز","Lokaal berekenen","本地计算","स्थानीय गणना करें"],
  "Local guide · not AI":[null,null,null,null,null,"本地指南 · 非 AI","स्थानीय मार्गदर्शक · AI नहीं"],
  "Use local guide (not AI)":[null,null,null,null,null,"使用本地指南（非 AI）","स्थानीय मार्गदर्शक इस्तेमाल करें (AI नहीं)"],
  "Online text chat via OpenRouter":[null,null,null,null,null,"通过 OpenRouter 进行在线文字聊天","OpenRouter के ज़रिए ऑनलाइन टेक्स्ट चैट"],
