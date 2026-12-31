@@ -2198,7 +2198,11 @@ function reports(q){
   if(!a.has(v))a.set(v,new Set);
   a.get(v).add(s);
  }))return '۱ تا ۱۲ سطر مثل این بنویس\nمنبع اصلی | موضوع | ادعا';
- return [...map].map(([k,a])=>k+' — '+(a.size>1?'تفاوت متن؛ اصل و تاریخ را بررسی کن':a.values().next().value.size>1?'توافق':'تک‌منبعی')+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n')).join('\n')+'\nمقایسهٔ متن است. صحت و استقلال منابع نامعلوم است.';
+ return [...map].map(([k,a])=>{
+  const all=[...a.values()].flatMap(s=>[...s]),ids=[...new Set(all)],multi=ids.filter(x=>all.indexOf(x)!==all.lastIndexOf(x));
+  const tag=a.size<2?ids.length>1?'توافق':'تک‌منبعی':'تفاوت متن'+(ids.length>1?' بین منابع':'')+(multi.length?'؛ چند روایت از '+multi.join('، '):'')+'؛ اصل و تاریخ را بررسی کن';
+  return k+' — '+tag+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n');
+ }).join('\n')+'\nمقایسهٔ متن است. صحت و استقلال منابع نامعلوم است.';
 }
 function conditionalFa(q){
  if(q.length>320)return;
