@@ -33,11 +33,14 @@ from durable_model_budget import (
 from cognitive_resonance import RULESET_DIGEST, adapt_policy
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
-from prose_word_contract import explicit_prose_word_range
+from prose_word_contract import ProseWordRange, explicit_prose_word_range
 from exact_arithmetic import exact_answer_guidance, unwrap_public_browser_request
 from propositional_core import entailment_guidance
 from linear_equation import linear_guidance
-from research_integer_cues import explicit_research_integer_cues, explicit_research_draft_selection
+from research_integer_cues import (
+    ResearchDraftSelection, ResearchIntegerCues,
+    explicit_research_integer_cues, explicit_research_draft_selection,
+)
 
 MAX_INPUT = 96000
 MAX_OUTPUT = 128000
@@ -403,18 +406,47 @@ PUBLIC_CHAT_POLICY = (
 PUBLIC_CHAT_POLICY += "\n" + PUBLIC_PSYCHE_GUIDANCE
 
 
+@dataclass(frozen=True)
+class _PreparedChat:
+    messages: list[dict]
+    word_range: ProseWordRange | None
+    research_cues: ResearchIntegerCues | None
+    selection: ResearchDraftSelection | None
+
+
+_CONTINUE = re.compile(
+    r"(?:گام بعدی?|مرحله بعدی?|ادامه بده|next step|continue|what's next)[?؟.!]?",
+    re.IGNORECASE,
+)
+
+
 def response_messages(policy: str, turns: list[dict], *, public_free: bool,
                       max_output_tokens: int = PUBLIC_FREE_MAX_TOKENS) -> list[dict]:
     """Build provider input after context validation, also used by synthetic quality probes."""
+    return _prepare_chat(policy, turns, public_free=public_free,
+                         max_output_tokens=max_output_tokens).messages
+
+
+def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
+                  max_output_tokens: int) -> _PreparedChat:
+    """Share one request's analysis between provider input and reply checks."""
+    word_range = research_cues = selection = None
     if not public_free:
         prior_answer = (len(turns) >= 3 and turns[-2]["role"] == "assistant"
                         and turns[-3]["role"] == "user")
         policy = adapt_policy(policy, turns[-1]["content"], has_prior_answer=prior_answer)
     else:
-        word_range = explicit_prose_word_range(turns[-1]["content"])
-        research_cues = explicit_research_integer_cues(turns[-1]["content"])
+        latest = turns[-1]["content"]
+        if (len(turns) >= 3 and turns[-3]["role"] == "user"
+                and turns[-2]["role"] == "assistant" and turns[-1]["role"] == "user"
+                and len(latest) <= 512 and _CONTINUE.fullmatch(unwrap_public_browser_request(latest).strip())):
+            policy += ("\nIdentify the active task from the supplied conversation. "
+                       "Resume from the last unfinished step, respecting the user's latest corrections. "
+                       "If the task is unclear or complete, ask briefly instead of inventing progress.")
+        word_range = explicit_prose_word_range(latest)
+        research_cues = explicit_research_integer_cues(latest)
         selection = explicit_research_draft_selection(
-            turns[-1]["content"], word_range, research_cues, max_output_tokens)
+            latest, word_range, research_cues, max_output_tokens)
         unified_research_plan = selection is not None
         if word_range is not None and not unified_research_plan:
             guidance = word_range.guidance(max_output_tokens)
@@ -427,7 +459,7 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
         # The drafting plan comes last, after factual-retention instructions.
         # This is the same provider call; the accepted response stays intact.
         if word_range is not None and not unified_research_plan:
-            plan = word_range.paragraph_guidance(turns[-1]["content"], max_output_tokens)
+            plan = word_range.paragraph_guidance(latest, max_output_tokens)
             if plan:
                 policy += "\n" + plan
         if selection is not None:
@@ -448,7 +480,8 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
         algebra_hint = linear_guidance(logic_input)
         if algebra_hint is not None:
             policy += "\n" + algebra_hint
-    return [{"role": "system", "content": policy}, *turns]
+    return _PreparedChat([{"role": "system", "content": policy}, *turns],
+                         word_range, research_cues, selection)
 
 
 def has_chat_text(value: str) -> bool:
@@ -1280,12 +1313,9 @@ def register(app):
                 raise HTTPException(422, "Final message must be from the user")
             if data.mode != "standard" and c.adapter != "deepseek":
                 raise HTTPException(422, "Execution mode is unsupported by this adapter")
-            messages = response_messages(c.policy, [m.model_dump() for m in data.messages],
-                                         public_free=public_free, max_output_tokens=data.max_output_tokens)
-            word_range = (explicit_prose_word_range(data.messages[-1].content)
-                          if public_free else None)
-            research_cues = (explicit_research_integer_cues(data.messages[-1].content)
-                             if public_free else None)
+            prepared = _prepare_chat(c.policy, [m.model_dump() for m in data.messages],
+                                     public_free=public_free, max_output_tokens=data.max_output_tokens)
+            messages = prepared.messages
             headers = {"accept-encoding": "identity", **provider_headers(
                 c.adapter, c.provider_api_key, c.anthropic_workspace_id)}
             payload = provider_payload(c.model_id, messages, stream=stream,
@@ -1425,9 +1455,9 @@ def register(app):
                 raise HTTPException(502, "Invalid text-only model response", headers={
                     "Cache-Control": "no-store", "X-Merikation-Upstream-Category": diagnostic,
                 } if public_free else None) from None
-            selection = explicit_research_draft_selection(
-                data.messages[-1].content, word_range, research_cues, data.max_output_tokens
-            ) if public_free else None
+            selection = prepared.selection
+            word_range = prepared.word_range
+            research_cues = prepared.research_cues
             if selection is not None:
                 content = selection.select(content, truncated)
                 if not has_chat_text(content):
