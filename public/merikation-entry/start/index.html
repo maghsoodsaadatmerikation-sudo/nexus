@@ -50,6 +50,12 @@
 #decisionBuilder{border:1px solid #554867;border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}
 #builderTitle{color:#96f0ce;font-weight:600;line-height:1.55;padding-block:5px}
 #decisionLine{margin:10px 0 0}
+#ideas{margin:12px 0 0;min-width:0;padding:0;border:0}
+#ideas legend{max-width:100%;font-size:.94rem;color:#d9c2ff}
+#ideaList{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#ideaList button{padding:7px 12px;border-radius:20px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#ideaList button[aria-pressed=true]{color:#96f0ce;border-color:#96f0ce;background:#193332}
+#ideaList button:disabled{opacity:.55;cursor:default}
 #builderPreview{white-space:pre-line;margin-block:8px}
 #buildDecision{background:#96f0ce;color:#10181a;font-weight:650;max-width:100%;white-space:normal}
 #buildDecision:disabled{opacity:.55;cursor:default}
@@ -105,6 +111,7 @@
 <summary id="builderTitle"></summary>
 <textarea id="decisionLine" rows="2" dir="auto" autocomplete="off" spellcheck="false" aria-labelledby="builderTitle" aria-describedby="builderExample"></textarea>
 <small id="builderExample"></small>
+<fieldset id="ideas" hidden><legend id="ideasLabel"></legend><div id="ideaList"></div></fieldset>
 <div id="builderPreview" role="status" dir="auto"></div>
 <button type="button" id="buildDecision" disabled></button>
 </details>
@@ -941,10 +948,98 @@ function parseDecision(raw,code,issue={}){
  if(rows.length>3||!valid(rows,36))return null;
  return {options,rows};
 }
+// The first field labels the group. Each following row contains vocabulary, topic, and three choices.
+const topicIdeas={
+ en:['Optional criteria',
+ 'job jobs career remote office freelance freelancing hybrid workplace|Work|Pay|Flexibility|Career growth',
+ 'university college course degree classes school bootcamp|Study|Affordability|Teaching quality|Schedule fit',
+ 'apartment flat house renting rent housing condo|Housing|Affordability|Easy commute|Living space',
+ 'phone smartphone laptop tablet iphone android macbook ipad|Devices|Battery life|Performance|Value for money'],
+ fa:['معیارهای پیشنهادی (اختیاری)',
+ 'کار شغل استخدام دورکاری دفتر فریلنسری آزادکاری|کار|درآمد|انعطاف زمانی|رشد شغلی',
+ 'دانشگاه دوره کلاس تحصیل مدرسه آموزشگاه|تحصیل|مقرون‌به‌صرفه بودن|کیفیت آموزش|تناسب با برنامه',
+ 'خانه آپارتمان مسکن اجاره رهن|مسکن|توان پرداخت|راحتی رفت‌وآمد|فضای خانه',
+ 'گوشی موبایل لپتاپ لپ‌تاپ تبلت آیفون اندروید مک‌بوک|خرید دستگاه|دوام باتری|سرعت|ارزش خرید'],
+ ar:['معايير مقترحة اختيارية',
+ 'عمل العمل وظيفة الوظيفة مكتب المكتب توظيف|العمل|الدخل|مرونة الوقت|التطور المهني',
+ 'جامعة الجامعة دورة الدورة دراسة الدراسة مدرسة|الدراسة|القدرة على تحمل التكلفة|جودة التعليم|ملاءمة الجدول',
+ 'منزل المنزل شقة الشقة سكن السكن إيجار|السكن|القدرة على الدفع|سهولة التنقل|المساحة',
+ 'هاتف الهاتف حاسوب الحاسوب لابتوب آيفون تابلت|الأجهزة|عمر البطارية|الأداء|القيمة مقابل السعر'],
+ de:['Optionale Kriterien',
+ 'job arbeit homeoffice büro teilzeit vollzeit|Arbeit|Gehalt|Flexibilität|Karrierechancen',
+ 'universität uni hochschule kurs studium schule|Studium|Bezahlbarkeit|Lehrqualität|Zeitliche Passung',
+ 'wohnung haus miete eigentumswohnung|Wohnen|Bezahlbarkeit|Kurzer Arbeitsweg|Wohnfläche',
+ 'handy smartphone laptop tablet iphone android macbook ipad|Geräte|Akkulaufzeit|Leistung|Preis-Leistung'],
+ fr:['Critères facultatifs',
+ 'emploi travail télétravail bureau poste freelance|Travail|Salaire|Flexibilité|Évolution professionnelle',
+ 'université école cours formation diplôme|Études|Coût abordable|Qualité des cours|Horaires adaptés',
+ 'appartement maison logement location studio|Logement|Loyer abordable|Trajet facile|Espace habitable',
+ 'téléphone smartphone portable tablette iphone android macbook ipad|Appareils|Autonomie|Performances|Rapport qualité-prix'],
+ es:['Criterios opcionales',
+ 'empleo trabajo teletrabajo oficina puesto freelance|Trabajo|Salario|Flexibilidad|Crecimiento profesional',
+ 'universidad escuela curso carrera estudios|Estudios|Precio asequible|Calidad docente|Horario compatible',
+ 'piso casa departamento apartamento alquiler vivienda|Vivienda|Precio asequible|Facilidad de transporte|Espacio habitable',
+ 'móvil teléfono portátil tableta iphone android macbook ipad|Dispositivos|Autonomía|Rendimiento|Relación calidad-precio'],
+ nl:['Optionele criteria',
+ 'baan werk thuiswerken kantoor freelance|Werk|Salaris|Flexibiliteit|Doorgroeimogelijkheden',
+ 'universiteit studie opleiding cursus school|Studie|Betaalbaarheid|Onderwijskwaliteit|Passend rooster',
+ 'huis woning appartement huur huren|Wonen|Betaalbaarheid|Korte reistijd|Woonruimte',
+ 'telefoon smartphone laptop tablet iphone android macbook ipad|Apparaten|Batterijduur|Prestaties|Prijs-kwaliteitverhouding'],
+ hi:['वैकल्पिक मानदंड',
+ 'काम नौकरी दफ़्तर दफ्तर ऑफिस रोज़गार|काम|वेतन|समय में लचीलापन|करियर में तरक्की',
+ 'विश्वविद्यालय कॉलेज कोर्स पढ़ाई स्कूल|पढ़ाई|किफ़ायती खर्च|शिक्षण की गुणवत्ता|अनुकूल समय',
+ 'मकान फ्लैट अपार्टमेंट किराया आवास|आवास|किफ़ायती किराया|आने-जाने में आसानी|जगह',
+ 'फ़ोन फोन मोबाइल लैपटॉप टैबलेट आईफोन|उपकरण|बैटरी लाइफ़|प्रदर्शन|पैसे की वसूली'],
+ 'zh-Hans':['可选标准',
+ '工作 办公 职位 公司 全职 兼职 自由职业|工作|收入|时间灵活性|职业发展',
+ '大学 学校 课程 学习 学位|学习|费用可负担性|教学质量|时间安排',
+ '公寓 租房 住房 买房 房子|住房|负担能力|通勤便利性|居住空间',
+ '手机 电脑 平板 iphone android macbook ipad|电子设备|续航|性能|性价比']
+};
+function matchingIdeas(draft,code){
+ if(!draft||draft.rows.length===3)return null;
+ const fold=s=>s.normalize('NFC').toLocaleLowerCase(code).replace(/\u200c/gu,'');
+ const choices=draft.options.map(fold);
+ const tokens=new Set(choices.flatMap(x=>x.split(/[^\p{L}\p{N}\p{M}]+/u)));
+ const hits=topicIdeas[code].slice(1).map(row=>row.split('|')).filter(([keys])=>
+  keys.split(' ').some(k=>code==='zh-Hans'?choices.some(x=>x.includes(k)):tokens.has(fold(k))));
+ if(hits.length!==1)return null;
+ const [,topic,...rows]=hits[0];
+ return {topic,rows:rows.filter(r=>!draft.rows.some(own=>fold(own)===fold(r)))};
+}
+function previewDecision(draft){
+ const chosen=Array.from($('ideaList').querySelectorAll('[aria-pressed="true"]'),button=>button.value);
+ const rows=[...draft.rows,...chosen];
+ const isolate=x=>'\u2068'+x+'\u2069';
+ const shown=criteria.map((_,i)=>rows[i]||texts[lang.value][6+i]);
+ $('builderPreview').textContent=draft.options.map(isolate).join(' ↔ ')+'\n'+shown.map(isolate).join(' · ');
+ for(const button of $('ideaList').children)button.disabled=rows.length===3&&!chosen.includes(button.value);
+ return rows;
+}
+function showIdeas(draft){
+ const list=$('ideaList'),ideas=matchingIdeas(draft,lang.value);
+ list.replaceChildren();
+ $('ideas').hidden=!ideas;
+ if(!ideas)return;
+ $('ideasLabel').textContent=topicIdeas[lang.value][0]+' · '+ideas.topic;
+ for(const name of ideas.rows){
+  const button=document.createElement('button');
+  button.type='button';button.value=name;button.setAttribute('aria-pressed','false');
+  button.textContent=name;
+  button.onclick=()=>{
+   const select=button.getAttribute('aria-pressed')!=='true';
+   button.setAttribute('aria-pressed',String(select));
+   button.textContent=(select?'✓ ':'')+name;
+   previewDecision(draft);
+  };
+  list.append(button);
+ }
+}
 let builtDecision=false;
 function updateDecision(){
  const words=builderText[lang.value].split('|'),line=$('decisionLine');
  const issue={},draft=parseDecision(line.value,lang.value,issue);
+ showIdeas(draft);
  $('builderTitle').textContent=words[0];
  line.placeholder=words[1];$('builderExample').textContent=words[2];
  $('buildDecision').textContent=words[3];$('buildDecision').disabled=!draft;
@@ -952,18 +1047,17 @@ function updateDecision(){
   $('builderPreview').textContent=line.value.trim()?conversation[lang.value][issue.index]+'\n'+words[1]:'';
   return;
  }
- const rows=criteria.map((_,i)=>draft.rows[i]||texts[lang.value][6+i]);
- const isolate=x=>'\u2068'+x+'\u2069';
- $('builderPreview').textContent=draft.options.map(isolate).join(' ↔ ')+'\n'+rows.map(isolate).join(' · ');
+ previewDecision(draft);
 }
 $('decisionLine').oninput=updateDecision;
 $('buildDecision').onclick=()=>{
  const draft=parseDecision($('decisionLine').value,lang.value);
  if(!draft)return;
+ const rows=previewDecision(draft);
  reset();
  builtDecision=true;
  names.forEach((field,i)=>field.value=draft.options[i]);
- fields.forEach((field,i)=>field.value=draft.rows[i]||'');
+ fields.forEach((field,i)=>field.value=rows[i]||'');
  scores.forEach(score=>score.value='3');
  render();
  scores[0].focus({preventScroll:true});
