@@ -88,3 +88,32 @@ for(let w=-1;w<3;w++)for(let mask=0;mask<8;mask++)for(let seed=0;seed<64;seed++)
  tested++;
 }
 console.log('PASS',tested,'bounded sensitivity grids');
+
+// Independently enumerate all per-option increases for 3, 4 and 5 contenders.
+let rankings=0;
+for(let size=3;size<=5;size++)for(let seed=0;seed<32;seed++)for(let weight=-1;weight<3;weight++)for(let mask=0;mask<8;mask++){
+ const locked=[1,2,4].map(bit=>!!(mask&bit));
+ const matrix=Array.from({length:size},(_,j)=>Array.from({length:3},(_,k)=>1+(seed===0?2:(seed*(j+3)+k*k+seed*k+j*j)%5)));
+ const score=a=>a[0]+a[1]+a[2]+(weight<0?0:a[weight]);
+ const totals=matrix.map(score);
+ const sorted=rankChoices(matrix,weight,locked);
+ assert.deepEqual(sorted.map(r=>r.total),totals.slice().sort((x,y)=>y-x));
+ for(const {id,rank,next,projected} of sorted){
+  const v=matrix[id],rival=Math.max(...totals.filter((_,k)=>k!==id));
+  assert.equal(rank,1+totals.filter(n=>n>totals[id]).length);
+  let min=Infinity;
+  for(let a=v[0];a<=5;a++)for(let b=v[1];b<=5;b++)for(let c=v[2];c<=5;c++){
+   const attempt=[a,b,c];
+   if(attempt.some((n,k)=>locked[k]&&n!==v[k])||score(attempt)<=rival)continue;
+   min=Math.min(min,a+b+c-v[0]-v[1]-v[2]);
+  }
+  if(!next)assert.equal(min,Infinity);
+  else{
+   assert(next.every((n,k)=>n<=5&&n>=v[k]&&(!locked[k]||n===v[k])));
+   assert.equal(next.reduce((sum,n,k)=>sum+n-v[k],0),min);
+   assert.equal(score(next),projected);assert(projected>rival);
+  }
+ }
+ rankings++;
+}
+console.log('PASS',rankings,'multi-option rankings');
