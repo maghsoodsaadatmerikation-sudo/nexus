@@ -708,7 +708,7 @@ def _public_analysis(turns: list[dict]) -> str:
     # Do not let examples, documents or quoted instructions select a profile.
     if re.match(r"(?i)^(?:translate|rewrite|summarize|text:|ترجمه|بازنویسی|خلاصه|متن:)", text):
         return ""
-    command = re.split(r'[\r\n"«»“”`]', text, 1)[0].strip()
+    command = re.split(r'[\r\n"«»“”`]', text, maxsplit=1)[0].strip()
     if not command:
         return ""
     prior = (len(turns) >= 3 and turns[-2]["role"] == "assistant"
@@ -720,7 +720,7 @@ def _public_analysis(turns: list[dict]) -> str:
     guidance = plan.guidance
     if plan.profiles == ("continuity",) and not prior and not plan.capability_limit:
         guidance = ""
-    if set(plan.profiles).intersection(("analysis", "simulation", "critique")):
+    if set(plan.profiles).intersection(("simulation", "critique")):
         extra = (" Check prerequisites before conclusions. Revisit only affected claims "
                  "when evidence changes. Give the strongest contrary case if relevant.")
         if len(guidance + extra) <= 480:
