@@ -1486,3 +1486,14 @@ test('distinct times same normalized origin',{input:audit+'یک|شنبه|۱۰:۳
 test('keep source separate from claim',{input:audit+'يك|یک|یک',pattern:/یک — تک‌منبعی\nیک ← يك/});
 test('numeric labels are not parsed as numbers',{input:audit+'۰۱|روز|۱\n1|روز|۱',pattern:/توافق\n۱ ← ۰۱، 1/});
 test('keep first claim spelling per topic',{input:audit+'الف|شنبه|10\nب|جمعه|۱۰',pattern:/جمعه — تک‌منبعی\n۱۰ ← ب/});
+
+const sale906='چرا بعد از تغییر رنگ دکمه، خرید بیشتر شد؟ همان روز تخفیف هم شروع شد. در سه جملهٔ فارسی بگو آیا اثر رنگ قطعی است، چه توضیح دیگری هست و چطور اثر رنگ را جدا بسنجیم.';
+const mail906='چرا بعد از تغییر عنوان خبرنامه تعداد باز شدن ایمیل بیشتر شد؟ هم‌زمان تعداد گیرنده‌ها از ۱۰۰۰ به ۲۰۰۰ و تعداد بازکنندگان از ۲۰۰ به ۳۰۰ رسید. در سه جمله فارسی نرخ‌ها را حساب کن و بگو آیا عنوان بهتر شده و چطور اثرش را جدا بسنجیم.';
+test('concurrent discount',{input:sale906,pattern:/^اثر رنگ دکمه قطعی نیست\. تخفیف.*تصادفی.*فقط رنگ.*نسبت خریداران.*کن\.$/});
+test('alternate intervention',{input:'چرا بعد از تغییر متن دکمه خرید بیشتر شد؟ همزمان تبلیغات هم شروع شد. چطور اثر متن را جدا بسنجیم؟',pattern:/تبلیغات.*فقط متن/});
+test('opens increased but rate fell',{input:mail906,pattern:/۲۰٪.*۱۵٪.*کاهش یافت.*اثر عنوان مشخص نیست.*تصادفی.*زمان ارسال یکسان/});
+const rates=(a,b,x,y)=>'تعداد گیرنده‌ها از '+a+' به '+b+' و تعداد بازکنندگان از '+x+' به '+y+' رسید. نرخ باز شدن را مقایسه کن؟';
+test('flat',{input:rates(10,20,2,4),pattern:/۲۰٪.*۲۰٪.*ثابت ماند/});
+test('up',{input:rates(100,50,20,15),pattern:/۲۰٪.*۳۰٪.*افزایش یافت/});
+for(const input of [rates(0,20,0,1),rates(10,20,11,2),rates(2,2,1,3),sale906.replace('اثر رنگ','اثر قیمت'),mail906+' ترجمه کن'])test('decline unsupported comparison',{input},false);
+for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect comparison context',{input:mail906,...opt},false);
