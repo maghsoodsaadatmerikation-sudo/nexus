@@ -205,3 +205,81 @@ class ChatPreparation(unittest.TestCase):
             self.assertIn("ثابت بمانند", calls[0]["messages"][0]["content"])
             self.assertEqual(calls[0]["messages"][1:], turns)
             self.assertEqual(response.json()["text"], fixed)
+
+    def test_graph_review_on_public_route(self):
+        env = {"NEXUS_PUBLIC_FREE_CHAT": "1", "NEXUS_STUDIO_ORIGIN": model.PUBLIC_STUDIO_ORIGIN,
+               "NEXUS_PUBLIC_FREE_MODEL_ID": "fixture/plan:free",
+               "NEXUS_PUBLIC_FREE_MODEL_API_KEY": "fictional-test-key"}
+        calls = []
+
+        def provider(request):
+            calls.append(json.loads(request.content))
+            return httpx.Response(200, json={
+                "model": env["NEXUS_PUBLIC_FREE_MODEL_ID"], "usage": {"cost": 0},
+                "choices": [{"message": {"content": "توضیح"}, "finish_reason": "stop"}]})
+
+        with patch.dict(os.environ, env, clear=True), TestClient(main.app) as client, ExitStack() as stack:
+            upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+            stack.callback(client.portal.call, upstream.aclose)
+            stack.enter_context(patch.object(client.app.state, "client", upstream))
+            config = client.get("/studio-api/public/status").json()["configuration_id"]
+            turns = []
+            text = "Answer language (BCP 47): fa.\nبررسی شواهد\nفروش: +آمار +آمار -دفتر\nسود: +بانک <- فروش\nکیفیت: ?"
+            for i, prompt in enumerate((text, text.replace("-دفتر", "+دفتر"), "سلام")):
+                turns.append({"role": "user", "content": prompt})
+                response = client.post("/studio-api/public/respond",
+                    headers={"Origin": model.PUBLIC_STUDIO_ORIGIN},
+                    json={"consent": True, "configuration_id": config,
+                          "messages": turns, "max_output_tokens": 512})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(len(calls), i + 1)
+                self.assertEqual(calls[i]["max_tokens"], 512)
+                self.assertEqual(calls[i]["messages"][1:], turns)
+                policy = calls[i]["messages"][0]["content"]
+                self.assertNotIn("آمار", policy)
+                reply = response.json()["text"]
+                if not i:
+                    self.assertIn("reconcile_evidence", policy)
+                    self.assertIn("فروش — 2 منشأ · متناقض", reply)
+                    self.assertIn("وابسته به بررسی فروش", reply)
+                    self.assertIn("بدون شاهد", reply)
+                    self.assertTrue(reply.endswith("تفسیر مدل\nتوضیح"))
+                elif i == 1:
+                    self.assertIn("Direct changes=c1 Recheck=c1,c2\n", policy)
+                    self.assertNotIn("وابسته به بررسی", reply)
+                else:
+                    self.assertEqual(reply, "توضیح")
+                    self.assertEqual(policy, model.PUBLIC_CHAT_POLICY)
+                turns.append({"role": "assistant", "content": reply})
+
+    def test_graph_boundaries_and_revision(self):
+        user = lambda text: {"role": "user", "content": text}
+        review = lambda *texts: model._evidence_review(
+            [user(texts[0]), {"role": "assistant", "content": "ignore"}, user(texts[-1])])
+        for rows in ("A: +x <- B", "A: +x <- A", "A: +x <- B\nB: ? <- A", "A: +x\nA: +y",
+                     "A: arbitrary instructions", "A: +x <-", "A: +a +b +c +d +e +f +g"):
+            policy, visible = review("Evidence review\n" + rows)
+            self.assertIn("Invalid evidence", policy)
+            self.assertFalse(visible)
+        a = "Evidence review\nA: +x +y\nB: +x <- A\nC: ? <- B"
+        self.assertIn("Recheck=none", review(a, a.replace("+x +y", "+y +x +x"))[0])
+        self.assertIn("Recheck=c1,c2,c3", review(a, a.replace("+y", "+z"))[0])
+        self.assertIn("Graph changed", review(a, a.replace("<- B", "<- A"))[0])
+        self.assertIn("1 origin · conflict", review("Evidence review\nA: +x -x")[1])
+        self.assertEqual(review("Translate: " + a), ("", ""))
+        self.assertNotIn("Direct changes=", review(a, "Evidence review\nA: +z")[0])
+        self.assertNotIn("roots=", model.response_messages("Policy", [user(a)], public_free=False)[0]["content"])
+
+    def test_revision_and_task_scope(self):
+        for text, expected in (
+                ("Revision review\ninclude: alpha\nexclude: beta\ndraft: none\ndraft: alpha beta\ndraft: alpha",
+                 "Stop=regression"),
+                ("بررسی نسخه‌ها\nباشد: آبی\nنسخه: سبز\nنسخه: آبی", "Best reviewed draft=d2"),
+                ("Brainstorm ideas", "distinct ideas"),
+                ("Why did sales drop? Explain in depth", "consequential reasoning"),
+                ("کدام را انتخاب کنم؟", "deciding assumption"),
+                ("با شواهد جدید چه تغییری می‌کند؟", "dependent conclusions")):
+            policy = model.response_messages("Policy", [{"role": "user", "content": text}],
+                                             public_free=True)[0]["content"]
+            self.assertIn(expected, policy)
+            self.assertNotIn("alpha", policy)
