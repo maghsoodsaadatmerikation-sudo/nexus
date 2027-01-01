@@ -1480,3 +1480,9 @@ test('natural label and table together',{input:audit+'خبرگزاری الف د
 test('time and deduplication',{input:audit+'الف درباره شنبه: ۱۰:۳۰\nالف|شنبه|۱۰:۳۰\nب درباره‌ی شنبه: ۱۰:۳۰',pattern:/شنبه — توافق\n۱۰:۳۰ ← الف، ب\n/});
 test('negation kept',{input:audit+'الف درباره جمعه: باز است\nالف درباره جمعه: باز نیست',pattern:/چند روایت از الف.*\nباز است ← الف\nباز نیست ← الف/});
 for(const line of ['الف درباره جمعه','الف درباره جمعه:','الف درباره جمعه درباره شنبه: باز','الف: جمعه باز','الف درباره جمعه: باز|تعطیل'])test('reject ambiguous report',{input:audit+line,pattern:/منبع اصلی/});
+test('one origin across Persian and Arabic keyboards',{input:audit+'يك|كيش|۱۰:۳۰\nیک درباره کیش: 10:30\nيك|کیش|١٠:٣٠',pattern:/كيش — تک‌منبعی\n۱۰:۳۰ ← يك\nمقایسه/});
+test('time agreement preserves first spelling',{input:audit+'الف|شنبه|10:30\nب|شنبه|۱۰:۳۰',pattern:/شنبه — توافق\n10:30 ← الف، ب/});
+test('distinct times same normalized origin',{input:audit+'یک|شنبه|۱۰:۳۰\nيك|شنبه|10:31',pattern:/چند روایت از یک؛.*\n۱۰:۳۰ ← یک\n10:31 ← یک/});
+test('keep source separate from claim',{input:audit+'يك|یک|یک',pattern:/یک — تک‌منبعی\nیک ← يك/});
+test('numeric labels are not parsed as numbers',{input:audit+'۰۱|روز|۱\n1|روز|۱',pattern:/توافق\n۱ ← ۰۱، 1/});
+test('keep first claim spelling per topic',{input:audit+'الف|شنبه|10\nب|جمعه|۱۰',pattern:/جمعه — تک‌منبعی\n۱۰ ← ب/});

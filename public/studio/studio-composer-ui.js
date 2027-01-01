@@ -1754,10 +1754,10 @@ function exactCalc(input){
 function reduceFraction(u,v){
  if(v<0n){u=-u;v=-v}let g=u<0n?-u:u,h=v;while(h)[g,h]=[h,g%h];return [u/g,v/g];
 }
+function faKey(x){return x.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).replace(/ي/g,'ی').replace(/ك/g,'ک')}
 function exactStory(input){
  if(typeof input!=='string'||input.length>320||/[\r\n]/.test(input))return null;
- return input.trim().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
-  .replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/‌/g,' ').replace(/[ \t]+/g,' ');
+ return faKey(input.trim()).replace(/‌/g,' ').replace(/[ \t]+/g,' ');
 }
 function localCapacity(input){
  const q=exactStory(input);if(q===null)return null;
@@ -1896,8 +1896,7 @@ function localReference(input,fa){
   'قالب زنجیره: «زنجیره: ۱۰۰؛ +۲۰٪؛ -۲۰٪». دو تا شش عمل؛ درصد فقط با جمع یا تفریق.':
   'Chain format: chain: 100; +20%; -20%. Use 2–6 operations; percentages only with + or -.';
  if(input.length>180)return;
- const key=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F]/gu,'')
-  .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).replace(/[\s‌]+/g,' ').trim();
+ const key=s=>faKey(s.toLowerCase()).replace(/[\u064B-\u065F]/gu,'').replace(/[\s‌]+/g,' ').trim();
  const q=key(input).replace(/[?؟.]+$/,'').trim();
  const say=(en,persian)=>fa?persian:en;
  const label=s=>say('Offline reference · ','دانش آفلاین · ')+s;
@@ -2056,8 +2055,7 @@ function documentAnswer(input,fa,read,path){
   const proposal=(edit[1].toLowerCase()==='grammar'?grammarLocalProse:rewriteLocalProse)(row.text);
   return header+'\n\n'+say('Editing suggestion only — document unchanged','فقط پیشنهاد ویرایش — سند بدون تغییر')+'\n['+(row.i+1)+'] '+row.text+'\n\n'+proposal;
  }
- const tokens=s=>s.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\p{M}/gu,'')
-  .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).match(/[\p{L}\p{N}]+/gu)||[];
+ const tokens=s=>faKey(s.toLowerCase()).replace(/\p{M}/gu,'').match(/[\p{L}\p{N}]+/gu)||[];
  const stop=new Set(tokens('a an the and is are does did do was were what who when where why how in to at about of for on from this that با و یا از تا به در چه کدام آیا را چگونه کجا چرا چیست است بود شده شود می که برای درباره این آن'));
  const keys=[...new Set(tokens(question).filter(w=>!stop.has(w)))];
  if(!keys.length||keys.length>24||question.length>400)return say('Use 1–24 keywords.','بین ۱ تا ۲۴ کلیدواژه بنویس.');
@@ -3112,10 +3110,15 @@ function listStats(input,language,op){
 }
 function reports(q){
  if(q.length>1800||!/^بررسی منابع(?:\r?\n|$)/.test(q))return;
- const rows=q.trim().split(/\r?\n/).slice(1),m=new Map;
+ const rows=q.trim().split(/\r?\n/).slice(1),m=new Map,first=new Map;
+ function label(x,i,row){
+  const key=(i===2?2+faKey(row[1])+'|':i)+faKey(x);
+  if(!first.has(key))first.set(key,x);
+  return first.get(key);
+ }
  if(!rows.length||rows.length>12||rows.some(l=>{
   if(!l.includes('|'))l=l.replace(/^[^:]+:/,x=>x.replace(/ درباره(?:ٔ|‌ی)? /g,'|').replace(':','|'));
-  const [s,k,v,...rest]=l.split('|').map(x=>x.trim());
+  const [s,k,v,...rest]=l.split('|').map(x=>x.trim()).map(label);
   if(rest.length||![s,k,v].every(x=>x&&x.length<=60))return true;
   if(!m.has(k))m.set(k,new Map);
   const a=m.get(k);
