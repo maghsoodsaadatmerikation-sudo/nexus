@@ -3130,6 +3130,25 @@ function reports(q){
   return k+' — '+(a.size<2?ids.size>1?'توافق':'تک‌منبعی':'تفاوت متن'+(ids.size>1?' بین منابع':'')+(multi.length?'؛ چند روایت از '+multi.join('، '):'')+'؛ اصل و تاریخ را بررسی کن')+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n');
  }).join('\n')+'\nمقایسهٔ متن است. صحت و استقلال منابع نامعلوم است.';
 }
+function ratePair(input,language){
+ if(!['auto','en','fa'].includes(language))return;
+ const q=exactStory(input);if(!q)return;
+ const m=/^(?:کدام (?:نرخ )?(?:بیشتر|بالاتر) است[؟،:]? )?(\d{1,7}) از (\d{1,7}) (?:یا|در برابر) (\d{1,7}) از (\d{1,7})[؟?]?$/.exec(q)
+ ||/^(?:which (?:rate )?is higher[:,]? )?(\d{1,7}) (?:out )?of (\d{1,7}) (?:vs\.?|or|versus) (\d{1,7}) (?:out )?of (\d{1,7})\??$/i.exec(q);
+ if(!m)return;
+ const [x,a,y,b]=m.slice(1).map(Number);
+ if(!a||!b||x>a||y>b)return;
+ const fa=language==='fa'||language==='auto'&&q.includes(' از '),d=x*b-y*a;
+ const fmt=(n,digits=6)=>n.toLocaleString(fa?'fa-IR':'en-US',{maximumSignificantDigits:digits});
+ let digits=6;
+ while(d&&digits<16&&fmt(100*x/a,digits)===fmt(100*y/b,digits))digits++;
+ const pct=(x,a)=>fmt(100*x/a,digits)+(fa?'٪':'%');
+ const pair=pct(x,a)+(fa?' و ':' vs ')+pct(y,b)+'. ';
+ if(!d)return pair+(fa?'نرخ‌ها برابرند.':'Equal rates.');
+ const gap=fmt(Math.abs(d)*100/(a*b));
+ return pair+(fa?'نرخ '+(d>0?'اول':'دوم')+' حدود '+gap+' واحد درصد بیشتر است.':
+  (d>0?'First':'Second')+' rate is higher by about '+gap+' percentage point'+(Math.abs(d)*100===a*b?'':'s')+'.');
+}
 function causalFa(input){
  const q=exactStory(input);if(!q)return;
  const sale=/^چرا بعد از تغییر (رنگ|متن|اندازه) دکمه،? خرید بیشتر شد؟ (?:همان روز|هم ?زمان) (تخفیف|تبلیغات) هم شروع شد\. (?:در سه جملهٔ? فارسی بگو آیا اثر \1 قطعی است، چه توضیح دیگری هست و )?چطور اثر \1 را جدا بسنجیم[.؟]$/.exec(q);
@@ -3163,7 +3182,7 @@ function conditionalFa(q){
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
  if(typeof input!=='string')return null;
- const stats=listStats(input,language)||(['auto','fa'].includes(language)&&(reports(input)||causalFa(input)||conditionalFa(input)));
+ const stats=ratePair(input,language)||listStats(input,language)||(['auto','fa'].includes(language)&&(reports(input)||causalFa(input)||conditionalFa(input)));
  if(stats)return ui.isSafetyPrompt(input)?null:stats;
  const original=input,natural=naturalMath(input);
  if(natural){input=natural.value;if(language==='auto')language=natural.lang;}

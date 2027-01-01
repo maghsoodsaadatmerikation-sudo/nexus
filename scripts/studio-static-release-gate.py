@@ -42,7 +42,8 @@ OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Chinese (Simplified) and Hindi chat labels/consent add 18,503 stored bytes.
 # Retain a bounded 497-byte extra margin over the previous ceiling plus this delta.
 # Persian local comparisons add less than 2.5 KB to this review archive.
-MAX_ZIP = 2_905_500
+# Bilingual two-rate questions and percentage-point gaps add under 1.5 KB.
+MAX_ZIP = 2_907_000
 
 
 def sha(data):
