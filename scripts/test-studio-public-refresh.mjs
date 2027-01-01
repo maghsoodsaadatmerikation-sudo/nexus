@@ -328,3 +328,14 @@ console.log('PASS public listening and spiritual follow-ups require an included,
  }
  console.log('PASS model-only completeness validation, encrypted archive round-trip, legacy compatibility, and export labels');
 }
+
+// The server strips exactly one reviewed browser wrapper. A generic task hint
+// before it used to hide even a complete English evidence declaration.
+for(const query of ['Evidence review\nSales: +Store -Bank','بررسی شواهد\nفروش: +آمار',
+ 'Plan review\nstep: Research\nwhat if: Research','Revision review\ninclude: evidence\ndraft: A\ndraft: evidence',
+ 'Correction review\ninclude: evidence\nbefore: a\nafter: a evidence\nbefore: b\nafter: b evidence']){
+ const text=prepare({query,answerLanguage:'en'}).pending.body.messages.at(-1).content;
+ assert.ok(text.startsWith('Answer language (BCP 47): en.'));
+ assert.ok(text.endsWith('\n\n'+query));
+ assert.match(prepare({query,study:true}).pending.body.messages.at(-1).content,/^Study mode:/);
+}

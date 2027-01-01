@@ -43,6 +43,40 @@ window.addEventListener('load',async()=>{
   assert(modePicker.parentElement===compose.parentElement&&!$('studio-compose-actions').open&&
    modePicker.getBoundingClientRect().height>=44&&modePicker.getAttribute('aria-label')==='روش پاسخ را انتخاب کن'&&
    modePicker.options[1].textContent==='مدل هوش مصنوعی','inline-mode-picker-is-visible-in-persian-before-first-chat');
+  {
+   const showSample=()=>{$('studio-review-example').click();return $('studio-review-result').textContent};
+   fill('message','بررسی شواهد');compose.click();
+   const panel=$('studio-review');
+   assert(panel?.open&&panel.dir==='rtl'&&!snapshot().projects.length,'review-in-place-no-chat-required');
+   const evidence=showSample();
+   assert(evidence.includes('فروش — 2 منشأ · متناقض')&&evidence.includes('وابسته به بررسی فروش')&&
+    evidence.includes('بدون شاهد'),'review-distinct-origins-and-prerequisites');
+   const first=panel.querySelector('fieldset'),against=first.querySelectorAll('input:not([type=checkbox])')[2];
+   against.value='';against.dispatchEvent(new Event('input',{bubbles:true}));
+   assert($('studio-review-result').hidden,'review-edit-invalidates-result');
+   $('studio-review-run').click();
+   assert($('studio-review-result').textContent.includes('بازبینی به‌ترتیب · فروش، سود'),'review-targeted-recheck');
+   first.querySelector('input[type=checkbox]').click();$('studio-review-run').click();
+   assert($('studio-review-result').textContent.includes('دوری')&&$('studio-review-stage').hidden,'review-cycle-stops');
+   change('studio-review-kind','plan');
+   const scenario=showSample();
+   assert(scenario.includes('متوقف در این فرض · نگارش، انتشار')&&
+     scenario.includes('گزارش پیشرفت با پیش‌نیاز حل‌نشده · نگارش')&&scenario.includes('طراحی'),'review-separate-hypothesis-and-progress');
+   assert(panel.scrollWidth<=panel.clientWidth+2,'review-fits-dialog');
+   change('studio-review-kind','revision');
+   assert(showSample().includes('نسخهٔ منتخب بر اساس شرط‌ها · 2'),'review-wording');
+   change('studio-review-kind','pairs');
+   assert(showSample().includes('اصلاح مشترک')&&$('studio-review-stage').hidden,'review-pairs-offline');
+   panel.close();await wait(()=>!$('studio-review'));
+   fill('message','Original unsent draft');$('studio-review-open').click();
+   change('studio-review-kind','revision');
+   document.querySelector('#studio-review .use-chat-draft').click();
+   assert(document.querySelector('#studio-review textarea').value==='Original unsent draft'&&
+    $('message').value==='Original unsent draft','review-keeps-original-draft');
+   document.dispatchEvent(new Event('nexus-studio-private-clear'));
+   assert(!$('studio-review')&&network===0&&!snapshot().projects.length,'review-private-clear-with-no-inference');
+   fill('message','');
+  }
   change('language','en');
   {
    const api=NexusStudioCompose, path=[];

@@ -39,6 +39,13 @@ class Plan(BaseModel):
     steps: list[Step] = Field(min_length=1, max_length=12)
 
 
+def plan_digest(plan: Plan) -> str:
+    """Bind the plan bytes only. The caller must still validate its dependencies."""
+    canonical = json.dumps(plan.model_dump(), sort_keys=True, ensure_ascii=True,
+                           separators=(",", ":")).encode("ascii")
+    return hashlib.sha256(canonical).hexdigest()
+
+
 def review_plan(plan: Plan) -> dict:
     """Reject ambiguous dependencies and return a deterministic review order."""
     ids = [step.id for step in plan.steps]
@@ -61,11 +68,9 @@ def review_plan(plan: Plan) -> dict:
             raise ValueError("Cyclic workflow dependencies")
         order.append(ready.id)
         completed.add(ready.id)
-    canonical = json.dumps(plan.model_dump(), sort_keys=True, ensure_ascii=True,
-                           separators=(",", ":")).encode("ascii")
     return {
         "schema_version": 1,
-        "plan_sha256": hashlib.sha256(canonical).hexdigest(),
+        "plan_sha256": plan_digest(plan),
         "plan": plan.model_dump(),
         "review_order": order,
         "boundaries": {s.id: BOUNDARIES[s.tool] for s in plan.steps},

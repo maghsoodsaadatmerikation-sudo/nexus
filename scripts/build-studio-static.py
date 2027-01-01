@@ -141,7 +141,7 @@ self.addEventListener('fetch',event=>{
 
 # These adjacent scripts share one integrity-checked request in public Studio.
 # Keep their original position and evaluation order from the standalone shell.
-COMPOSER_SOURCES = ('studio-support.js', 'studio-quality-ui.js', 'studio-focus-ui.js', COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')
+COMPOSER_SOURCES = ('studio-support.js', 'studio-quality-ui.js', 'studio-focus-ui.js', 'studio-review.js', COMPOSER_MODULE, 'studio-vision-ui.js', 'studio-speech-playback.js', 'studio-voice-ui.js')
 # Keep the existing public-only examples between the same scripts. Move only
 # adjacent local UI code into the already pinned bundle to retain the HTML cap.
 COMPOSER_TRAILING_SOURCES = ('studio-calendar.js', 'studio-connections-ui.js')
