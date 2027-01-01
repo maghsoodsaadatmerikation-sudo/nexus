@@ -497,6 +497,45 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
                          max_output_tokens=max_output_tokens).messages
 
 
+# Only restore ordinary nouns already present in the user's Persian wording.
+# No general transliteration, deletion of unknown fragments, or second call.
+_FA_NOUNS = {
+    "buy": "خرید", "color": "رنگ", "price": "قیمت", "discount": "تخفیف",
+    "button": "دکمه", "order": "سفارش", "customer": "مشتری", "product": "محصول",
+}
+_FA_INTRUSION = re.compile(
+    r"(?:(?<!\w)(شاید|اگر|چون|یا|اما|وقتی|که|و|با|برای|از|در)|"
+    r"(،)-|(?<!\S))([a-z]+)(ها(?:یی|ی)?)?(?!\w)"
+)
+_PLAIN_FA = re.compile(r"[آ-غف-يپچژگکیۀ‌ًَُِٰٔ۰-۹٠-٩0-9 ،؛؟.!٪\-]+")
+
+
+def _restore_fa_nouns(prompt: str, answer: str) -> str:
+    if len(prompt) > 1600 or len(answer) > 2400 or not re.search("[a-z]", answer):
+        return answer
+    text = unwrap_public_browser_request(prompt, max_length=1600).strip()
+    if (prompt.startswith("Answer language") and not prompt.startswith("Answer language (BCP 47): fa.")):
+        return answer
+    if (not text.startswith(("چرا ", "تحلیل کن ", "اثر ", "چطور ", "چگونه "))
+            or not _PLAIN_FA.fullmatch(text)
+            or re.search("ترجمه|زبان|انگلیسی|لاتین|نقل قول|کد|برند|نام تجاری|عین متن", text)
+            or not re.search("[پچژگکی]", answer)
+            or not _PLAIN_FA.fullmatch(re.sub("[a-z]+", " ", answer))):
+        return answer
+    words = set(re.findall(r"\w+", text))
+
+    def restore(match):
+        prefix, comma, token, plural = match.groups()
+        noun = _FA_NOUNS.get(token)
+        if noun not in words or not (prefix or comma or plural):
+            return match[0]
+        return ((prefix or comma or "") + (" " if prefix or comma else "")
+                + noun + (("‌" if noun[-1] not in "دذرزژوا" else "") + plural if plural else ""))
+
+    fixed = _FA_INTRUSION.sub(restore, answer)
+    return answer if re.search("[a-z]", fixed) else fixed
+
+
 def _public_analysis(turns: list[dict]) -> str:
     """Use the orchestrator's bounded planner without its privileged endpoints."""
     if not turns or turns[-1]["role"] != "user":
@@ -517,6 +556,11 @@ def _public_analysis(turns: list[dict]) -> str:
         return plan.guidance
     if set(plan.profiles).intersection(("analysis", "simulation", "critique")):
         return plan.guidance
+    if command.startswith(("چرا ", "تحلیل کن ", "اثر ", "چطور ", "چگونه ")) and re.search(
+            r"همان روز|همزمان|هم‌زمان|هم زمان", command):
+        return ("برای پاسخ فارسی از واژه‌های خود پرسش استفاده کن. هم‌زمانی علت را ثابت نمی‌کند. "
+                "اگر مقایسه مناسب است، بگو کدام عامل تغییر کند، چه چیزهایی ثابت بمانند "
+                "و چه نسبتی بین گروه‌های مشابه مقایسه شود. قالب خواسته‌شده را رعایت کن.")
     if re.match(r"(?i)^(?:چرا|تحلیل کن|علت چیست|why|analy[sz]e)\b", command):
         return ("For causal questions, distinguish observations from possible causes. Give a plausible "
                 "alternative when warranted and a check that distinguishes them. Respect the requested format.")
@@ -872,7 +916,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
-        suffix += "\npublic-analysis-v2:" + RULESET_DIGEST
+        suffix += "\npublic-analysis-v3:" + RULESET_DIGEST
         suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v5\nresearch-unified-paragraph:v1\nresearch-exact-comparison:v2\nresearch-definite-denominator:v1\nresearch-denominator-first:v1\npublic-unavailable-pause:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
@@ -1572,6 +1616,9 @@ def register(app):
                         "Cache-Control": "no-store",
                         "X-Merikation-Upstream-Category": "empty_text_answer",
                     })
+            if (public_free and not truncated and len(data.messages) == 1
+                    and word_range is None and research_cues is None and selection is None):
+                content = _restore_fa_nouns(data.messages[0].content, content)
             if prepared.notices and not truncated:
                 content = _check_notice_answer(content, prepared.notices)
             outcome = "truncated" if truncated else "complete"
