@@ -1585,3 +1585,15 @@ ask('Relative change?',/25% lower/);
  assert.throws(()=>writingReview(edit,true,en,invalid),/different/);
  console.log('PASS guided sources, affected claims, simulation, progress, revisions and repeated corrections');
 }
+
+test('distinct rates across a rounding boundary',{input:rates(1000000,1000000,500000,500012),pattern:/۵۰٪.*۵۰٫۰۰۱۲٪.*افزایش یافت/});
+test('close purchase rates',{input:'از 1000000 نفر 500012 نفر خرید کردند و از 1000000 نفر 500000 نفر نرخ بهتر شد؟',pattern:/۵۰٫۰۰۱۲٪.*۵۰٪.*کاهش یافت/});
+test('English uppercase percent',{input:'WHAT IS 25 PERCENT OF 80?',pattern:/: 20$/});
+test('Persian colloquial decimal',{input:'۲٫۵ ضربدر ۸ چند میشه؟',pattern:/: 20$/});
+test('fullwidth multiply',{input:'计算８０＊２',pattern:/ = 160$/});
+test('fullwidth equals question',{input:'８０＋２０等于多少？',pattern:/ = 100$/});
+for(const [q,a] of [['计算８０＋２０','80+20 = 100'],['८०+२० कितना है?','80+20 = 100'],['كم يساوي ٨٠+٢٠؟','٨٠+٢٠ = 100']]){
+ const history=reply=>S.append(S.append(S.thread('localized'),'user',q,'human'),'assistant',reply,'guide');
+ test('resume verified '+q,{thread:history(a),input:'now add 1',pattern:/Final value: 101\./});
+ test('reject edited '+q,{thread:history(a+'0'),input:'now add 1'},false);
+}

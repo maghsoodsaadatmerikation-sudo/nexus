@@ -8325,13 +8325,14 @@ function continueExact(path,fa,strict=false){
   steps.unshift([op,i===last?null:path[i+1]]);i-=2;op=followOperation(path[i]?.text);
  }
  const base=path[i],reply=path[i+1];if(!human(base)||!guide(reply)||!safe(base))return reopen;
- const original=base.text,normalized=naturalMath(original)?.value||original;
+ const original=base.text,localized=localizedMath(original);
+ const normalized=localized?.expression||naturalMath(original)?.value||original;
  const scalar=exactCalc(normalized),chain=scalar?null:localChain(normalized);
  let value;
  if(scalar?.kind==='exact'){const [a,b='1']=scalar.value.split('/');value=[BigInt(a),BigInt(b)];}
  else if(chain&&!chain.undefinedAt)value=chain.trace.at(-1);
  else return reopen;
- if(!['en','fa'].some(l=>solveLocal(original,l)===reply.text))return reopen;
+ if(localized?localized.answer!==reply.text:!['en','fa'].some(l=>solveLocal(original,l)===reply.text))return reopen;
  const format=([a,b])=>String(a)+(b===1n?'':'/'+b);
  for(const [operation,ack] of steps){
   if(!value)return reopen;
@@ -8541,6 +8542,17 @@ return known.has(goal)?say('Proof from text','اثبات از متن')+'\n'+cite
 }
 return closestPassages(body,q.replace(ask,''),fa);
 }
+function localizedMath(input){
+ if(typeof input==='string'&&input.length<=100&&!/[\r\n]/.test(input)){
+  const q=input.trim().replace(/[०-९０-９＋－＊／]/gu,c=>String.fromCharCode(c.charCodeAt(0)-(c>'९'?0xfee0:0x966-48)));
+  const m=/^(?:(?:¿?cuánto es|combien font|wie viel ist|hoeveel is|احسب|كم يساوي) +|计算 *|算一下 *)([0-9٠-٩۰-۹]+ *[+*/×÷−-] *[0-9٠-٩۰-۹]+) *[?؟？。]?$/iu.exec(q)
+   ||/^([0-9]+ *[+*/×÷−-] *[0-9]+) *(?:कितना है|等于多少)[?？।]?$/u.exec(q);
+  if(m){
+   const r=exactCalc(m[1]);
+   if(r?.kind==='exact')return {expression:m[1],answer:m[1]+' = '+r.value};
+  }
+ }
+}
 function exactOffer(input,state){
  const ui=window.NexusStudioUI;
  if((select.value!=='guide'&&(reviewPublic||!ui.publicChatState().selected))||
@@ -8553,15 +8565,8 @@ function exactOffer(input,state){
  if(branchBase!==undefined||(head!==null&&!statQuestion(input)&&!rateQuestion(input)&&!followOperation(input)))return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
- if(head===null&&typeof input==='string'&&input.length<=100&&!/[\r\n]/.test(input)){
-  const q=input.trim().replace(/[०-९０-９＋－＊／]/gu,c=>String.fromCharCode(c.charCodeAt(0)-(c>'९'?0xfee0:0x966-48)));
-  const m=/^(?:(?:¿?cuánto es|combien font|wie viel ist|hoeveel is|احسب|كم يساوي) +|计算 *|算一下 *)([0-9٠-٩۰-۹]+ *[+*/×÷−-] *[0-9٠-٩۰-۹]+) *[?؟？。]?$/iu.exec(q)
-   ||/^([0-9]+ *[+*/×÷−-] *[0-9]+) *(?:कितना है|等于多少)[?？।]?$/u.exec(q);
-  if(m&&!ui.isSafetyPrompt(input)){
-   const r=exactCalc(m[1]);
-   if(r?.kind==='exact')return m[1]+' = '+r.value;
-  }
- }
+ const localized=head===null&&localizedMath(input);
+ if(localized&&!ui.isSafetyPrompt(input))return localized.answer;
  if(!['auto','en','fa'].includes(language))return null;
  return head===null?solveLocal(input,language):exactFollow(ui.activePath(),input,language);
 }
@@ -8577,7 +8582,7 @@ function naturalMath(input){
   const value=(fa?'زنجیره: ':'chain: ')+base+'; '+(fa?sign(b)+a:sign(a)+b)+'%; '+(fa?sign(d)+c:sign(c)+d)+'%';
   const result=localChain(value);return result?.trace.every(([n])=>n>=0n)?{value,lang}:null;
  }
- const request=fa?/^(?:حساب کن (.+)|(.+?) (?:چقدر است|چند است|چقدر می شود|چند می شود|چقدر می شه|چند می شه|چنده|چقدره|را حساب کن))$/.exec(plain):
+ const request=fa?/^(?:حساب کن (.+)|(.+?) (?:چقدر است|چند است|چقدر می شود|چند می شود|چقدر می ?شه|چند می ?شه|چنده|چقدره|را حساب کن))$/.exec(plain):
  /^(?:please )?(?:calculate|what is|what's|how much is) (.+)$/i.exec(plain);
  if(!request)return null;
  const value=(request[1]||request[2]).replace(/ percent of /gi,'% of ').replace(/ درصد از /g,'٪ از ')
@@ -8703,7 +8708,8 @@ function causalFa(input){
  if(!m&&!r)return;
  const [a,b,x,y]=(r?[r[1],r[4],r[2],r[5]]:m.slice(1)).map(Number);
  if(!a||!b||x>a||y>b)return;
- const pct=(n,d)=>(100*n/d).toLocaleString('fa-IR',{maximumSignificantDigits:x*b!==y*a&&Math.abs(x/a-y/b)<.00001?15:5})+'٪';
+ const digits=x*b!==y*a&&Math.abs(x/a-y/b)<.00001?15:7;
+ const pct=(n,d)=>(100*n/d).toLocaleString('fa-IR',{maximumSignificantDigits:digits})+'٪';
  const trend=d=>d?' '+(d>0?'افزایش':'کاهش')+' یافت':' ثابت ماند';
  const rates='نرخ '+(r?r[3]:'باز شدن')+' از حدود '+pct(x,a)+' به '+pct(y,b)+' رسید. ';
  if(r)return rates+'تعداد'+trend(y-x)+' و نرخ'+trend(y*a-x*b)+'.';
