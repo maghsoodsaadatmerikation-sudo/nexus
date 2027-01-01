@@ -32,7 +32,7 @@ from durable_model_budget import (
 )
 from cognitive_resonance import RULESET_DIGEST, adapt_policy, plan_for_request
 from cognitive_economy import message_bytes
-from cognitive_coordination import POLYPHASE_GUIDANCE
+from cognitive_coordination import POLYPHASE_GUIDANCE, Evidence, review_interference
 from prose_word_contract import ProseWordRange, explicit_prose_word_range
 from exact_arithmetic import exact_answer_guidance, unwrap_public_browser_request
 from propositional_core import entailment_guidance
@@ -409,12 +409,79 @@ PUBLIC_CHAT_POLICY = (
 PUBLIC_CHAT_POLICY += "\n" + PUBLIC_PSYCHE_GUIDANCE
 
 
+# Count documents named in a bounded Persian report question. No inference
+# about publishers, credibility, or whether the reported events occurred.
+_REPORT_NUMBERS = ("صفر", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه", "ده")
+_REPORT_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك", "01234567890123456789یک")
+_REPORT_NUMBER = r"(?:[0-9]{1,2}|" + "|".join(_REPORT_NUMBERS) + ")"
+_REPRINTS = re.compile(
+    r"(?:این گزارش ها را مقایسه کن[.،] )?"
+    rf"({_REPORT_NUMBER}) (?:سایت|خبرگزاری|روزنامه|رسانه) از (?:یک|1) اطلاعیه "
+    r"(?:نقل کرده اند|نقل کردند|گزارش داده اند)(?: که [^.؟]{1,160})?\."
+)
+_ANOTHER = re.compile(r"اطلاعیه دیگری (?:می گوید|اعلام کرده|نوشته)(?: که)? [^.؟]{1,160}\.")
+_COUNT_REQUEST = re.compile(
+    r"(?:در (?:سه|3) جمله(?:ٔ)? (?:فارسی )?بگو )?چند (?:منبع|اطلاعیه)(?: اصلی)? داریم"
+    r"(?:، چه چیزی روشن است و چه چیزی را باید بررسی کنیم)?[؟.]?"
+)
+
+
+def _report_number(value: str) -> int:
+    return int(value) if value.isascii() else _REPORT_NUMBERS.index(value)
+
+
+def _notice_count(text: str) -> int | None:
+    if len(text) > 1024:
+        return None
+    text = " ".join(text.translate(_REPORT_DIGITS).replace("\u200c", " ").split())
+    first = _REPRINTS.match(text)
+    if not first or not 2 <= (copies := _report_number(first[1])) <= 10:
+        return None
+    rest = text[first.end():].strip()
+    additional = 0
+    while match := _ANOTHER.match(rest):
+        additional += 1
+        rest = rest[match.end():].strip()
+    if text.count("اطلاعیه") != 1 + additional + int("چند اطلاعیه" in rest):
+        return None
+    if additional > 3 or (additional != 1 and rest.startswith("هر دو ")):
+        return None
+    rest = re.sub(r"^هر دو [^.؟]{1,120} می دانند\. ", "", rest)
+    rest = rest.removeprefix("ترتیب انتشار معلوم نیست. ")
+    if not _COUNT_REQUEST.fullmatch(rest) or re.search(
+            r"اطلاعیه (?:دیگر|سوم|چهارم)|منبع (?:دیگر|سوم)", text.replace("اطلاعیه دیگری ", "")):
+        return None
+    origins = [0] * copies + list(range(1, additional + 1))
+    evidence = [Evidence(id=f"r{i}", claim_id="report", source_family=f"s{origin}",
+                         stance="uncertain") for i, origin in enumerate(origins)]
+    return review_interference(["report"], evidence)[0]["declared_source_family_count"]
+
+
+def _check_notice_answer(answer: str, count: int) -> str:
+    # Only correct a direct count in the opening sentence. Preserve the rest
+    # and label the substitution rather than silently editing a model claim.
+    opening, _, tail = answer.partition(".")
+    normalized = opening.translate(_REPORT_DIGITS).strip()
+    if len(opening) > 180 or "\n" in normalized:
+        return answer
+    total = re.fullmatch(
+        r"(?:(?:[آ-ی ‌]{1,36}: )?[0-9]+ منبع (?:سایت|رسانه|خبرگزاری|روزنامه) "
+        r"و [0-9]+ منبع اطلاعیه، )?"
+        rf"(?:مجموعاً? |در مجموع )?(?:ما )?({_REPORT_NUMBER}) "
+        r"(?:منبع|اطلاعیه)(?: اصلی| مستقل)? (?:داریم|وجود دارد)[۔!]?", normalized)
+    if not total or (_report_number(total[1]) == count and "مستقل" not in normalized):
+        return answer
+    return (f"اصلاح شمارش مریکیشن — {_REPORT_NUMBERS[count]} اطلاعیه داریم، "
+            "بازنشرها جدا شمرده نشده‌اند و استقلال منابع معلوم نیست." + tail)
+
+
 @dataclass(frozen=True)
 class _PreparedChat:
     messages: list[dict]
     word_range: ProseWordRange | None
     research_cues: ResearchIntegerCues | None
     selection: ResearchDraftSelection | None
+    notices: int | None = None
 
 
 _CONTINUE = re.compile(
@@ -459,7 +526,7 @@ def _public_analysis(turns: list[dict]) -> str:
 def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
                   max_output_tokens: int) -> _PreparedChat:
     """Share one request's analysis between provider input and reply checks."""
-    word_range = research_cues = selection = None
+    notices = word_range = research_cues = selection = None
     if not public_free:
         prior_answer = (len(turns) >= 3 and turns[-2]["role"] == "assistant"
                         and turns[-3]["role"] == "user")
@@ -507,6 +574,11 @@ def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
         logic_input = turns[0]["content"]
         if public_free:
             logic_input = unwrap_public_browser_request(logic_input, max_length=1024)
+            notices = _notice_count(logic_input)
+            if notices:
+                policy += (f"\nCount of original notices: {notices}. "
+                           "Start with that count. Reprints add no notices. Independence is unknown. "
+                           "Check publication order before resolving any disagreement.")
         logic_hint = entailment_guidance(logic_input)
         if logic_hint is not None:
             policy += "\n" + logic_hint
@@ -514,7 +586,7 @@ def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
         if algebra_hint is not None:
             policy += "\n" + algebra_hint
     return _PreparedChat([{"role": "system", "content": policy}, *turns],
-                         word_range, research_cues, selection)
+                         word_range, research_cues, selection, notices)
 
 
 def has_chat_text(value: str) -> bool:
@@ -800,7 +872,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
-        suffix += "\npublic-analysis-v1:" + RULESET_DIGEST
+        suffix += "\npublic-analysis-v2:" + RULESET_DIGEST
         suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v5\nresearch-unified-paragraph:v1\nresearch-exact-comparison:v2\nresearch-definite-denominator:v1\nresearch-denominator-first:v1\npublic-unavailable-pause:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"
@@ -1500,6 +1572,8 @@ def register(app):
                         "Cache-Control": "no-store",
                         "X-Merikation-Upstream-Category": "empty_text_answer",
                     })
+            if prepared.notices and not truncated:
+                content = _check_notice_answer(content, prepared.notices)
             outcome = "truncated" if truncated else "complete"
             if word_range is not None:
                 receipt["word_count_check"] = word_range.check(content, truncated)
