@@ -53,7 +53,7 @@ class ChatPreparation(unittest.TestCase):
                                    "explicit_research_draft_selection")]
             config = client.get("/studio-api/public/status").json()["configuration_id"]
             turns = []
-            for i, text in enumerate(("Write a 75-word paragraph about rain.", "Next step"), 1):
+            for i, text in enumerate(("Write a 75-word paragraph about rain.", "Next step", "سطحی بود"), 1):
                 turns.append({"role": "user", "content": text})
                 response = client.post("/studio-api/public/respond",
                     headers={"Origin": model.PUBLIC_STUDIO_ORIGIN},
@@ -62,6 +62,7 @@ class ChatPreparation(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual([check.call_count for check in checks], [i] * 3)
                 self.assertEqual(len(calls), i)
+                self.assertEqual("Expand the relevant" in calls[-1][0]["content"], i == 3)
                 self.assertEqual(calls[-1][1:], turns)
                 self.assertEqual("word_count_check" in response.json(), i == 1)
                 turns.append({"role": "assistant", "content": response.json()["text"]})
@@ -83,3 +84,28 @@ class ChatPreparation(unittest.TestCase):
             self.assertEqual(prepared[1:], turns)
         for text in ("logic: A;B;C;D;E;F;G;H;A |= B", "logic: A |= invalid", "سلام"):
             self.assertIsNone(model.entailment_guidance(text))
+
+    def test_public_planner_scope(self):
+        history = [{"role": "user", "content": "secret-57"},
+                   {"role": "assistant", "content": "prior-42"}]
+        for text, marker in (
+            ("این دو مسیر را مقایسه کن", "reversible next step"),
+            ("What if demand doubles?", "falsify"),
+            ("خودتو نقد کن", "repair concrete defects"),
+            ("Answer language (BCP 47): fa.\nسطحی بود", "Expand the relevant"),
+            ("چرا فروش افت کرد؟", "possible causes"),
+            ("compare options: secret-123", "reversible next step"),
+            ("دوباره بررسی کن", "unresolved uncertainty"),
+        ):
+            turns = history + [{"role": "user", "content": text}]
+            prepared = model.response_messages("Policy", turns, public_free=True)
+            policy = prepared[0]["content"]
+            self.assertIn(marker, policy)
+            self.assertLessEqual(len(policy), 550)
+            self.assertNotRegex(policy, "secret-|prior-")
+            self.assertEqual(prepared[1:], turns)
+        for text in ("سلام", "سطحی بود", "«خودتو نقد کن»", "Translate: compare options",
+                     "Text: what if", "ترجمه کن: مقایسه کن", "hello\ncompare options",
+                     "What if " + "x" * 4096, "گام بعد"):
+            turns = [{"role": "user", "content": text}]
+            self.assertEqual(model.response_messages("Policy", turns, public_free=True)[0]["content"], "Policy")
