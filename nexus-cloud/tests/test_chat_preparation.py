@@ -160,3 +160,48 @@ class ChatPreparation(unittest.TestCase):
             self.assertEqual(calls[0][1:], turns)
             self.assertTrue(response.json()["text"].startswith("اصلاح شمارش مریکیشن — دو اطلاعیه داریم"))
             self.assertTrue(response.json()["text"].endswith(tail))
+
+    def test_persian_noun_boundaries(self):
+        q = "چرا خرید و رنگ تغییر کرد؟"
+        for text in ("خرید و رنگ", "شایدbuyها و GPT", "شایدbuyها و unknown", "شایدbuyها به https://example.org",
+                     "«شایدbuyها»", "شایدBuyها", "شایدbuyها و `color`", "شایدbuyها و نام_متغیر",
+                     "شایدpriceها", "شایدbuyها و color", "شایدbuyها و خرید123buyها", "خرید buy"):
+            self.assertEqual(model._restore_fa_nouns(q, text), text)
+        for prompt in ("چرا buyها زیاد شد؟", "چرا خرید به انگلیسی؟", "Answer language (BCP 47): en.\n"+q,
+                       "چرا خریداری نشد؟", "چرا کد خرید تغییر کرد؟", "چرا «خرید»؟"):
+            self.assertEqual(model._restore_fa_nouns(prompt, "شایدbuyها"), "شایدbuyها")
+        self.assertEqual(model._restore_fa_nouns("چرا قیمت زیاد شد؟", "اگرpriceها زیاد شوند."),
+                         "اگر قیمت‌ها زیاد شوند.")
+
+    def test_persian_causal_reply_on_public_route(self):
+        prompt = ("چرا بعد از تغییر رنگ دکمه، خرید بیشتر شد؟ همان روز تخفیف هم شروع شد. "
+                  "در سه جملهٔ فارسی بگو آیا اثر رنگ قطعی است، چه توضیح دیگری هست و چطور اثر رنگ را جدا بسنجیم.")
+        original = ("اثر رنگ قطعی نیست، چون در همان روز تخفیف هم شروع شد و شایدbuyها به دلیل قیمت پایین‌تر افزایش یافتند. "
+                    "توضیح دیگر اینکه تخفیف، تغییرات فصلی یا تبلیغات باعث خرید بیشتر شده باشند. "
+                    "برای جدا کردن اثر رنگ،-color و تخفیف را در روزهای مختلف تست کن یا همان زمان دو نسخه با رنگ‌های مختلف نشان بده و buyها را مقایسه کن.")
+        fixed = original.replace("شایدbuyها", "شاید خریدها").replace("،-color", "، رنگ").replace("buyها", "خریدها")
+        env = {"NEXUS_PUBLIC_FREE_CHAT": "1", "NEXUS_STUDIO_ORIGIN": model.PUBLIC_STUDIO_ORIGIN,
+               "NEXUS_PUBLIC_FREE_MODEL_ID": "fixture/plan:free", "NEXUS_PUBLIC_FREE_MODEL_API_KEY": "fictional-test-key"}
+        calls = []
+
+        def provider(request):
+            calls.append(json.loads(request.content))
+            return httpx.Response(200, json={
+                "model": env["NEXUS_PUBLIC_FREE_MODEL_ID"], "usage": {"cost": 0},
+                "choices": [{"message": {"content": original}, "finish_reason": "stop"}]})
+
+        with patch.dict(os.environ, env, clear=True), TestClient(main.app) as client, ExitStack() as stack:
+            upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+            stack.callback(client.portal.call, upstream.aclose)
+            stack.enter_context(patch.object(client.app.state, "client", upstream))
+            config = client.get("/studio-api/public/status").json()["configuration_id"]
+            turns = [{"role": "user", "content": "Answer language (BCP 47): fa.\n" + prompt}]
+            response = client.post("/studio-api/public/respond", headers={"Origin": model.PUBLIC_STUDIO_ORIGIN},
+                                   json={"consent": True, "configuration_id": config,
+                                         "messages": turns, "max_output_tokens": 512})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0]["max_tokens"], 512)
+            self.assertIn("ثابت بمانند", calls[0]["messages"][0]["content"])
+            self.assertEqual(calls[0]["messages"][1:], turns)
+            self.assertEqual(response.json()["text"], fixed)
