@@ -2,7 +2,7 @@
 
 **Make progress without relying on chat.**
 
-[Start with MERIKATION AI](https://merikation-ai.onrender.com/#en) · [All tools](https://merikation-ai.onrender.com/start/#en&task=home) · [Optional online chat](https://nexus-studio-merikation.onrender.com/#lang=en) · Free public pilot
+[Start with MERIKATION AI](https://merikation-ai.onrender.com/#en) · [All tools](https://merikation-ai.onrender.com/start/#en&task=home) · [Optional online chat](https://nexus-studio-merikation.onrender.com/#lang=en&tool=conversation-card) · Free public pilot
 
 A local-first workspace for thinking, writing and analyzing. Start with browser
 tools that do not use the shared chat quota; use online AI only when you need it.

@@ -15,6 +15,12 @@ with sync_playwright() as pw:
   p.click('#grammar');p.click('#send')
   assert 'She does not work on Friday. They are ready. He has an idea.' in p.locator('.assistant').last.inner_text()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  for q,v in [('What is 10 plus 2?', 'calculation: 12'),('Now divide by 3','Final value: 4.'),
+              ('Mean: 3, 10, 5','Mean: 6'),('Median?','Median: 5'),
+              ('2 of 8 vs 3 of 6','25 percentage points'),('Relative change?','100% higher')]:
+   p.fill('#draft',q);p.click('#send')
+   assert v in p.locator('.assistant').last.inner_text(),q
+  p.click('#clear')
   for q,v in [('Text: She have a idea.', 'Ask:'),('Grammar [1]', 'She has an idea.'),('Show notes', 'She have a idea.'),('Grammar: They are ready.', 'No issue found')]:
    p.fill('#draft',q);p.click('#send')
    assert v in p.locator('.assistant').last.inner_text()
@@ -195,6 +201,25 @@ with sync_playwright() as pw:
   p.set_input_files('#file',dict(name='test.txt',mimeType='text/plain',buffer=b'<img src=x>'))
   p.click('#accept')
   assert not p.locator('img').count()
+  # A delayed read may not reopen a cleared preview or replace a newer file.
+  p.evaluate("""() => {
+    const read=File.prototype.text;
+    File.prototype.text=function(){
+      return this.name==='slow.txt' ? new Promise(resolve=>window.finishRead=resolve) : read.call(this);
+    };
+  }""")
+  for clear in (True,False):
+   p.evaluate('delete window.finishRead')
+   p.set_input_files('#file',dict(name='slow.txt',mimeType='text/plain',buffer=b'old'))
+   p.wait_for_function('!!window.finishRead')
+   if clear:
+    p.click('#clear')
+   else:
+    p.set_input_files('#file',dict(name='new.txt',mimeType='text/plain',buffer=b'New notes.'))
+    p.locator('#accept').wait_for(state='visible')
+   p.evaluate('window.finishRead("Old notes.")')
+   assert p.locator('#preview').text_content()==('' if clear else 'New notes.')
+   assert p.locator('#accept').is_hidden()==clear
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
   assert len(sent)==3 and not errors,(sent,errors)
   print(width,'PASS')

@@ -324,7 +324,7 @@ function showSafetyNote(input,plan=NexusSupport.plan(input)){
 }
 const reconnectReasons=['gatewayUnauthorized','gatewayConfigurationChanged','routeMismatch'];
 const retryReasons=['cancelled','gatewayOffline','gatewayNetwork','gatewayTimeout','gatewayUnavailable','streamFailed',
- 'gatewayUpstreamFailure','gatewayMalformedReply','publicChatRecovered'];
+ 'gatewayUpstreamFailure','gatewayMalformedReply','publicChatRecovered','mixedScriptReply'];
 recoverAnswer.onclick=async()=>{
  if(!answerNotice||recoverAnswer.hidden||busy||attachmentLoading)return;
  if(answerNotice.reason==='publicChatUnavailable'){
@@ -367,8 +367,8 @@ function refreshAnswerNotice(){
  suspectTitle.textContent=NexusLocales.label(language,'Show original reply','نمایش پاسخ اصلی');
  inlineNotice.hidden=!reason;
  inlineNotice.textContent=!reason?'':reason==='mixedScriptReply'?
- NexusLocales.label(language,'Unexpected script in the reply. Your draft is intact. Send again to try another answer.',
-  'در پاسخ حروف نامتناسب دیده شد. پیامت حفظ شده. برای پاسخ تازه دوباره ارسال کن.'):reason==='cancelled'?
+ NexusLocales.label(language,'Unexpected text. This reply was kept out of the conversation.',
+  'متن نامتناسب دیده شد. این پاسخ به گفتگو اضافه نشد.'):reason==='cancelled'?
  NexusLocales.label(language,'Answer stopped.','پاسخ متوقف شد.'):t(reason);
  const reconnect=reconnectReasons.includes(reason);
  const omit=answerNotice?.canOmitHistory&&selectedModelEngine()==='device';
@@ -506,7 +506,11 @@ async function checkPublicChat(schedule=true){
  }catch{
  publicChatObservation='unreachable';
  if(publicChatInfo)publicChatInfo={...publicChatInfo,remaining_process_attempts:0};
- }finally{publicChatChecking=false;controls()}
+ }finally{
+  publicChatChecking=false;
+  if(pending?.destination==='public'&&!busy&&!publicChatReady())publicChatBlocked(pending.regenerate);
+  else controls();
+ }
 }
 // A first-run status and reconnect check for the official site.
 // Offline startup: one guarded check when usable.
@@ -704,7 +708,10 @@ function controls(){
  const regenerate=$('regenerate');
  regenerate.hidden=thread?.nodes.find(node=>node.id===thread.head)?.role!=='assistant';
  regenerate.disabled=regenerate.hidden||busy||thread.archived||branchBase!==undefined||hasChatDraft();
- $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();$('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked);$('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();refreshDraftCheckpoint();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
+ $('attach-document').disabled=busy||!chat()||chat().archived||chat().isolated||!doc()?.versions.at(-1)?.text?.trim()||chatAttachments.length>=S.MAX_CHAT_ATTACHMENTS;for(const id of ['delete-project','new-thread','apply-profile','new-document','source-file'])$(id).disabled=busy||!p();for(const id of ['rename-thread','archive-thread','delete-thread','export-thread'])$(id).disabled=busy||!chat();for(const id of ['guide','prepare'])$(id).disabled=busy||attachmentLoading||!chat()||chat().archived;for(const id of ['save-version','export-document','export-document-word','delete-document','load-version'])$(id).disabled=busy||!doc();
+ $('send-model').disabled=busy||attachmentLoading||!pending||(!privacyPanel.hidden&&!privacyAck.checked)||
+  (pending.destination==='public'&&publicChatChecking);
+ $('undo-removal').disabled=busy||!undoSlot.available;$('stop').disabled=!busy;$('save').disabled=busy||!vault.unlocked;$('erase').disabled=busy||!vault.unlocked;$('retention').textContent=t(storageSnapshot().lossRisk?'unsaved':(vault.unlocked?'saved':'temporary'));renderStorage();refreshDirectChat();refreshAnswerNotice();refreshDraftCheckpoint();window.NexusQualityUI?.refreshStatus();document.dispatchEvent(new Event('nexus-studio-state'))}
 function mutate(fn,{undoable=false,afterCommit,transcriptTop}={}){
  if(busy)return false;
  const before=data,next=S.copy(data),selection={projectId,threadId,documentId};
@@ -1180,8 +1187,14 @@ function startConversation(fresh=false,{isolated=false}={}){
 }
 function noForms(){if(forms()||hasChatDraft()){status('needApply');return false}return true}
 function candidate(regenerate=false,materials=[]){const c=chat();if(!c||!p()||c.archived)throw Error('select-chat');if(regenerate){const path=S.path(c),last=path.at(-1);if(last?.role!=='assistant')throw Error('no-answer');if(path.at(-2)?.attached_files?.length)throw Error('reattach-required');return {...S.copy(c),head:last.parent}}return S.append(c,'user',$('message').value.trim(),'human',branchBase===undefined?c.head:branchBase,materials.map(x=>x.name))}
-function installThread(next,transcriptTop){
- const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{afterCommit:clearChatDraft,transcriptTop});
+function installThread(next,transcriptTop,publicConfiguration){
+ const installed=mutate(v=>{const q=projectIn(v);q.threads[q.threads.findIndex(x=>x.id===next.id)]=next},{
+  afterCommit:()=>{
+   // Bind before the first render of Continue.
+   if(publicConfiguration)publicReplies.set(next.head,publicConfiguration);
+   clearChatDraft();
+  },transcriptTop
+ });
  if(installed&&$('auto-speak').checked&&!document.hidden){
  const reply=$('messages').lastElementChild;
  const trigger=reply?.querySelector('[data-chat-speak]');
@@ -1204,7 +1217,12 @@ function unexpectedScript(question,reply){
  const prose=reply.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]*\x60|«[^»\n]*»|“[^”\n]*”|"[^"\n]*"|https?:\/\/\S+/gu,' ');
  for(const [word] of prose.matchAll(/[\p{L}\p{M}]+/gu))
   if(/[ء-يپچژگکی]\p{M}*[a-z]{3,}(?![a-zA-Z])/u.test(word)&&!question.includes(word))return true;
- return /\p{Script=Arabic}/u.test(prose)&&foreign.test(prose);
+ if(!/\p{Script=Arabic}/u.test(prose))return false;
+ if(foreign.test(prose))return true;
+ // Require both an English run and a broken object boundary.
+ return !/\b(?:json|code|api|english)\b|انگلیسی|برنامه‌?نویسی|(?:^|\s)کد(?:\s|$)/iu.test(question)&&
+  /\b[a-z]{3,}(?:\s+[a-z]{3,}){3}\b/i.test(prose)&&
+  /[}\]]\s*[$|#]+\s*\{\s*:/.test(prose);
 }
 function preparePublicChat(regenerate,oneTap=false){
  if(!publicChatReady())return publicChatBlocked(regenerate);
@@ -1542,6 +1560,7 @@ for(const id of ['message','gateway','gateway-token','use-memory','use-sources',
 $('send-model').onclick=dispatchModel;
 async function dispatchModel(){
  if(!pending||busy||attachmentLoading||(!privacyPanel.hidden&&!privacyAck.checked))return;
+ if(pending.destination==='public'&&publicChatChecking)return;
  // Offline hint, not provider health; device/loopback OK; no replay.
  if(navigator.onLine===false&&pending.destination!=='device'&&
   (pending.destination==='public'||!['127.0.0.1','[::1]','localhost'].includes(new URL(gateway()).hostname))){
@@ -1615,7 +1634,7 @@ async function dispatchModel(){
  const label=request.destination==='device'?'[On-device draft · SmolLM2-135M · English / limited]\n\n':'';
  // Validate before committing.
  const next=S.append(request.thread,'assistant',label+out.text,'model',undefined,[],receipt,out.truncated===true);
- if(publicReply&&request.checkPersian&&!request.regenerate&&
+ if(publicReply&&request.checkPersian&&
    unexpectedScript(S.path(request.thread).at(-1).text,out.text)){
   finishAnswerProgress('mixedScriptReply');
   answerNotice.original=out.text;
@@ -1628,12 +1647,9 @@ async function dispatchModel(){
   const word=publicWordCountMismatch(out.word_count_check),research=publicResearchCountMismatch(out.research_count_check);
   if(word||research)publicReplyChecks.set(next.head,{word,research});
  }
- const installed=installThread(next,transcriptTop);
+ const installed=installThread(next,transcriptTop,publicReply?request.body.configuration_id:undefined);
  if(!installed)publicReplyChecks.delete(next.head);
- if(installed&&publicReply){
-  if($('status').textContent===t('apply'))$('status').textContent='';
-  publicReplies.set(next.head,request.body.configuration_id);
- }
+ if(installed&&publicReply&&$('status').textContent===t('apply'))$('status').textContent='';
  if(!installed)finishAnswerProgress('failed');
  if(installed&&out.truncated===true)$('status').textContent=incompleteReplyLabel();
  }catch(error){if(rev===revision){

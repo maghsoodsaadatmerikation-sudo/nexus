@@ -34,7 +34,7 @@ function add(role,text){
 function submit(){
  const input=$('draft').value.trim();if(!input)return;
  dismiss();$('intro').hidden=true;
- historyRows.push({role:'user',text:input});add('user',input);
+ historyRows.push({role:'user',origin:'human',text:input});add('user',input);
  let answer;
  try{
  const plan=NexusSupport.plan(input);
@@ -181,7 +181,9 @@ $('tools').onclick=e=>{
 $('send').onclick=submit;$('draft').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();submit()}};
 $('clear').onclick=()=>{dismiss();historyRows=[];$('unclear').hidden=true;$('writers').hidden=true;$('kai').hidden=true;$('nextName').hidden=true;$('undo').hidden=true;$('answers').hidden=true;$('tools').hidden=false;$('baseline').hidden=true;$('effect').hidden=true;$('follow').hidden=true;$('explain').hidden=true;$('log').replaceChildren();$('draft').value='';$('intro').hidden=false;$('draft').placeholder='Text: Paste your English notes here…'};
 const key='merikation.english.notes.v1';
+let reviewVersion=0;
 function dismiss(message=''){
+ reviewVersion++;
  $('preview').hidden=$('confirm').hidden=true;
  $('preview').textContent='';
  $('accept').onclick=null;
@@ -259,8 +261,12 @@ $('import').onclick=()=>{dismiss();$('file').click()};
 $('file').onchange=async()=>{
  const file=$('file').files[0];$('file').value='';
  if(!file)return;
+ dismiss();
+ const version=reviewVersion;
  if(file.size>96000)return dismiss('File too large.');
- try{loadNotes((await file.text()).replace(/\r\n?/g,'\n').trim())}
- catch{dismiss('Could not read the file.')}
+ try{
+  const body=await file.text();
+  if(version===reviewVersion)loadNotes(body.replace(/\r\n?/g,'\n').trim());
+ }catch{if(version===reviewVersion)dismiss('Could not read the file.')}
 };
 </script></html>

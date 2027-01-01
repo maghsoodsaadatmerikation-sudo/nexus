@@ -54,7 +54,7 @@ for(const [responses,expected] of [
  const calls=[],waits=[],navigator={onLine:true};
  const env={location:{origin:'site'},PUBLIC_CHAT_SITE:'site',PUBLIC_CHAT_GATEWAY:'gateway',
   publicChatChecking:false,publicChatInfo:null,publicChatObservation:'unknown',
-  controls(){},refreshPublicChatFirstRun(){},navigator,AbortSignal,clearTimeout,
+  pending:null,controls(){},refreshPublicChatFirstRun(){},navigator,AbortSignal,clearTimeout,
   setTimeout(fn,delay){
    waits.push(delay);
    if(responses[1]==='offline')navigator.onLine=false;
