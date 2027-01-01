@@ -482,6 +482,7 @@ class _PreparedChat:
     research_cues: ResearchIntegerCues | None
     selection: ResearchDraftSelection | None
     notices: int | None = None
+    evidence_prefix: str = ""
 
 
 _CONTINUE = re.compile(
@@ -536,6 +537,167 @@ def _restore_fa_nouns(prompt: str, answer: str) -> str:
     return answer if re.search("[a-z]", fixed) else fixed
 
 
+def _evidence_rows(text: str):
+    """Only explicit declarations. Names stay in user text, never in policy."""
+    if len(text) > 2048:
+        return None
+    lines = unwrap_public_browser_request(text, max_length=2048).strip().splitlines()
+    if not lines or lines[0].strip().lower() not in ("evidence review", "بررسی شواهد"):
+        return None
+    if not 2 <= len(lines) <= 7:
+        raise ValueError
+    rows = {}
+    for line in lines[1:]:
+        label, colon, body = line.translate(_REPORT_DIGITS).partition(":")
+        label = label.strip()
+        reports, arrow, parents = body.partition("<-")
+        deps = parents.replace("،", " ").replace(",", " ").split()
+        tokens = reports.split()
+        if (not colon or label in rows or (arrow and not deps)
+                or len(tokens) > 6 or not tokens
+                or not all(re.fullmatch(r"[\w]{1,24}", s) for s in [label, *deps])):
+            raise ValueError
+        if tokens == ["?"]:
+            tokens = []
+        if not all(re.fullmatch(r"[+?-]\w{1,24}", s) for s in tokens):
+            raise ValueError
+        rows[label] = (sorted(deps), sorted(set(tokens)))
+    return rows
+
+
+def _evidence_review(turns: list[dict]) -> tuple[str, str]:
+    if turns[-1]["role"] != "user":
+        return "", ""
+    from cognitive_orchestrator import OrchestrationRequest, orchestrate
+    from time import time
+
+    try:
+        rows = _evidence_rows(turns[-1]["content"])
+        if not rows:
+            return "", ""
+        old = None
+        if (len(turns) >= 3 and turns[-2]["role"] == "assistant"
+                and turns[-3]["role"] == "user"):
+            try:
+                old = _evidence_rows(turns[-3]["content"])
+            except ValueError:
+                pass
+        def graph(snapshot):
+            return {k: v[0] for k, v in snapshot.items()}
+
+        ids = {k: "c" + str(i) for i, k in enumerate(rows, 1)}
+        families = {}
+        def evidence(snapshot):
+            result = []
+            for name in rows:
+                for token in snapshot[name][1]:
+                    family = families.setdefault(token[1:], "f" + str(len(families)))
+                    stance = {"+": "support", "-": "oppose", "?": "uncertain"}[token[0]]
+                    result.append(dict(id=ids[name] + "_" + family + "_" + stance,
+                                       claim_id=ids[name], source_family=family, stance=stance))
+            return result
+
+        current = evidence(rows)
+        previous = ({"previous_evidence": evidence(old)}
+                    if old and graph(old) == graph(rows) else None)
+        proposal = OrchestrationRequest.model_validate(dict(
+            request_text="Review declared evidence",
+            coordination=dict(task="analysis", timing="now", effect="local_compute",
+                              claims=list(ids.values()), evidence=current),
+            integrity=dict(dependencies=[
+                dict(claim_id=ids[k], depends_on=[ids[p] for p in deps])
+                for k, (deps, _) in rows.items()]),
+            reconstruction=previous))
+        result = orchestrate(proposal, (), now_epoch=int(time()))
+    except (ValueError, KeyError):
+        return ("Invalid evidence review. Explain + support, - opposition, ? unknown and <- prerequisites. "
+                "Ask for 1-6 unique rows like A: +x -y or B: ? <- A. "
+                "Use single-word labels and acyclic references. Do not infer a result."), ""
+
+    counts = {r["claim_id"]: r["declared_source_family_count"]
+              for r in result["coordination"]["interference"]}
+    parts = ["Use input row numbers c1 onward. Report distinct origins per claim, direct status "
+             "and unresolved roots. No truth or independence verified."]
+    for item in result["integrity"]["items"]:
+        key = item["claim_id"]
+        parts.append(f"{key}={counts[key]} {item['direct_evidence']} roots="
+                     + (",".join(item["unresolved_origin_claims"]) or "none"))
+    if result["reconstruction"]:
+        revision = result["reconstruction"]
+        parts.append("Direct changes=" + (",".join(revision["changed_claims"]) or "none")
+                     + " Recheck=" + (",".join(revision["targeted_review_order"]) or "none"))
+    elif old:
+        parts.append("Graph changed. Do not infer a same-graph revision.")
+    if result["giza"]["void"]["conflicting_report_claims"]:
+        parts.append("Resolve conflicts first.")
+    parts.append("Give one next check: " + result["next_review"])
+    # Render the host's own checks separately from unverified model prose.
+    raw = turns[-1]["content"]
+    lang = re.match(r"Answer language \(BCP 47\): ([a-zA-Z]+)", raw)
+    language = (lang[1].lower() if lang else
+                "fa" if unwrap_public_browser_request(raw, max_length=2048).strip().startswith("بررسی") else "en")
+    if language not in ("fa", "en"):
+        return "\n".join(parts), ""
+    fa = language == "fa"
+    labels = {
+        "supporting_reports": ("موافق", "support"),
+        "opposing_reports": ("مخالف", "opposition"),
+        "missing_evidence": ("بدون شاهد", "missing"),
+        "uncertain_reports": ("نامشخص", "uncertain"),
+        "conflicting_reports": ("متناقض", "conflict"),
+    }
+    names = {v: k for k, v in ids.items()}
+    lines = ["بررسی مریکیشن بر اساس داده‌های شما" if fa else "MERIKATION check of supplied data"]
+    for row in result["integrity"]["items"]:
+        key = row["claim_id"]
+        status = labels[row["direct_evidence"]][0 if fa else 1]
+        unit = "منشأ" if fa else ("origin" if counts[key] == 1 else "origins")
+        line = f"{names[key]} — {counts[key]} {unit} · {status}"
+        if row["inherited_unresolved_origins"]:
+            line += (" · وابسته به بررسی " if fa else " · unresolved prerequisite: ")
+            line += ", ".join(names[k] for k in row["inherited_unresolved_origins"])
+        lines.append(line)
+    if result["reconstruction"]:
+        affected = result["reconstruction"]["targeted_review_order"]
+        lines.append(("بازبینی به‌ترتیب: " if fa else "Recheck in order: ")
+                     + (", ".join(names[k] for k in affected) or ("هیچ‌کدام" if fa else "none")))
+    lines.append("درستی و استقلال منابع تأیید نشده است." if fa else "Truth and independence are unverified.")
+    return "\n".join(parts), "\n".join(lines) + ("\n\nتفسیر مدل\n" if fa else "\n\nModel interpretation\n")
+
+
+def _literal_review(text: str) -> str:
+    """Compare explicit drafts against supplied literal requirements."""
+    from spiral_review import SpiralRequest, review_revisions
+    if len(text) > 4096:
+        return ""
+    lines = unwrap_public_browser_request(text, max_length=4096).strip().splitlines()
+    if not lines or lines[0].strip().lower() not in ("revision review", "بررسی نسخه‌ها"):
+        return ""
+    criteria, drafts = [], []
+    try:
+        for line in lines[1:]:
+            tag, sep, value = line.partition(":")
+            if not sep or not value.strip():
+                raise ValueError
+            if tag in ("draft", "نسخه"):
+                drafts.append(dict(id=f"d{len(drafts)+1}", text=value.strip()))
+            elif not drafts and tag in ("include", "exclude", "باشد", "نباشد"):
+                criteria.append(dict(id=f"k{len(criteria)+1}", literal=value.strip(),
+                                     kind="contains" if tag in ("include", "باشد") else "excludes"))
+            else:
+                raise ValueError
+        if len(drafts) < 2:
+            raise ValueError
+        review = review_revisions(SpiralRequest.model_validate(dict(criteria=criteria, candidates=drafts)))
+    except ValueError:
+        return "Ask for include: or exclude: lines followed by two or three draft: lines. No revision scored."
+    return ("Literal checks only, no semantic ranking. Number criteria k1 onward, drafts d1 onward. "
+            f"Best reviewed draft={review['best_observed_candidate_id']}. Stop={review['stop_reason']}. "
+            "Remaining=" + (",".join(review["remaining_failed_criteria"]) or "none")
+            + ". Unreviewed=" + (",".join(review["unreviewed_candidate_ids"]) or "none")
+            + ". Explain the tradeoff and repair outstanding defects if possible.")
+
+
 def _public_analysis(turns: list[dict]) -> str:
     """Use the orchestrator's bounded planner without its privileged endpoints."""
     if not turns or turns[-1]["role"] != "user":
@@ -554,23 +716,46 @@ def _public_analysis(turns: list[dict]) -> str:
     plan = plan_for_request(command, has_prior_answer=prior and command == text)
     if plan.feedback:
         return plan.guidance
+    # Keep one bounded plan even when a causal question also requests depth.
+    guidance = plan.guidance
+    if plan.profiles == ("continuity",) and not prior and not plan.capability_limit:
+        guidance = ""
     if set(plan.profiles).intersection(("analysis", "simulation", "critique")):
-        return plan.guidance
+        extra = (" Check prerequisites before conclusions. Revisit only affected claims "
+                 "when evidence changes. Give the strongest contrary case if relevant.")
+        if len(guidance + extra) <= 480:
+            guidance += extra
     if command.startswith(("چرا ", "تحلیل کن ", "اثر ", "چطور ", "چگونه ")) and re.search(
             r"همان روز|همزمان|هم‌زمان|هم زمان", command):
         return ("برای پاسخ فارسی از واژه‌های خود پرسش استفاده کن. هم‌زمانی علت را ثابت نمی‌کند. "
                 "اگر مقایسه مناسب است، بگو کدام عامل تغییر کند، چه چیزهایی ثابت بمانند "
                 "و چه نسبتی بین گروه‌های مشابه مقایسه شود. قالب خواسته‌شده را رعایت کن.")
     if re.match(r"(?i)^(?:چرا|تحلیل کن|علت چیست|why|analy[sz]e)\b", command):
-        return ("For causal questions, distinguish observations from possible causes. Give a plausible "
-                "alternative when warranted and a check that distinguishes them. Respect the requested format.")
-    return ""
+        causal = ("For causal questions, distinguish observations from possible causes. Give a plausible "
+                  "alternative when warranted and a check that distinguishes them. Respect the requested format.")
+        return guidance + " " + causal if guidance and len(guidance) + len(causal) < 480 else causal
+    if not guidance and re.search(
+            r"(?i)\b(?:which should I choose|help me decide|کدام را انتخاب کنم|کدوم رو انتخاب کنم|تصمیم بگیرم|کدوم بهتره|کدام بهتر است)\b",
+            command):
+        return ("Compare feasible options against stated priorities. Test the deciding assumption, "
+                "say what would reverse the choice and suggest one reversible next step.")
+    if not guidance and re.match(
+            r"(?i)^(?:ارزیابی شواهد|شواهد را بررسی کن|با شواهد جدید|assess the evidence|given new evidence)\b",
+            command):
+        return ("Group common sources. Separate evidence from interpretation. Check prerequisites, "
+                "test a contrary explanation and revise only dependent conclusions. Give one decisive check.")
+    if not guidance and re.match(
+            r"(?i)^(?:فرض کن|اگر فرض کنیم|چه می‌شود اگر|suppose that|imagine if)\b", command):
+        return ("State scenario assumptions. Compare plausible outcomes, the critical dependency and "
+                "a distinguishing observation. Do not claim a simulation actually ran.")
+    return guidance
 
 
 def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
                   max_output_tokens: int) -> _PreparedChat:
     """Share one request's analysis between provider input and reply checks."""
     notices = word_range = research_cues = selection = None
+    evidence_prefix = ""
     if not public_free:
         prior_answer = (len(turns) >= 3 and turns[-2]["role"] == "assistant"
                         and turns[-3]["role"] == "user")
@@ -584,7 +769,8 @@ def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
                        "Resume from the last unfinished step, respecting the user's latest corrections. "
                        "If the task is unclear or complete, ask briefly instead of inventing progress.")
         else:
-            analysis = _public_analysis(turns)
+            analysis, evidence_prefix = _evidence_review(turns)
+            analysis = analysis or _literal_review(latest) or _public_analysis(turns)
             if analysis:
                 policy += "\nTask guidance within the requested format: " + analysis
         word_range = explicit_prose_word_range(latest)
@@ -630,7 +816,7 @@ def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
         if algebra_hint is not None:
             policy += "\n" + algebra_hint
     return _PreparedChat([{"role": "system", "content": policy}, *turns],
-                         word_range, research_cues, selection, notices)
+                         word_range, research_cues, selection, notices, evidence_prefix)
 
 
 def has_chat_text(value: str) -> bool:
@@ -1619,6 +1805,8 @@ def register(app):
             if (public_free and not truncated and len(data.messages) == 1
                     and word_range is None and research_cues is None and selection is None):
                 content = _restore_fa_nouns(data.messages[0].content, content)
+            if prepared.evidence_prefix and not (selection or word_range or research_cues):
+                content = prepared.evidence_prefix + content
             if prepared.notices and not truncated:
                 content = _check_notice_answer(content, prepared.notices)
             outcome = "truncated" if truncated else "complete"
