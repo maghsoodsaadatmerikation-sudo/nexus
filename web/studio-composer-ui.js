@@ -2019,8 +2019,8 @@ function faNoteTask(path){
 }
 function noteAnswer(path,fa){
  const lastTurn=path.at(-1);
- if(lastTurn?.role==='user'&&!lastTurn.attached_files?.length&&statQuestion(lastTurn.text)){
-  const reply=listFollow(path.slice(0,-1),lastTurn.text,fa?'fa':'en');if(reply)return reply;
+ if(lastTurn?.role==='user'&&!lastTurn.attached_files?.length&&(statQuestion(lastTurn.text)||rateQuestion(lastTurn.text))){
+  const reply=exactFollow(path.slice(0,-1),lastTurn.text,fa?'fa':'en');if(reply)return reply;
  }
  const continuation=continueExact(path,fa);if(continuation)return continuation;
  if(fa){const task=faNoteTask(path);if(task)return task;}
@@ -2092,7 +2092,7 @@ function exactOffer(input,state){
  const language=$('answer-language').value;
 
  const {projectId,threadId,head,branchBase}=ui.selection();
- if(branchBase!==undefined||(head!==null&&!statQuestion(input)&&!followOperation(input)))return null;
+ if(branchBase!==undefined||(head!==null&&!statQuestion(input)&&!rateQuestion(input)&&!followOperation(input)))return null;
  const project=ui.snapshot().projects.find(p=>p.id===projectId);
  if(project?.instructions.trim()||project?.threads.find(t=>t.id===threadId)?.isolated)return null;
  if(head===null&&typeof input==='string'&&input.length<=100&&!/[\r\n]/.test(input)){
@@ -2132,25 +2132,31 @@ function statQuestion(text){
  const m=q&&/^(?:(?:and |what about |what is (?:the )?)?(mean|average|sum|median|minimum|maximum|range|count|stats)|(?:و )?(میانگین|میانه|مجموع|کمترین|بیشترین|دامنه|تعداد|آمار)(?: ?(?:اش|ش))?(?: (?:چنده|چند است|چقدر است|چی))?)[?؟]?$/i.exec(q);
  return m&&(m[1]||m[2]).toLowerCase();
 }
+function rateQuestion(input){
+ const q=exactStory(input);
+ return q&&/^(?:چرا|چطور حساب کردی|چقدر تغییر کرد|تغییر نسبی چقدر است|why|how did you calculate (?:it|that)|relative change|how much did it change)[؟?!.]?$/i.test(q)?q:null;
+}
 function exactFollow(path,input,lang){
+ if(rateQuestion(input))return listFollow(path,input,lang,rateQuestion,ratePair);
  if(!followOperation(input))return listFollow(path,input,lang);
  const fa=lang==='fa'||lang==='auto'&&/[آ-ی]/.test(input);
  const answer=continueExact([...path.slice(-12),{role:'user',origin:'human',text:input}],fa,true);
  return answer?.length<=240?answer:null;
 }
-function listFollow(path,input,lang){
- const key=statQuestion(input),ui=window.NexusStudioUI;
+function listFollow(path,input,lang,question=statQuestion,solve=listStats){
+ const key=question(input),ui=window.NexusStudioUI;
  if(!key||ui.isSafetyPrompt(input))return null;
  const steps=[];
  for(let i=path.length-1;i>0&&steps.length<6;i-=2){
   const u=path[i-1],r=path[i];
   if(u?.role!=='user'||u.origin!=='human'||u.attached_files?.length||ui.isSafetyPrompt(u.text)||
    r?.role!=='assistant'||r.origin!=='guide'||r.model_receipt)return null;
-  const op=statQuestion(u.text);
+  const op=question(u.text);
   steps.push([op,r.text]);
   if(op)continue;
-  if(!steps.every(([k,reply])=>['en','fa'].some(l=>listStats(u.text,l,k)===reply)))return null;
-  return listStats(u.text,lang,key);
+  if(!steps.every(([k,reply])=>['en','fa'].some(l=>solve(u.text,l,k)===reply)))return null;
+  const answer=solve(u.text,lang,key);
+  return answer?.length<=240?answer:null;
  }
  return null;
 }
@@ -2200,7 +2206,7 @@ function reports(q){
   return k+' — '+(a.size<2?ids.size>1?'توافق':'تک‌منبعی':'تفاوت متن'+(ids.size>1?' بین منابع':'')+(multi.length?'؛ چند روایت از '+multi.join('، '):'')+'؛ اصل و تاریخ را بررسی کن')+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n');
  }).join('\n')+'\nمقایسهٔ متن است. صحت و استقلال منابع نامعلوم است.';
 }
-function ratePair(input,language){
+function ratePair(input,language,op){
  if(!['auto','en','fa'].includes(language))return;
  const q=exactStory(input);if(!q)return;
  const m=/^(?:کدام (?:نرخ )?(?:بیشتر|بالاتر) است[؟،:]? )?(\d{1,7}) از (\d{1,7}) (?:یا|در برابر) (\d{1,7}) از (\d{1,7})[؟?]?$/.exec(q)
@@ -2208,11 +2214,22 @@ function ratePair(input,language){
  if(!m)return;
  const [x,a,y,b]=m.slice(1).map(Number);
  if(!a||!b||x>a||y>b)return;
- const fa=language==='fa'||language==='auto'&&q.includes(' از '),d=x*b-y*a;
+ const fa=language==='fa'||language==='auto'&&/[آ-ی]/.test(op||q),d=x*b-y*a;
  const fmt=(n,digits=6)=>n.toLocaleString(fa?'fa-IR':'en-US',{maximumSignificantDigits:digits});
  let digits=6;
  while(d&&digits<16&&fmt(100*x/a,digits)===fmt(100*y/b,digits))digits++;
  const pct=(x,a)=>fmt(100*x/a,digits)+(fa?'٪':'%');
+ if(op){
+  if(/^(why|چرا|چطور|how did)/i.test(op)){
+   const eq=(n,t)=>'\u2066'+fmt(n,7)+' ÷ '+fmt(t,7)+' × '+fmt(100)+' ≈ '+pct(n,t)+'\u2069';
+   return eq(x,a)+'\n'+eq(y,b)+(fa?'\nهر تعداد را بر کل گروه خودش تقسیم می‌کنیم.':'\nEach count is divided by its own group size.');
+  }
+  if(!x)return fa?'نرخ اول صفر است و تغییر نسبی تعریف نمی‌شود.':'Relative change is undefined because the first rate is zero.';
+  if(!d)return fa?'تغییر نسبی صفر است.':'Relative change is zero.';
+  const change=fmt(Math.abs(d)*100/(b*x));
+  return fa?'نرخ دوم نسبت به اول حدود '+change+'٪ '+(d>0?'کمتر':'بیشتر')+' است.':
+   'The second rate is about '+change+'% '+(d>0?'lower':'higher')+' than the first.';
+ }
  const pair=pct(x,a)+(fa?' و ':' vs ')+pct(y,b)+'. ';
  if(!d)return pair+(fa?'نرخ‌ها برابرند.':'Equal rates.');
  const gap=fmt(Math.abs(d)*100/(a*b));
