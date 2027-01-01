@@ -68,6 +68,19 @@ html.studio-focus-mode:has(input:focus,textarea:focus,select:focus) #studio-focu
   .studio-focus-mode #messages .chat-answer-more > summary{width:fit-content;min-width:44px;min-height:44px;max-width:100%;box-sizing:border-box;padding:10px 6px;margin-block:0;font-size:.83rem;line-height:1.5;font-weight:500;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em;white-space:normal;overflow-wrap:anywhere;}.studio-focus-mode #messages .chat-answer-more{max-width:100%;margin-inline-start:0;}.studio-focus-mode #messages .message > button:focus-visible,
   .studio-focus-mode #messages .chat-answer-more > summary:focus-visible{outline:2px solid #b9a5ff;outline-offset:1px;}}.studio-focus-tools-grid .studio-tool-group{grid-column:1 / -1;margin:14px 0 0;font-size:1rem;line-height:1.55;text-align:start;}.studio-focus-tools-grid [hidden]{display:none!important}#pilot-compare{display:block;margin:0 auto 12px;min-height:44px;font-size:.92rem}#pilot-compare[hidden]{display:none}.pilot-dialog{box-sizing:border-box;width:min(94vw,30rem);max-height:88dvh;overflow:auto;padding:18px;border:1px solid #635581;border-radius:20px;background:#171822;color:#f4f2ff;color-scheme:dark;line-height:1.55}.pilot-dialog::backdrop{background:rgba(6,7,12,.76)}.pilot-dialog h2{margin:0;font-size:1.2rem}.pilot-dialog label{display:block;margin:12px 0}.pilot-dialog input,.pilot-dialog select{width:100%;min-width:0;box-sizing:border-box;min-height:44px;margin:0;background:#252637;color:#fff;border:1px solid #65627c;border-radius:9px;padding:6px}.pilot-dialog input::placeholder{color:#d5d3eb}.pilot-dialog button{min-height:44px;margin:4px}.pilot-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;align-items:center}.pilot-grid>*{min-width:0}#pilot-comparison-result{color:#9ce7c9;overflow-wrap:anywhere;font-weight:bold}/* Local JavaScript edits and test results. */
 #code-suite{border:1px solid #85769b;border-radius:14px;padding:.7rem;margin-block:12px}#code-suite>summary{cursor:pointer;font-weight:650;line-height:1.75}#code-suite textarea,#code{width:100%;max-width:100%;box-sizing:border-box;tab-size:2}#code-suite #code-cases,#code{font:14px/1.5 ui-monospace,monospace;min-height:8.5rem}#code-suite #code-goal{min-height:3.6rem}.lab-actions{display:flex;flex-wrap:wrap;gap:6px;margin-block:10px}.lab-actions button{margin:0;min-height:44px;font-size:.92rem;padding-inline:.7rem}.lab-actions button[hidden]{display:none}#code-test-summary{font-variant-numeric:tabular-nums;font-weight:650}#code-tests-report details{margin-block:4px;padding-block:4px;overflow-wrap:anywhere}#code-tests-report summary{cursor:pointer;min-height:36px}#code-tests-report pre,.lab-review pre{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;max-height:34vh;overflow:auto;unicode-bidi:plaintext}.lab-review pre{background:#0e111b;color:#e3eeff;border-radius:8px;padding:10px;font-size:14px}.reply-format pre:has(.reply-review-code){padding-top:3.65rem;min-width:0}.reply-format .reply-review-code{position:absolute;top:.3rem;left:.3rem;font-size:.8rem;padding:.4rem;max-width:56%;min-height:34px;margin:0}
+#studio-review header{position:sticky;top:-18px;z-index:1;background:#171822;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#studio-review p{margin:8px 0;font-size:.94rem;color:#d9d6e8}
+#studio-review fieldset,#studio-review-result{min-width:0;margin:12px 0;padding:12px;border:1px solid #625780;border-radius:14px}
+#studio-review legend{padding:0 6px;color:#dfcfff;font-weight:650}
+#studio-review input:not([type=checkbox]),#studio-review textarea,#studio-review select{display:block;width:100%;margin-top:4px;padding:8px;box-sizing:border-box;font:inherit;border:1px solid #65627c;border-radius:9px;color:#fff;background:#252637}
+#studio-review input[type=checkbox]{width:20px;min-height:20px;accent-color:#bca2ff;margin-inline-end:9px;vertical-align:middle}
+#studio-review summary,#studio-review label:has(input[type=checkbox]){cursor:pointer;min-height:44px;display:flex;align-items:center;margin:0}
+#studio-review summary{color:#d7caff;text-decoration:underline}
+#studio-review-run{display:block;width:100%;margin:16px 0 0;background:#b8a0fc;color:#191629;font-weight:650}
+#studio-review-result{background:#152a28;border-color:#589786;overflow-wrap:anywhere}
+#studio-review-result strong{color:#b4f7dc}
+#studio-review [hidden]{display:none!important}
+
 .studio-fa{display:none}html[lang="fa"] .studio-en{display:none}html[lang="fa"] .studio-fa{display:revert}html:not(.studio-public-ready)>body>main{display:none!important}html.studio-public-ready #studio-public-boot{display:none!important}#studio-public-boot{min-height:100vh;min-height:100dvh;display:grid;place-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#151920;color:#edf4f0}#studio-public-boot h1{font-size:1.45rem;margin:0 0 16px}#studio-public-boot p{max-width:28rem;line-height:1.6;margin:0 auto 16px}#studio-public-boot a{display:inline-block;color:#d8c8ff;padding:12px;min-height:44px}</style></head><body><section id="studio-public-boot" aria-labelledby="studio-public-boot-title"><h1 id="studio-public-boot-title">MERIKATION AI</h1><p id="studio-public-boot-status" role="status">Opening chat… / در حال باز کردن گفتگو…</p><a id="studio-public-boot-retry" href="./">Reload / بارگذاری دوباره</a><noscript><p>JavaScript is required for chat. / برای گفتگو جاوااسکریپت لازم است.</p></noscript></section><main>
 <header class="studio-masthead">
   <div class="studio-brand">
@@ -1822,6 +1835,8 @@ const guides={
 // Only fixed hints enter the reviewed request. Never treat a hint as a tool call.
 function taskHint({explicitContinuation,normalized,asksForChoice},input,study=false){
  if(study)return 'Study mode: teach one concept through a worked example and a short practice question. Give a full answer when asked.';
+ // Keep explicit declarations directly after the language wrapper.
+ if(/^(?:evidence review|plan review|revision review|correction review|بررسی (?:شواهد|برنامه|نسخه‌ها|اصلاح‌ها))[ \t]*\r?\n/i.test(input.trimStart()))return '';
  if(explicitContinuation(input))return 'Continue the last task in the same language and format without repeating completed parts. Ask for missing context if needed.';
  const q=normalized(input.slice(0,1200)).trim();
  if(/^(?:what (?:is|are|does)|who|define|explain)\b|^(?:چرا|تعریف|معنی)\s|(?:چیست|یعنی چه|چیه)[؟?]?$/u.test(q))return '';
@@ -4389,7 +4404,9 @@ document.addEventListener('input',renderStorage);
 document.addEventListener('change',renderStorage);
 document.addEventListener('nexus-studio-media-state',renderStorage);
 function commitLocalCalculation(input,answer){
- if(input!==$('message').value||busy||pending||forms()||hasChatMaterials()||!chat()||chat().archived||chat().isolated||branchBase!==undefined||p().instructions.trim()||chatOptions.some(id=>$(id).checked)||NexusSupport.plan(input)?.safety||typeof answer!=='string'||answer.length>240)return false;
+ if(input!==$('message').value||busy||pending||forms()||hasChatMaterials()||!chat()||chat().archived||chat().isolated||branchBase!==undefined||p().instructions.trim()||chatOptions.some(id=>$(id).checked)||NexusSupport.plan(input)?.safety||typeof answer!=='string'||answer.length>4096)return false;
+ // Longer on-device source comparisons must reproduce the complete result.
+ if(answer.length>240&&(chat().nodes.length||window.NexusStudioCompose?.solveLocal?.(input,$('answer-language').value)!==answer))return false;
  if(chat().nodes.length&&window.NexusStudioCompose?.exactFollow?.(S.path(chat()),input,$('answer-language').value)!==answer)return false;
  try{return installThread(S.append(candidate(),'assistant',answer,'guide'))}catch{status('failed');return false}
 }
@@ -4922,7 +4939,7 @@ Object.assign(FA,{skyTitle:'آسمان محلی و لحن عمومی پاسخ',s
 $('sky-inspect').onclick=()=>{try{const sky=NexusSky.current(),style=NexusSky.style(sky);$('sky-summary').textContent=JSON.stringify({engine:NexusSky.VERSION,at:sky.at,convention:'approximate apparent geocentric true ecliptic of date; tropical',clock:'device UTC; 5-minute calculation bucket',setting_enabled:$('sky-tone').checked,editorial_style:style,positions:sky.positions},null,2)}catch{$('sky-summary').textContent=language==='fa'?'محاسبهٔ محلی در دسترس نیست؛ لحن عادی استفاده می‌شود.':'Local calculation unavailable; ordinary tone is used.'}};
 applyLanguage();
 })();
-</script><script src="./studio-composer-ui.js" integrity="sha256-KLJH9Vo7zRxgFdX+n6LuEhWJnhF6D9oyzEUQGjCwodU="></script><script>/* NEXUS Music Lab — expressive, purely procedural and original DSP v2.
+</script><script src="./studio-composer-ui.js" integrity="sha256-GhUjWv63cu1O1dbGAGcwId3xMMDNQdKEx+idBvaaEb0="></script><script>/* NEXUS Music Lab — expressive, purely procedural and original DSP v2.
  * No sample assets, vendor endpoints, user audio, recording, or network access.
  * Approximate timbre modeling only; NOT acoustic instrument authentication.
  */

@@ -18,7 +18,7 @@ function test(name,options={},expected=true){
   installThread:t=>{local++;thread=t;answer=S.path(t).at(-1).text;return true},status:()=>{},
   $:id=>id==='answer-language'?{value:options.language??'auto'}:id==='message'?{value:input}:{checked:options.checked===id},input};
  const sandbox=vm.createContext(ctx);
- vm.runInContext(code+';window.NexusStudioCompose={exactFollow,listFollow}',sandbox);
+ vm.runInContext(code+';window.NexusStudioCompose={exactFollow,listFollow,solveLocal}',sandbox);
  const handled=vm.runInContext('dispatchExact(input)',sandbox);
  assert.equal(handled,expected);
  assert.equal(local,expected?1:0);
@@ -26,6 +26,10 @@ function test(name,options={},expected=true){
  if(expected){ctx.input='different draft';ctx.result='fake';assert.equal(vm.runInContext('commitLocalCalculation(input,result)',sandbox),false);assert.equal(local,1)}
  count++;console.log('PASS '+name);
 }
+test('complete Persian report beyond the arithmetic answer limit',{
+ input:'بررسی منابع\n'+Array.from({length:10},(_,i)=>'منبع'+i+' درباره موضوع'+i+': بررسی مستقل').join('\n'),
+ pattern:/موضوع0[\s\S]{240,}موضوع9[\s\S]+صحت و استقلال منابع نامعلوم است/
+});
 test('offline gateway unavailable');test('gateway checking',{checking:true});test('online ready',{ready:true});test('first conversation',{threadReady:false});test('English fraction',{input:'1/3'});
 test('normal question',{input:'Tell me something'},false);test('review enabled',{review:true},false);test('other provider',{selected:false},false);test('study',{checked:'study-mode'},false);test('unsaved draft',{state:{unsavedForms:true}},false);test('attachments',{state:{hasChatAttachments:true}},false);test('existing history',{thread:S.append(S.thread('t'),'user','Hi','human')},false);test('project instructions',{instructions:'Please answer in German'},false);test('non supported language',{language:'de'},false);test('safety',{safety:true},false);test('branch edit',{branchBase:null},false);test('media pending',{state:{unsavedLocalMedia:true}},false);test('user-selected guide',{mode:'guide'});
 test('symbolic entailment offline',{input:'logic: A; A -> B |= B',pattern:/Entailed\.$/});
@@ -1543,3 +1547,41 @@ active=S.thread('guide-rates');
 ask(shortRate,/۵ واحد درصد/);
 ask('چطور حساب کردی؟',/تقسیم/);
 ask('Relative change?',/25% lower/);
+
+// Exercise the same pure functions used by the dialog, including the compact
+// handoff to the public chat parser, with no browser or network dependency.
+{
+ const source=fs.readFileSync(new URL('../web/studio-review.js',import.meta.url),'utf8');
+ const {command,graphReview,writingReview,token}=vm.runInNewContext(
+  source.slice(source.indexOf('const kinds='),source.indexOf('function open()'))+
+  '\n;({command,graphReview,writingReview,token})');
+ const en=x=>x,fa=(x,y)=>y,invalid=x=>{throw Error(x)};
+ assert.equal(command('بررسی شواهد'),'evidence');
+ assert.equal(command('Translate: Check plan'),undefined);
+ assert.equal(command('Check plan\nstep: A'),undefined);
+ assert.equal(token('گزارش كد ۱۲'),'گزارش_کد_12');
+ const claims=[{name:'Sales',groups:['Store, Store','Ledger',''],deps:[]},
+  {name:'Profit',groups:['Audit','',''],deps:['Sales']},{name:'Quality',groups:['','',''],deps:[]}];
+ const graph=graphReview(claims,false,en,invalid);
+ assert.equal(graph.draft.join('\n'),'Evidence review\nSales: +Store +Store -Ledger\nProfit: +Audit <- Sales\nQuality: ?');
+ assert.match(graph.lines[0],/2 origins · conflict/);
+ assert.match(graph.lines[1],/unresolved Sales/);
+ claims[0].groups=['Ledger, Store','',''];
+ const update=graphReview(claims,false,en,invalid,graph.previous);
+ assert.match(update.lines.join('\n'),/Recheck in order · Sales, Profit\n/);
+ claims[0].deps=['Profit'];
+ assert.throws(()=>graphReview(claims,false,fa,invalid),/circular/);
+ const steps=[{name:'A',deps:[],stop:true,status:'pending'},{name:'B',deps:['A'],status:'done'},
+  {name:'C',deps:['B'],status:'running'},{name:'D',deps:[]}];
+ const plan=graphReview(steps,true,en,invalid,null,1000);
+ assert.equal(plan.draft.join('\n'),'Plan review\nstep: A\nstep: B <- A\nstep: C <- B\nstep: D\nwhat if: A\nobserved: 1000\npending: A\ndone: B\nrunning: C');
+ assert.match(plan.lines.join('\n'),/assumption · B, C\nOutside this dependency · D\nProgress reported with unmet prerequisites · B, C/);
+ const edit={include:'ship',exclude:'guaranteed',texts:['A','ship guaranteed','ship']};
+ const compare=writingReview(edit,false,en,invalid);
+ assert.match(compare.next,/draft · 1/);assert.match(compare.lines.join(' '),/Unchecked drafts · 3/);
+ edit.texts=['A','ship A','B','ship B'];
+ assert.match(writingReview(edit,true,fa,invalid).next,/اصلاح مشترک/);
+ edit.texts[3]='ship A';
+ assert.throws(()=>writingReview(edit,true,en,invalid),/different/);
+ console.log('PASS guided sources, affected claims, simulation, progress, revisions and repeated corrections');
+}

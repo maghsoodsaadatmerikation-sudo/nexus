@@ -44,7 +44,8 @@ OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Persian local comparisons add less than 2.5 KB to this review archive.
 # Bilingual two-rate questions and percentage-point gaps add under 1.5 KB.
 # Bounded local follow-ups for two-rate comparisons.
-MAX_ZIP = 2_908_500
+# Guided bilingual reviews share the existing verified composer asset.
+MAX_ZIP = 2_935_000
 
 
 def sha(data):

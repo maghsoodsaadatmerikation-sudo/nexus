@@ -223,6 +223,8 @@ const guides={
 // Only fixed hints enter the reviewed request. Never treat a hint as a tool call.
 function taskHint({explicitContinuation,normalized,asksForChoice},input,study=false){
  if(study)return 'Study mode: teach one concept through a worked example and a short practice question. Give a full answer when asked.';
+ // Keep explicit declarations directly after the language wrapper.
+ if(/^(?:evidence review|plan review|revision review|correction review|بررسی (?:شواهد|برنامه|نسخه‌ها|اصلاح‌ها))[ \t]*\r?\n/i.test(input.trimStart()))return '';
  if(explicitContinuation(input))return 'Continue the last task in the same language and format without repeating completed parts. Ask for missing context if needed.';
  const q=normalized(input.slice(0,1200)).trim();
  if(/^(?:what (?:is|are|does)|who|define|explain)\b|^(?:چرا|تعریف|معنی)\s|(?:چیست|یعنی چه|چیه)[؟?]?$/u.test(q))return '';

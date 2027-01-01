@@ -257,7 +257,11 @@ highlights.onclick=()=>{
  document.addEventListener('nexus-studio-private-clear',clear);
  dialog.append(close);document.body.append(dialog);dialog.showModal();
 };
-actionPanel.append(attach,toolsButton,compareLocal,labButton,highlights,localGuideAction,study,directRevoke,save,storage,mode);
+const reviewButton=document.createElement('button');
+reviewButton.type='button';reviewButton.className='secondary';reviewButton.id='studio-review-open';
+reviewButton.setAttribute('aria-haspopup','dialog');
+reviewButton.onclick=()=>{actions.open=false;NexusReview.open()};
+actionPanel.append(attach,toolsButton,compareLocal,reviewButton,labButton,highlights,localGuideAction,study,directRevoke,save,storage,mode);
 const disclosure=document.createElement('p');
 disclosure.id='public-send-disclosure';disclosure.className='help';disclosure.hidden=true;
 const transferNotice=Object.freeze({
@@ -2292,7 +2296,10 @@ function dispatchExact(input){
  let result=exactOffer(input,ui.uiStatus());if(!result)return false;
  if(!ui.uiStatus().threadReady&&!ui.startConversation())return true;
  result=exactOffer(input,ui.uiStatus());if(!result)return true;
- ui.commitLocalCalculation(input,result);
+ if(!ui.commitLocalCalculation(input,result)){
+  $('status').textContent=words('Could not add the local answer. Your draft is intact.',
+   'پاسخ محلی ثبت نشد. پیش‌نویس شما محفوظ است.');
+ }
  return true;
 }
 function needsModelSetup(){
@@ -2342,6 +2349,8 @@ function refresh(){
  highlights.hidden=!draft.trim()||state.busy;
  highlights.textContent=words('Key sentences offline','جمله‌های کلیدی آفلاین');
  labButton.textContent=words('Code and tests','کد و آزمون‌ها');
+ reviewButton.textContent=words('Check a claim, plan or draft','بررسی شواهد، برنامه یا متن');
+ reviewButton.disabled=!ready;
  compareLocal.textContent=words('Compare choices offline','مقایسهٔ آفلاین');
  toolsButton.textContent=words('Tools','ابزارها');
  attach.textContent=words('Attach files','پیوست فایل');
@@ -2362,7 +2371,9 @@ function refresh(){
  if(dataCommand&&!state.answering)send.textContent=words('Analyze locally','تحلیل روی دستگاه');
  const exact=!memory&&!planning&&!privateChat&&!tool&&!dataCommand&&exactOffer(draft,state);
  if(exact)send.textContent=words('Calculate locally','محاسبه روی دستگاه');
- const needsOnline=online&&!publicState.ready&&!exact&&!dataCommand&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt(draft);
+ const review=NexusReview.command(draft);
+ if(review&&!state.answering)send.textContent=words('Check on device','بررسی روی دستگاه');
+ const needsOnline=!review&&online&&!publicState.ready&&!exact&&!dataCommand&&!memory&&!planning&&!privateChat&&!tool&&!window.NexusStudioUI.isSafetyPrompt(draft);
  const waiting=needsOnline&&publicState.checking;
  if(waiting)send.textContent=words('Checking online…','در حال بررسی اتصال…');
  send.disabled=state.answering?false:waiting||!ready||!window.NexusStudio.hasChatText(draft);
@@ -2452,6 +2463,7 @@ function run({routeTools=true}={}){
  if(running||!state||state.busy||state.attachmentLoading||(state.threadReady&&state.archived)||
   !window.NexusStudio.hasChatText($('message').value))return;
  const message=$('message').value;
+ if(NexusReview.command(message)){NexusReview.open();return}
  const note=memoryCommand(message);
  if(note!==null){
  clearOffer();closeDirectory();

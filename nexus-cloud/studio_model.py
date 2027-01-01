@@ -33,6 +33,7 @@ from durable_model_budget import (
 from cognitive_resonance import RULESET_DIGEST, adapt_policy, plan_for_request
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE, Evidence, review_interference
+from public_review import structured_review, review_language
 from prose_word_contract import ProseWordRange, explicit_prose_word_range
 from exact_arithmetic import exact_answer_guidance, unwrap_public_browser_request
 from propositional_core import entailment_guidance
@@ -632,10 +633,7 @@ def _evidence_review(turns: list[dict]) -> tuple[str, str]:
         parts.append("Resolve conflicts first.")
     parts.append("Give one next check: " + result["next_review"])
     # Render the host's own checks separately from unverified model prose.
-    raw = turns[-1]["content"]
-    lang = re.match(r"Answer language \(BCP 47\): ([a-zA-Z]+)", raw)
-    language = (lang[1].lower() if lang else
-                "fa" if unwrap_public_browser_request(raw, max_length=2048).strip().startswith("بررسی") else "en")
+    language = review_language(turns[-1]["content"])
     if language not in ("fa", "en"):
         return "\n".join(parts), ""
     fa = language == "fa"
@@ -663,39 +661,6 @@ def _evidence_review(turns: list[dict]) -> tuple[str, str]:
                      + (", ".join(names[k] for k in affected) or ("هیچ‌کدام" if fa else "none")))
     lines.append("درستی و استقلال منابع تأیید نشده است." if fa else "Truth and independence are unverified.")
     return "\n".join(parts), "\n".join(lines) + ("\n\nتفسیر مدل\n" if fa else "\n\nModel interpretation\n")
-
-
-def _literal_review(text: str) -> str:
-    """Compare explicit drafts against supplied literal requirements."""
-    from spiral_review import SpiralRequest, review_revisions
-    if len(text) > 4096:
-        return ""
-    lines = unwrap_public_browser_request(text, max_length=4096).strip().splitlines()
-    if not lines or lines[0].strip().lower() not in ("revision review", "بررسی نسخه‌ها"):
-        return ""
-    criteria, drafts = [], []
-    try:
-        for line in lines[1:]:
-            tag, sep, value = line.partition(":")
-            if not sep or not value.strip():
-                raise ValueError
-            if tag in ("draft", "نسخه"):
-                drafts.append(dict(id=f"d{len(drafts)+1}", text=value.strip()))
-            elif not drafts and tag in ("include", "exclude", "باشد", "نباشد"):
-                criteria.append(dict(id=f"k{len(criteria)+1}", literal=value.strip(),
-                                     kind="contains" if tag in ("include", "باشد") else "excludes"))
-            else:
-                raise ValueError
-        if len(drafts) < 2:
-            raise ValueError
-        review = review_revisions(SpiralRequest.model_validate(dict(criteria=criteria, candidates=drafts)))
-    except ValueError:
-        return "Ask for include: or exclude: lines followed by two or three draft: lines. No revision scored."
-    return ("Literal checks only, no semantic ranking. Number criteria k1 onward, drafts d1 onward. "
-            f"Best reviewed draft={review['best_observed_candidate_id']}. Stop={review['stop_reason']}. "
-            "Remaining=" + (",".join(review["remaining_failed_criteria"]) or "none")
-            + ". Unreviewed=" + (",".join(review["unreviewed_candidate_ids"]) or "none")
-            + ". Explain the tradeoff and repair outstanding defects if possible.")
 
 
 def _public_analysis(turns: list[dict]) -> str:
@@ -770,7 +735,9 @@ def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
                        "If the task is unclear or complete, ask briefly instead of inventing progress.")
         else:
             analysis, evidence_prefix = _evidence_review(turns)
-            analysis = analysis or _literal_review(latest) or _public_analysis(turns)
+            if not analysis and turns[-1]["role"] == "user":
+                analysis, evidence_prefix = structured_review(latest)
+            analysis = analysis or _public_analysis(turns)
             if analysis:
                 policy += "\nTask guidance within the requested format: " + analysis
         word_range = explicit_prose_word_range(latest)
@@ -1806,7 +1773,9 @@ def register(app):
                     and word_range is None and research_cues is None and selection is None):
                 content = _restore_fa_nouns(data.messages[0].content, content)
             if prepared.evidence_prefix and not (selection or word_range or research_cues):
-                content = prepared.evidence_prefix + content
+                # Keep the existing browser answer bound, including the host report.
+                if answer_utf16_units(prepared.evidence_prefix + content) <= 24000:
+                    content = prepared.evidence_prefix + content
             if prepared.notices and not truncated:
                 content = _check_notice_answer(content, prepared.notices)
             outcome = "truncated" if truncated else "complete"
