@@ -1341,14 +1341,17 @@ def test_direct_feedback_is_one_call_and_preserves_reviewed_context(monkeypatch)
     assert len(seen) == 1
 
 
-def test_public_free_feedback_keeps_fixed_policy(monkeypatch):
+def test_public_free_feedback_keeps_base_and_adds_only_brevity_guidance(monkeypatch):
     enable_public_free(monkeypatch)
     calls = []
 
     def provider(req):
         payload = json.loads(req.content)
         calls.append(payload)
-        assert payload["messages"][0]["content"] == model.PUBLIC_CHAT_POLICY
+        assert payload["messages"][0]["content"] == (
+            model.PUBLIC_CHAT_POLICY + "\nTask guidance within the requested format: "
+            "Revise the preceding answer more concisely; preserve necessary facts and material caveats."
+        )
         return httpx.Response(200, json={
             "model": "example/test-model:free", "usage": {"cost": 0},
             "choices": [{"message": {"content": "Synthetic answer"}, "finish_reason": "stop"}],
