@@ -1518,3 +1518,28 @@ test('override Persian',{input:'1 of 2 or 2 of 4?',language:'fa',pattern:/برا
 test('near equality',{input:'9999998 of 9999999 vs 9999999 of 9999999',pattern:/99\.99999.*100%.*Second/});
 for(const input of ['1 of 0 vs 1 of 2','2 of 1 or 2 of 4','2 of 4 vs -1 of 2','۱ از ۴ یا ۵ از ۳؟',shortRate+' دلیل چیست؟','1 of 3 or 2 of 4 or 3 of 5','1 of 2 vs 2 of 10000000'])test('decline unsupported pair',{input},false);
 for(const opt of [{language:'de'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect short pair context',{input:shortRate,...opt},false);
+
+const [pairCalc,pairFollow]=vm.runInNewContext(code+';[ratePair,exactFollow]',{window:{NexusStudioUI:{isSafetyPrompt:()=>false}}});
+const pairPath=q=>[human(q),guide(pairCalc(q,'auto'))];
+const pairThread=S.append(S.append(S.thread('rates'),'user',shortRate,'human'),'assistant',pairCalc(shortRate,'fa'),'guide');
+test('rate explanation',{thread:pairThread,input:'چرا؟',pattern:/۲۰ ÷ ۱۰۰.*۲۰٪\n?.*\n.*۳۰ ÷ ۲۰۰.*۱۵٪/});
+test('rate change',{thread:pairThread,input:'چقدر تغییر کرد؟',pattern:/۲۵٪ کمتر/});
+test('relative language',{thread:pairThread,input:'How much did it change?',pattern:/25% lower/});
+test('explicit language',{thread:pairThread,input:'Why?',language:'fa',pattern:/تقسیم/});
+for(const opt of [{safetyInput:shortRate},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{checked:'use-memory'}])test('skip contextual rates',{thread:pairThread,input:'why?',...opt},false);
+const pairHistory=pairPath(shortRate);
+for(let i=0;i<6;i++){
+ const q=i%2?'تغییر نسبی چقدر است؟':'Why?',reply=pairFollow(pairHistory,q,'auto');
+ assert.match(reply,i%2?/۲۵٪ کمتر/:/20 ÷ 100/);
+ pairHistory.push(human(q),guide(reply));
+}
+assert.equal(pairFollow(pairHistory,'Why?','auto'),null);
+for(const q of ['1 of 5 vs 2 of 10','0 of 5 vs 0 of 10','0 of 5 vs 1 of 10','1 of 4 vs 1 of 2','1 of 5 vs 0 of 10']){
+ const reply=pairFollow(pairPath(q),'relative change','auto');
+ assert.match(reply,q.startsWith('0')?/undefined/:q.includes('2 of')?/zero/:q.includes('1 of 4')?/100% higher/:/100% lower/);
+}
+for(const path of [[],[human(shortRate),guide('wrong')],[human(shortRate),{...pairPath(shortRate)[1],origin:'model'}],[...pairPath(shortRate),human('why'),guide('changed')]])assert.equal(pairFollow(path,'Why?','auto'),null);
+active=S.thread('guide-rates');
+ask(shortRate,/۵ واحد درصد/);
+ask('چطور حساب کردی؟',/تقسیم/);
+ask('Relative change?',/25% lower/);

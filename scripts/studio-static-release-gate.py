@@ -43,7 +43,8 @@ OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Retain a bounded 497-byte extra margin over the previous ceiling plus this delta.
 # Persian local comparisons add less than 2.5 KB to this review archive.
 # Bilingual two-rate questions and percentage-point gaps add under 1.5 KB.
-MAX_ZIP = 2_907_000
+# Bounded local follow-ups for two-rate comparisons.
+MAX_ZIP = 2_908_500
 
 
 def sha(data):

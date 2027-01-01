@@ -88,7 +88,7 @@ class ReleaseGateTests(unittest.TestCase):
             stream.truncate(gate.MAX_ZIP + 1)
         with self.assertRaisesRegex(ValueError, "invalid candidate or release manifest"):
             gate.verify(self.archive, self.manifest_file, COMMIT)
-        self.assertEqual(gate.MAX_ZIP, 2_907_000)
+        self.assertEqual(gate.MAX_ZIP, 2_908_500)
 
     def test_bad_commit_and_existing_outputs_refuse_overwrite(self):
         for sha in ("main", "b"*39, "", "D"*40):
