@@ -30,7 +30,7 @@ from durable_model_budget import (
     DurableModelRequestBudget, UnavailableModelRequestBudget,
     DurablePublicFreeBudget, UnavailablePublicFreeBudget,
 )
-from cognitive_resonance import RULESET_DIGEST, adapt_policy
+from cognitive_resonance import RULESET_DIGEST, adapt_policy, plan_for_request
 from cognitive_economy import message_bytes
 from cognitive_coordination import POLYPHASE_GUIDANCE
 from prose_word_contract import ProseWordRange, explicit_prose_word_range
@@ -430,6 +430,32 @@ def response_messages(policy: str, turns: list[dict], *, public_free: bool,
                          max_output_tokens=max_output_tokens).messages
 
 
+def _public_analysis(turns: list[dict]) -> str:
+    """Use the orchestrator's bounded planner without its privileged endpoints."""
+    if not turns or turns[-1]["role"] != "user":
+        return ""
+    text = unwrap_public_browser_request(turns[-1]["content"], max_length=4608).strip()
+    if not text or len(text) > 4096:
+        return ""
+    # Do not let examples, documents or quoted instructions select a profile.
+    if re.match(r"(?i)^(?:translate|rewrite|summarize|text:|ترجمه|بازنویسی|خلاصه|متن:)", text):
+        return ""
+    command = re.split(r'[\r\n"«»“”`]', text, 1)[0].strip()
+    if not command:
+        return ""
+    prior = (len(turns) >= 3 and turns[-2]["role"] == "assistant"
+             and turns[-3]["role"] == "user")
+    plan = plan_for_request(command, has_prior_answer=prior and command == text)
+    if plan.feedback:
+        return plan.guidance
+    if set(plan.profiles).intersection(("analysis", "simulation", "critique")):
+        return plan.guidance
+    if re.match(r"(?i)^(?:چرا|تحلیل کن|علت چیست|why|analy[sz]e)\b", command):
+        return ("For causal questions, distinguish observations from possible causes. Give a plausible "
+                "alternative when warranted and a check that distinguishes them. Respect the requested format.")
+    return ""
+
+
 def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
                   max_output_tokens: int) -> _PreparedChat:
     """Share one request's analysis between provider input and reply checks."""
@@ -446,6 +472,10 @@ def _prepare_chat(policy: str, turns: list[dict], *, public_free: bool,
             policy += ("\nIdentify the active task from the supplied conversation. "
                        "Resume from the last unfinished step, respecting the user's latest corrections. "
                        "If the task is unclear or complete, ask briefly instead of inventing progress.")
+        else:
+            analysis = _public_analysis(turns)
+            if analysis:
+                policy += "\nTask guidance within the requested format: " + analysis
         word_range = explicit_prose_word_range(latest)
         research_cues = explicit_research_integer_cues(latest)
         selection = explicit_research_draft_selection(
@@ -770,6 +800,7 @@ def configuration_id(c):
         workspace_id = os.getenv("NEXUS_MODEL_WORKSPACE_ID", "") if kind == "anthropic" else ""
     suffix = "" if kind == "generic" else "\nadapter:" + kind
     if kind == "openrouter-free":
+        suffix += "\npublic-analysis-v1:" + RULESET_DIGEST
         suffix += "\nprose-word-contract:whitespace-v1\nresearch-integer-cues:v1\nexplicit-constraint-parsers:v2\nprose-drafting-plan:v2\nresearch-cardinal-normalization:v1\nresearch-draft-selection:v5\nresearch-unified-paragraph:v1\nresearch-exact-comparison:v2\nresearch-definite-denominator:v1\nresearch-denominator-first:v1\npublic-unavailable-pause:v1"
     if kind == "openrouter-free" and model == "nvidia/nemotron-3.5-lightning:free":
         suffix += "\nreasoning:direct-answer-v1"

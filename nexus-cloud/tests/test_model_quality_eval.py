@@ -150,7 +150,13 @@ def test_quality_comparison_uses_private_chat_guidance(prompt):
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         assert quality.query_provider(client, PROVIDER, probe) == "example"
-    assert model.response_messages(model.POLICY, turns, public_free=True)[0]["content"] == model.POLICY
+    public = model.response_messages(model.PUBLIC_CHAT_POLICY, turns, public_free=True)
+    assert public[0]["content"] == (
+        model.PUBLIC_CHAT_POLICY + "\nTask guidance within the requested format: "
+        "Compare alternatives using the user's criteria; identify missing evidence "
+        "and a reversible next step. Do not invent measurements."
+    )
+    assert public[1:] == turns
 
 
 def test_live_quality_samples_keep_single_provider_snapshot_across_rotation(monkeypatch):
