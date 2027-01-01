@@ -41,7 +41,8 @@ OBSERVE = FILES[:9] + (ASTRONOMY_MODULE, COMPOSER_MODULE)
 # Only this source ZIP budget changes; phone-local and per-file limits remain unchanged.
 # Chinese (Simplified) and Hindi chat labels/consent add 18,503 stored bytes.
 # Retain a bounded 497-byte extra margin over the previous ceiling plus this delta.
-MAX_ZIP = 2_903_000
+# Persian local comparisons add less than 2.5 KB to this review archive.
+MAX_ZIP = 2_905_500
 
 
 def sha(data):

@@ -3130,6 +3130,17 @@ function reports(q){
   return k+' — '+(a.size<2?ids.size>1?'توافق':'تک‌منبعی':'تفاوت متن'+(ids.size>1?' بین منابع':'')+(multi.length?'؛ چند روایت از '+multi.join('، '):'')+'؛ اصل و تاریخ را بررسی کن')+'\n'+[...a].map(([v,s])=>v+' ← '+[...s].join('، ')).join('\n');
  }).join('\n')+'\nمقایسهٔ متن است. صحت و استقلال منابع نامعلوم است.';
 }
+function causalFa(input){
+ const q=exactStory(input);if(!q)return;
+ const sale=/^چرا بعد از تغییر (رنگ|متن|اندازه) دکمه،? خرید بیشتر شد؟ (?:همان روز|هم ?زمان) (تخفیف|تبلیغات) هم شروع شد\. (?:در سه جملهٔ? فارسی بگو آیا اثر \1 قطعی است، چه توضیح دیگری هست و )?چطور اثر \1 را جدا بسنجیم[.؟]$/.exec(q);
+ if(sale)return 'اثر '+sale[1]+' دکمه قطعی نیست. '+sale[2]+' هم ممکن است خرید را بیشتر کرده باشد. هم‌زمان کاربران را تصادفی به دو گروه تقسیم کن، فقط '+sale[1]+' دکمه را تغییر بده و نسبت خریداران به کاربران هر گروه را مقایسه کن.';
+ const m=/^(?:چرا بعد از تغییر عنوان خبرنامه تعداد باز شدن ایمیل بیشتر شد؟ هم ?زمان )?تعداد گیرنده ?ها از (\d{1,7}) به (\d{1,7}) و تعداد بازکنندگان از (\d{1,7}) به (\d{1,7}) رسید\. (?:در سه جملهٔ? فارسی )?(?:نرخ ?ها را حساب کن و بگو آیا عنوان بهتر شده و چطور اثرش را جدا بسنجیم|اثر عنوان را چطور بسنجیم|نرخ باز شدن را مقایسه کن)[.؟]$/.exec(q);
+ if(!m)return;
+ const [a,b,x,y]=m.slice(1).map(Number);
+ if(!a||!b||x>a||y>b)return;
+ const pct=(n,d)=>(100*n/d).toLocaleString('fa-IR',{maximumSignificantDigits:5})+'٪';
+ return 'نرخ باز شدن از حدود '+pct(x,a)+' به '+pct(y,b)+' رسید. نرخ '+(x*b===y*a?'ثابت ماند':x*b>y*a?'کاهش یافت':'افزایش یافت')+' اما اثر عنوان مشخص نیست. گیرندگان را تصادفی به دو گروه تقسیم کن و نرخ باز شدن یک پیام را با دو عنوان و زمان ارسال یکسان مقایسه کن.';
+}
 function conditionalFa(q){
  if(q.length>320)return;
  const m=/^اگر ([^ .]+ [^ .]+) (باشد|شود)،? ([^ .]+ [^ .]+) (است|می‌شود)\. ([^ .]+ [^ .]+) است\. آیا (?:حتماً? )?([^ .]+ [^ .]+)( است| شده است| شده)؟(?: (?:در دو جملهٔ? (?:کوتاه )?(?:فارسی )?)?دلیل و یک احتمال دیگر را بگو\.?)?$/u.exec(q.trim());
@@ -3148,7 +3159,7 @@ function conditionalFa(q){
 function solveLocal(input,language){
  const ui=window.NexusStudioUI;
  if(typeof input!=='string')return null;
- const stats=listStats(input,language)||(['auto','fa'].includes(language)&&(reports(input)||conditionalFa(input)));
+ const stats=listStats(input,language)||(['auto','fa'].includes(language)&&(reports(input)||causalFa(input)||conditionalFa(input)));
  if(stats)return ui.isSafetyPrompt(input)?null:stats;
  const original=input,natural=naturalMath(input);
  if(natural){input=natural.value;if(language==='auto')language=natural.lang;}
