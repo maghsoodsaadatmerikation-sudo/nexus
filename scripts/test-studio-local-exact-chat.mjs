@@ -1497,3 +1497,12 @@ test('flat',{input:rates(10,20,2,4),pattern:/۲۰٪.*۲۰٪.*ثابت ماند/}
 test('up',{input:rates(100,50,20,15),pattern:/۲۰٪.*۳۰٪.*افزایش یافت/});
 for(const input of [rates(0,20,0,1),rates(10,20,11,2),rates(2,2,1,3),sale906.replace('اثر رنگ','اثر قیمت'),mail906+' ترجمه کن'])test('decline unsupported comparison',{input},false);
 for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect comparison context',{input:mail906,...opt},false);
+
+const shop='از ۱۰۰ نفر ۲۰ نفر خرید کردند و از ۲۰۰ نفر ۳۰ نفر خرید کردند. نرخ بهتر شد؟';
+test('sales rise but share falls',{input:shop,pattern:/نرخ خرید.*۲۰٪.*۱۵٪.*تعداد افزایش یافت و نرخ کاهش یافت/});
+test('signups, less volume and higher rate',{input:'اول از 100 نفر، 20 نفر ثبت‌نام کردند، بعد از 50 نفر 15 نفر. نرخ‌ها را مقایسه کن',pattern:/۲۰٪.*۳۰٪.*تعداد کاهش یافت و نرخ افزایش یافت/});
+test('clicks, equal rate',{input:'از ١٠ نفر ٢ نفر کلیک کردند و از ٢٠ نفر ٤ نفر کدام نرخ بالاتر است؟',pattern:/۲۰٪.*۲۰٪.*نرخ ثابت ماند/});
+test('zero out of nonzero',{input:'از ۵ نفر ۰ نفر خرید کردند و از ۵ نفر ۰ نفر نرخ بهتر شد؟',pattern:/۰٪.*۰٪.*تعداد ثابت ماند و نرخ ثابت ماند/});
+for(const input of [shop.replace('۲۰۰','۰'),shop.replace('۳۰','۲۰۱'),shop.replace('۳۰ نفر خرید','۳۰ نفر کلیک'),shop+' چرا؟',shop.replace('۲۰ نفر','-۲۰ نفر')])test('decline incompatible rates',{input},false);
+for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect rate comparison context',{input:shop,...opt},false);
+test('large and close rates',{input:'از 9999999 نفر 9999998 نفر کلیک کردند و از 9999999 نفر 9999999 نفر نرخ بهتر شد؟',pattern:/۹۹٫۹۹.*۱۰۰٪.*نرخ افزایش یافت/});
