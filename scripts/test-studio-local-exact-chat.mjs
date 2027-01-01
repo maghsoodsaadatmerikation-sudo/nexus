@@ -1506,3 +1506,15 @@ test('zero out of nonzero',{input:'از ۵ نفر ۰ نفر خرید کردند 
 for(const input of [shop.replace('۲۰۰','۰'),shop.replace('۳۰','۲۰۱'),shop.replace('۳۰ نفر خرید','۳۰ نفر کلیک'),shop+' چرا؟',shop.replace('۲۰ نفر','-۲۰ نفر')])test('decline incompatible rates',{input},false);
 for(const opt of [{language:'en'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect rate comparison context',{input:shop,...opt},false);
 test('large and close rates',{input:'از 9999999 نفر 9999998 نفر کلیک کردند و از 9999999 نفر 9999999 نفر نرخ بهتر شد؟',pattern:/۹۹٫۹۹.*۱۰۰٪.*نرخ افزایش یافت/});
+
+const shortRate='۲۰ از ۱۰۰ یا ۳۰ از ۲۰۰؟';
+test('point gap not relative percent',{input:shortRate,pattern:/۲۰٪ و ۱۵٪.*اول حدود ۵ واحد درصد/});
+test('alternate keyboard',{input:'کدام نرخ بالاتر است؟ ١ از ٤ در برابر ٣ از ٤',pattern:/۲۵٪ و ۷۵٪.*دوم حدود ۵۰ واحد درصد/});
+test('english',{input:'Which rate is higher: 20 out of 100 or 30 out of 200?',pattern:/20% vs 15%.*First.*5 percentage points/});
+test('singular point',{input:'0 of 100 vs. 1 of 100',pattern:/Second.*1 percentage point\.$/});
+test('equal fractions',{input:'1 of 3 versus 2 of 6',pattern:/Equal rates/});
+test('override language',{input:shortRate,language:'en',pattern:/First rate/});
+test('override Persian',{input:'1 of 2 or 2 of 4?',language:'fa',pattern:/برابرند/});
+test('near equality',{input:'9999998 of 9999999 vs 9999999 of 9999999',pattern:/99\.99999.*100%.*Second/});
+for(const input of ['1 of 0 vs 1 of 2','2 of 1 or 2 of 4','2 of 4 vs -1 of 2','۱ از ۴ یا ۵ از ۳؟',shortRate+' دلیل چیست؟','1 of 3 or 2 of 4 or 3 of 5','1 of 2 vs 2 of 10000000'])test('decline unsupported pair',{input},false);
+for(const opt of [{language:'de'},{safety:true},{review:true},{instructions:'custom'},{state:{hasChatAttachments:true}},{thread:S.append(S.thread('t'),'user','Hi','human')}])test('respect short pair context',{input:shortRate,...opt},false);
