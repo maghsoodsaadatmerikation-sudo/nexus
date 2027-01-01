@@ -109,3 +109,54 @@ class ChatPreparation(unittest.TestCase):
                      "What if " + "x" * 4096, "گام بعد"):
             turns = [{"role": "user", "content": text}]
             self.assertEqual(model.response_messages("Policy", turns, public_free=True)[0]["content"], "Policy")
+
+    def test_notice_origins_are_scoped_to_clear_requests(self):
+        first = "سه سایت از یک اطلاعیه نقل کرده‌اند که ثبت نام باز است. "
+        another = "اطلاعیه دیگری می‌گوید ثبت نام بسته است. "
+        for n in range(4):
+            q = first + another * n + "چند منبع داریم؟"
+            self.assertEqual(model._notice_count(q), n + 1)
+            turns = [{"role": "user", "content": q}]
+            self.assertNotIn("original notices", model.response_messages(
+                "Policy", turns, public_free=False)[0]["content"])
+            self.assertNotIn("original notices", model.response_messages(
+                "Policy", turns + [{"role": "assistant", "content": "ok"}] + turns,
+                public_free=True)[0]["content"])
+        for text in ("ترجمه کن: " + first, first.replace("یک", "چند"), first + another * 4,
+                     first + "منبع دیگری هم هست. ", first.replace("سه", "۰"), first * 50):
+            self.assertIsNone(model._notice_count(text + "چند منبع داریم؟"))
+        for answer in ("دو منبع داریم.", "شاید چهار منبع داریم.", "۴ سایت داریم.", "۴ منبع نداریم."):
+            self.assertEqual(model._check_notice_answer(answer, 2), answer)
+        self.assertIn("استقلال منابع معلوم نیست", model._check_notice_answer("دو منبع مستقل داریم.", 2))
+
+    def test_public_reprint_count_with_observed_reply(self):
+        q = ("این گزارش‌ها را مقایسه کن. سه سایت از یک اطلاعیه نقل کرده‌اند که نمایشگاه جمعه باز است. "
+             "اطلاعیه دیگری می‌گوید جمعه تعطیل است. هر دو شروع برنامه شنبه را ساعت ۱۰ می‌دانند. "
+             "ترتیب انتشار معلوم نیست. در سه جمله فارسی بگو چند منبع داریم، چه چیزی روشن است و چه چیزی را باید بررسی کنیم.")
+        tail = " روشن است که تمام منابع برنامه شنبه را ساعت ۱۰ شروع می‌دانند. باید بررسی کنیم که نمایشگاه جمعه باز است یا تعطیل."
+        bad = "بازتاب‌ها به شرح زیر است: ۳ منبع سایت و ۱ منبع اطلاعیه، مجموعاً ۴ منبع داریم." + tail
+        env = {"NEXUS_PUBLIC_FREE_CHAT": "1", "NEXUS_STUDIO_ORIGIN": model.PUBLIC_STUDIO_ORIGIN,
+               "NEXUS_PUBLIC_FREE_MODEL_ID": "fixture/plan:free", "NEXUS_PUBLIC_FREE_MODEL_API_KEY": "fictional-test-key"}
+        calls = []
+
+        def provider(request):
+            calls.append(json.loads(request.content)["messages"])
+            return httpx.Response(200, json={
+                "model": env["NEXUS_PUBLIC_FREE_MODEL_ID"], "usage": {"cost": 0},
+                "choices": [{"message": {"content": bad}, "finish_reason": "stop"}]})
+
+        with patch.dict(os.environ, env, clear=True), TestClient(main.app) as client, ExitStack() as stack:
+            upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+            stack.callback(client.portal.call, upstream.aclose)
+            stack.enter_context(patch.object(client.app.state, "client", upstream))
+            config = client.get("/studio-api/public/status").json()["configuration_id"]
+            turns = [{"role": "user", "content": "Answer language (BCP 47): fa.\n" + q}]
+            response = client.post("/studio-api/public/respond", headers={"Origin": model.PUBLIC_STUDIO_ORIGIN},
+                                   json={"consent": True, "configuration_id": config,
+                                         "messages": turns, "max_output_tokens": 512})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(calls), 1)
+            self.assertIn("Count of original notices: 2", calls[0][0]["content"])
+            self.assertEqual(calls[0][1:], turns)
+            self.assertTrue(response.json()["text"].startswith("اصلاح شمارش مریکیشن — دو اطلاعیه داریم"))
+            self.assertTrue(response.json()["text"].endswith(tail))
