@@ -55,7 +55,7 @@ def check(browser, lang, outcome, width):
 
     try:
         context.route("**/*", respond)
-        page.goto(SITE + "/#lang=" + lang)
+        page.goto(SITE + "/#lang=" + lang + "&tool=conversation-card")
         expect(page.locator("#public-send-disclosure")).to_be_visible()
         field = page.locator("#message")
         send = page.locator("#studio-compose-send")
@@ -157,11 +157,11 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=os.getenv("NEXUS_PWA_CHROME")
                                      or shutil.which("chromium"))
         try:
-            for language in ("fa", "en", "ar", "fr", "es", "de", "nl"):
+            for language in ("fa", "en", "ar", "fr", "es", "de", "nl", "zh-Hans", "hi"):
                 check(browser, language, "success", 360)
             for case in ("stop", "error", "blank"):
                 check(browser, "fa", case, 320)
-            print("Public chat recovery passed in 10 mobile scenarios")
+            print("Public chat recovery passed in 12 mobile scenarios")
             check_offline_update(browser)
             print("Offline upgrade and offline local reply passed")
         finally:

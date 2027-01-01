@@ -1458,6 +1458,16 @@ assert.equal(guard(fa,'چراغ خاموشabc است.'),true);
 for(const line of ['شاید کلید خاموش باشد.','نسخهAPI و مدلGPT و گوشیiPhone و Pythonها','مثال «واژهabc» و `کدabc` و https://example.org/واژهabc','متن«مثال»english'])assert.equal(guard(fa,line),false,line);
 assert.equal(guard('واژهabc چیست؟','واژهabc نام است.'),false);
 assert.equal(guard('ترجمه کن','متنabc'),false);
+// Regression for the synthetic malformed public response recorded in #825.
+const pressure='در گزارش فرضی فقط فشار دستگاه الف ۱۷ کیلوپاسکال است. فشار دستگاه ب چقدر است؟';
+const broken="فاصله بین أجهزة pair1 و pair2 برابر ۴۰۰۰ کیلومتر است. برای یافتن یک رابطه همیاری،oxygen electrodes pressure speed 100-units 1.4-change. در گزارش فرضی شما فقط}$ {\n  \"سناریو\": \"فرضی\",\n  \"فشار_دستگاه_الف\": \"۱۷ کیلوپاسکال\",\n  \"فشار_دستگاه_ب\": \"تخصیص نشده\",\n  \"وضوح\": \"بدون داده یا رابطه اضافی، فشار device B قابل تعیین نیست.\"\n}";
+assert.equal(guard(pressure,broken),true);
+assert.equal(guard(pressure,'فشار دستگاه ب مشخص نیست. فقط فشار دستگاه الف را داریم.'),false);
+assert.equal(guard(pressure,'مقادیر oxygen electrodes pressure speed مربوط به همین مثال‌اند.'),false);
+assert.equal(guard(pressure,'پاسخ مشخص نیست. '+JSON.stringify({result:'missing'})),false);
+assert.equal(guard(pressure,'این یک مثال است. ```text\n'+broken+'\n```'),false);
+for(const request of ['کد نمونه را بررسی کن','JSON را توضیح بده','این متن انگلیسی را ترجمه کن'])
+ assert.equal(guard(request,broken),false);
 
 const lampQuestion='اگر برق قطع شود چراغ خاموش می‌شود. چراغ خاموش است. آیا حتماً برق قطع شده؟ در دو جملهٔ کوتاه فارسی دلیل و یک احتمال دیگر را بگو.';
 test('converse with a concrete alternative',{input:lampQuestion,pattern:/^لزوماً نه[^.]*\. ممکن است برق وصل باشد و کلید چراغ خاموش باشد\.$/});

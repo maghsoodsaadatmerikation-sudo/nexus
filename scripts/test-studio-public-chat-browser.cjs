@@ -14,8 +14,8 @@ const root = path.resolve(__dirname, '../public/studio');
 // A held status response makes the startup race deterministic at every size.
 async function startupRouteRegression(browser, language, width) {
  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
- let releaseStatus, submissions=0;
- const held=new Promise(resolve=>{releaseStatus=resolve});
+ let releaseStatus, submissions=0, remaining=8;
+ let held=new Promise(resolve=>{releaseStatus=resolve});
  try {
   await context.route('**/*',async route=>{
    const request=route.request(),url=new URL(request.url());
@@ -27,7 +27,7 @@ async function startupRouteRegression(browser, language, width) {
     assert.equal(request.postData(),null);await held;
     return route.fulfill({headers,json:{configured:true,authority:'none',slot:'primary',model,
      provider_host:'openrouter.ai',configuration_id:configuration,reply_receipt_version:1,
-     max_input_bytes:8192,max_output_tokens:512,max_messages:9,remaining_process_attempts:8,
+     max_input_bytes:8192,max_output_tokens:512,max_messages:9,remaining_process_attempts:remaining,
      provider_cooldown_seconds:0,retry_after_seconds:0}});
    }
    if(url.pathname==='/studio-api/public/respond'&&request.method()==='POST'){
@@ -38,7 +38,7 @@ async function startupRouteRegression(browser, language, width) {
    return route.abort();
   });
   const page=await context.newPage();
-  await page.goto(site+'/#lang='+language,{waitUntil:'domcontentloaded'});
+  await page.goto(site+'/#lang='+language+'&tool=conversation-card',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.documentElement.classList.contains('studio-public-ready')&&window.NexusStudioUI?.publicChatState().checking);
   assert.ok(await page.locator('#studio-public-boot').isHidden());
   assert.ok(await page.locator('#nexus-zen-bar').isVisible());
@@ -72,6 +72,32 @@ async function startupRouteRegression(browser, language, width) {
   await send.click();
   await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===2);
   assert.equal(submissions,1);
+  // A review opened against an earlier status must wait for the in-flight check.
+  await draft.fill(prompt+' 2');
+  await page.locator('#prepare').evaluate(button=>button.click());
+  const approval=page.locator('#send-model');
+  await approval.waitFor({state:'visible'});
+  assert.ok(await approval.isEnabled());
+  remaining=0;
+  held=new Promise(resolve=>{releaseStatus=resolve});
+  await page.evaluate(()=>{void NexusStudioUI.checkPublicChat()});
+  assert.ok(await approval.isDisabled(),'old quota must not allow sending during a status check');
+  await approval.evaluate(button=>button.dispatchEvent(new Event('click')));
+  assert.equal(await page.evaluate(()=>NexusStudioUI.uiStatus().answering),false);
+  releaseStatus();
+  await page.waitForFunction(()=>!NexusStudioUI.publicChatState().checking);
+  assert.ok(await approval.isDisabled());
+  assert.ok(await page.locator('#request-review').isHidden());
+  assert.equal(await draft.inputValue(),prompt+' 2');
+  remaining=8;
+  await page.locator('#studio-answer-recover').click();
+  await page.waitForFunction(()=>NexusStudioUI.publicChatState().ready);
+  assert.ok(await approval.isDisabled(),'quota recovery must not reactivate the previous approval');
+  await page.locator('#studio-answer-recover').click();
+  await approval.waitFor({state:'visible'});
+  assert.ok(await approval.isEnabled());
+  assert.equal(submissions,1,'replenishment must not send the pending review');
+  assert.equal(await draft.inputValue(),prompt+' 2');
   console.log('PASS startup routing '+language+' '+width);
  } finally {releaseStatus();await context.close()}
 }
@@ -104,7 +130,7 @@ async function blockedComposerRegression(browser) {
 
 async function wordRangeRegression(browser){
  const context=await browser.newContext({...devices['Pixel 7'],serviceWorkers:'block'});
- const calls=[];
+ const calls=[];let checks=0;
  try{
   await context.route('**/*',async route=>{
    const request=route.request(),url=new URL(request.url());
@@ -112,10 +138,12 @@ async function wordRangeRegression(browser){
    if(url.origin!==gateway)return route.abort();
    const headers={'access-control-allow-origin':site,'access-control-allow-headers':'content-type','access-control-allow-methods':'GET, POST, OPTIONS'};
    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
-   if(url.pathname==='/studio-api/public/status')return route.fulfill({headers,json:{configured:true,authority:'none',slot:'primary',model,
+   if(url.pathname==='/studio-api/public/status'){
+    checks++;return route.fulfill({headers,json:{configured:true,authority:'none',slot:'primary',model,
     provider_host:'openrouter.ai',configuration_id:configuration,reply_receipt_version:1,
     max_input_bytes:8192,max_output_tokens:512,max_messages:9,remaining_process_attempts:8-calls.length,
     provider_cooldown_seconds:0,retry_after_seconds:0}});
+   }
    if(url.pathname==='/studio-api/public/respond'&&request.method()==='POST'){
     calls.push(request.postDataJSON());
     const min=calls.length===1?5:3,max=calls.length===1?6:3;
@@ -128,9 +156,17 @@ async function wordRangeRegression(browser){
   });
   const page=await context.newPage();
   await page.goto(site+'/#lang=en',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.NexusStudioUI?.publicChatState().ready);
   const draft=page.locator('#message'),send=page.locator('#studio-compose-send');
-  await draft.fill('Write 5–6 words about rain.');await send.click();
+  const mode=page.locator('#studio-compose-mode');
+  assert.equal(await mode.inputValue(),'guide');
+  await draft.fill('Write 5–6 words about rain.');
+  assert.equal(checks,0,'local English entry must not probe the gateway');
+  await mode.selectOption('model');
+  await page.waitForFunction(()=>window.NexusStudioUI?.publicChatState().ready);
+  assert.equal(checks,1);
+  assert.equal(calls.length,0);
+  assert.equal(await draft.inputValue(),'Write 5–6 words about rain.');
+  await send.click();
   const note=page.locator('[data-reply-word-count-mismatch]');
   await note.waitFor({state:'visible'});
   assert.match(await note.textContent(),/Word count: 3; requested 5–6/);
@@ -476,11 +512,27 @@ async function main() {
     assert.equal(sent()[6].messages.length,1);
     assert.equal(await original.isVisible(),false);
     assert.equal(await original.locator('div').textContent(),'');
+    const accepted=await page.evaluate(()=>NexusStudioUI.activePath());
+    const beforeRetry=sent().length;
+    reply='نتیجه قطعی نیست و پاسخabc نامعتبر است.';
+    await id('regenerate').evaluate(button=>button.click());
+    await review.waitFor({state:'visible'});
+    await id('send-model').tap();
+    await original.waitFor({state:'visible'});
+    assert.equal(await original.locator('div').textContent(),reply);
+    assert.deepEqual(await page.evaluate(()=>NexusStudioUI.activePath()),accepted);
+    assert.equal(await draft.inputValue(),'');
+    assert.equal(sent().length,beforeRetry+1);
+    await id('studio-answer-recover').tap();
+    await review.waitFor({state:'visible'});
+    assert.equal(sent().length,beforeRetry+1,'retry must only prepare a new review');
+    assert.ok(!(await id('request-context').textContent()).includes(reply));
     await draft.fill('لطفاً سلام را به ژاپنی ترجمه کن');
     reply='به ژاپنی می‌شود こんにちは';
     await send.tap();
     await page.waitForFunction(()=>document.querySelectorAll('#messages .message').length===4);
     assert.ok((await id('messages').textContent()).includes('こんにちは'));
+    assert.equal(sent().at(-1).messages[1].content,accepted.at(-1).text);
     // A provider length limit keeps exact text plus a durable, separate marker.
     // Malformed completeness metadata must not commit a reply.
     const beforeLimited=sent().length,questionLimited='یک نمونهٔ کد کوتاه بنویس';
